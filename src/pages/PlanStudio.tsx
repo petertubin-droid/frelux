@@ -54,6 +54,13 @@ import {
   AppWindow,
   X,
 } from "lucide-react";
+import {
+  shapeDraftWithPoint,
+  shapePreview,
+  type WallShapeDraft,
+} from "@/components/plans/WallShapeTool";
+import { OpeningPlacer } from "@/components/plans/OpeningPlacer";
+import type { WallPointPick } from "@/lib/plans/wall-pick";
 
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
@@ -347,6 +354,11 @@ export default function PlanStudio() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   /** Draw mode: the next press and drag on the board draws a wall. */
   const [drawingWall, setDrawingWall] = useState(false);
+  /** Reshaping a stretch of the selected hand-drawn wall. */
+  const [shapeDraft, setShapeDraft] = useState<WallShapeDraft | null>(null);
+  /** Tap a wall to put a door or window there. */
+  const [placingOpening, setPlacingOpening] = useState(false);
+  const [openingPick, setOpeningPick] = useState<WallPointPick | null>(null);
   /** The wall between two rooms chosen on the board or in the drawer. */
   const [selectedRoomWallKey, setSelectedRoomWallKey] = useState<string | null>(
     null,
@@ -635,6 +647,27 @@ export default function PlanStudio() {
    */
   // Only when a wall is held: clearing an empty choice again still cost the
   // studio a draw on every add (2026-12-25).
+  useEffect(() => {
+    setShapeDraft((draft) =>
+      draft && draft.wallId !== selectedWallId ? null : draft,
+    );
+  }, [selectedWallId]);
+  useEffect(() => {
+    setShapeDraft(null);
+    setOpeningPick(null);
+  }, [floor]);
+  const shapeSection = useMemo(() => {
+    if (!shapeDraft) return null;
+    const wall = (document.partitions ?? []).find(
+      (entry) => entry.id === shapeDraft.wallId,
+    );
+    return {
+      wallId: shapeDraft.wallId,
+      fromMm: shapeDraft.fromMm,
+      toMm: shapeDraft.toMm,
+      preview: shapePreview(wall, shapeDraft),
+    };
+  }, [shapeDraft, document.partitions]);
   const wallHeld = useRef(selectedWallId);
   wallHeld.current = selectedWallId;
   useEffect(() => {
@@ -2605,6 +2638,33 @@ export default function PlanStudio() {
                           }
                         }}
                         drawingWall={drawingWall}
+                        wallPick={
+                          shapeDraft?.picking
+                            ? "section"
+                            : placingOpening && !drawingWall
+                              ? "opening"
+                              : null
+                        }
+                        onPickWallPoint={(pick) => {
+                          if (shapeDraft?.picking) {
+                            if (
+                              pick.kind === "partition" &&
+                              pick.wallId === shapeDraft.wallId
+                            ) {
+                              setShapeDraft((draft) =>
+                                draft
+                                  ? shapeDraftWithPoint(draft, pick.offsetMm)
+                                  : draft,
+                              );
+                            }
+                            return;
+                          }
+                          setOpeningPick(pick);
+                        }}
+                        wallSection={shapeSection}
+                        openingTarget={
+                          placingOpening ? (openingPick?.point ?? null) : null
+                        }
                         onDrawWall={(start, end) => {
                           const next = addWall(document, start, end, { floor });
                           const created = (next.partitions ?? []).find(
@@ -2819,6 +2879,35 @@ export default function PlanStudio() {
                             </button>
                             <button
                               type="button"
+                              aria-pressed={placingOpening}
+                              aria-label={
+                                placingOpening
+                                  ? "Placing doors and windows: tap a wall. Press to stop"
+                                  : "Place a door or window: tap a wall where it goes"
+                              }
+                              title={
+                                placingOpening
+                                  ? "Stop placing doors and windows"
+                                  : "Tap a wall to place a door or window"
+                              }
+                              onClick={() => {
+                                setPlacingOpening((on) => !on);
+                                setOpeningPick(null);
+                                setDrawingWall(false);
+                                setShapeDraft((draft) =>
+                                  draft ? { ...draft, picking: false } : draft,
+                                );
+                              }}
+                              className={`rounded-md p-1.5 hover:bg-accent ${
+                                placingOpening
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              <DoorOpen className="h-4 w-4" aria-hidden />
+                            </button>
+                            <button
+                              type="button"
                               aria-pressed={magnet}
                               aria-label={
                                 magnet
@@ -2883,6 +2972,53 @@ export default function PlanStudio() {
                         }
                       />
                     </div>
+                  {placingOpening && (
+                    <div className="mt-2" data-opening-placer-slot>
+                      {openingPick ? (
+                        <OpeningPlacer
+                          pick={openingPick}
+                          document={document}
+                          marketCode={marketCode}
+                          unitSystem={unitSystem}
+                          formatLength={lengthReadout}
+                          onCancel={() => {
+                            setOpeningPick(null);
+                            setPlacingOpening(false);
+                          }}
+                          onPlace={(result, label) => {
+                            commit(() => result.document, undefined, label);
+                            const pick = openingPick;
+                            setOpeningPick(null);
+                            setSelectedFurnitureId(null);
+                            if (pick.kind === "room") {
+                              setSelectedWallId(null);
+                              setSelectedRoomWallKey(null);
+                              setSelectedId(pick.roomId);
+                              setSelectedOpeningId(result.openingId);
+                            } else {
+                              setSelectedId(null);
+                              setSelectedOpeningId(null);
+                              setSelectedWallId(pick.wallId);
+                              setSelectedWallOpeningId(result.openingId);
+                            }
+                            setStatus(
+                              result.slid
+                                ? `Placed ${lengthReadout(result.offsetMm / 1000)} from the wall's start, slid along to clear what is already there. Tap another wall to place the next one.`
+                                : "Placed. Tap another wall to place the next one.",
+                            );
+                          }}
+                        />
+                      ) : (
+                        <p
+                          role="status"
+                          className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 p-2 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
+                        >
+                          Tap a wall where the door or window goes. Slide your
+                          finger along it to fine-tune; the loupe shows the point.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   </div>
                   <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                     {/* Furniture: layout only, never priced. Placed in the chosen
@@ -3363,7 +3499,20 @@ export default function PlanStudio() {
                     selectedWallId={selectedWallId}
                     unitSystem={unitSystem}
                     drawingWall={drawingWall}
-                    onToggleDrawWall={() => setDrawingWall((on) => !on)}
+                    onToggleDrawWall={() => {
+                      setDrawingWall((on) => !on);
+                      setPlacingOpening(false);
+                      setShapeDraft(null);
+                    }}
+                    shapeDraft={shapeDraft}
+                    onShapeDraftChange={(draft) => {
+                      setShapeDraft(draft);
+                      if (draft?.picking) {
+                        setPlacingOpening(false);
+                        setDrawingWall(false);
+                      }
+                    }}
+                    formatLength={lengthReadout}
                     onSelectWall={(wallId) => {
                       setSelectedSegmentIndex(null);
                       setSelectedWallId(wallId);

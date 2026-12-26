@@ -26,6 +26,18 @@ import {
 } from "lucide-react";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import {
+  WallShapeTool,
+  sectionRequestOf,
+  type WallShapeDraft,
+} from "@/components/plans/WallShapeTool";
+import {
+  WALL_SHAPE_LABELS,
+  reshapeWallSection,
+  shapeOf,
+  straightenShape,
+  wallsInShape,
+} from "@/lib/plans/wall-shape";
+import {
   WALL_MAX_LENGTH_M,
   WALL_MAX_THICKNESS_MM,
   WALL_MIN_LENGTH_M,
@@ -94,6 +106,11 @@ export interface WallInspectorProps {
     next: (current: PresetDocument) => PresetDocument,
     label?: string,
   ) => void;
+  /** Reshaping a stretch of the selected wall: the draft the board shows. */
+  shapeDraft?: WallShapeDraft | null;
+  onShapeDraftChange?: (draft: WallShapeDraft | null) => void;
+  /** Lengths in the visitor's own units, for the reshape summary. */
+  formatLength?: (metres: number) => string;
 }
 
 const OPENING_LABELS: Record<WallOpeningCategory, string> = {
@@ -130,7 +147,11 @@ export function WallInspector({
   drawingWall = false,
   onToggleDrawWall,
   commit,
+  shapeDraft = null,
+  onShapeDraftChange,
+  formatLength,
 }: WallInspectorProps) {
+  const [shapeMessage, setShapeMessage] = useState<string | null>(null);
   const u = unitsFor(unitSystem);
   const ceilingM = Math.max(
     0,
@@ -434,6 +455,73 @@ export function WallInspector({
               </button>
             </div>
           </div>
+
+          {onShapeDraftChange && (
+            <WallShapeTool
+              wall={selected}
+              draft={shapeDraft}
+              onDraftChange={(next) => {
+                setShapeMessage(null);
+                onShapeDraftChange(next);
+              }}
+              unitSystem={unitSystem}
+              formatLength={formatLength}
+              onApply={(draft) => {
+                // Worked out on the drawing in front of the visitor, so a
+                // refusal can be said at once rather than lost in the history.
+                const request = sectionRequestOf(draft);
+                if (!request) return;
+                const result = reshapeWallSection(document, request);
+                if (!result.ok) {
+                  setShapeMessage(result.reason);
+                  return;
+                }
+                commit(() => result.document, `${draft.kind} wall`);
+                onShapeDraftChange(null);
+                // The reshaped stretch stays in hand, so Straighten is a tap away.
+                const shaped =
+                  (result.document.partitions ?? []).find(
+                    (entry) =>
+                      result.wallIds.includes(entry.id) && shapeOf(entry),
+                  )?.id ?? result.wallIds[0];
+                if (shaped) onSelectWall(shaped);
+              }}
+            />
+          )}
+          {(() => {
+            const tag = shapeOf(selected);
+            if (!tag) return null;
+            const count = wallsInShape(document, tag.group).length;
+            return (
+              <div data-wall-shape-group={tag.group} className="text-xs">
+                <p className="text-muted-foreground">
+                  Part of a {WALL_SHAPE_LABELS[tag.kind].toLowerCase()} ({count}{" "}
+                  {count === 1 ? "piece" : "pieces"}).
+                </p>
+                <button
+                  type="button"
+                  className={`${smallButton} mt-1`}
+                  onClick={() => {
+                    const result = straightenShape(document, tag.group);
+                    if (!result.ok) {
+                      setShapeMessage(result.reason);
+                      return;
+                    }
+                    setShapeMessage(null);
+                    commit(() => result.document, "straighten wall");
+                    onSelectWall(result.wallIds[0] ?? null);
+                  }}
+                >
+                  Straighten
+                </button>
+              </div>
+            );
+          })()}
+          {shapeMessage && (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {shapeMessage}
+            </p>
+          )}
 
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">

@@ -35,6 +35,7 @@ import {
   type PresetRoom,
   partitionSharedSpans,
 } from "./preset-document";
+import type { OpeningStyle } from "./opening-styles";
 
 /** The shortest wall worth drawing: a nib beside a door. */
 export const WALL_MIN_LENGTH_M = 0.3;
@@ -66,6 +67,8 @@ export interface PresetWallOpening {
   /** Which side the leaf hangs on, and which way it swings. */
   hinge?: "start" | "end";
   swing?: "in" | "out";
+  /** Door or window style chosen when it was placed: "sliding", "louvre". */
+  style?: OpeningStyle;
 }
 
 /**
@@ -734,6 +737,7 @@ export function addWallOpening(
     label?: string;
     hinge?: "start" | "end";
     swing?: "in" | "out";
+    style?: OpeningStyle;
   } = {},
 ): PresetDocument {
   const wall = findWall(document, wallId);
@@ -774,6 +778,7 @@ export function addWallOpening(
     ...(request.label ? { label: request.label } : {}),
     ...(request.hinge ? { hinge: request.hinge } : {}),
     ...(request.swing ? { swing: request.swing } : {}),
+    ...(request.style ? { style: request.style } : {}),
   };
   return replaceWall(document, {
     ...wall,

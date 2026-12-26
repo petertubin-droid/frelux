@@ -83,3 +83,19 @@ in small batches; each entry lists its commit.
 0. Plan Studio follow-ups: the phone palette now scrolls sideways per group (done 2026-12-25); the printed sheet now uses the same glass band for windows (done 2026-12-25).
 1. Confirm CI on `fe728ee1`, `98a8651e` and the quotes batch (Type Check & Test was still running on the converter commits at 05:30 UTC).
 2. DocumentStudio editor covered (S31, 2026-12-25); logo upload, calculator import and saved-project import mapping covered 2026-12-25. AdminAds: Providers tab done 2026-12-25; Placements tab done 2026-12-25; Analytics tab remains. DiasporaProject is covered (2026-12-23), including evidence upload, budget basis, translations and dates (follow-up batch). Then: other non-calculator pages listed in `docs/BEHAVIOURAL-TESTS-HANDOFF.md` priorities, or flows (marketplace, rewards, warranty) that recent fix commits touched without page tests.
+
+## Plan Studio: reshape walls and tap-to-place openings (Dec 2026)
+
+- Geometry: `src/lib/plans/wall-shape.ts` (shift / bend / curve a stretch A→B of a
+  hand-drawn wall, straighten back). Tests: `src/lib/plans/__tests__/wall-shape.behavior.test.ts`.
+- Board picking: `src/lib/plans/wall-pick.ts` (`pickWallPoint`, `placeOpeningAtPick`) and
+  `PresetCanvas` props `wallPick`, `onPickWallPoint`, `wallSection`, `openingTarget`.
+  The pick is made when the finger lifts, so sliding along the wall (with the loupe) fine-tunes it.
+- UI: `WallShapeTool.tsx` inside the Wall inspector; `OpeningPlacer.tsx` under the board,
+  opened by the door icon in the board toolbar. Doors/windows are centred on the tap and refused
+  (plan unchanged) when they cannot fit there; partition openings now keep `style`.
+- Tests: `wall-pick.behavior.test.ts`, `PresetCanvas.wall-pick.behavior.test.tsx`,
+  `WallShape.panels.behavior.test.tsx`.
+- Open: curves are drawn as straight chords (16 for a deep curve); the 3D view does not yet
+  draw hand-drawn partitions, so reshaped walls show in 2D, measurements and takeoffs only.
+  No real-device check yet.

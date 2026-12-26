@@ -104,6 +104,8 @@ import {
   type WallEnd,
 } from "@/lib/plans/partition-walls";
 import { roomWallFreeSpansWorld, type RoomWall } from "@/lib/plans/room-walls";
+import { pickWallPoint, type WallPointPick } from "@/lib/plans/wall-pick";
+import { pointOnWall } from "@/lib/plans/wall-shape";
 import type { Point } from "@/lib/plans/preset-document";
 import {
   DOOR_INK,
@@ -162,6 +164,7 @@ interface DragState {
     | "wall"
     | "wallEnd"
     | "drawWall"
+    | "pickWall"
     | "roomWall"
     | "wallOpening"
     | "furniture";
@@ -357,6 +360,24 @@ export interface PresetCanvasProps {
    * dimensions; "full" writes every room's size and every wall length.
    */
   measurements?: "clean" | "full";
+  /**
+   * Wall point mode. A sheet lies over the board and a press picks a point on
+   * a wall: "section" picks the cut points of a stretch to shift, bend or
+   * curve on a hand-drawn wall; "opening" picks where a door or window goes
+   * on any wall. A finger can slide along the wall with the loupe showing the
+   * point; the pick is made when it lifts.
+   */
+  wallPick?: "section" | "opening" | null;
+  onPickWallPoint?: (pick: WallPointPick) => void;
+  /** The stretch being reshaped, its cut points and the preview of the result. */
+  wallSection?: {
+    wallId: string;
+    fromMm: number | null;
+    toMm: number | null;
+    preview?: Array<{ x1: number; y1: number; x2: number; y2: number }> | null;
+  } | null;
+  /** Where a door or window is about to go, marked until it is placed. */
+  openingTarget?: Point | null;
 }
 
 /** Wall ink: walls are drawn solid, as a drawing office draws them. */
@@ -436,6 +457,10 @@ export function PresetCanvas({
   formatLength = metres,
   formatArea = squareMetres,
   measurements = "full",
+  wallPick = null,
+  onPickWallPoint,
+  wallSection = null,
+  openingTarget = null,
   overlay,
   emptyState,
   magnet = true,
@@ -577,6 +602,13 @@ export function PresetCanvas({
   } | null>(null);
   const [zoom, setZoom] = useState(1);
   /** The wall being drawn in draw mode, from press to pointer, snapped. */
+  /** The wall point under the pointer in wall point mode, and its ref copy. */
+  const [pickHover, setPickHover] = useState<WallPointPick | null>(null);
+  const pickRef = useRef<WallPointPick | null>(null);
+  useEffect(() => {
+    pickRef.current = null;
+    setPickHover(null);
+  }, [wallPick, wallSection?.wallId]);
   const [wallDraft, setWallDraft] = useState<{ from: Point; to: Point } | null>(
     null,
   );
@@ -894,6 +926,59 @@ export function PresetCanvas({
       start: { x: 0, y: 0, w: 0, h: 0 },
       frame,
     });
+  };
+
+  /** The wall a press means in wall point mode, with a finger's reach. */
+  const pickAt = (point: Point, frame: BoardFrame): WallPointPick | null => {
+    const { rect, view: box } = frame;
+    const metresPerPixel = rect.width
+      ? Math.max(box.w / rect.width, box.h / (rect.height || 1))
+      : 0.02;
+    return pickWallPoint(point, {
+      mode: wallPick === "section" ? "section" : "opening",
+      rooms,
+      walls,
+      // About 22 px either side, never less than 25 cm of plan.
+      toleranceM: Math.max(0.25, metresPerPixel * 22),
+      onlyWallId: wallPick === "section" ? (wallSection?.wallId ?? null) : null,
+    });
+  };
+  const showPick = (pick: WallPointPick | null) => {
+    const old = pickRef.current;
+    pickRef.current = pick;
+    if (
+      old?.point.x === pick?.point.x &&
+      old?.point.y === pick?.point.y &&
+      old?.kind === pick?.kind
+    ) {
+      return;
+    }
+    setPickHover(pick);
+  };
+  const beginWallPick = (event: React.PointerEvent) => {
+    if (!onPickWallPoint) return;
+    event.stopPropagation();
+    event.preventDefault();
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const frame = captureFrame();
+    const point = toPlan(event.clientX, event.clientY, frame);
+    showPick(pickAt(point, frame));
+    if (event.pointerType !== "mouse") {
+      showLoupe(event.clientX, event.clientY, frame);
+    }
+    setDrag({
+      kind: "pickWall",
+      originX: point.x,
+      originY: point.y,
+      start: { x: point.x, y: point.y, w: 0, h: 0 },
+      frame,
+    });
+  };
+  /** A mouse over the sheet shows where a click would land. */
+  const hoverWallPick = (event: React.PointerEvent) => {
+    if (drag || event.pointerType !== "mouse") return;
+    const frame = captureFrame();
+    showPick(pickAt(toPlan(event.clientX, event.clientY, frame), frame));
   };
 
   /** Draw mode: the press that starts a new wall. */
@@ -1275,6 +1360,11 @@ export function PresetCanvas({
     }
     const point = toPlan(event.clientX, event.clientY, drag.frame);
 
+    if (drag.kind === "pickWall") {
+      showPick(pickAt(point, drag.frame));
+      return;
+    }
+
     if (drag.kind === "furniture" && drag.furnitureId) {
       // From where it was picked up, on the 50 mm grid, like a room.
       const x = drag.start.x + snapDelta(point.x - drag.originX);
@@ -1576,6 +1666,13 @@ export function PresetCanvas({
     dragging.current = false;
     lastStep.current = "";
     const wasPan = drag?.kind === "pan" || drag?.kind === "page";
+    if (drag?.kind === "pickWall") {
+      const pick = pickRef.current;
+      setDrag(null);
+      // A mouse keeps its hover mark; a finger's goes when it lifts.
+      if (pick) onPickWallPoint?.(pick);
+      return;
+    }
     if (drag?.kind === "drawWall") {
       const draft = wallDraftRef.current;
       wallDraftRef.current = null;
@@ -1650,8 +1747,16 @@ export function PresetCanvas({
     setDrag(null);
     setHeldGuides([]);
     setOpeningHold(null);
-    if (drag.kind === "pan" || drag.kind === "page" || drag.kind === "drawWall")
+    if (
+      drag.kind === "pan" ||
+      drag.kind === "page" ||
+      drag.kind === "drawWall" ||
+      drag.kind === "pickWall"
+    ) {
+      pickRef.current = null;
+      setPickHover(null);
       return;
+    }
     // The page restores the whole plan from before the drag, which also
     // covers furniture, rotation and outline-edge drags.
     if (onDragCancel) onDragCancel();
@@ -3464,6 +3569,164 @@ export function PresetCanvas({
                 {formatLength(measures.externalWallM)} external wall ·{" "}
                 {formatLength(measures.internalWallM)} partitions
               </text>
+            </g>
+          )}
+          {/* The stretch being reshaped: its cut points, the stretch between
+            them, and the walls it will become, dashed, before anything
+            changes. */}
+          {(() => {
+            if (!wallSection) return null;
+            const wall = walls.find((entry) => entry.id === wallSection.wallId);
+            if (!wall) return null;
+            const thickness = wallThicknessM(preset, wall);
+            const cuts = [wallSection.fromMm, wallSection.toMm];
+            const a =
+              wallSection.fromMm !== null
+                ? pointOnWall(wall, wallSection.fromMm)
+                : null;
+            const b =
+              wallSection.toMm !== null
+                ? pointOnWall(wall, wallSection.toMm)
+                : null;
+            return (
+              <g pointerEvents="none" data-wall-section={wall.id}>
+                {a && b && (
+                  <line
+                    data-wall-section-stretch
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke="#f59e0b"
+                    strokeOpacity={0.55}
+                    strokeWidth={thickness + 0.08}
+                  />
+                )}
+                {(wallSection.preview ?? []).map((piece, index) => (
+                  <line
+                    key={index}
+                    data-wall-section-preview
+                    x1={piece.x1}
+                    y1={piece.y1}
+                    x2={piece.x2}
+                    y2={piece.y2}
+                    stroke="#0f766e"
+                    strokeOpacity={0.75}
+                    strokeWidth={thickness}
+                    strokeDasharray="0.12 0.08"
+                    strokeLinecap="round"
+                  />
+                ))}
+                {[a, b].map((point, index) =>
+                  point ? (
+                    <g key={index} data-wall-section-cut={index === 0 ? "from" : "to"}>
+                      <circle
+                        cx={point.x}
+                        cy={point.y}
+                        r={0.16}
+                        fill="#ffffff"
+                        stroke="#b45309"
+                        strokeWidth={0.04}
+                      />
+                      <text
+                        x={point.x}
+                        y={point.y + 0.075}
+                        fontSize={0.2}
+                        fontWeight={700}
+                        textAnchor="middle"
+                        fill="#b45309"
+                      >
+                        {index === 0 ? "A" : "B"}
+                      </text>
+                      <text
+                        x={point.x}
+                        y={point.y - 0.26}
+                        fontSize={0.22}
+                        textAnchor="middle"
+                        className="fill-amber-800"
+                      >
+                        {formatLength((cuts[index] ?? 0) / 1000)}
+                      </text>
+                    </g>
+                  ) : null,
+                )}
+              </g>
+            );
+          })()}
+          {openingTarget && (
+            <g pointerEvents="none" data-opening-target>
+              <circle
+                cx={openingTarget.x}
+                cy={openingTarget.y}
+                r={0.2}
+                fill="rgba(14,165,233,0.18)"
+                stroke="#0284c7"
+                strokeWidth={0.04}
+              />
+              <circle cx={openingTarget.x} cy={openingTarget.y} r={0.05} fill="#0284c7" />
+            </g>
+          )}
+          {/* Wall point mode: a sheet over everything, so a press anywhere
+            near a wall picks the point on it, never the room under it. */}
+          {wallPick && onPickWallPoint && (
+            <g data-wall-pick-layer={wallPick}>
+              <rect
+                data-testid="wall-pick-surface"
+                x={-margin}
+                y={-margin}
+                width={width + margin * 2}
+                height={depth + margin * 2}
+                fill="transparent"
+                style={{ cursor: "crosshair", touchAction: "none" }}
+                onPointerDown={beginWallPick}
+                onPointerMove={hoverWallPick}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "mouse" && !drag) showPick(null);
+                }}
+                onClick={(event) => event.stopPropagation()}
+              />
+              {pickHover && (
+                <g pointerEvents="none" data-wall-pick-hover={pickHover.kind}>
+                  <circle
+                    cx={pickHover.point.x}
+                    cy={pickHover.point.y}
+                    r={0.14}
+                    fill="none"
+                    stroke={wallPick === "section" ? "#b45309" : "#0284c7"}
+                    strokeWidth={0.035}
+                  />
+                  <line
+                    x1={pickHover.point.x - 0.22}
+                    y1={pickHover.point.y}
+                    x2={pickHover.point.x + 0.22}
+                    y2={pickHover.point.y}
+                    stroke={wallPick === "section" ? "#b45309" : "#0284c7"}
+                    strokeWidth={0.02}
+                  />
+                  <line
+                    x1={pickHover.point.x}
+                    y1={pickHover.point.y - 0.22}
+                    x2={pickHover.point.x}
+                    y2={pickHover.point.y + 0.22}
+                    stroke={wallPick === "section" ? "#b45309" : "#0284c7"}
+                    strokeWidth={0.02}
+                  />
+                  <text
+                    data-wall-pick-label
+                    x={pickHover.point.x}
+                    y={pickHover.point.y - 0.3}
+                    fontSize={0.24}
+                    textAnchor="middle"
+                    className={wallPick === "section" ? "fill-amber-800" : "fill-sky-800"}
+                  >
+                    {formatLength(pickHover.offsetMm / 1000)} ·{" "}
+                    {formatLength(
+                      Math.max(0, pickHover.wallLengthMm - pickHover.offsetMm) /
+                        1000,
+                    )}
+                  </text>
+                </g>
+              )}
             </g>
           )}
           {/* Draw mode lays a sheet over everything, so a wall can start inside
