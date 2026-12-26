@@ -408,5 +408,24 @@ the test.
   view is opened only after edits, because a software-drawn WebGL scene keeps a headless
   browser too busy for clicks. The sandbox runs them with the system Chromium
   (`executablePath: "/bin/chromium"` in a local config; not committed).
-- Still open: the rest of Plan Studio (`PlanStudio.tsx`, `PresetCanvas.tsx` and other
-  `src/components/plans` panels) is still English only.
+- Translation, part 3 (2026-12-26, `6b45573d`): the chosen-item bar
+  (`BoardSelectionBar.tsx`), the room list (`RoomListSection.tsx`) and the names the board
+  gives a chosen item (`describeBoardSelection` takes an optional `t`, English by default,
+  passed from `PlanStudio.tsx`); 23 strings in all 12 locales. The Out/In nudge buttons use
+  `wall nudge: Out|In` keys.
+- Translation, part 4 (2026-12-26, `e9e8288f`): the selected-room panel
+  (`SelectedRoomSection.tsx`): labels, rotation and ceiling lines, floor and staircase
+  note, doors/windows list and boxes, placement buttons and the three "where it went"
+  messages, room types, opening types and wall names; 75 strings in all 12 locales.
+  German keeps type nouns capitalised inside sentences.
+- Tests: `src/components/plans/__i18n__/plan-studio-keys.test.ts` reads every literal
+  `t("…")` in the translated files and fails if a locale lacks it or changes its
+  placeholders (add a file to `TRANSLATED_FILES` once it is translated);
+  `plan-studio-french.behavior.test.tsx` renders the bar and room list with the real French
+  dictionary (window "Mur nord de Cuisine", shared wall, drawn wall, nudge, empty list,
+  unnamed room) and checks English is unchanged without a translator.
+- Still open: `PlanStudio.tsx` itself, `PresetCanvas.tsx` and the other
+  `src/components/plans` panels are English only; in the translated files, undo-history
+  labels ("move Room 2", "rotate …"), door/window style names from `styleOptionsFor` and
+  the palette size names are still English. Machine-free hand translations, not yet
+  reviewed by native speakers.
