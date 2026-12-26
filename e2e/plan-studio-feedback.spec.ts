@@ -9,7 +9,7 @@
  * a click at its own position lands on, and that feedback is still reachable.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { dismissCookieBanner } from "./helpers";
+import { dismissCookieBanner, preferStudioPageView } from "./helpers";
 
 // eslint-disable-next-line no-empty-pattern -- Playwright needs the fixture pattern
 test.beforeEach(({}, info) => {
@@ -27,6 +27,7 @@ const drawingArea = (page: Page) =>
 
 async function openStudio(page: Page) {
   await dismissCookieBanner(page);
+  await preferStudioPageView(page);
   await page.goto("/plan-studio");
   await expect(drawingArea(page)).toBeVisible({ timeout: 60_000 });
 }

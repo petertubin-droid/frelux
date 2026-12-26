@@ -96,8 +96,14 @@ test("every step stays on screen and points at its control", async ({
     if (mode === "touch") {
       // The sheet runs along the bottom; the control starts above it.
       expect(spot.y, `step ${step} ring above the sheet`).toBeLessThan(box.y);
-    } else if (spot.width + box.width + 40 < viewport.width) {
+    } else if (
+      Math.max(spot.x, viewport.width - spot.x - spot.width) >=
+      box.width + 26
+    ) {
       // There is room beside the control, so the card is not on top of it.
+      // (In the CAD workspace the board sits between the tool rail and the
+      // inspector with less than a card's width either side; the card then
+      // takes the board's lower right corner, by design.)
       expect(overlaps(box, spot), `step ${step} card covers control`).toBe(
         false,
       );
@@ -127,6 +133,8 @@ test("Escape on the board lets go of a room and keeps the tour", async ({
 });
 
 test("a ?tutorial=1 link opens the tour once", async ({ page }) => {
+  // Two cold loads of the studio's large chunk.
+  test.setTimeout(150_000);
   await dismissCookieBanner(page);
   await page.goto("/plan-studio?tutorial=1");
   const card = page.locator("[data-tutorial-card]");

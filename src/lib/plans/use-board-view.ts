@@ -10,6 +10,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { canUseLandscape, isRotatedPhone, type Viewport } from "./board-view";
+import {
+  autoWorkspaceFromMedia,
+  resolveWorkspace,
+  WORKSPACE_PREFERENCE_KEY,
+  type WorkspacePreference,
+} from "./studio-layout";
+
+/** The screen opens the workspace on its own (see AUTO_WORKSPACE_QUERIES). */
+function readAutoWorkspace(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function")
+    return false;
+  return autoWorkspaceFromMedia((query) => window.matchMedia(query).matches);
+}
+
+/** "off" when the visitor left the automatic workspace on this device. */
+function readStoredPreference(): WorkspacePreference {
+  try {
+    return window.localStorage.getItem(WORKSPACE_PREFERENCE_KEY) === "off"
+      ? "off"
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function storePreference(off: boolean) {
+  try {
+    if (off) window.localStorage.setItem(WORKSPACE_PREFERENCE_KEY, "off");
+    else window.localStorage.removeItem(WORKSPACE_PREFERENCE_KEY);
+  } catch {
+    // Private mode: the choice holds for this visit only.
+  }
+}
 
 /**
  * How far the page's own display scale has zoomed the layout out.
@@ -40,10 +73,15 @@ function readViewport(): Viewport {
   return {
     width: Math.round(window.innerWidth * scale),
     height: Math.round(window.innerHeight * scale),
-    touch:
-      typeof window.matchMedia === "function"
-        ? window.matchMedia("(pointer: coarse)").matches
-        : false,
+    touch: (() => {
+      try {
+        return typeof window.matchMedia === "function"
+          ? window.matchMedia("(pointer: coarse)").matches
+          : false;
+      } catch {
+        return false;
+      }
+    })(),
   };
 }
 
@@ -80,7 +118,20 @@ export function useBoardView(): BoardView {
   const [fullscreen, setFullscreen] = useState(false);
   const [cssFullscreen, setCssFullscreen] = useState(false);
   const [landscapeForced, setLandscapeForced] = useState(false);
-  const [workspace, setWorkspace] = useState(false);
+  // The workspace opens on its own on a desktop and on a touch screen held
+  // landscape; the visitor's own choice, once made, wins.
+  const [autoWorkspace, setAutoWorkspace] = useState(readAutoWorkspace);
+  const [preference, setPreference] =
+    useState<WorkspacePreference>(readStoredPreference);
+  const workspace = resolveWorkspace(preference, autoWorkspace);
+  const autoRef = useRef(autoWorkspace);
+  autoRef.current = autoWorkspace;
+  const setWorkspace = useCallback((next: boolean) => {
+    setPreference(next ? "on" : "off");
+    // Only leaving an automatic workspace is remembered: entering one by hand
+    // on an upright phone must not open the next visit full screen.
+    if (autoRef.current) storePreference(!next);
+  }, []);
   // A rotated phone takes the screen on its own; the reader can give it back
   // to reach the drawer, until the phone is turned upright again.
   const [rotatedDismissed, setRotatedDismissed] = useState(false);
@@ -94,7 +145,10 @@ export function useBoardView(): BoardView {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const onResize = () => setViewport(readViewport());
+    const onResize = () => {
+      setViewport(readViewport());
+      setAutoWorkspace(readAutoWorkspace());
+    };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
     return () => {
@@ -143,9 +197,11 @@ export function useBoardView(): BoardView {
     });
   }, []);
 
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
   const toggleWorkspace = useCallback(() => {
-    setWorkspace((current) => !current);
-  }, []);
+    setWorkspace(!workspaceRef.current);
+  }, [setWorkspace]);
 
   // The workspace is a layer over the page: Escape leaves it, and the page
   // under it must not scroll while a finger drags across the board.
@@ -175,7 +231,7 @@ export function useBoardView(): BoardView {
       root.style.overflow = previousRoot;
       document.removeEventListener("keydown", onKey);
     };
-  }, [workspace]);
+  }, [workspace, setWorkspace]);
 
   const toggleLandscape = useCallback(() => {
     if (rotated) {

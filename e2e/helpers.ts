@@ -28,3 +28,17 @@ export async function dismissCookieBanner(
     localStorage.setItem("frelux_entry_seen_v1", "1");
   }, consent);
 }
+
+/**
+ * Plan Studio opens as the full-screen CAD workspace on a desktop and on a
+ * touch screen held landscape (2026-12-26). Specs that measure the studio as
+ * part of the page start with the visitor's own "leave the workspace" choice
+ * stored, as a visitor who prefers the page view would have it.
+ */
+export async function preferStudioPageView(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem("frelux.planStudio.workspace", "off");
+  });
+}

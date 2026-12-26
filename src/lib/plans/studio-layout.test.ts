@@ -18,6 +18,11 @@ import {
   rulerTicks,
   setAllInspectorGroups,
   studioGridStyle,
+  inspectorStartsOpen,
+  workspaceBoardHeight,
+  autoWorkspaceFromMedia,
+  resolveWorkspace,
+  AUTO_WORKSPACE_QUERIES,
   toggleInspectorGroup,
   workspaceDrawerWidth,
   workspaceLayout,
@@ -171,5 +176,52 @@ describe("page window layout (measured by the window, not the screen)", () => {
     expect(pageRailShowsLabels("stacked", false)).toBe(true);
     expect(pageRailShowsLabels("stacked", true)).toBe(false);
     expect(pageRailShowsLabels("three", true)).toBe(true);
+  });
+});
+
+describe("CAD workspace (2026-12-26)", () => {
+  it("starts the inspector closed only on a rotated phone", () => {
+    expect(inspectorStartsOpen(ROTATED)).toBe(false);
+    expect(inspectorStartsOpen(LAPTOP)).toBe(true);
+    expect(inspectorStartsOpen(DESKTOP)).toBe(true);
+    expect(inspectorStartsOpen({ width: 1180, height: 820 })).toBe(true);
+  });
+
+  it("drops the inspector column when it is closed and gives the canvas the width", () => {
+    expect(studioGridStyle(LAPTOP, true, false).gridTemplateColumns).toBe(
+      "200px minmax(0, 1fr)",
+    );
+    expect(studioGridStyle(ROTATED, true, false).gridTemplateColumns).toBe(
+      "56px minmax(0, 1fr)",
+    );
+    expect(studioGridStyle(ROTATED, true, true).gridTemplateColumns).toMatch(
+      /^56px minmax\(0, 1fr\) \d+px$/,
+    );
+  });
+
+  it("keeps the floor row on screen on a desktop and gives a phone the height", () => {
+    expect(workspaceBoardHeight(LAPTOP)).toBe("calc(100dvh - 11.5rem)");
+    expect(workspaceBoardHeight(ROTATED)).toBe("calc(100dvh - 4.25rem)");
+    expect(studioGridStyle(ROTATED, true)["--studio-board-h"]).toBe(
+      "calc(100dvh - 4.25rem)",
+    );
+  });
+
+  it("opens automatically for a desktop or a landscape touch screen only", () => {
+    expect(autoWorkspaceFromMedia((q) => q === AUTO_WORKSPACE_QUERIES[0])).toBe(true);
+    expect(autoWorkspaceFromMedia((q) => q === AUTO_WORKSPACE_QUERIES[1])).toBe(true);
+    expect(autoWorkspaceFromMedia(() => false)).toBe(false);
+    expect(
+      autoWorkspaceFromMedia(() => {
+        throw new Error("no media");
+      }),
+    ).toBe(false);
+  });
+
+  it("lets the visitor's choice win over the automatic one", () => {
+    expect(resolveWorkspace(null, true)).toBe(true);
+    expect(resolveWorkspace(null, false)).toBe(false);
+    expect(resolveWorkspace("off", true)).toBe(false);
+    expect(resolveWorkspace("on", false)).toBe(true);
   });
 });

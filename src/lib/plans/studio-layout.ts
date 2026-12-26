@@ -53,10 +53,38 @@ export function railShowsLabels(
   return workspaceRailWidth(viewport) >= 200;
 }
 
+/**
+ * Whether the inspector column starts open in the workspace. A rotated phone
+ * has ~400 px of height and ~850 px of width: the canvas takes priority there,
+ * so the inspector opens from the title bar instead of taking a third of the
+ * screen on arrival. Every larger screen shows it beside the board.
+ */
+export function inspectorStartsOpen(viewport: Viewport): boolean {
+  return !(
+    viewport.width > viewport.height &&
+    viewport.height <= 560 &&
+    !isDesktop(viewport)
+  );
+}
+
+/**
+ * The board's height in the workspace: the window less the title bar and the
+ * floor/size row above the board. A desktop keeps that row on screen, so the
+ * board and its controls fit without scrolling; a rotated phone gives the
+ * board the whole height and scrolls to reach the row.
+ */
+export function workspaceBoardHeight(viewport: Viewport): string {
+  if (workspaceLayout(viewport) === "stacked") return "calc(58dvh - 8rem)";
+  return inspectorStartsOpen(viewport)
+    ? "calc(100dvh - 11.5rem)"
+    : "calc(100dvh - 4.25rem)";
+}
+
 /** CSS grid template for the window body. */
 export function studioGridStyle(
   viewport: Viewport,
   workspace: boolean,
+  inspectorOpen = true,
 ): {
   gridTemplateColumns?: string;
   gridTemplateRows?: string;
@@ -67,14 +95,55 @@ export function studioGridStyle(
     return {
       gridTemplateColumns: "minmax(0, 1fr)",
       gridTemplateRows: "auto minmax(0, 1fr) minmax(0, 42%)",
-      "--studio-board-h": "calc(58dvh - 8rem)",
+      "--studio-board-h": workspaceBoardHeight(viewport),
     };
   }
+  const rail = `${workspaceRailWidth(viewport)}px`;
   return {
-    gridTemplateColumns: `${workspaceRailWidth(viewport)}px minmax(0, 1fr) ${workspaceDrawerWidth(viewport)}px`,
+    gridTemplateColumns: inspectorOpen
+      ? `${rail} minmax(0, 1fr) ${workspaceDrawerWidth(viewport)}px`
+      : `${rail} minmax(0, 1fr)`,
     gridTemplateRows: "minmax(0, 1fr)",
-    "--studio-board-h": "calc(100dvh - 5rem)",
+    "--studio-board-h": workspaceBoardHeight(viewport),
   };
+}
+
+/**
+ * Whether the studio opens as the full-screen workspace without being asked:
+ * a desktop browser tall enough for it, or any touch screen held landscape
+ * (a tablet or a rotated phone). Read from media queries, so a browser
+ * without matchMedia (a test, an old browser) keeps the page layout.
+ */
+export const AUTO_WORKSPACE_QUERIES = [
+  "(min-width: 1024px) and (min-height: 600px)",
+  "(orientation: landscape) and (pointer: coarse)",
+] as const;
+
+export function autoWorkspaceFromMedia(
+  matches: (query: string) => boolean,
+): boolean {
+  return AUTO_WORKSPACE_QUERIES.some((query) => {
+    try {
+      return matches(query);
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * The visitor's own choice beats the automatic one. Leaving the workspace on a
+ * screen that opens it automatically is remembered on the device, so the page
+ * view is what they get next time; entering it again forgets that.
+ */
+export type WorkspacePreference = "on" | "off" | null;
+export const WORKSPACE_PREFERENCE_KEY = "frelux.planStudio.workspace";
+
+export function resolveWorkspace(
+  preference: WorkspacePreference,
+  automatic: boolean,
+): boolean {
+  return preference === null ? automatic : preference === "on";
 }
 
 /* ---------------------------------------------------------------- drawer -- */
@@ -158,7 +227,7 @@ export const toolTileClass = (active = false): string =>
   `studio-tool inline-flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${
     active
       ? "bg-primary text-primary-foreground"
-      : "text-foreground/90 hover:bg-white/10"
+      : "text-foreground/90 hover:bg-accent hover:text-accent-foreground"
   }`;
 
 /* ------------------------------------------------------------ page window -- */

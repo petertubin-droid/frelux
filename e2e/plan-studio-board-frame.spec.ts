@@ -11,7 +11,7 @@
  * Everything here is the complaint the owner made, turned into a measurement.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { dismissCookieBanner } from "./helpers";
+import { dismissCookieBanner, preferStudioPageView } from "./helpers";
 
 const PHONE = { width: 390, height: 844 };
 const ROTATED = { width: 844, height: 390 };
@@ -20,6 +20,8 @@ const DESKTOP = { width: 1440, height: 900 };
 async function openStudio(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
   await dismissCookieBanner(page);
+  // The board frame of the page view: a visitor who left the CAD workspace.
+  await preferStudioPageView(page);
   await page.goto("/plan-studio");
   const board = page.locator("[data-board-size]");
   // The studio is a large lazy chunk; the other Plan Studio specs give it a

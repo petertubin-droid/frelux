@@ -21,6 +21,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useDeferredValue,
   useState,
 } from "react";
 import { Link } from "react-router-dom";
@@ -54,6 +55,10 @@ import {
   DoorOpen,
   AppWindow,
   X,
+  PanelRightClose,
+  PanelRightOpen,
+  Check,
+  CircleDot,
 } from "lucide-react";
 import {
   shapeDraftWithPoint,
@@ -147,6 +152,7 @@ import {
   railShowsLabels,
   setAllInspectorGroups,
   studioGridStyle,
+  inspectorStartsOpen,
   toggleInspectorGroup,
   toolTileClass,
   workspaceLayout,
@@ -1671,6 +1677,26 @@ export default function PlanStudio() {
     inspector,
     tutorialStart !== null,
   );
+  // The workspace's inspector column. A rotated phone starts with it closed
+  // so the canvas has the screen; the title bar opens it. The tutorial always
+  // has it open, so each step finds its target.
+  const [inspectorPaneChoice, setInspectorPaneChoice] = useState<
+    boolean | null
+  >(null);
+  const inspectorPane =
+    tutorialStart !== null ||
+    (inspectorPaneChoice ?? inspectorStartsOpen(boardView.viewport));
+  // Save state for the title bar: compared off the deferred plan, so typing
+  // a room name never waits on the comparison.
+  const deferredDocument = useDeferredValue(document);
+  const saveState = useMemo<"new" | "saved" | "changed">(() => {
+    const entry = library.find((item) => item.id === deferredDocument.id);
+    if (!entry) return "new";
+    if (entry.document === deferredDocument) return "saved";
+    return serializePreset(entry.document) === serializePreset(deferredDocument)
+      ? "saved"
+      : "changed";
+  }, [library, deferredDocument]);
   const toggleGroup = (id: InspectorGroupId) =>
     setInspector((current) => toggleInspectorGroup(current, id));
   // Held only once a drag has actually moved something: a press that has not
@@ -1765,10 +1791,20 @@ export default function PlanStudio() {
   const phoneRail = !boardView.workspace && isPhone(boardView.viewport);
   // Group titles ("Rooms & spaces", "Outdoor spaces"…) stay visible on a
   // phone's wrapping palette; only the one-row stacked workspace hides them.
-  const railTitles =
-    railLabels ||
-    !boardView.workspace ||
-    workspaceLayout(boardView.viewport) !== "stacked";
+  // In the workspace the icon rail of a rotated phone is too narrow for
+  // group names, so they show only where the tools have their names too.
+  const railTitles = railLabels || !boardView.workspace;
+  // The workspace title bar names its buttons only where one row holds them
+  // and a readable plan name (a 1180 px tablet does not).
+  const titleLabels = boardView.workspace
+    ? boardView.viewport.width >= 1280
+    : railLabels;
+  // A rotated phone's workspace puts the canvas first: the floor and size
+  // rows follow the board instead of pushing it below the fold.
+  const canvasFirst =
+    boardView.workspace &&
+    workspaceLayout(boardView.viewport) === "columns" &&
+    !inspectorStartsOpen(boardView.viewport);
 
   return (
     <div className="min-h-screen bg-background pb-16">
@@ -1866,7 +1902,7 @@ export default function PlanStudio() {
             aria-modal={boardView.workspace ? true : undefined}
             aria-label={
               boardView.workspace
-                ? "Plan Studio landscape workspace"
+                ? "Plan Studio CAD workspace"
                 : undefined
             }
             className={
@@ -1878,11 +1914,41 @@ export default function PlanStudio() {
             <HeldWhileDragging held={dragUnderWay}>
               {/* Title bar: the window lights, the plan's name, the drawing's
                 floor and grid, the file actions and the workspace switch. */}
-              <div className="studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2">
-                <WindowLights />
+              <div
+                data-studio-titlebar
+                className={
+                  boardView.workspace
+                    ? "studio-titlebar flex min-h-12 shrink-0 flex-nowrap items-center gap-2 border-b border-border px-2 py-1"
+                    : "studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2"
+                }
+              >
+                {boardView.workspace ? (
+                  <span
+                    data-studio-brand
+                    className="flex shrink-0 items-center gap-1.5 pl-1 pr-1 text-sm font-semibold tracking-tight text-foreground"
+                  >
+                    <span
+                      aria-hidden
+                      className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground"
+                    >
+                      <LayoutGrid className="h-4 w-4" />
+                    </span>
+                    <span className={railLabels ? "" : "sr-only"}>
+                      Plan Studio
+                    </span>
+                  </span>
+                ) : (
+                  <WindowLights />
+                )}
                 {/* At least a readable name: on a phone the toolbar wraps
                     under it instead of squeezing the name to three letters. */}
-                <div className="flex min-w-[11rem] flex-1 items-center gap-2">
+                <div
+                  className={
+                    boardView.workspace
+                      ? "flex min-w-[8rem] flex-1 items-center gap-2"
+                      : "flex min-w-[11rem] flex-1 items-center gap-2"
+                  }
+                >
                   <input
                     value={document.name}
                     onChange={(event) =>
@@ -1895,7 +1961,7 @@ export default function PlanStudio() {
                         "rename plan",
                       )
                     }
-                    className="min-w-0 max-w-[16rem] flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-foreground hover:border-border focus:border-primary focus:outline-none"
+                    className="min-w-[7rem] max-w-[16rem] flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-foreground hover:border-border focus:border-primary focus:outline-none"
                     aria-label="Plan name"
                   />
                   <span
@@ -1907,13 +1973,52 @@ export default function PlanStudio() {
                       ? "1 in grid"
                       : `${PRESET_GRID_LABEL} grid`}
                   </span>
+                  {/* Whether the plan on the board is the one kept in this
+                      browser: a CAD window always says so beside the name. */}
+                  <span
+                    data-testid="studio-save-state"
+                    data-save-state={saveState}
+                    title={
+                      saveState === "saved"
+                        ? "This plan is saved in this browser"
+                        : saveState === "changed"
+                          ? "Changes since the last save in this browser"
+                          : "This plan has not been saved in this browser yet"
+                    }
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      saveState === "saved"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}
+                  >
+                    {saveState === "saved" ? (
+                      <Check className="h-3 w-3" aria-hidden />
+                    ) : (
+                      <CircleDot className="h-3 w-3" aria-hidden />
+                    )}
+                    <span
+                      className={
+                        boardView.workspace && !railLabels ? "sr-only" : ""
+                      }
+                    >
+                      {saveState === "saved"
+                        ? "Saved"
+                        : saveState === "changed"
+                          ? "Unsaved changes"
+                          : "Not saved yet"}
+                    </span>
+                  </span>
                 </div>
                 <div
                   id="studio-board"
                   data-tutorial="toolbar"
                   role="toolbar"
                   aria-label="Plan Studio actions"
-                  className="flex scroll-mt-36 flex-wrap items-center gap-0.5"
+                  className={
+                    boardView.workspace
+                      ? "flex min-w-0 shrink scroll-mt-36 flex-nowrap items-center gap-0.5 overflow-x-auto"
+                      : "flex scroll-mt-36 flex-wrap items-center gap-0.5"
+                  }
                 >
                   <button
                     type="button"
@@ -2023,32 +2128,61 @@ export default function PlanStudio() {
                   >
                     <Ruler className="h-4 w-4" aria-hidden />{" "}
                     <span
-                      className={isPhone(boardView.viewport) ? "sr-only" : ""}
+                      className={
+                        isPhone(boardView.viewport) ||
+                        (boardView.workspace && !titleLabels)
+                          ? "sr-only"
+                          : ""
+                      }
                     >
                       Use in the calculators
                     </span>
                   </button>
                 </div>
+                {boardView.workspace &&
+                workspaceLayout(boardView.viewport) === "columns" ? (
+                  <button
+                    type="button"
+                    onClick={() => setInspectorPaneChoice(!inspectorPane)}
+                    aria-pressed={inspectorPane}
+                    aria-controls="studio-inspector"
+                    title={
+                      inspectorPane
+                        ? "Hide the inspector to give the canvas the width"
+                        : "Show the inspector beside the canvas"
+                    }
+                    className={`${toolTileClass(false)} shrink-0`}
+                  >
+                    {inspectorPane ? (
+                      <PanelRightClose className="h-4 w-4" aria-hidden />
+                    ) : (
+                      <PanelRightOpen className="h-4 w-4" aria-hidden />
+                    )}
+                    <span className={titleLabels ? "" : "sr-only"}>
+                      Inspector
+                    </span>
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={boardView.toggleWorkspace}
                   aria-pressed={boardView.workspace}
                   title={
                     boardView.workspace
-                      ? "Leave the landscape workspace (Esc)"
-                      : "Board and drawer side by side, full screen"
+                      ? "Leave the CAD workspace for the page view (Esc)"
+                      : "Open the full-screen CAD workspace: tools, canvas and inspector side by side"
                   }
-                  className={toolTileClass(boardView.workspace)}
+                  className={`${toolTileClass(boardView.workspace)} shrink-0`}
                 >
                   {boardView.workspace ? (
                     <Minimize2 className="h-4 w-4" aria-hidden />
                   ) : (
                     <MonitorSmartphone className="h-4 w-4" aria-hidden />
                   )}
-                  <span className={railLabels ? "" : "sr-only"}>
+                  <span className={titleLabels ? "" : "sr-only"}>
                     {boardView.workspace
                       ? "Leave workspace"
-                      : "Landscape workspace"}
+                      : "CAD workspace"}
                   </span>
                 </button>
               </div>
@@ -2079,7 +2213,7 @@ export default function PlanStudio() {
               }
               style={
                 boardView.workspace
-                  ? studioGridStyle(boardView.viewport, true)
+                  ? studioGridStyle(boardView.viewport, true, inspectorPane)
                   : { gridTemplateColumns: pageGridColumns(pageLayout) }
               }
             >
@@ -2298,10 +2432,22 @@ export default function PlanStudio() {
                     : "studio-canvas min-w-0 space-y-3 p-0 sm:p-3"
                 }
               >
-                <div className="rounded-none border-0 bg-card/60 px-1 py-2 sm:rounded-xl sm:border sm:border-border sm:p-3">
+                <div
+                  data-canvas-first={canvasFirst ? "" : undefined}
+                  className={`rounded-none border-0 bg-card/60 px-1 py-2 sm:rounded-xl sm:border sm:border-border sm:p-3 ${
+                    canvasFirst ? "flex flex-col !p-1" : ""
+                  }`}
+                >
                   <HeldWhileDragging held={dragUnderWay}>
                     <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-xs text-muted-foreground">
+                      <p
+                        className={
+                          boardView.workspace &&
+                          !isDesktop(boardView.viewport)
+                            ? "sr-only"
+                            : "text-xs text-muted-foreground"
+                        }
+                      >
                         Drag a room to move it, a corner or edge grip to resize
                         it, a green handle to move an outer wall. Everything
                         snaps to{" "}
@@ -2542,17 +2688,27 @@ export default function PlanStudio() {
                   {/* Rulers along the board, as on a drafting sheet. */}
                   <div
                     data-board-rulers
-                    className="relative hidden pl-4 sm:block"
+                    className={
+                      canvasFirst ? "hidden" : "relative hidden pl-4 sm:block"
+                    }
                     aria-hidden
                   >
                     <div className="flex h-4 items-end overflow-hidden rounded-t-md bg-card/80">
                       <BoardRuler orientation="horizontal" length={1200} />
                     </div>
                   </div>
-                  <div className="relative sm:pl-4">
+                  <div
+                    className={
+                      canvasFirst ? "relative order-first mb-2" : "relative sm:pl-4"
+                    }
+                  >
                     <div
                       aria-hidden
-                      className="absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md bg-card/80 sm:block"
+                      className={
+                        canvasFirst
+                          ? "hidden"
+                          : "absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md bg-card/80 sm:block"
+                      }
                     >
                       <BoardRuler orientation="vertical" length={1200} />
                     </div>
@@ -2573,7 +2729,10 @@ export default function PlanStudio() {
                         fullscreen: boardView.fullscreen,
                         landscape: boardView.landscape,
                         workspace: boardView.workspace,
-                      })} plan-studio-sheet`}
+                      })} plan-studio-sheet dark`}
+                      // The CAD sheet: the board draws with its dark palette
+                      // (light ink on graphite) inside the white workspace.
+                      data-sheet-theme="cad-dark"
                     >
                       {/* Top left: the board's own toolbar (magnet, undo, zoom)
                       sits top right, and this button used to cover its zoom
@@ -3508,8 +3667,14 @@ export default function PlanStudio() {
 
               {/* Inspector: the drawer, in collapsible groups */}
               <aside
+                id="studio-inspector"
                 aria-label="Inspector"
                 data-studio-inspector
+                hidden={
+                  boardView.workspace &&
+                  workspaceLayout(boardView.viewport) === "columns" &&
+                  !inspectorPane
+                }
                 className={
                   boardView.workspace
                     ? "studio-inspector min-h-0 overflow-y-auto border-l border-border"

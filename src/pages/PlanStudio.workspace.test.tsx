@@ -175,7 +175,7 @@ describe("inspector groups", () => {
 describe("landscape workspace", () => {
   const open = () =>
     fireEvent.click(
-      screen.getByRole("button", { name: /Landscape workspace/ }),
+      screen.getByRole("button", { name: /CAD workspace/ }),
     );
 
   it("takes the screen with the palette, board and drawer side by side", () => {
@@ -234,3 +234,91 @@ describe("landscape workspace", () => {
     expect(studioWindow().dataset.workspace).toBe("true");
   });
 });
+
+describe("CAD workspace (2026-12-26)", () => {
+  const open = () =>
+    fireEvent.click(screen.getByRole("button", { name: /CAD workspace/ }));
+  const saveState = () =>
+    screen.getByTestId("studio-save-state").getAttribute("data-save-state");
+
+  it("titles the window with the brand, the plan name and its save state", () => {
+    renderStudio();
+    open();
+    const bar = studioWindow().querySelector(
+      "[data-studio-titlebar]",
+    ) as HTMLElement;
+    expect(bar.querySelector("[data-studio-brand]")?.textContent).toContain(
+      "Plan Studio",
+    );
+    expect(within(bar).getByLabelText("Plan name")).toBeInTheDocument();
+    expect(within(bar).getByTestId("studio-save-state")).toHaveTextContent(
+      "Not saved yet",
+    );
+    // One row: the title bar never wraps its tools under the name.
+    expect(bar.className).toContain("flex-nowrap");
+  });
+
+  it("says Saved after a save and Unsaved changes after the next edit", async () => {
+    renderStudio();
+    open();
+    fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+    expect(saveState()).toBe("new");
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    await screen.findByText("Saved");
+    expect(saveState()).toBe("saved");
+    fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+    await screen.findByText("Unsaved changes");
+    // Undo back to the saved plan reads as saved again.
+    fireEvent.click(screen.getByRole("button", { name: /^Undo$/ }));
+    await screen.findByText("Saved");
+  });
+
+  it("hides and shows the inspector, giving the canvas its column", () => {
+    renderStudio();
+    open();
+    const body = studioWindow().querySelector(
+      "[data-studio-body]",
+    ) as HTMLElement;
+    const inspector = studioWindow().querySelector(
+      "[data-studio-inspector]",
+    ) as HTMLElement;
+    const toggle = screen.getByRole("button", { name: /^Inspector$/ });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveAttribute("aria-controls", "studio-inspector");
+    fireEvent.click(toggle);
+    expect(inspector.hidden).toBe(true);
+    expect(body.style.gridTemplateColumns).toBe("200px minmax(0, 1fr)");
+    fireEvent.click(toggle);
+    expect(inspector.hidden).toBe(false);
+    expect(body.style.gridTemplateColumns).toBe("200px minmax(0, 1fr) 360px");
+  });
+
+  it("opens a rotated phone on the canvas, with the inspector a tap away", () => {
+    setViewport(844, 390);
+    renderStudio();
+    open();
+    const win = studioWindow();
+    const body = win.querySelector("[data-studio-body]") as HTMLElement;
+    expect(body.style.gridTemplateColumns).toBe("56px minmax(0, 1fr)");
+    expect(
+      (win.querySelector("[data-studio-inspector]") as HTMLElement).hidden,
+    ).toBe(true);
+    expect(win.querySelector("[data-canvas-first]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Inspector$/ }));
+    expect(
+      (win.querySelector("[data-studio-inspector]") as HTMLElement).hidden,
+    ).toBe(false);
+    // Every drawer group is still there to edit.
+    for (const id of ["walls", "plot", "rooms", "checks", "library"]) {
+      expect(win.querySelector(`[data-inspector-group="${id}"]`)).not.toBeNull();
+    }
+  });
+
+  it("draws the board on the dark CAD sheet", () => {
+    renderStudio();
+    const sheet = document.querySelector(".plan-studio-sheet") as HTMLElement;
+    expect(sheet.classList.contains("dark")).toBe(true);
+    expect(sheet.dataset.sheetTheme).toBe("cad-dark");
+  });
+});
+

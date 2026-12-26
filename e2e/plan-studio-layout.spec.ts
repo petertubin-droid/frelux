@@ -11,7 +11,7 @@
  * wider than the screen.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { dismissCookieBanner } from "./helpers";
+import { dismissCookieBanner, preferStudioPageView } from "./helpers";
 
 // Every test here sets its own screen, so it runs once, in the desktop project.
 // eslint-disable-next-line no-empty-pattern -- Playwright needs the fixture pattern
@@ -49,6 +49,7 @@ const rooms = (page: Page) => board(page).locator("[data-room-id]");
 
 async function openStudio(page: Page) {
   await dismissCookieBanner(page);
+  await preferStudioPageView(page);
   await page.goto("/plan-studio");
   // The studio is a large lazy chunk; the other Plan Studio specs allow a minute.
   await expect(drawingArea(page)).toBeVisible({ timeout: 60_000 });

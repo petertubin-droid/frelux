@@ -1,5 +1,7 @@
 /**
- * The Plan Studio landscape workspace in a real browser (2026-12-21).
+ * The Plan Studio CAD workspace in a real browser (2026-12-21, redesigned
+ * 2026-12-26: it opens on its own on a desktop and keeps a visitor's choice to
+ * leave it).
  *
  * jsdom has no layout, so whether the tool palette, the board and the drawer
  * really sit side by side and fill the screen can only be measured here.
@@ -20,13 +22,15 @@ async function openStudio(page: Page, size: { width: number; height: number }) {
 }
 
 async function enterWorkspace(page: Page) {
+  const open = page.locator("[data-studio-window][data-workspace]");
+  if (await open.isVisible().catch(() => false)) return;
   // A rotated phone opens on the board-only landscape layer, which offers the
   // workspace itself; everywhere else the title bar's button does.
   const fromBoard = page.getByRole("button", {
     name: "Show the board with the drawer",
   });
   if (await fromBoard.isVisible().catch(() => false)) await fromBoard.click();
-  else await page.getByRole("button", { name: /Landscape workspace/ }).click();
+  else await page.getByRole("button", { name: /CAD workspace/ }).click();
   await expect(
     page.locator("[data-studio-window][data-workspace]"),
   ).toBeVisible();
@@ -59,6 +63,9 @@ for (const size of [
     expect(Math.abs(win.height - screenSize.height)).toBeLessThanOrEqual(1);
     expect(win.width).toBeGreaterThanOrEqual(screenSize.width - 20);
 
+    // A rotated phone opens on the canvas; the inspector is one tap away.
+    const toggle = page.getByRole("button", { name: /^Inspector$/ });
+    if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
     const rail = await box(page, "[data-studio-rail]");
     const board = await box(page, '[data-tutorial="board"]');
     const drawer = await box(page, "[data-studio-inspector]");
@@ -104,17 +111,60 @@ test("drawer groups collapse and the inspector keeps working in the workspace", 
   await expect(page.locator("[data-room-id]")).toHaveCount(1);
 });
 
-test("the drawing sheet stays white inside the dark studio window", async ({
+test("the CAD workspace opens on its own on a desktop and remembers leaving", async ({
+  page,
+}) => {
+  // Three cold loads of the studio's large chunk.
+  test.setTimeout(180_000);
+  await openStudio(page, { width: 1440, height: 900 });
+  const win = page.locator("[data-studio-window][data-workspace]");
+  await expect(win).toBeVisible();
+  await expect(page.getByTestId("studio-save-state")).toHaveText(/Not saved yet/);
+  await page.getByRole("button", { name: /^Add room$/ }).click();
+  await page.getByRole("button", { name: /^Save$/ }).click();
+  await expect(page.getByTestId("studio-save-state")).toHaveText("Saved");
+  await page.getByRole("button", { name: /Leave workspace/ }).click();
+  await expect(win).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("[data-board-size]")).toBeVisible({ timeout: 60_000 });
+  await expect(win).toHaveCount(0);
+  await page.getByRole("button", { name: /CAD workspace/ }).click();
+  await expect(win).toBeVisible();
+  await page.reload();
+  await expect(win).toBeVisible({ timeout: 60_000 });
+});
+
+test("hiding the inspector gives its width to the canvas", async ({ page }) => {
+  await openStudio(page, { width: 1440, height: 900 });
+  await enterWorkspace(page);
+  const before = await box(page, '[data-tutorial="board"]');
+  await page.getByRole("button", { name: /^Inspector$/ }).click();
+  await expect(page.locator("[data-studio-inspector]")).toBeHidden();
+  await expect
+    .poll(async () => (await box(page, '[data-tutorial="board"]')).width)
+    .toBeGreaterThan(before.width + 200);
+  // Drawing still works with the inspector away.
+  await page.getByRole("button", { name: /^Add room$/ }).click();
+  await expect(page.locator("svg[data-zoom] [data-room-id]")).toHaveCount(1);
+});
+
+test("the dark drafting sheet sits inside white workspace chrome", async ({
   page,
 }) => {
   await openStudio(page, { width: 1440, height: 900 });
-  const sheet = await page
-    .locator('[data-tutorial="board"]')
-    .evaluate((node) => getComputedStyle(node).backgroundColor);
-  const [r, g, b] = (sheet.match(/\d+/g) ?? []).map(Number);
-  expect(Math.min(r, g, b)).toBeGreaterThanOrEqual(240);
+  const rgb = async (selector: string) => {
+    const colour = await page
+      .locator(selector)
+      .first()
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+    return (colour.match(/\d+/g) ?? []).map(Number).slice(0, 3);
+  };
+  const sheet = await rgb(".plan-studio-sheet");
+  expect(Math.max(...sheet)).toBeLessThanOrEqual(40);
+  const chrome = await rgb("[data-studio-titlebar]");
+  expect(Math.min(...chrome)).toBeGreaterThanOrEqual(240);
   const field = await page
     .getByRole("textbox", { name: "Plan name" })
     .evaluate((node) => getComputedStyle(node).color);
-  expect(field).not.toBe("rgb(0, 0, 0)");
+  expect(field).not.toBe("rgb(255, 255, 255)");
 });
