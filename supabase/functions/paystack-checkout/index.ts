@@ -48,6 +48,7 @@ import {
   RATE_LIMITS,
 } from "../_shared/rate-limit.ts";
 import { rateLimitedResponse } from "../_shared/cors.ts";
+import { parseWallet, paystackChannels } from "../_shared/checkout-wallet.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers":
@@ -82,7 +83,10 @@ serveWithCors(async (req: Request) => {
       pack_id,
       document_id,
       documentId,
+      wallet,
     } = await req.json();
+    // Anything that is not the exact wallet name is "no wallet".
+    const walletChoice = parseWallet(wallet);
 
     // ── Document print pass ──
     // Server-priced: the fee is DOCUMENT_PRINT_USD converted at the live
@@ -772,6 +776,11 @@ serveWithCors(async (req: Request) => {
       );
     }
 
+    // Card only when the buyer chose Google Pay; null leaves `channels` out so
+    // the account's own payment channels decide (see
+    // _shared/checkout-wallet.ts).
+    const channels = paystackChannels(walletChoice);
+
     // Initialize transaction with Paystack
     const response = await fetch(
       "https://api.paystack.co/transaction/initialize",
@@ -784,6 +793,7 @@ serveWithCors(async (req: Request) => {
         body: JSON.stringify({
           email,
           amount: checkoutAmount, // minor units
+          ...(channels ? { channels } : {}),
           ...(apiPlanCurrency
             ? { currency: apiPlanCurrency }
             : chargeCurrency

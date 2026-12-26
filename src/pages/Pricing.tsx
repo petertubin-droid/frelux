@@ -46,9 +46,15 @@ import {
   startSubscriptionCheckout,
   fetchConfiguredGateway,
   gatewaysForMarket,
+  currencyForMarket,
   currentGatewayRuntimeConfig,
   type PaymentGateway,
 } from "@/lib/payments/gateway";
+import {
+  googlePayAvailability,
+  isGooglePayReadyOnDevice,
+  type WalletPaymentMethod,
+} from "@/lib/payments/google-pay";
 import { isPremiumEnabled } from "@/lib/premium-access";
 import { classNames } from "@/lib/utils";
 import {
@@ -244,6 +250,35 @@ export default function Pricing() {
     chosenGateway === "nowpayments" || chosenGateway === "btcpay";
   const effectivePriceMarketCode = isCryptoGateway ? null : priceMarketCode;
 
+  // Google Pay sits on top of a card gateway, so it is offered only where the
+  // charge can work: Paystack or Flutterwave, a currency a card settles, and a
+  // secure page. The device itself is asked when the buyer turns the option
+  // on, which keeps Google's script off a page nobody pays on.
+  const [walletChoice, setWalletChoice] =
+    useState<WalletPaymentMethod | null>(null);
+  const [checkingGooglePay, setCheckingGooglePay] = useState(false);
+  const chargeCurrency = useMemo(
+    () => currencyForMarket(effectivePriceMarketCode) ?? "USD",
+    [effectivePriceMarketCode],
+  );
+  const googlePayOption = useMemo(
+    () =>
+      googlePayAvailability({
+        gateway: chosenGateway ?? "paystack",
+        currency: chargeCurrency,
+        secure:
+          typeof window === "undefined"
+            ? false
+            : window.isSecureContext !== false,
+      }),
+    [chosenGateway, chargeCurrency],
+  );
+  useEffect(() => {
+    // Moving to a crypto rail (or a currency with no card) drops the choice:
+    // there is no wallet to draw on those rails.
+    if (!googlePayOption.available) setWalletChoice(null);
+  }, [googlePayOption.available]);
+
   useEffect(() => {
     let alive = true;
     fetchConfiguredGateway().then((gw) => {
@@ -396,6 +431,31 @@ export default function Pricing() {
   // Google Play app: no outside checkout for plans (see app-store-policy).
   const inApp = !digitalCheckoutAllowed();
 
+  /**
+   * Turn Google Pay on or off. The device is asked only here, so a visitor who
+   * never chooses the wallet never loads Google's script, and a device that
+   * cannot pay is told so instead of meeting a dead button.
+   */
+  async function toggleGooglePay() {
+    if (walletChoice === "google_pay") {
+      setWalletChoice(null);
+      return;
+    }
+    setCheckingGooglePay(true);
+    const ready = await isGooglePayReadyOnDevice();
+    setCheckingGooglePay(false);
+    if (!ready) {
+      toast({
+        title: "Google Pay isn't available here",
+        message:
+          "This browser or device can't show Google Pay. The card form opens instead, and every card still works.",
+        type: "info",
+      });
+      return;
+    }
+    setWalletChoice("google_pay");
+  }
+
   async function handleSubscribe(plan: PricingPlan) {
     if (plan.id === "free") {
       navigate("/dashboard");
@@ -485,6 +545,9 @@ export default function Pricing() {
       (chosenGateway ?? undefined) as PaymentGateway | undefined,
       market.marketCode,
       detectedMarket,
+      googlePayOption.available && walletChoice
+        ? { wallet: walletChoice }
+        : undefined,
     );
 
     setLoadingPlan(null);
@@ -666,6 +729,36 @@ export default function Pricing() {
                   </button>
                 ))}
             </div>
+          </div>
+        )}
+        {/* Google Pay: a wallet on top of the card gateway. */}
+        {!inApp && googlePayOption.available && (
+          <div className="mb-4 flex flex-col items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={walletChoice === "google_pay"}
+              data-testid="google-pay-option"
+              disabled={checkingGooglePay}
+              onClick={() => void toggleGooglePay()}
+              className={classNames(
+                "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200",
+                walletChoice === "google_pay"
+                  ? "border-brand-purple bg-white text-black shadow-sm"
+                  : "border-border/70 bg-card/80 text-muted-foreground hover:bg-muted",
+              )}
+            >
+              <span aria-hidden="true" className="font-semibold tracking-tight">
+                G Pay
+              </span>
+              {t("Pay with Google Pay")}
+            </button>
+            {walletChoice === "google_pay" && (
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "The secure card page opens with Google Pay ready. Pick your card there.",
+                )}
+              </p>
+            )}
           </div>
         )}
         <div className="flex justify-center">

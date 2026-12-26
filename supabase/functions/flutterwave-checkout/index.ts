@@ -53,6 +53,7 @@ import {
   RATE_LIMITS,
 } from "../_shared/rate-limit.ts";
 import { rateLimitedResponse } from "../_shared/cors.ts";
+import { flutterwavePaymentOptions, parseWallet } from "../_shared/checkout-wallet.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers":
@@ -91,7 +92,10 @@ serveWithCors(async (req: Request) => {
       pack_id,
       document_id,
       documentId,
+      wallet,
     } = await req.json();
+    // Anything that is not the exact wallet name is "no wallet".
+    const walletChoice = parseWallet(wallet);
     const plan = typeof plan_id === "string" ? plan_id : "";
     const cycle = billing_cycle === "yearly" ? "yearly" : "monthly";
     const isTokenPurchase = purpose === "token_purchase";
@@ -424,7 +428,9 @@ serveWithCors(async (req: Request) => {
         amount,
         currency: charge.currency,
         redirect_url: redirectUrl,
-        payment_options: "card,banktransfer,ussd",
+        // Google Pay chosen at checkout: the card flow is where Flutterwave
+        // draws it. Otherwise keep every channel the account offers.
+        payment_options: flutterwavePaymentOptions(walletChoice),
         customer: {
           email,
         },

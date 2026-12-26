@@ -20,6 +20,7 @@ import {
   isSupabaseConfigured,
   getFunctionErrorMessage,
 } from "@/lib/supabase";
+import type { WalletPaymentMethod } from "@/lib/payments/google-pay";
 import type { SubscriptionPlan } from "@/lib/subscription";
 
 export interface PaystackInitializeResponse {
@@ -76,6 +77,11 @@ export async function initializeSubscriptionCheckout(
    * visitor who is not in Nigeria.
    */
   originMarketCode?: string | null,
+  /**
+   * "google_pay" narrows the hosted page to the card channel, which is where
+   * Paystack draws its Google Pay button. Null leaves every channel on.
+   */
+  wallet?: WalletPaymentMethod | null,
 ): Promise<
   { authorization_url: string; reference: string } | { error: string }
 > {
@@ -100,6 +106,7 @@ export async function initializeSubscriptionCheckout(
       user_id: userId,
       market_code: marketCode ?? null,
       origin_market: originMarketCode ?? null,
+      wallet: wallet ?? null,
       callback_url: `${window.location.origin}/pricing?status=verify&ref=${reference}`,
       metadata: {
         plan,

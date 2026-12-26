@@ -28,6 +28,16 @@ vi.mock("@/lib/subscription-pricing", async (importOriginal) => {
   };
 });
 
+// The device check talks to Google, so the page tests answer for it.
+vi.mock("@/lib/payments/google-pay", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/payments/google-pay")>();
+  return {
+    ...actual,
+    isGooglePayReadyOnDevice: vi.fn(async () => deviceState.ready),
+  };
+});
+
 vi.mock("@/lib/credits", () => ({
   getCreditWallet: vi.fn().mockResolvedValue(null),
   getActivityStreak: vi.fn().mockResolvedValue(null),
@@ -36,6 +46,8 @@ vi.mock("@/lib/credits", () => ({
 }));
 
 const marketState = { code: "US" };
+/** Whether the fake device can show Google Pay. */
+const deviceState = { ready: true };
 const originState = { code: null as string | null };
 const localRowsState: {
   market_code: string;
@@ -95,6 +107,7 @@ beforeEach(() => {
   marketState.code = "US";
   originState.code = "US";
   localRowsState.length = 0;
+  deviceState.ready = true;
 });
 
 async function renderPage() {
@@ -215,6 +228,37 @@ describe("Pricing, crypto portal and retired BTCPay option", () => {
       expect(getByTestId("plan-price-pro").textContent).toBe("$4.99");
       expect(getByTestId("plan-price-pro").getAttribute("data-currency")).toBe("USD");
     });
+  });
+});
+
+describe("Pricing, Google Pay option", () => {
+  it("offers Google Pay on a card gateway and withdraws it on the crypto rail", async () => {
+    const { findByTestId, getByRole, queryByTestId } = await renderPage();
+    expect(await findByTestId("google-pay-option")).toBeInTheDocument();
+    fireEvent.click(getByRole("radio", { name: /crypto/i }));
+    await vi.waitFor(() =>
+      expect(queryByTestId("google-pay-option")).toBeNull(),
+    );
+  });
+
+  it("turns on once the device says it can pay", async () => {
+    const { findByTestId } = await renderPage();
+    const pill = await findByTestId("google-pay-option");
+    fireEvent.click(pill);
+    await vi.waitFor(() =>
+      expect(pill.getAttribute("aria-pressed")).toBe("true"),
+    );
+  });
+
+  it("explains instead of pressing when the device cannot pay", async () => {
+    deviceState.ready = false;
+    const { findByTestId, findByText } = await renderPage();
+    const pill = await findByTestId("google-pay-option");
+    fireEvent.click(pill);
+    expect(
+      await findByText(/Google Pay isn't available here/i),
+    ).toBeInTheDocument();
+    expect(pill.getAttribute("aria-pressed")).toBe("false");
   });
 });
 

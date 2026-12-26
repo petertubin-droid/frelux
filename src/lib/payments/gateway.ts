@@ -23,6 +23,7 @@ import {
   isPaystackConfigured,
 } from "@/lib/paystack";
 import { BUILTIN_MARKET_PROFILES } from "@/lib/international/market-context";
+import type { WalletPaymentMethod } from "@/lib/payments/google-pay";
 import type { SubscriptionPlan } from "@/lib/subscription";
 
 export type PaymentGateway =
@@ -171,6 +172,7 @@ async function initializeFlutterwaveSubscription(
   userId: string,
   marketCode?: string | null,
   originMarketCode?: string | null,
+  wallet?: WalletPaymentMethod | null,
 ): Promise<CheckoutStartResult> {
   const { data, error } = await supabase.functions.invoke(
     "flutterwave-checkout",
@@ -183,6 +185,9 @@ async function initializeFlutterwaveSubscription(
         user_id: userId,
         market_code: marketCode ?? null,
         origin_market: originMarketCode ?? null,
+        // "google_pay" asks the gateway page for its card flow, where the
+        // Google Pay button lives. Null keeps every channel it normally shows.
+        wallet: wallet ?? null,
       },
     },
   );
@@ -212,6 +217,12 @@ export async function startSubscriptionCheckout(
   preferred?: PaymentGateway,
   marketCode?: string | null,
   originMarketCode?: string | null,
+  /**
+   * A wallet the buyer chose instead of a card form. Only Google Pay exists
+   * today, and only the card gateways can draw it; the edge function narrows
+   * its checkout to the card channel when it arrives.
+   */
+  options: { wallet?: WalletPaymentMethod | null } = {},
 ): Promise<CheckoutStartResult> {
   const appBlock = digitalCheckoutBlock();
   if (appBlock) return { error: appBlock };
@@ -240,6 +251,7 @@ export async function startSubscriptionCheckout(
       userId,
       marketCode,
       originMarketCode,
+      options.wallet ?? null,
     );
     if (!("error" in result)) {
       return { authorization_url: result.authorization_url };
@@ -258,6 +270,7 @@ export async function startSubscriptionCheckout(
         userId,
         marketCode,
         originMarketCode,
+        options.wallet ?? null,
       );
       if ("authorization_url" in fallback) return fallback;
       return {
@@ -312,6 +325,7 @@ export async function startSubscriptionCheckout(
       userId,
       marketCode,
       originMarketCode,
+      options.wallet ?? null,
     );
   }
 
