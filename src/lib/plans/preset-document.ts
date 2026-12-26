@@ -2782,7 +2782,7 @@ export interface NewOpening {
   panes?: number;
 }
 
-const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
+export const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
   window: 900,
   internal_door: 0,
   entrance_door: 0,

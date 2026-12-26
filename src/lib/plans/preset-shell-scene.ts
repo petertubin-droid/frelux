@@ -21,8 +21,10 @@
  */
 
 import {
+  DEFAULT_SILL_MM,
   DEFAULT_WALLS,
   measuresOf,
+  partitionSharedSpans,
   roomRotationDeg,
   type PresetDocument,
   type PresetRoom,
@@ -31,7 +33,16 @@ import {
 import { isOpenSpace } from "./plan-walls";
 import { planWallSpecFor } from "./plan-wall-spec";
 import type { SpaceType } from "@/lib/measurement/types";
-import type { OpeningCategory } from "@/lib/estimation/openings";
+import {
+  openingDefaultsForMarket,
+  type OpeningCategory,
+} from "@/lib/estimation/openings";
+import {
+  resolvedWallHeightMm,
+  wallLengthM,
+  type PresetWall,
+  type PresetWallOpening,
+} from "./partition-walls";
 import { openingStyleOf, panesOf, type OpeningStyle } from "./opening-styles";
 
 export type ShellBoxKind =
@@ -1159,6 +1170,168 @@ function outdoorBoxes(
   return boxes;
 }
 
+/** A drawn wall's door, window or plain opening, as the shell's categories. */
+function partitionOpeningCategory(
+  opening: Pick<PresetWallOpening, "category">,
+): OpeningCategory {
+  return opening.category === "window" ? "window" : "internal_door";
+}
+
+/**
+ * Walls drawn by hand, in 3D.
+ *
+ * A drawn wall is a straight line at any angle, so each is built in its own
+ * frame, like a turned room's edge: solid from its start to its first opening,
+ * wall under each window's sill and a lintel over every head, solid again to
+ * the next. Every box is placed by turning its centre to the wall's direction,
+ * and the renderer turns it by the same angle.
+ *
+ * Thickness is the wall's own, or the drawing's partition thickness; height is
+ * the wall's own, or the ceiling of its floor (`resolvedWallHeightMm`, which the
+ * quantities use too). A stretch drawn over a room wall is that room wall, which
+ * is already built: it is left out here exactly as it is left out of the
+ * quantities, so the two never disagree and nothing is doubled.
+ *
+ * A plain opening (category "opening") is a hole with nothing in it; a door
+ * gets its leaf and frame and a window its glass, in the style it was placed
+ * with. A reshaped wall is already its pieces, so a shift, bend or curve shows
+ * as it is drawn.
+ */
+export function partitionWallBoxes(
+  document: PresetDocument,
+  wall: PresetWall,
+  floorY: number,
+  walls: PresetWalls,
+  fills: ShellFill[],
+  marketCode: string,
+  /** Stretches already built as room walls, metres from the wall's start. */
+  shared: ReadonlyArray<readonly [number, number]> = [],
+): ShellBox[] {
+  const boxes: ShellBox[] = [];
+  const length = wallLengthM(wall);
+  if (!(length > 0.001)) return boxes;
+  const thickness =
+    (wall.thicknessMm && wall.thicknessMm > 0
+      ? wall.thicknessMm
+      : walls.internalThicknessMm) / 1000;
+  const height = resolvedWallHeightMm(document, wall) / 1000;
+  const ux = (wall.x2 - wall.x1) / length;
+  const uy = (wall.y2 - wall.y1) / length;
+  const angle = mm((Math.atan2(uy, ux) * 180) / Math.PI);
+  const defaults = openingDefaultsForMarket(marketCode);
+
+  /** A box along the run (from, to), shifted across it by `across`. */
+  const place = (
+    kind: ShellBoxKind | ShellFillKind,
+    from: number,
+    to: number,
+    y: number,
+    h: number,
+    depth: number,
+    across = 0,
+    category?: OpeningCategory,
+  ) => {
+    const along = (from + to) / 2;
+    // Across the wall is the run turned a quarter: (−uy, ux).
+    const cx = wall.x1 + ux * along - uy * across;
+    const cz = wall.y1 + uy * along + ux * across;
+    const w = to - from;
+    const placed = {
+      x: mm(cx - w / 2),
+      z: mm(cz - depth / 2),
+      y: mm(y),
+      w: mm(w),
+      d: mm(depth),
+      h: mm(h),
+      ...(angle ? { rotY: angle } : {}),
+    };
+    if (category) {
+      fills.push({ kind: kind as ShellFillKind, category, ...placed });
+      return;
+    }
+    boxes.push({ kind: kind as ShellBoxKind, ...placed });
+  };
+
+  // Solid stretches: the run less what a room wall already builds.
+  const solid = subtract(
+    [{ from: 0, to: length }],
+    shared.map(([from, to]) => ({ from, to })),
+  );
+  const solidWall = (from: number, to: number, y: number, h: number) => {
+    for (const piece of subtract(solid, [
+      { from: -Infinity, to: from },
+      { from: to, to: Infinity },
+    ])) {
+      place("wall", piece.from, piece.to, y, h, thickness);
+    }
+  };
+
+  const cuts = (wall.openings ?? [])
+    .map((opening) => {
+      const category = partitionOpeningCategory(opening);
+      const widthM = Math.max(0, opening.widthMm) / 1000;
+      const from = Math.min(
+        Math.max(0, opening.offsetMm / 1000),
+        Math.max(0, length - widthM),
+      );
+      const sillM =
+        Math.max(0, opening.sillMm ?? DEFAULT_SILL_MM[category]) / 1000;
+      const tall = Math.max(
+        300,
+        opening.heightMm ?? defaults[category].heightMm,
+      );
+      return {
+        from,
+        to: Math.min(length, from + widthM),
+        sillM: Math.min(sillM, height),
+        topM: Math.min(height, sillM + tall / 1000),
+        ...joineryFacts({
+          category,
+          widthMm: opening.widthMm,
+          // A plain opening is an archway: a hole with nothing in it.
+          style: opening.category === "opening" ? "archway" : opening.style,
+          hinge: opening.hinge,
+        }),
+      };
+    })
+    .filter((cut) => cut.to - cut.from > 0.001)
+    .sort((a, b) => a.from - b.from);
+
+  let cursor = 0;
+  for (const cut of cuts) {
+    if (cut.from > cursor + 0.001) solidWall(cursor, cut.from, floorY, height);
+    if (cut.sillM > 0.001) solidWall(cut.from, cut.to, floorY, cut.sillM);
+    joinery(
+      cut,
+      cut.from,
+      cut.to,
+      cut.sillM,
+      cut.topM,
+      thickness,
+      (kind, from, to, y, h, depth, offset = 0) =>
+        place(kind, from, to, floorY + y, h, depth, offset, cut.category),
+    );
+    if (cut.topM < height - 0.001) {
+      for (const piece of subtract(solid, [
+        { from: -Infinity, to: cut.from },
+        { from: cut.to, to: Infinity },
+      ])) {
+        place(
+          "lintel",
+          piece.from,
+          piece.to,
+          floorY + cut.topM,
+          height - cut.topM,
+          thickness,
+        );
+      }
+    }
+    cursor = Math.max(cursor, cut.to);
+  }
+  if (cursor < length - 0.001) solidWall(cursor, length, floorY, height);
+  return boxes;
+}
+
 /**
  * Build the shell for a drawing.
  *
@@ -1173,9 +1346,16 @@ export function buildPresetShell(
   const market = wallsForMarket(document.marketCode ?? marketCode ?? "NG");
   const walls = document.walls ?? market.walls;
   const rooms = document.rooms ?? [];
-  const floors = Math.max(1, ...rooms.map((room) => (room.floor ?? 0) + 1));
+  const partitions = document.partitions ?? [];
+  const floors = Math.max(
+    1,
+    ...rooms.map((room) => (room.floor ?? 0) + 1),
+    ...partitions.map((wall) => (wall.floor ?? 0) + 1),
+  );
   const boxes: ShellBox[] = [];
   const fills: ShellFill[] = [];
+  // What of each drawn wall a room wall already builds.
+  const sharedSpans = partitionSharedSpans(rooms, partitions);
 
   // Storey height per floor: the tallest ceiling drawn on it.
   const floorTops: number[] = [];
@@ -1189,8 +1369,22 @@ export function buildPresetShell(
 
   for (let floor = 0; floor < floors; floor += 1) {
     const onFloor = rooms.filter((room) => (room.floor ?? 0) === floor);
-    if (onFloor.length === 0) continue;
     const base = floorTops[floor];
+    for (const wall of partitions) {
+      if ((wall.floor ?? 0) !== floor) continue;
+      boxes.push(
+        ...partitionWallBoxes(
+          document,
+          wall,
+          base,
+          walls,
+          fills,
+          market.marketCode,
+          sharedSpans.get(wall.id) ?? [],
+        ),
+      );
+    }
+    if (onFloor.length === 0) continue;
     const square: PresetRoom[] = [];
     for (const room of onFloor) {
       if (roomRotationDeg(room) !== 0) {
@@ -1219,10 +1413,9 @@ export function buildPresetShell(
   }
 
   const measures = measuresOf(document);
-  const placed = rooms.reduce(
-    (total, room) => total + (room.openings?.length ?? 0),
-    0,
-  );
+  const placed =
+    rooms.reduce((total, room) => total + (room.openings?.length ?? 0), 0) +
+    partitions.reduce((total, wall) => total + (wall.openings?.length ?? 0), 0);
   const counted = rooms.reduce(
     (total, room) =>
       total + Math.max(0, room.doors ?? 0) + Math.max(0, room.windows ?? 0),
