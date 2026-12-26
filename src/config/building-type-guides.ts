@@ -43,9 +43,24 @@ export const RESIDENTIAL_QUANTITY_GUIDES: readonly BuildingTypeGuide[] = [
     answers: "how many sheets cover the roof, with laps and waste",
   },
   {
+    label: "Electrical points and cable",
+    path: "/learn/how-to-take-off-electrical-points-and-cable/",
+    answers: "sockets, switches, lighting points and cable runs",
+  },
+  {
+    label: "Plumbing first and second fix",
+    path: "/learn/how-to-estimate-plumbing-first-and-second-fix/",
+    answers: "pipework, fittings and sanitary items in two stages",
+  },
+  {
     label: "Plastering and rendering",
     path: "/learn/how-to-calculate-plastering-and-rendering-materials/",
     answers: "cement and sand to plaster the walls",
+  },
+  {
+    label: "Floor screeding",
+    path: "/learn/how-to-calculate-screeding-material-quantities/",
+    answers: "cement and sand for the floor screed at your thickness",
   },
   {
     label: "Tile quantities",
@@ -53,9 +68,19 @@ export const RESIDENTIAL_QUANTITY_GUIDES: readonly BuildingTypeGuide[] = [
     answers: "how many tiles and boxes each floor and wall needs",
   },
   {
+    label: "POP ceilings",
+    path: "/learn/how-to-calculate-pop-ceiling-material-quantities/",
+    answers: "POP and board materials for the ceiling area",
+  },
+  {
     label: "Paint quantity",
     path: "/learn/how-to-calculate-paint-quantity-interior-walls/",
     answers: "litres and buckets of paint for the wall area and coats",
+  },
+  {
+    label: "Labour",
+    path: "/learn/labour-rates-versus-output-rates-in-construction/",
+    answers: "how output rates turn quantities into labour days",
   },
   {
     label: "Bill of quantities",
