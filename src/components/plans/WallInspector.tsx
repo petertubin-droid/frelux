@@ -12,6 +12,8 @@
  * reports what the person asked for.
  */
 import { useMemo, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
+import { fill } from "@/lib/diaspora/display";
 import {
   AppWindow,
   DoorOpen,
@@ -120,6 +122,12 @@ const OPENING_LABELS: Record<WallOpeningCategory, string> = {
   opening: "Opening",
 };
 
+const ADD_OPENING_LABELS: Record<WallOpeningCategory, string> = {
+  door: "Add a door to this wall",
+  window: "Add a window to this wall",
+  opening: "Add an opening to this wall",
+};
+
 const OPENING_ICONS: Record<WallOpeningCategory, typeof DoorOpen> = {
   door: DoorOpen,
   window: AppWindow,
@@ -131,9 +139,14 @@ export function wallLabel(
   wall: PresetWall,
   index: number,
   system: UnitSystem = "metric",
+  t: (key: string) => string = (key) => key,
 ): string {
   const u = unitsFor(system);
-  return `Wall ${index + 1}, ${u.toLong(wallRunLengthM(wall)).toFixed(2)} ${u.long}`;
+  return fill(t("Wall {n}, {length} {unit}"), {
+    n: index + 1,
+    length: u.toLong(wallRunLengthM(wall)).toFixed(2),
+    unit: u.long,
+  });
 }
 
 export const smallButton =
@@ -152,6 +165,7 @@ export function WallInspector({
   onShapeDraftChange,
   formatLength,
 }: WallInspectorProps) {
+  const { t } = useLanguage();
   const [shapeMessage, setShapeMessage] = useState<string | null>(null);
   const u = unitsFor(unitSystem);
   const ceilingM = Math.max(
@@ -213,13 +227,13 @@ export function WallInspector({
     <section
       id="studio-walls"
       data-tutorial="walls"
-      aria-label="Walls"
+      aria-label={t("Walls")}
       className="rounded-xl border border-border bg-card p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
           <Wallpaper className="h-4 w-4" aria-hidden />
-          Walls
+          {t("Walls")}
         </h2>
         <div className="flex items-center gap-1">
           {onToggleDrawWall && (
@@ -227,37 +241,39 @@ export function WallInspector({
               type="button"
               onClick={onToggleDrawWall}
               aria-pressed={drawingWall}
-              aria-label="Draw a wall on the board"
+              aria-label={t("Draw a wall on the board")}
               className={`${smallButton} ${
                 drawingWall ? "border-primary bg-primary/10 text-primary" : ""
               }`}
             >
               <PenLine className="h-3.5 w-3.5" aria-hidden />
-              {drawingWall ? "Drawing…" : "Draw wall"}
+              {drawingWall ? t("Drawing…") : t("Draw wall")}
             </button>
           )}
           <button
             type="button"
             onClick={addWallHere}
-            aria-label="Add a wall"
+            aria-label={t("Add a wall")}
             className={smallButton}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
-            Add wall
+            {t("Add wall")}
           </button>
         </div>
       </div>
       {drawingWall && (
         <p role="status" className="mt-2 text-xs text-primary">
-          Press on the board where the wall starts and drag to where it ends. It
-          runs along the grid; hold Shift for an angle. Esc stops drawing.
+          {t(
+            "Press on the board where the wall starts and drag to where it ends. It runs along the grid; hold Shift for an angle. Esc stops drawing.",
+          )}
         </p>
       )}
 
       {walls.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          No walls drawn by hand yet. Add one, then drag it on the board, turn
-          it, or hang a door or a window on it.
+          {t(
+            "No walls drawn by hand yet. Add one, then drag it on the board, turn it, or hang a door or a window on it.",
+          )}
         </p>
       ) : (
         <ul className="mt-3 space-y-1">
@@ -273,11 +289,13 @@ export function WallInspector({
                     : "border-border hover:bg-muted"
                 }`}
               >
-                {wallLabel(wall, index, unitSystem)}
+                {wallLabel(wall, index, unitSystem, t)}
                 {wall.openings?.length ? (
                   <span className="ml-1 text-xs text-muted-foreground">
-                    · {wall.openings.length} opening
-                    {wall.openings.length === 1 ? "" : "s"}
+                    ·{" "}
+                    {wall.openings.length === 1
+                      ? t("1 opening")
+                      : fill(t("{count} openings"), { count: wall.openings.length })}
                   </span>
                 ) : null}
               </button>
@@ -291,10 +309,10 @@ export function WallInspector({
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Length ({u.long})
+                {t("Length")} ({u.long})
               </span>
               <DraftNumberField
-                aria-label="Wall length"
+                aria-label={t("Wall length")}
                 value={
                   Math.round(u.toLong(wallLengthMm(selected) / 1000) * 100) /
                   100
@@ -314,10 +332,10 @@ export function WallInspector({
             </label>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Angle (degrees)
+                {t("Angle (degrees)")}
               </span>
               <DraftNumberField
-                aria-label="Wall angle"
+                aria-label={t("Wall angle")}
                 value={Math.round(wallAngleDeg(selected))}
                 // The same 0 to 360 range the wall's angle is stored in: the
                 // old -180 to 180 range clamped a 270° wall to 180° on blur
@@ -339,10 +357,10 @@ export function WallInspector({
             </label>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Thickness ({u.short})
+                {t("Thickness")} ({u.short})
               </span>
               <DraftNumberField
-                aria-label="Wall thickness"
+                aria-label={t("Wall thickness")}
                 value={
                   Math.round(
                     u.toShort(thicknessM * 1000) * 10 ** u.shortDecimals,
@@ -368,10 +386,10 @@ export function WallInspector({
             </label>
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                Height ({u.long})
+                {t("Height")} ({u.long})
               </span>
               <DraftNumberField
-                aria-label="Wall height"
+                aria-label={t("Wall height")}
                 aria-describedby={`wall-height-note-${selected.id}`}
                 value={
                   Math.round(
@@ -407,14 +425,14 @@ export function WallInspector({
                 className="mt-0.5 block text-[11px] text-muted-foreground"
               >
                 {selected.heightMm && selected.heightMm > 0
-                  ? "A low wall: priced at this height."
-                  : "Full height, up to the ceiling."}
+                  ? t("A low wall: priced at this height.")
+                  : t("Full height, up to the ceiling.")}
               </span>
             </label>
             <div className="flex items-end gap-1">
               <button
                 type="button"
-                aria-label="Turn the wall 90 degrees"
+                aria-label={t("Turn the wall 90 degrees")}
                 className={smallButton}
                 onClick={() =>
                   commit(
@@ -428,7 +446,7 @@ export function WallInspector({
               </button>
               <button
                 type="button"
-                aria-label="Turn the wall 15 degrees left"
+                aria-label={t("Turn the wall 15 degrees left")}
                 className={smallButton}
                 onClick={() =>
                   commit(
@@ -442,7 +460,7 @@ export function WallInspector({
               </button>
               <button
                 type="button"
-                aria-label="Turn the wall 15 degrees right"
+                aria-label={t("Turn the wall 15 degrees right")}
                 className={smallButton}
                 onClick={() =>
                   commit(
@@ -474,7 +492,7 @@ export function WallInspector({
                 if (!request) return;
                 const result = reshapeWallSection(document, request);
                 if (!result.ok) {
-                  setShapeMessage(result.reason);
+                  setShapeMessage(t(result.reason));
                   return;
                 }
                 commit(() => result.document, `${draft.kind} wall`);
@@ -496,8 +514,18 @@ export function WallInspector({
             return (
               <div data-wall-shape-group={tag.group} className="text-xs">
                 <p className="text-muted-foreground">
-                  Part of a {WALL_SHAPE_LABELS[tag.kind].toLowerCase()} ({count}{" "}
-                  {count === 1 ? "piece" : "pieces"}).
+                  {fill(
+                    count === 1
+                      ? t("Part of a {shape} ({count} piece).")
+                      : t("Part of a {shape} ({count} pieces)."),
+                    {
+                      shape: (t(`wall shape: ${tag.kind}`) === `wall shape: ${tag.kind}`
+                        ? WALL_SHAPE_LABELS[tag.kind]
+                        : t(`wall shape: ${tag.kind}`)
+                      ).toLowerCase(),
+                      count,
+                    },
+                  )}
                 </p>
                 <button
                   type="button"
@@ -505,7 +533,7 @@ export function WallInspector({
                   onClick={() => {
                     const result = straightenShape(document, tag.group);
                     if (!result.ok) {
-                      setShapeMessage(result.reason);
+                      setShapeMessage(t(result.reason));
                       return;
                     }
                     setShapeMessage(null);
@@ -513,7 +541,7 @@ export function WallInspector({
                     onSelectWall(result.wallIds[0] ?? null);
                   }}
                 >
-                  Straighten
+                  {t("Straighten")}
                 </button>
               </div>
             );
@@ -526,7 +554,7 @@ export function WallInspector({
 
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">
-              Openings on this wall
+              {t("Openings on this wall")}
             </p>
             <div className="mt-1 flex flex-wrap gap-1">
               {(["door", "window", "opening"] as WallOpeningCategory[]).map(
@@ -536,7 +564,7 @@ export function WallInspector({
                     <button
                       key={category}
                       type="button"
-                      aria-label={`Add a ${OPENING_LABELS[category].toLowerCase()} to this wall`}
+                      aria-label={t(ADD_OPENING_LABELS[category])}
                       className={smallButton}
                       disabled={maxOpening < WALL_OPENING_MIN_MM}
                       onClick={() =>
@@ -548,7 +576,7 @@ export function WallInspector({
                       }
                     >
                       <Icon className="h-3.5 w-3.5" aria-hidden />
-                      {OPENING_LABELS[category]}
+                      {t(OPENING_LABELS[category])}
                     </button>
                   );
                 },
@@ -556,8 +584,9 @@ export function WallInspector({
             </div>
             {maxOpening < WALL_OPENING_MIN_MM && (
               <p className="mt-1 text-xs text-muted-foreground">
-                This wall is too short to hold an opening with a pier at each
-                end. Make it longer first.
+                {t(
+                  "This wall is too short to hold an opening with a pier at each end. Make it longer first.",
+                )}
               </p>
             )}
 
@@ -571,11 +600,11 @@ export function WallInspector({
                       className="flex items-center gap-1 rounded border border-border px-2 py-1"
                     >
                       <span className="text-xs">
-                        {OPENING_LABELS[opening.category]}
+                        {t(OPENING_LABELS[opening.category])}
                       </span>
                       <label className="flex items-center gap-1 text-xs text-muted-foreground">
                         <DraftNumberField
-                          aria-label={`Width of the ${opening.category}`}
+                          aria-label={t(`Width of the ${opening.category}`)}
                           value={
                             Math.round(
                               u.toShort(opening.widthMm) *
@@ -606,12 +635,12 @@ export function WallInspector({
                             )
                           }
                         />
-                        {u.short} wide
+                        {fill(t("{unit} wide"), { unit: u.short })}
                       </label>
                       <label className="flex flex-1 items-center gap-1 text-xs text-muted-foreground">
-                        at
+                        {t("at")}
                         <DraftNumberField
-                          aria-label={`Position of the ${opening.category} along the wall`}
+                          aria-label={t(`Position of the ${opening.category} along the wall`)}
                           value={
                             Math.round(
                               u.toShort(opening.offsetMm) *
@@ -646,7 +675,7 @@ export function WallInspector({
                       </label>
                       <button
                         type="button"
-                        aria-label={`Remove the ${opening.category} from this wall`}
+                        aria-label={t(`Remove the ${opening.category} from this wall`)}
                         className={smallButton}
                         onClick={() =>
                           commit(
@@ -672,7 +701,7 @@ export function WallInspector({
           {inLinePartner ? (
             <button
               type="button"
-              aria-label="Join the walls that sit in line"
+              aria-label={t("Join the walls that sit in line")}
               className={`${smallButton} border-primary/40 text-primary hover:bg-primary/10`}
               onClick={() => {
                 // Only the selected wall's own run: selecting one screen does
@@ -690,16 +719,22 @@ export function WallInspector({
                 );
                 setJoinNote(
                   report.joined.length === 0
-                    ? "No wall in line could be joined."
-                    : `Joined ${walls} walls into one.` +
+                    ? t("No wall in line could be joined.")
+                    : fill(t("Joined {count} walls into one."), { count: walls }) +
                         (dropped > 0
-                          ? ` ${dropped} opening${dropped === 1 ? "" : "s"} did not fit on the joined wall and ${dropped === 1 ? "was" : "were"} dropped.`
+                          ? " " +
+                            (dropped === 1
+                              ? t("1 opening did not fit on the joined wall and was dropped.")
+                              : fill(
+                                  t("{count} openings did not fit on the joined wall and were dropped."),
+                                  { count: dropped },
+                                ))
                           : ""),
                 );
               }}
             >
               <Link2 className="h-3.5 w-3.5" aria-hidden />
-              Join walls in line
+              {t("Join walls in line")}
             </button>
           ) : null}
 
@@ -711,7 +746,7 @@ export function WallInspector({
 
           <button
             type="button"
-            aria-label="Delete this wall"
+            aria-label={t("Delete this wall")}
             className={`${smallButton} border-destructive/40 text-destructive hover:bg-destructive/10`}
             onClick={() => {
               commit(
@@ -722,7 +757,7 @@ export function WallInspector({
             }}
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden />
-            Delete wall
+            {t("Delete wall")}
           </button>
         </div>
       )}

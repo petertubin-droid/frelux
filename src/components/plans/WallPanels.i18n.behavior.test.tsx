@@ -149,6 +149,12 @@ describe("Plan Studio wall panel translations", () => {
     "wall shape: shift",
     "wall shape: bend",
     "wall shape: curve",
+    "Opening",
+    ...["door", "window", "opening"].flatMap((c) => [
+      `Width of the ${c}`,
+      `Position of the ${c} along the wall`,
+      `Remove the ${c} from this wall`,
+    ]),
     ...new Set(
       files.flatMap((s) =>
         [...s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]),

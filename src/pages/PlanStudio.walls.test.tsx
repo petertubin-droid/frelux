@@ -198,7 +198,7 @@ describe("walls drawn by hand", () => {
       screen.getByRole("button", { name: "Add a window to this wall" }),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Add a opening to this wall" }),
+      screen.getByRole("button", { name: "Add an opening to this wall" }),
     );
 
     expect(drawnWallOpenings()).toHaveLength(2);

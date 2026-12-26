@@ -393,8 +393,14 @@ the test.
   are still English sentences with numbers in them. Tests:
   `src/components/plans/WallPanels.i18n.behavior.test.tsx` (French panels still reshape
   and place a door; every key in all 12 locales with matching placeholders).
+- Translation, part 2 (2026-12-26): the Walls panel (`WallInspector.tsx`): heading,
+  draw/add buttons and hints, wall list names (`wallLabel` takes an optional `t`),
+  length/angle/thickness/height boxes, turn buttons, shape group line, Straighten,
+  openings (add/width/position/remove), join report with singular/plural sentences,
+  delete; 49 new strings in all 12 locales. Fixed "Add a opening to this wall" →
+  "Add an opening to this wall". The same i18n test now covers this file too.
 - Still open: Playwright browser tests for drawn walls in 3D and arcs at desktop and phone
   sizes (`e2e/plan-studio-*.spec.ts`). The sandbox's Chromium cannot start
   (`libglib-2.0.so.0` missing, no package manager), so they must be written and run where
-  Chromium works. The rest of Plan Studio (`WallInspector.tsx`, `PlanStudio.tsx`,
+  Chromium works. The rest of Plan Studio (`PlanStudio.tsx`,
   `PresetCanvas.tsx` and other `src/components/plans` panels) is still English only.
