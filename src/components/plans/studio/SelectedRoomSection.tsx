@@ -18,6 +18,8 @@ import {
   getStoredUnitSystem,
 } from "@/lib/international/units-display";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
+import { useLanguage } from "@/lib/i18n";
+import { fill } from "@/lib/diaspora/display";
 import {
   minSideForRoom,
   PRESET_MAX_ROOM_M,
@@ -130,6 +132,10 @@ export function SelectedRoomSection({
   setSelectedOpeningId,
   setStatus,
 }: SelectedRoomSectionProps) {
+  const { t, language } = useLanguage();
+  /** A type name inside a sentence: lower case, except German nouns. */
+  const inline = (label: string) =>
+    language === "de" ? t(label) : t(label).toLocaleLowerCase();
   /**
    * Place a door or window on the selected room and say where it went when
    * that is not where it was asked for. A full wall used to take it at 0 mm,
@@ -138,24 +144,48 @@ export function SelectedRoomSection({
   const placeAndReport = (opening: NewOpening, label?: string) => {
     if (!selected) return;
     const result = placeOpening(document, selected.id, opening, marketCode);
-    const kind = opening.category === "window" ? "window" : "door";
+    const kind = t(opening.category === "window" ? "window" : "door");
     if (!result.placed) {
       const widthMm =
         opening.widthMm ??
         openingDefaultsForMarket(marketCode)[opening.category].widthMm;
       setStatus(
-        `No wall of ${selected.name} has a ${widthMm} mm gap left for another ${kind}. Remove or narrow an opening, or make the room bigger.`,
+        fill(
+          t(
+            "No wall of {room} has a {width} mm gap left for another {kind}. Remove or narrow an opening, or make the room bigger.",
+          ),
+          { room: selected.name, width: widthMm, kind },
+        ),
       );
       return;
     }
     commit(() => result.document, undefined, label);
     if (result.movedWall) {
       setStatus(
-        `The ${opening.wall} wall of ${selected.name} is full, so the ${kind} went on the ${result.placed.wall} wall.`,
+        fill(
+          t(
+            "The {wall} wall of {room} is full, so the {kind} went on the {placed} wall.",
+          ),
+          {
+            wall: t(opening.wall),
+            room: selected.name,
+            kind,
+            placed: t(result.placed.wall),
+          },
+        ),
       );
     } else if (result.slid) {
       setStatus(
-        `That spot on the ${result.placed.wall} wall is taken, so the ${kind} went in the first gap, at ${result.placed.offsetMm} mm.`,
+        fill(
+          t(
+            "That spot on the {wall} wall is taken, so the {kind} went in the first gap, at {offset} mm.",
+          ),
+          {
+            wall: t(result.placed.wall),
+            kind,
+            offset: result.placed.offsetMm,
+          },
+        ),
       );
     }
   };
@@ -165,12 +195,12 @@ export function SelectedRoomSection({
       className={drawerSectionClass(boardView.viewport)}
     >
       <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        Selected room
+        {t("Selected room")}
       </h2>
       {selected ? (
         <div className="mt-3 space-y-3 text-sm">
           <label className="block">
-            <span className="text-xs text-muted-foreground">Name</span>
+            <span className="text-xs text-muted-foreground">{t("Name")}</span>
             <RoomNameField
               roomId={selected.id}
               name={selected.name}
@@ -180,10 +210,10 @@ export function SelectedRoomSection({
             />
           </label>
           <label className="block">
-            <span className="text-xs text-muted-foreground">Use</span>
+            <span className="text-xs text-muted-foreground">{t("Use")}</span>
             <select
               value={selected.spaceType}
-              aria-label="Room use"
+              aria-label={t("Room use")}
               onChange={(event) =>
                 patchSelected({
                   spaceType: event.target.value as SpaceType,
@@ -193,7 +223,7 @@ export function SelectedRoomSection({
             >
               {SPACE_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {SPACE_TYPE_LABELS[type]}
+                  {t(SPACE_TYPE_LABELS[type])}
                 </option>
               ))}
             </select>
@@ -201,11 +231,11 @@ export function SelectedRoomSection({
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ["x", selected.x, `Left (${inputUnitLabel()})`],
-                ["y", selected.y, `Top (${inputUnitLabel()})`],
-                ["w", selected.w, `Width (${inputUnitLabel()})`],
-                ["h", selected.h, `Depth (${inputUnitLabel()})`],
-              ] as const
+                ["x", selected.x, fill(t("Left ({unit})"), { unit: inputUnitLabel() })],
+                ["y", selected.y, fill(t("Top ({unit})"), { unit: inputUnitLabel() })],
+                ["w", selected.w, fill(t("Width ({unit})"), { unit: inputUnitLabel() })],
+                ["h", selected.h, fill(t("Depth ({unit})"), { unit: inputUnitLabel() })],
+              ] as [ "x" | "y" | "w" | "h", number, string][]
             ).map(([key, metres, label]) => (
               <label key={key} className="block">
                 <span className="text-xs text-muted-foreground">{label}</span>
@@ -251,10 +281,12 @@ export function SelectedRoomSection({
               </label>
             ))}
             <div className="col-span-2">
-              <span className="text-xs text-muted-foreground">Drawn size</span>
+              <span className="text-xs text-muted-foreground">
+                {t("Drawn size")}
+              </span>
               <p
                 className="mt-1 tabular-nums text-foreground"
-                aria-label="Drawn size"
+                aria-label={t("Drawn size")}
               >
                 {lengthReadout(selected.w)} × {lengthReadout(selected.h)} ·{" "}
                 {areaReadout(selected.w * selected.h)}
@@ -263,11 +295,11 @@ export function SelectedRoomSection({
           </div>
 
           <div className="block">
-            <span className="text-xs text-muted-foreground">Rotation</span>
+            <span className="text-xs text-muted-foreground">{t("Rotation")}</span>
             <div className="mt-1 flex items-center gap-1">
               <button
                 type="button"
-                aria-label="Turn this room 15 degrees anticlockwise"
+                aria-label={t("Turn this room 15 degrees anticlockwise")}
                 className="rounded border border-border px-2 py-1 text-sm tabular-nums"
                 onClick={() =>
                   commit(
@@ -289,7 +321,7 @@ export function SelectedRoomSection({
                 max={359}
                 step={1}
                 value={Math.round(roomRotationDeg(selected))}
-                aria-label="Rotation in degrees"
+                aria-label={t("Rotation in degrees")}
                 onChange={(event) => {
                   const next = Number(event.target.value);
                   if (!Number.isFinite(next)) return;
@@ -302,7 +334,7 @@ export function SelectedRoomSection({
               />
               <button
                 type="button"
-                aria-label="Turn this room 15 degrees clockwise"
+                aria-label={t("Turn this room 15 degrees clockwise")}
                 className="rounded border border-border px-2 py-1 text-sm tabular-nums"
                 onClick={() =>
                   commit(
@@ -320,7 +352,7 @@ export function SelectedRoomSection({
               </button>
               <button
                 type="button"
-                aria-label="Square this room to the drawing"
+                aria-label={t("Square this room to the drawing")}
                 className="rounded border border-border px-2 py-1 text-sm"
                 onClick={() =>
                   commit(
@@ -334,9 +366,12 @@ export function SelectedRoomSection({
             </div>
             {roomRotationDeg(selected) !== 0 && (
               <p className="mt-1 text-xs text-muted-foreground">
-                Turned {Math.round(roomRotationDeg(selected))}°. The area and
-                the schedule do not change; the outline, wall runs and openings
-                follow the drawing.
+                {fill(
+                  t(
+                    "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.",
+                  ),
+                  { degrees: Math.round(roomRotationDeg(selected)) },
+                )}
               </p>
             )}
           </div>
@@ -344,13 +379,13 @@ export function SelectedRoomSection({
           <div className="block">
             <label className="block">
               <span className="text-xs text-muted-foreground">
-                Ceiling ({inputUnitLabel()})
+                {fill(t("Ceiling ({unit})"), { unit: inputUnitLabel() })}
               </span>
               <DraftNumberField
                 min={metresToInput(PRESET_MIN_CEILING_M)}
                 max={metresToInput(PRESET_MAX_CEILING_M)}
                 value={metresToInput(selected.ceilingM)}
-                aria-label={`Ceiling (${inputUnitLabel()})`}
+                aria-label={fill(t("Ceiling ({unit})"), { unit: inputUnitLabel() })}
                 step={getStoredUnitSystem() === "imperial" ? 1 / 12 : 0.05}
                 onCommit={(next) =>
                   patchSelected(
@@ -383,20 +418,28 @@ export function SelectedRoomSection({
                     `ceiling on floor ${floorOf(selected) + 1}`,
                   );
                   setStatus(
-                    `Every room on floor ${floorOf(selected) + 1} now has a ${lengthReadout(selected.ceilingM)} ceiling.`,
+                    fill(
+                      t("Every room on floor {n} now has a {height} ceiling."),
+                      {
+                        n: floorOf(selected) + 1,
+                        height: lengthReadout(selected.ceilingM),
+                      },
+                    ),
                   );
                 }}
                 className="mt-1 text-[11px] font-medium text-primary hover:underline"
               >
-                Use this ceiling for every room on floor {floorOf(selected) + 1}
+                {fill(t("Use this ceiling for every room on floor {n}"), {
+                  n: floorOf(selected) + 1,
+                })}
               </button>
             )}
           </div>
           <label className="block">
-            <span className="text-xs text-muted-foreground">Floor</span>
+            <span className="text-xs text-muted-foreground">{t("Floor")}</span>
             <select
               value={floorOf(selected)}
-              aria-label="Room floor"
+              aria-label={t("Room floor")}
               onChange={(event) =>
                 commit((current) =>
                   setRoomFloor(
@@ -410,7 +453,7 @@ export function SelectedRoomSection({
             >
               {Array.from({ length: floors }, (_, index) => (
                 <option key={index} value={index}>
-                  Floor {index + 1}
+                  {fill(t("Floor {n}"), { n: index + 1 })}
                 </option>
               ))}
             </select>
@@ -422,24 +465,32 @@ export function SelectedRoomSection({
               return (
                 <div
                   role="group"
-                  aria-label="Staircase"
+                  aria-label={t("Staircase")}
                   className="space-y-2 rounded-lg border border-border p-2 text-xs"
                 >
                   <p className="font-semibold uppercase tracking-wider text-muted-foreground">
-                    Staircase
+                    {t("Staircase")}
                   </p>
                   <p
                     className="text-muted-foreground"
                     data-testid="stair-flight"
                   >
-                    Rises {lengthReadout(flight.riseMm / 1000)} to floor {upper}
-                    : {flight.risers} risers of about{" "}
-                    {Math.round(flight.riserMm)} mm and {flight.treads} treads
-                    of {flight.goingMm} mm. A straight flight needs{" "}
-                    {lengthReadout(flight.straightRunM)}; a dog-leg fits in{" "}
-                    {lengthReadout(flight.dogLeg.w)} ×{" "}
-                    {lengthReadout(flight.dogLeg.h)}. Planning figures, not a
-                    regulation check.
+                    {fill(
+                      t(
+                        "Rises {rise} to floor {upper}: {risers} risers of about {riser} mm and {treads} treads of {going} mm. A straight flight needs {run}; a dog-leg fits in {w} × {h}. Planning figures, not a regulation check.",
+                      ),
+                      {
+                        rise: lengthReadout(flight.riseMm / 1000),
+                        upper,
+                        risers: flight.risers,
+                        riser: Math.round(flight.riserMm),
+                        treads: flight.treads,
+                        going: flight.goingMm,
+                        run: lengthReadout(flight.straightRunM),
+                        w: lengthReadout(flight.dogLeg.w),
+                        h: lengthReadout(flight.dogLeg.h),
+                      },
+                    )}
                   </p>
                   <button
                     type="button"
@@ -450,12 +501,17 @@ export function SelectedRoomSection({
                         `line up stairwell on floor ${upper}`,
                       );
                       setStatus(
-                        `The stairwell on floor ${upper} now sits over this staircase.`,
+                        fill(
+                          t(
+                            "The stairwell on floor {upper} now sits over this staircase.",
+                          ),
+                          { upper },
+                        ),
                       );
                     }}
                     className="w-full rounded border border-border px-2 py-1 hover:bg-accent"
                   >
-                    Line up floor {upper}
+                    {fill(t("Line up floor {upper}"), { upper })}
                   </button>
                 </div>
               );
@@ -484,8 +540,8 @@ export function SelectedRoomSection({
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    ["doors", selected.doors, "Doors"],
-                    ["windows", selected.windows, "Windows"],
+                    ["doors", selected.doors, t("Doors")],
+                    ["windows", selected.windows, t("Windows")],
                   ] as const
                 ).map(([key, value, label]) => (
                   <label key={key} className="block">
@@ -509,9 +565,9 @@ export function SelectedRoomSection({
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">
-                Counted for now. Place one on a wall below to say where it goes;
-                the counted openings are carried onto walls first, so none are
-                lost.
+                {t(
+                  "Counted for now. Place one on a wall below to say where it goes; the counted openings are carried onto walls first, so none are lost.",
+                )}
               </p>
             </>
           )}
@@ -523,13 +579,16 @@ export function SelectedRoomSection({
             className="space-y-2 rounded-lg border border-border p-2"
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Doors and windows
+              {t("Doors and windows")}
             </p>
             {selectedOpenings.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                None placed yet. The room is priced on its {selected.doors}{" "}
-                doors and {selected.windows} windows; place one below to choose
-                the wall.
+                {fill(
+                  t(
+                    "None placed yet. The room is priced on its {doors} doors and {windows} windows; place one below to choose the wall.",
+                  ),
+                  { doors: selected.doors, windows: selected.windows },
+                )}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -544,11 +603,14 @@ export function SelectedRoomSection({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium">
-                        {OPENING_CATEGORY_LABELS[opening.category]}
+                        {t(OPENING_CATEGORY_LABELS[opening.category])}
                       </span>
                       <button
                         type="button"
-                        aria-label={`Remove ${OPENING_CATEGORY_LABELS[opening.category]} on the ${opening.wall} wall`}
+                        aria-label={fill(t("Remove {type} on the {wall} wall"), {
+                          type: t(OPENING_CATEGORY_LABELS[opening.category]),
+                          wall: t(opening.wall),
+                        })}
                         onClick={() => {
                           commit((current) =>
                             removeOpening(current, selected.id, opening.id),
@@ -563,7 +625,7 @@ export function SelectedRoomSection({
                     <div className="grid grid-cols-2 gap-1">
                       <label className="block">
                         <span className="text-[10px] uppercase text-muted-foreground">
-                          Type
+                          {t("Type")}
                         </span>
                         <select
                           value={opening.category}
@@ -583,14 +645,14 @@ export function SelectedRoomSection({
                             ) as OpeningCategory[]
                           ).map((category) => (
                             <option key={category} value={category}>
-                              {OPENING_CATEGORY_LABELS[category]}
+                              {t(OPENING_CATEGORY_LABELS[category])}
                             </option>
                           ))}
                         </select>
                       </label>
                       <label className="block">
                         <span className="text-[10px] uppercase text-muted-foreground">
-                          Wall
+                          {t("Wall")}
                         </span>
                         <select
                           value={opening.wall}
@@ -639,7 +701,7 @@ export function SelectedRoomSection({
                     <div className="grid grid-cols-2 gap-1">
                       <label className="block">
                         <span className="text-[10px] uppercase text-muted-foreground">
-                          Style
+                          {t("Style")}
                         </span>
                         <select
                           value={openingStyleOf(opening)}
@@ -699,7 +761,7 @@ export function SelectedRoomSection({
                       {styleHasPaneChoice(opening) ? (
                         <label className="block">
                           <span className="text-[10px] uppercase text-muted-foreground">
-                            {opening.category === "window" ? "Panes" : "Leaves"}
+                            {t(opening.category === "window" ? "Panes" : "Leaves")}
                           </span>
                           <select
                             value={panesOf(opening)}
@@ -789,16 +851,18 @@ export function SelectedRoomSection({
                                 : "border-border text-muted-foreground hover:border-primary/60 hover:bg-accent"
                             }`}
                           >
-                            {OPENING_POSITION_LABELS[position]}
+                            {t(OPENING_POSITION_LABELS[position])}
                           </button>
                         );
                       })}
                     </div>
                     <p className="text-[10px] text-muted-foreground">
-                      Measured from the{" "}
-                      {OPENING_WALL_START_CORNER[opening.wall]}. On the board,
-                      drag it anywhere along a wall or onto another, or use the
-                      arrows round it (arrow keys too; Shift for 500 mm).
+                      {fill(
+                        t(
+                          "Measured from the {corner}. On the board, drag it anywhere along a wall or onto another, or use the arrows round it (arrow keys too; Shift for 500 mm).",
+                        ),
+                        { corner: t(OPENING_WALL_START_CORNER[opening.wall]) },
+                      )}
                     </p>
                     <div className="grid grid-cols-4 gap-1">
                       {(
@@ -811,7 +875,7 @@ export function SelectedRoomSection({
                       ).map(([key, value, label]) => (
                         <label key={key} className="block">
                           <span className="text-[10px] uppercase text-muted-foreground">
-                            {label}
+                            {t(label)}
                           </span>
                           <DraftNumberField
                             min={
@@ -868,8 +932,11 @@ export function SelectedRoomSection({
                             }
                             className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
                           >
-                            Hinge:{" "}
-                            {opening.hinge === "end" ? "far end" : "near end"}
+                            {fill(t("Hinge: {end}"), {
+                              end: t(
+                                opening.hinge === "end" ? "far end" : "near end",
+                              ),
+                            })}
                           </button>
                           <button
                             type="button"
@@ -892,8 +959,11 @@ export function SelectedRoomSection({
                             }
                             className="rounded border border-border px-1 py-0.5 text-[11px] hover:bg-accent"
                           >
-                            Opens{" "}
-                            {opening.swing === "out" ? "outward" : "inward"}
+                            {t(
+                              opening.swing === "out"
+                                ? "Opens outward"
+                                : "Opens inward",
+                            )}
                           </button>
                         </div>
                       )}
@@ -905,7 +975,9 @@ export function SelectedRoomSection({
             {/* The sizes a plan reaches for, placed on the chosen wall in one click */}
             <div className="space-y-1">
               <span className="text-[10px] uppercase text-muted-foreground">
-                Standard sizes on the {openingWall} wall
+                {fill(t("Standard sizes on the {wall} wall"), {
+                  wall: t(openingWall),
+                })}
               </span>
               <div className="flex flex-wrap gap-1">
                 {openingPalette.map((entry) => (
@@ -935,12 +1007,13 @@ export function SelectedRoomSection({
                           until the numbers agree. */}
             <div className="space-y-1">
               <span className="text-[10px] uppercase text-muted-foreground">
-                Place a {OPENING_CATEGORY_LABELS[openingCategory].toLowerCase()}{" "}
-                in the middle of
+                {fill(t("Place a {type} in the middle of"), {
+                  type: inline(OPENING_CATEGORY_LABELS[openingCategory]),
+                })}
               </span>
               <div
                 role="group"
-                aria-label="Place a new opening in the middle of a wall"
+                aria-label={t("Place a new opening in the middle of a wall")}
                 className="grid grid-cols-2 gap-1"
               >
                 {PRESET_WALLS.map((wall) => (
@@ -976,7 +1049,7 @@ export function SelectedRoomSection({
                     }}
                     className="rounded border border-border px-1.5 py-1 text-[11px] capitalize hover:border-primary/60 hover:bg-primary/10"
                   >
-                    {wall} centre
+                    {fill(t("{wall} centre"), { wall: t(wall) })}
                   </button>
                 ))}
               </div>
@@ -985,11 +1058,11 @@ export function SelectedRoomSection({
             <div className="grid grid-cols-2 gap-1">
               <label className="block">
                 <span className="text-[10px] uppercase text-muted-foreground">
-                  Add a
+                  {t("Add a")}
                 </span>
                 <select
                   value={openingCategory}
-                  aria-label="New opening type"
+                  aria-label={t("New opening type")}
                   onChange={(event) =>
                     setOpeningCategory(event.target.value as OpeningCategory)
                   }
@@ -999,18 +1072,18 @@ export function SelectedRoomSection({
                     Object.keys(OPENING_CATEGORY_LABELS) as OpeningCategory[]
                   ).map((category) => (
                     <option key={category} value={category}>
-                      {OPENING_CATEGORY_LABELS[category]}
+                      {t(OPENING_CATEGORY_LABELS[category])}
                     </option>
                   ))}
                 </select>
               </label>
               <label className="block">
                 <span className="text-[10px] uppercase text-muted-foreground">
-                  On the
+                  {t("On the")}
                 </span>
                 <select
                   value={openingWall}
-                  aria-label="New opening wall"
+                  aria-label={t("New opening wall")}
                   onChange={(event) =>
                     setOpeningWall(event.target.value as PresetOpening["wall"])
                   }
@@ -1018,7 +1091,7 @@ export function SelectedRoomSection({
                 >
                   {PRESET_WALLS.map((wall) => (
                     <option key={wall} value={wall}>
-                      {PRESET_WALL_LABELS[wall]}
+                      {t(PRESET_WALL_LABELS[wall])}
                     </option>
                   ))}
                 </select>
@@ -1031,7 +1104,7 @@ export function SelectedRoomSection({
               }
               className="w-full rounded border border-border px-2 py-1 text-xs hover:bg-accent"
             >
-              Place opening
+              {t("Place opening")}
             </button>
           </div>
 
@@ -1041,29 +1114,30 @@ export function SelectedRoomSection({
               onClick={duplicateSelected}
               className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs hover:bg-accent"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden /> Duplicate
+              <Copy className="h-3.5 w-3.5" aria-hidden /> {t("Duplicate")}
             </button>
             <button
               type="button"
               onClick={deleteSelected}
               className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
             >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete room
+              <Trash2 className="h-3.5 w-3.5" aria-hidden /> {t("Delete room")}
             </button>
           </div>
         </div>
       ) : (
         <div className="mt-2 space-y-2">
           <p className="text-sm text-muted-foreground">
-            Click a room on the drawing, or pick one above, to edit its name,
-            use, position, size, doors and windows.
+            {t(
+              "Click a room on the drawing, or pick one above, to edit its name, use, position, size, doors and windows.",
+            )}
           </p>
           <button
             type="button"
             onClick={addRoomAndSelect}
             className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden /> Add a room
+            <Plus className="h-3.5 w-3.5" aria-hidden /> {t("Add a room")}
           </button>
         </div>
       )}
@@ -1088,6 +1162,7 @@ export function RoomNameField({
   name: string;
   onRename: (name: string) => void;
 }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(name);
   const pending = useRef<string | null>(null);
   useEffect(() => {
@@ -1105,7 +1180,7 @@ export function RoomNameField({
   return (
     <input
       value={draft}
-      aria-label="Room name"
+      aria-label={t("Room name")}
       onChange={(event) => {
         const next = event.target.value;
         setDraft(next);
