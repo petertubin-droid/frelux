@@ -14,6 +14,8 @@ Source of the checklist: the "Play Store & PWA Readiness" audit (2026-12-26).
 | Account & data deletion URL | **Done (batch 3).** URL for the Data safety form: `https://freluxtools.com/data-request#delete-account` | `src/pages/legal/DataRequest.tsx`, `src/pages/Profile.tsx`, `src/pages/legal/PrivacyPolicy.tsx` |
 | Google Play Billing (no Paystack/crypto checkout in the app) | **Done (batch 4)** as the "free companion" option: no digital checkout starts in the app. Play Billing itself not integrated. | `src/lib/payments/app-store-policy.ts` |
 | Digital Asset Links (`/.well-known/assetlinks.json`) | To do: needs the app's package name and signing-key SHA-256 from the owner | `public/.well-known/` |
+| Offline: calculators on first launch, notifications keep offline mode, cache limits, update notice | **Done (batch 5).** | see "Offline worker v7" below |
+| Manifest screenshots (phone + tablet) | **Done (batch 5).** | `public/screenshots/`, `public/manifest.json` |
 | Phone header clutter, NGN default currency | Follow-ups, not started | |
 
 ## App mode (batch 1)
@@ -179,3 +181,27 @@ it is gone. The calculator-page market caveat is now a collapsed one-line
 four-line box. The cookie prompt was already held back until the first-visit
 entry screen closes. Test: `Layout.market-notice.test.tsx` (+1). Not yet
 covered by a test: release notice hidden while a site notice shows.
+
+
+## Offline worker v7 (batch 5)
+
+- **One worker at scope `/`.** In production notifications subscribe through
+  `/app-sw.js` (`PUSH_WORKER_URL` in `src/lib/push-notifications.ts`), which
+  carries the same push / click / subscription-change handlers as
+  `public/sw-push.js`. Before, registering `/sw-push.js` replaced the offline
+  worker until the next load. Development builds still use `/sw-push.js`.
+- **Calculators offline on first launch.** `generate-sw.mjs` reads Vite's
+  build manifest, takes every calculator/estimator route in `src/App.tsx`,
+  and writes `dist/offline-bundle.json` (prerendered pages + page chunks, their
+  imports, dynamic imports, CSS and the layout's lazy parts; ads, maps, IFC,
+  PDF export and Supabase excluded). About 55 pages / 9.8 MB; over 40 MB fails
+  the build. `src/lib/pwa-lifecycle.ts` asks the worker to download it in the
+  installed app only, never on Data Saver, and again when the signal returns.
+  Saved into `frelux-v7-offline`, outside the page/runtime limits.
+- **Limits.** Runtime image/script cache capped at 250 entries; pages stay at 60.
+- **Update notice.** When a newly published version takes over an open page,
+  a "A new version of FRELUX is ready — Reload" notice shows once.
+- Tests: `src/lib/pwa-lifecycle.test.ts`, `src/lib/manifest-screenshots.test.ts`,
+  `e2e/offline-app.spec.ts` (6 checks incl. a never-opened calculator offline).
+- Known: free-plan browser tabs that run the ad network's `/sw.js` (also scope
+  `/`) lose offline mode while it is active. The installed app never runs it.

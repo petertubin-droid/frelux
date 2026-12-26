@@ -5,14 +5,22 @@
   "description": "Construction estimation and project planning: calculators, cost estimators, saved templates, a worldwide 3D site map and local weather.",
   "start_url": "/?source=app",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "background_color": "#FFFFFF",
   "theme_color": "#6D28D9",
   "orientation": "any",
   "scope": "/",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["business", "productivity", "lifestyle", "utilities"],
+  "categories": [
+    "business",
+    "productivity",
+    "lifestyle",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "/brand/icon-192.png",
@@ -33,7 +41,36 @@
       "purpose": "maskable"
     }
   ],
-  "screenshots": [],
+  "screenshots": [
+    {
+      "src": "/screenshots/narrow-paint-calculator.webp",
+      "sizes": "824x1829",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Painting calculator with local weather and paint quantities"
+    },
+    {
+      "src": "/screenshots/narrow-construction-tools.webp",
+      "sizes": "824x1829",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "114 construction calculators grouped by trade"
+    },
+    {
+      "src": "/screenshots/wide-paint-calculator.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Painting calculator on a tablet or desktop"
+    },
+    {
+      "src": "/screenshots/wide-construction-tools.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Construction tools catalogue on a tablet or desktop"
+    }
+  ],
   "shortcuts": [
     {
       "name": "Paint Calculator",
