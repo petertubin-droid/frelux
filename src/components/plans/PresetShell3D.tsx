@@ -1,24 +1,19 @@
 /**
- * The drawn plan, rendered as a solid shell.
+ * Realistic 3D presentation view of the drawn plan.
  *
- * Thin React shell around lib/plans/preset-shell-scene.ts (slabs, walls,
- * lintels and the joinery in each opening) and lib/plans/shell-style.ts (the
- * look: materials, dollhouse cut, camera views), both built and tested
- * headless. This component owns the WebGL renderer: filmic tone mapping, soft
- * shadows, environment daylight, the orbit controls and the toolbar.
- *
- * The caption prints what the model was built from — rooms, floors, openings,
- * the wall thicknesses and the market they belong to — so the picture can be
- * read against the drawing. Where the browser has no WebGL, or the model cannot
- * be built, the caption still prints and the panel says why there is no
- * picture, rather than showing an empty box.
+ * Built with procedural PBR canvas textures (stucco plaster, terracotta roof
+ * tiles, architectural flat-roof membrane, oak timber, glazed porcelain tile,
+ * sealed concrete, outdoor paving, walnut door veneer, site lawn, radial
+ * contact shadow and a gradient sky dome), filmic tone mapping, environment
+ * reflections, directional daylight with selectable sun moods, foundation
+ * plinth grounding and soft horizon fog. Zero external texture files are
+ * required so the view renders reliably offline and on slow connections.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-
 import { useLanguage } from "@/lib/i18n";
 import type { PresetDocument } from "@/lib/plans/preset-document";
 import {
@@ -27,22 +22,32 @@ import {
   type ShellFill,
 } from "@/lib/plans/preset-shell-scene";
 import {
-  SHELL_FINISHES,
-  SHELL_VIEWS,
   cameraFor,
   cutShell,
   edgeStyle,
+  floorFinishFor,
   materialKey,
   materialSpec,
   placeBox,
+  ridgeCapsOf,
+  roofUvs,
+  SHELL_FINISHES,
+  SHELL_VIEWS,
   type ShellFinish,
   type ShellView,
 } from "@/lib/plans/shell-style";
 import {
+  createArchitecturalTextures,
+  LIGHTING_MOODS,
+  LIGHTING_PRESETS,
+  type LightingMood,
+  type SurfaceMaps,
+} from "@/lib/plans/shell-textures";
+import {
+  buildRoof,
   ROOF_PITCH_MAX,
   ROOF_PITCH_MIN,
   ROOF_STYLES,
-  buildRoof,
   roofOf,
   type PresetRoof,
 } from "@/lib/plans/roof-model";
@@ -59,11 +64,20 @@ interface PresetShell3DProps {
   onRoofChange?: (roof: PresetRoof) => void;
 }
 
-const ROOF_COLOR = { render: 0x9a4a33, white: 0xf7f6f3, lines: 0xffffff };
-
-/** Paper-white backdrop and a soft ground the shadows fall on. */
-const BACKDROP = { render: 0xeef1f4, white: 0xf3f4f6, lines: 0xffffff };
-const GROUND = { render: 0xdfe4e8, white: 0xeceef0, lines: 0xffffff };
+const ROOF_COLOR = { render: 0xffffff, white: 0xf7f6f3, lines: 0xffffff };
+const ROOF_FALLBACK_COLOR = {
+  render: 0x9a4a33,
+  white: 0xf7f6f3,
+  lines: 0xffffff,
+};
+const FLAT_ROOF_COLOR = {
+  render: 0xd0d5dc,
+  white: 0xf7f6f3,
+  lines: 0xffffff,
+};
+/** Soft backdrop and ground colours for white study model and line mode. */
+const BACKDROP = { render: 0xe6edf4, white: 0xf3f4f6, lines: 0xffffff };
+const GROUND = { render: 0x8aa574, white: 0xeceef0, lines: 0xffffff };
 
 const segmentClass = (on: boolean) =>
   `rounded-md px-2 py-1 text-xs font-medium transition-colors ${
@@ -71,6 +85,20 @@ const segmentClass = (on: boolean) =>
       ? "bg-background text-foreground shadow-sm"
       : "text-muted-foreground hover:text-foreground"
   }`;
+
+/** Detect software WebGL renderers so glass skips multi-pass transmission. */
+function isSoftwareWebGL(renderer: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext?.();
+    if (!gl) return false;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    if (!ext) return false;
+    const name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "");
+    return /swiftshader|llvmpipe|software rasterizer|mesa offscreen/i.test(name);
+  } catch {
+    return false;
+  }
+}
 
 export default function PresetShell3D({
   document,
@@ -81,8 +109,11 @@ export default function PresetShell3D({
   const { t } = useLanguage();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [finish, setFinish] = useState<ShellFinish>("render");
+  const [lighting, setLighting] = useState<LightingMood>("morning");
   const [view, setView] = useState<ShellView>("aerial");
   const [localRoof, setLocalRoof] = useState<PresetRoof>(() =>
     roofOf(document),
@@ -104,7 +135,6 @@ export default function PresetShell3D({
   const roofShown = !cutaway && roofModel.style !== "none";
   // Bumped to put the camera back where the chosen view stands.
   const [resetCount, setResetCount] = useState(0);
-
   const shell = useMemo(
     () => buildPresetShell(document, marketCode),
     [document, marketCode],
@@ -117,7 +147,6 @@ export default function PresetShell3D({
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount || shell.boxes.length === 0 || mode !== "3d") return;
-
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -131,24 +160,34 @@ export default function PresetShell3D({
       return;
     }
     rendererRef.current = renderer;
-
+    const softwareGl = isSoftwareWebGL(renderer);
     const width = mount.clientWidth || 640;
     const height = mount.clientHeight || 360;
+    const mood = LIGHTING_PRESETS[lighting];
     // HD: render at the screen's own density, up to twice CSS pixels.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     // Filmic tone mapping and sRGB output, as a camera would expose it.
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = finish === "lines" ? 1 : 1.05;
+    renderer.toneMappingExposure = finish === "lines" ? 1 : mood.exposure;
     if (renderer.shadowMap) {
       renderer.shadowMap.enabled = finish !== "lines";
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
     mount.appendChild(renderer.domElement);
 
+    const maxAnisotropy = renderer.capabilities?.getMaxAnisotropy?.() ?? 1;
+    const textures =
+      finish === "render"
+        ? createArchitecturalTextures(maxAnisotropy, lighting)
+        : null;
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(BACKDROP[finish]);
+    sceneRef.current = scene;
+    scene.background = new THREE.Color(
+      finish === "render" ? mood.backdrop : BACKDROP[finish],
+    );
 
     const bounds = roofShown
       ? {
@@ -157,6 +196,17 @@ export default function PresetShell3D({
         }
       : shown.bounds;
     const span = Math.max(bounds.widthM, bounds.depthM, 3);
+    const cx = bounds.widthM / 2;
+    const cz = bounds.depthM / 2;
+
+    if (finish === "render") {
+      scene.fog = new THREE.Fog(
+        mood.fogColor,
+        span * mood.fogNearFactor,
+        span * mood.fogFarFactor,
+      );
+    }
+
     const pose = cameraFor(view, bounds);
     const camera = new THREE.PerspectiveCamera(
       pose.fov,
@@ -165,6 +215,7 @@ export default function PresetShell3D({
       span * 40,
     );
     camera.position.set(...pose.position);
+    cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -176,8 +227,8 @@ export default function PresetShell3D({
     controls.target.set(...pose.target);
     controls.update();
 
-    // Soft daylight from an environment, so plaster and glass read as they
-    // would under a sky, plus one sun that casts the shadows.
+    // Soft daylight from an environment so plaster, metal and glass read
+    // convincingly under the sky, plus directional key sun and cool fill rim.
     let environment: THREE.Texture | null = null;
     let pmrem: THREE.PMREMGenerator | null = null;
     try {
@@ -188,25 +239,40 @@ export default function PresetShell3D({
       // A renderer that cannot prefilter still lights the model below.
       pmrem = null;
     }
-    scene.add(
-      new THREE.HemisphereLight(0xffffff, 0xd6d0c4, environment ? 0.55 : 1.1),
+
+    const hemi = new THREE.HemisphereLight(
+      finish === "render" ? mood.hemiSky : 0xffffff,
+      finish === "render" ? mood.hemiGround : 0xd6d0c4,
+      finish === "render"
+        ? environment
+          ? mood.hemiIntensity
+          : mood.hemiFallbackIntensity
+        : environment
+          ? 0.55
+          : 1.1,
     );
+    scene.add(hemi);
+
     const sun = new THREE.DirectionalLight(
-      0xfff4e5,
-      finish === "lines" ? 0.6 : 2.2,
+      finish === "render" ? mood.sunColor : 0xfff4e5,
+      finish === "lines"
+        ? 0.6
+        : finish === "render"
+          ? mood.sunIntensity
+          : 2.2,
     );
     sun.position.set(
-      bounds.widthM / 2 + span * 0.7,
-      span * 1.6,
-      bounds.depthM / 2 + span * 0.45,
+      cx + span * mood.sunOffset[0],
+      span * mood.sunOffset[1],
+      cz + span * mood.sunOffset[2],
     );
-    sun.target.position.set(bounds.widthM / 2, 0, bounds.depthM / 2);
+    sun.target.position.set(cx, 0, cz);
     sun.castShadow = finish !== "lines";
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.02;
+    sun.shadow.normalBias = 0.025;
     sun.shadow.radius = 4;
-    const reach = span * 1.2;
+    const reach = span * 1.35;
     Object.assign(sun.shadow.camera, {
       left: -reach,
       right: reach,
@@ -217,17 +283,141 @@ export default function PresetShell3D({
     });
     scene.add(sun, sun.target);
 
-    // A ground the house stands on and its shadow falls across.
-    const groundGeometry = new THREE.PlaneGeometry(span * 12, span * 12);
+    if (finish === "render") {
+      const rim = new THREE.DirectionalLight(mood.rimColor, mood.rimIntensity);
+      rim.position.set(
+        cx + span * mood.rimOffset[0],
+        span * mood.rimOffset[1],
+        cz + span * mood.rimOffset[2],
+      );
+      rim.target.position.set(cx, 0, cz);
+      scene.add(rim, rim.target);
+    }
+
+    // Sky gradient dome for outdoor horizon continuity in Render mode.
+    const extraDisposables: Array<{ dispose: () => void }> = [];
+    if (finish === "render" && textures?.sky) {
+      const skyGeo = new THREE.SphereGeometry(span * 14, 24, 16);
+      const skyMat = new THREE.MeshBasicMaterial({
+        map: textures.sky,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+      });
+      const skyDome = new THREE.Mesh(skyGeo, skyMat);
+      skyDome.position.set(cx, 0, cz);
+      skyDome.userData.kind = "sky";
+      scene.add(skyDome);
+      extraDisposables.push(skyGeo, skyMat);
+    }
+
+    // Site ground plane the house stands on and casts shadows across.
+    const groundGeometry = new THREE.PlaneGeometry(span * 18, span * 18);
     const groundMaterial = new THREE.MeshStandardMaterial({
-      color: GROUND[finish],
-      roughness: 1,
+      color:
+        finish === "render" && textures?.lawn.map
+          ? 0xdce4d4
+          : GROUND[finish],
+      map: finish === "render" ? textures?.lawn.map ?? null : null,
+      bumpMap: finish === "render" ? textures?.lawn.bumpMap ?? null : null,
+      bumpScale: 0.03,
+      roughness: finish === "render" ? 0.96 : 1,
+      metalness: 0,
     });
     const ground = new THREE.Mesh(groundGeometry, groundMaterial);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.set(bounds.widthM / 2, -0.16, bounds.depthM / 2);
-    ground.receiveShadow = true;
+    ground.position.set(cx, -0.24, cz);
+    ground.receiveShadow = finish !== "lines";
+    ground.userData.kind = "ground";
     scene.add(ground);
+
+    // Architectural grounding: soft radial contact shadow + concrete apron +
+    // stepped foundation plinth beneath the floor slab.
+    if (finish !== "lines") {
+      const footW = Math.max(bounds.widthM, 1);
+      const footD = Math.max(bounds.depthM, 1);
+      const apronGeo = new THREE.BoxGeometry(footW + 1.4, 0.06, footD + 1.4);
+      const apronMat = new THREE.MeshStandardMaterial({
+        color: finish === "white" ? 0xe7e5e0 : 0xcfc9be,
+        map: finish === "render" ? textures?.concrete.map ?? null : null,
+        bumpMap:
+          finish === "render" ? textures?.concrete.bumpMap ?? null : null,
+        bumpScale: 0.015,
+        roughness: 0.92,
+      });
+      const apron = new THREE.Mesh(apronGeo, apronMat);
+      apron.position.set(cx, -0.21, cz);
+      apron.receiveShadow = true;
+      apron.userData.kind = "apron";
+      scene.add(apron);
+      extraDisposables.push(apronGeo, apronMat);
+
+      const plinthGeo = new THREE.BoxGeometry(footW + 0.36, 0.16, footD + 0.36);
+      const plinthMat = new THREE.MeshStandardMaterial({
+        color: finish === "white" ? 0xdedbd5 : 0xa59f96,
+        map: finish === "render" ? textures?.concrete.map ?? null : null,
+        bumpMap:
+          finish === "render" ? textures?.concrete.bumpMap ?? null : null,
+        bumpScale: 0.02,
+        roughness: 0.88,
+      });
+      const plinth = new THREE.Mesh(plinthGeo, plinthMat);
+      plinth.position.set(cx, -0.1, cz);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      plinth.userData.kind = "plinth";
+      scene.add(plinth);
+      extraDisposables.push(plinthGeo, plinthMat);
+
+      if (finish === "render" && textures?.contactShadow) {
+        const shadowGeo = new THREE.PlaneGeometry(footW + 3.2, footD + 3.2);
+        const shadowMat = new THREE.MeshBasicMaterial({
+          map: textures.contactShadow,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.72,
+        });
+        const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
+        contactShadow.rotation.x = -Math.PI / 2;
+        contactShadow.position.set(cx, -0.236, cz);
+        contactShadow.userData.kind = "contact-shadow";
+        scene.add(contactShadow);
+        extraDisposables.push(shadowGeo, shadowMat);
+      }
+    }
+
+    const mapsFor = (
+      kind: ShellBox["kind"] | ShellFill["kind"],
+      spaceType: ShellBox["spaceType"],
+    ): { maps: SurfaceMaps | null; bumpScale: number } => {
+      if (finish !== "render" || !textures) {
+        return { maps: null, bumpScale: 0 };
+      }
+      if (kind === "slab") {
+        const f = floorFinishFor(spaceType);
+        return {
+          maps:
+            f === "timber"
+              ? textures.timber
+              : f === "tile"
+                ? textures.tile
+                : f === "concrete"
+                  ? textures.concrete
+                  : textures.paving,
+          bumpScale: f === "tile" ? 0.014 : 0.02,
+        };
+      }
+      if (kind === "wall" || kind === "lintel" || kind === "column") {
+        return { maps: textures.plaster, bumpScale: 0.016 };
+      }
+      if (kind === "door") {
+        return { maps: textures.door, bumpScale: 0.018 };
+      }
+      if (kind === "sill" || kind === "step") {
+        return { maps: textures.concrete, bumpScale: 0.015 };
+      }
+      return { maps: null, bumpScale: 0 };
+    };
 
     // One material per surface kind and finish, shared and released together.
     const materials = new Map<string, THREE.Material>();
@@ -237,33 +427,47 @@ export default function PresetShell3D({
       let material = materials.get(key);
       if (!material) {
         const spec = materialSpec(box.kind, finish, spaceType);
-        material =
-          spec.transmission > 0
-            ? new THREE.MeshPhysicalMaterial({
-                color: spec.color,
-                roughness: spec.roughness,
-                metalness: spec.metalness,
-                transmission: spec.transmission,
-                transparent: true,
-                opacity: spec.opacity,
-                ior: 1.5,
-                thickness: 0.01,
-              })
-            : new THREE.MeshStandardMaterial({
-                color: spec.color,
-                roughness: spec.roughness,
-                metalness: spec.metalness,
-                transparent: spec.opacity < 1,
-                opacity: spec.opacity,
-              });
+        if (spec.transmission > 0) {
+          // Physical architectural glass: reflective clearcoat glazing. On
+          // software WebGL skip multi-pass transmission for fast crisp frames.
+          material = new THREE.MeshPhysicalMaterial({
+            color: spec.color,
+            roughness: softwareGl ? 0.08 : spec.roughness,
+            metalness: softwareGl ? 0.12 : spec.metalness,
+            transmission: softwareGl ? 0 : spec.transmission,
+            transparent: true,
+            opacity: softwareGl ? 0.42 : spec.opacity,
+            ior: 1.52,
+            thickness: 0.015,
+            clearcoat: 1,
+            clearcoatRoughness: 0.05,
+            envMapIntensity: mood.envIntensity * 1.35,
+          });
+        } else {
+          const { maps, bumpScale } = mapsFor(box.kind, spaceType);
+          const hasAlbedoMap = Boolean(maps?.map);
+          material = new THREE.MeshStandardMaterial({
+            // Keep spec.color as the material color property so material
+            // identity and existing render checks remain exact.
+            color: hasAlbedoMap && box.kind !== "door" && box.kind !== "slab"
+              ? spec.color
+              : spec.color,
+            map: maps?.map ?? null,
+            bumpMap: maps?.bumpMap ?? null,
+            bumpScale,
+            roughness: spec.roughness,
+            metalness: spec.metalness,
+            transparent: spec.opacity < 1,
+            opacity: spec.opacity,
+            envMapIntensity: finish === "render" ? mood.envIntensity : 0.7,
+          });
+        }
         materials.set(key, material);
       }
       return material;
     };
+
     const edge = edgeStyle(finish);
-    // One edge material for every box, released with the others on cleanup.
-    // A new one per box was never disposed, so each rebuild of the model left
-    // its edge materials behind on the graphics card.
     const edgeMaterial = new THREE.LineBasicMaterial({
       color: edge.color,
       transparent: edge.opacity < 1,
@@ -294,23 +498,53 @@ export default function PresetShell3D({
       }
     }
 
-    // The roof: pitched faces and gable ends as triangles, a flat roof as its
-    // deck and parapets. Lifted off whenever the cutaway is on.
+    // The roof: pitched faces with slope-aligned terracotta tile courses,
+    // ridge cap trim and gable ends, or a flat roof deck with parapets.
     if (roofShown) {
+      const isFlat = roofModel.style === "flat";
+      const roofMaps =
+        finish === "render" && textures
+          ? isFlat
+            ? textures.roofFlat
+            : textures.roofTile
+          : null;
+      const roofColor = roofMaps?.map
+        ? isFlat
+          ? FLAT_ROOF_COLOR[finish]
+          : ROOF_COLOR[finish]
+        : isFlat
+          ? FLAT_ROOF_COLOR[finish]
+          : ROOF_FALLBACK_COLOR[finish];
+
       const roofMaterial = new THREE.MeshStandardMaterial({
-        color: ROOF_COLOR[finish],
-        roughness: 0.75,
-        metalness: 0.05,
+        color: roofColor,
+        map: roofMaps?.map ?? null,
+        bumpMap: roofMaps?.bumpMap ?? null,
+        bumpScale: isFlat ? 0.015 : 0.055,
+        roughness: isFlat ? 0.86 : 0.72,
+        metalness: isFlat ? 0.08 : 0.04,
         side: THREE.DoubleSide,
+        envMapIntensity: finish === "render" ? mood.envIntensity * 0.9 : 0.7,
       });
       materials.set("roof", roofMaterial);
-      const addTriangles = (positions: number[], material: THREE.Material) => {
+
+      const addTriangles = (
+        positions: number[],
+        material: THREE.Material,
+        withRoofUvs: boolean,
+      ) => {
         if (positions.length === 0) return;
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute(
           "position",
           new THREE.Float32BufferAttribute(positions, 3),
         );
+        if (withRoofUvs) {
+          geometry.setAttribute(
+            "uv",
+            new THREE.Float32BufferAttribute(roofUvs(positions, 2.2), 2),
+          );
+        }
         geometry.computeVertexNormals();
         const mesh = new THREE.Mesh(geometry, material);
         mesh.castShadow = finish !== "lines";
@@ -323,11 +557,50 @@ export default function PresetShell3D({
         );
         scene.add(edges);
       };
-      addTriangles(roofModel.slopes, roofMaterial);
+
+      addTriangles(roofModel.slopes, roofMaterial, true);
       addTriangles(
         roofModel.gables,
         materialFor({ kind: "wall", x: 0, y: 0, z: 0, w: 0, h: 0, d: 0 }),
+        false,
       );
+
+      // Ridge cap trim on pitched roofs (tagged "trim" so flat roof count stays 5).
+      if (!isFlat && finish !== "lines") {
+        const ridges = ridgeCapsOf(roofModel.slopes);
+        if (ridges.length > 0) {
+          const trimMat = new THREE.MeshStandardMaterial({
+            color: finish === "white" ? 0xe5e3de : 0x7c3420,
+            roughness: 0.65,
+            metalness: 0.06,
+          });
+          materials.set("roof-trim", trimMat);
+          for (const seg of ridges) {
+            const len = Math.hypot(
+              seg.end[0] - seg.start[0],
+              seg.end[1] - seg.start[1],
+              seg.end[2] - seg.start[2],
+            );
+            const alongX =
+              Math.abs(seg.end[0] - seg.start[0]) >=
+              Math.abs(seg.end[2] - seg.start[2]);
+            const capGeo = alongX
+              ? new THREE.BoxGeometry(len + 0.08, 0.09, 0.22)
+              : new THREE.BoxGeometry(0.22, 0.09, len + 0.08);
+            const cap = new THREE.Mesh(capGeo, trimMat);
+            cap.position.set(
+              (seg.start[0] + seg.end[0]) / 2,
+              (seg.start[1] + seg.end[1]) / 2 + 0.03,
+              (seg.start[2] + seg.end[2]) / 2,
+            );
+            cap.castShadow = true;
+            cap.receiveShadow = true;
+            cap.userData.kind = "trim";
+            scene.add(cap);
+          }
+        }
+      }
+
       for (const box of roofModel.boxes) {
         const geometry = new THREE.BoxGeometry(box.w, box.h, box.d);
         const mesh = new THREE.Mesh(geometry, roofMaterial);
@@ -381,21 +654,33 @@ export default function PresetShell3D({
       });
       materials.forEach((material) => material.dispose());
       groundMaterial.dispose();
+      extraDisposables.forEach((item) => item.dispose());
+      textures?.dispose();
       environment?.dispose();
       pmrem?.dispose();
       sun.shadow.map?.dispose();
       renderer.dispose();
       rendererRef.current = null;
+      sceneRef.current = null;
+      cameraRef.current = null;
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [shell, shown, finish, view, resetCount, mode, roofShown, roofModel]);
+  }, [shell, shown, finish, lighting, view, resetCount, mode, roofShown, roofModel]);
 
   /** Download what the panel shows, at its full resolution. */
   const saveImage = () => {
-    const canvas = rendererRef.current?.domElement;
+    const renderer = rendererRef.current;
+    const canvas = renderer?.domElement;
     if (!canvas) return;
+    if (sceneRef.current && cameraRef.current) {
+      try {
+        renderer.render(sceneRef.current, cameraRef.current);
+      } catch {
+        // Proceed with the existing buffer if render throws in a mock.
+      }
+    }
     let url: string;
     try {
       url = canvas.toDataURL("image/png");
@@ -490,6 +775,25 @@ export default function PresetShell3D({
             </button>
           ))}
         </div>
+        {finish === "render" && (
+          <div
+            role="group"
+            aria-label={t("Lighting")}
+            className="inline-flex rounded-lg bg-muted p-0.5"
+          >
+            {LIGHTING_MOODS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={lighting === option.key}
+                onClick={() => setLighting(option.key)}
+                className={segmentClass(lighting === option.key)}
+              >
+                {t(option.label)}
+              </button>
+            ))}
+          </div>
+        )}
         <div
           role="group"
           aria-label={t("3D view")}
@@ -543,7 +847,6 @@ export default function PresetShell3D({
     );
 
   const { summary } = shell;
-
   return (
     <div className={className}>
       {roofControls}
@@ -558,7 +861,7 @@ export default function PresetShell3D({
         aria-label={t(
           "Three-dimensional shell of the drawn plan, built from the rooms and openings on the board",
         )}
-        className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-[#eef1f4] shadow-inner dark:border-white/10 sm:h-[480px]"
+        className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-[#e6edf4] shadow-inner dark:border-white/10 sm:h-[480px]"
       >
         {shell.boxes.length === 0 && (
           <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">

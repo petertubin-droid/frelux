@@ -50,7 +50,9 @@ export const PLAN_STUDIO_FEATURE_LIST: readonly string[] = [
   "Editable outer, curved, bent, shifted and internal partition walls with edge-sliding, wall deletion and room joining",
   "Six door styles (single, double, sliding, pocket, bifold, archway) and six window styles (casement, sliding, fixed, louvre, frameless glass, tall frameless glass) with configurable panes",
   "Furniture and fixture library (bedroom, living, kitchen, bathroom, office) with overlap and door-blocking checks",
-  "On-demand 3D solid shell viewer with gable, hip, flat parapet or open roof options and 10 to 45 degree pitch control",
+  "Realistic 3D building view with procedural plaster, roof tile, timber, tile, concrete and walnut textures, lighting moods (Morning, Noon, Golden hour, Studio), foundation plinth, cutaway, 6 camera angles and PNG export",
+  "Realistic movable 2D elevation views (Front, Rear, Right and Left) with projected doors, windows, roof shading, datum dimensions, pan and zoom controls, and SVG export",
+  "Automatic browser draft save and restore as you draw so refreshes or accidental tab exits never lose work, alongside named browser saves, cloud library and JSON export",
   "Plot size and front/side/rear setback checker with scaled site plan preview",
   "Live area, wall run, opening schedule, masonry block count and local Build-to-Roof cost panel",
   "Live geometric and buildability checks highlighting overlapping rooms, minimum sizes, misplaced openings and setback overflows",
@@ -66,11 +68,11 @@ export const PLAN_STUDIO_ABOUT: AboutThisToolConfig = {
   name: "Plan Studio",
   category: "design",
   scope:
-    "Plan Studio is a free browser-based 2D drafting board and on-demand 3D viewer for residential and light building plans. Start from a blank board, a published building plan, a photograph read with OCR, or a saved JSON file. Draw rooms, staircases and outdoor spaces across multiple floors; reshape straight, shifted, bent or curved walls; place six door styles and six window styles with pane settings; lay out furniture with clearance checks; preview a 3D shell with gable, hip or flat parapet roofs; check the footprint against your plot and setbacks; and measure areas, block counts and live costs as you draw.",
+    "Plan Studio is a free browser-based 2D drafting board, realistic 3D building viewer and movable 2D elevation studio for residential and light building plans. Start from a blank board, a published building plan, a photograph read with OCR, or a saved JSON file. Your active drawing automatically saves in your browser as you work so a refresh or exit will not lose progress. Draw rooms, staircases and outdoor spaces across multiple floors; reshape straight, shifted, bent or curved walls; place and edit six door styles and six window styles (including promoting counted living room openings directly onto walls); lay out furniture with clearance checks; inspect a textured 3D building model with lighting presets, roof styles and PNG export; pan and zoom all four realistic 2D elevations; check the footprint against your plot and setbacks; and measure areas, block counts and live costs as you draw.",
   inputs:
     "Starting source (blank board, published plan, OCR drawing photo, saved preset or JSON file), room names, uses, sizes and angles, floor count, wall thicknesses and shapes (straight, shift, bend or curve), door and window types, styles, widths, heights and positions, roof style and pitch, optional furniture items, plot width/depth and front/side/rear setbacks, and your selected market.",
   result:
-    "Measured gross floor area, external and partition wall runs, opening and room schedules, estimated masonry block count, live Build-to-Roof cost (where your market has reference prices), buildability and setback checks, a rotatable 3D shell preview, printable A4/A3/Letter PNG and PDF drawing sheets at 200 DPI with standard architectural scales, downloadable JSON project files, and direct handoff to all FRELUX trade calculators.",
+    "Measured gross floor area, external and partition wall runs, opening and room schedules, estimated masonry block count, live Build-to-Roof cost (where your market has reference prices), buildability and setback checks, a realistic rotatable 3D building preview with PNG export, movable 2D cardinal elevations with SVG export, automatic browser draft recovery, printable A4/A3/Letter PNG and PDF drawing sheets at 200 DPI with standard architectural scales, downloadable JSON project files, and direct handoff to all FRELUX trade calculators.",
   methodologyHeading: "How the drawing is measured, checked and priced",
   methodology:
     "Every room, wall and opening snaps to a 50 mm metric grid (1 inch in imperial markets) so drawn sizes map to buildable dimensions. Floor area sums the drawn rooms on each storey, and multi-storey totals add every floor together. External walls default to 225 mm and internal partitions to 150 mm (with 125 mm partitions available); opening areas are deducted from wall runs to estimate masonry block counts. Geometric checks run after each edit to flag overlapping rooms, rooms narrower than their selected use allows, openings that exceed their wall, upper floors without a staircase, furniture blocking a door or leaving its room, and footprints that cross a plot setback. Where your selected market has a local price book, the drawing feeds the Build-to-Roof engine directly for live pricing in that market's currency; elsewhere it reports measured quantities only rather than inventing prices.",
@@ -79,7 +81,9 @@ export const PLAN_STUDIO_ABOUT: AboutThisToolConfig = {
     "Default wall thicknesses are 225 mm external and 150 mm partition (125 mm partition selectable), and masonry block counts assume hollow/solid blockwork.",
     "Setback validation is strictly geometric against the front, side and rear distances you enter; it does not replace statutory planning approval.",
     "Furniture and fixtures use market-aware standard sizes (such as Twin, Full, Queen and King beds in North America) and are never priced or added to material quantities.",
-    "The 3D solid shell renders the exact drawn plan and roof style (gable, hip, flat with parapet, or none at 10 to 45 degrees pitch) as a read-only preview.",
+    "The realistic 3D building view uses procedural surface textures, daylight presets (Morning, Noon, Golden hour, Studio), foundation plinth grounding and the exact drawn plan and roof style (gable, hip, flat with parapet, or none at 10 to 45 degrees pitch) as a read-only preview.",
+    "The 2D elevation views project doors, windows, floor levels, roof silhouettes and heights from the same model as the 3D view across all four cardinal facades (front, rear, right and left), with pan, zoom and SVG export.",
+    "Automatic draft save stores your active drawing inside this browser's local storage as you draw and restores it on reload; clearing the board or starting a blank preset clears the draft.",
     "Exported PNG and PDF drawing sheets render at 200 DPI on A4, A3 or Letter paper using standard architectural scales and local market paper defaults.",
   ],
 };
@@ -106,9 +110,14 @@ export const PLAN_STUDIO_FAQS: PlanStudioFaq[] = [
       "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.",
   },
   {
-    question: "Can I preview my floor plan in 3D and add a roof?",
+    question: "Can I preview my floor plan in realistic 3D and add a roof?",
     answer:
-      "Yes. Choose Show 3D shell to inspect your rooms, walls, doors, windows and storeys as a solid 3D model you can rotate. The 3D view loads on demand to keep slow connections fast, and supports gable, hip, flat parapet or open roof options with pitch adjustable between 10 and 45 degrees. Nothing you rotate in 3D alters the 2D drawing.",
+      "Yes. Open the 3D model view to inspect your drawn plan as a textured 3D building with stucco walls, roof tiles, timber/tile/concrete/paving floors, walnut doors, reflective glass, a grounded foundation plinth and sky horizon. Switch between Render, White model and Lines finishes, choose Morning, Noon, Golden hour or Studio lighting, inspect 3D, Top, Front, Back, Side or Left camera views, toggle Cutaway, add gable, hip, flat parapet or open roofs (10 to 45 degrees pitch), and download a PNG image. Nothing you rotate in 3D alters the 2D drawing.",
+  },
+  {
+    question: "Are the 2D elevations realistic and movable?",
+    answer:
+      "Yes. Switch to 2D elevations inside the preview panel to inspect all four facades (Front south, Rear north, Right east and Left west) with real doors, windows, glass reflections, frames, sills, roof tile courses, floor datum ticks and dimension strings. Drag to pan, scroll or use plus and minus buttons to zoom, double-click or press 0 to reset, view all four together or focus on one facade, and export crisp SVG files.",
   },
   {
     question: "Does Plan Studio support curved, bent and partition walls?",
@@ -176,9 +185,9 @@ export const PLAN_STUDIO_FAQS: PlanStudioFaq[] = [
       "After every change, Checks scans the drawing and marks each finding with an icon and clear label: Error items block handoff (such as overlapping rooms, rooms narrower than their use allows, openings too wide for their wall or buildings crossing a plot setback), while Check warnings highlight items to review before building.",
   },
   {
-    question: "Is my drawing saved?",
+    question: "Is my drawing saved automatically if I refresh or leave?",
     answer:
-      "Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.",
+      "Yes. Plan Studio automatically saves your active drawing in this browser as you draw and flushes changes when you refresh or close the tab, then restores your work when you return. You can also click Save to keep named plans in your browser library, Export JSON to download a shareable file, or sign in to save presets to your account cloud library. Starting a blank preset or clearing the board removes the autosaved draft, and nothing is ever published publicly unless you publish it.",
   },
 ];
 

@@ -110,6 +110,13 @@ import {
   writeLibrary,
 } from "@/lib/plans/local-library";
 import {
+  clearAutosaveDraft,
+  formatAutosaveTime,
+  isMeaningfulDraft,
+  readAutosaveDraft,
+  writeAutosaveDraft,
+} from "@/lib/plans/studio-autosave";
+import {
   PLAN_STUDIO_DESCRIPTION,
   PLAN_STUDIO_FEATURE_LIST,
   PLAN_STUDIO_KEYWORDS,
@@ -429,6 +436,20 @@ export default function PlanStudio() {
     studioWindowObserver.current = observer;
   }, []);
   const [floor, setFloor] = useState(0);
+  const [autosaveState, setAutosaveState] = useState<{
+    kind: "idle" | "saving" | "saved" | "error";
+    savedAt: string;
+  }>({ kind: "idle", savedAt: "" });
+  const restoredAutosaveRef = useRef(false);
+  const ocrLoadedRef = useRef(false);
+  const skipInitialAutosaveRef = useRef(true);
+  const autosaveTimerRef = useRef<number | null>(null);
+  const lastAutosavedRef = useRef<{ json: string; floor: number } | null>(null);
+  const latestDraftRef = useRef<{ document: PresetDocument; floor: number }>({
+    document,
+    floor: 0,
+  });
+  latestDraftRef.current = { document, floor };
   const roomWalls = useMemo(
     () => roomWallsOnFloor(document, floor),
     [document, floor],
@@ -665,11 +686,101 @@ export default function PlanStudio() {
   useEffect(() => {
     const staged = takeOcrDocument();
     if (!staged) return;
+    ocrLoadedRef.current = true;
     loadDrawing(staged);
     setStatus(
       `Opened ${staged.rooms.length} room${staged.rooms.length === 1 ? "" : "s"} read from your drawing. Place the doors and windows, then measure.`,
     );
   }, [loadDrawing]);
+
+  // Restore the last automatically saved draft if the visitor refreshed or
+  // returned without picking a specific ?plan= link or OCR scan.
+  useEffect(() => {
+    if (restoredAutosaveRef.current) return;
+    restoredAutosaveRef.current = true;
+    if (seededFromQuery.current || ocrLoadedRef.current) {
+      skipInitialAutosaveRef.current = false;
+      return;
+    }
+    const draft = readAutosaveDraft();
+    if (draft) {
+      const json = serializePreset(draft.document);
+      lastAutosavedRef.current = { json, floor: draft.floor };
+      loadDrawing(draft.document, "restore draft");
+      if (draft.floor > 0) setFloor(draft.floor);
+      setAutosaveState({ kind: "saved", savedAt: draft.savedAt });
+      const when = formatAutosaveTime(draft.savedAt);
+      setStatus(
+        when
+          ? `Restored your last drawing from ${when}.`
+          : "Restored your last drawing from this browser.",
+      );
+    }
+    skipInitialAutosaveRef.current = false;
+  }, [loadDrawing]);
+
+  // Automatically save changes to this browser as the user draws, debounced
+  // during edits so dragging stays smooth, and flush immediately on exit or
+  // refresh so work is never lost.
+  useEffect(() => {
+    if (skipInitialAutosaveRef.current) return;
+    const meaningful = isMeaningfulDraft(document);
+    if (!meaningful) return;
+    const json = serializePreset(document);
+    const prev = lastAutosavedRef.current;
+    if (prev && prev.json === json && prev.floor === floor) return;
+    setAutosaveState((current) =>
+      current.kind === "saving" ? current : { ...current, kind: "saving" },
+    );
+    if (autosaveTimerRef.current !== null) {
+      window.clearTimeout(autosaveTimerRef.current);
+    }
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = null;
+      const res = writeAutosaveDraft(document, floor);
+      if (res.ok) {
+        lastAutosavedRef.current = { json, floor };
+        setAutosaveState({ kind: "saved", savedAt: res.savedAt });
+      } else {
+        setAutosaveState({ kind: "error", savedAt: "" });
+      }
+    }, 350);
+    return () => {
+      if (autosaveTimerRef.current !== null) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+    };
+  }, [document, floor]);
+
+  useEffect(() => {
+    const flushNow = () => {
+      if (autosaveTimerRef.current !== null) {
+        window.clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      const latest = latestDraftRef.current;
+      if (!isMeaningfulDraft(latest.document)) return;
+      const json = serializePreset(latest.document);
+      const prev = lastAutosavedRef.current;
+      if (prev && prev.json === json && prev.floor === latest.floor) return;
+      const res = writeAutosaveDraft(latest.document, latest.floor);
+      if (res.ok) {
+        lastAutosavedRef.current = { json, floor: latest.floor };
+      }
+    };
+    const onVisibility = () => {
+      if (window.document.visibilityState === "hidden") flushNow();
+    };
+    window.addEventListener("beforeunload", flushNow);
+    window.addEventListener("pagehide", flushNow);
+    window.document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", flushNow);
+      window.removeEventListener("pagehide", flushNow);
+      window.document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
 
   /**
    * Furniture and hand-drawn walls belong to one floor. Changing floor used to
@@ -2076,6 +2187,32 @@ export default function PlanStudio() {
                           : "Not saved yet"}
                     </span>
                   </span>
+                  {autosaveState.kind !== "idle" && (
+                    <span
+                      data-testid="studio-autosave-state"
+                      data-autosave-state={autosaveState.kind}
+                      title={
+                        autosaveState.kind === "saved"
+                          ? autosaveState.savedAt
+                            ? `Draft automatically saved in this browser at ${formatAutosaveTime(autosaveState.savedAt)}`
+                            : "Draft automatically saved in this browser"
+                          : autosaveState.kind === "saving"
+                            ? "Saving draft in this browser"
+                            : "Automatic browser save is unavailable or storage is full"
+                      }
+                      className={`hidden shrink-0 text-[11px] font-medium lg:inline ${
+                        autosaveState.kind === "error"
+                          ? "text-amber-300"
+                          : "text-muted-foreground"
+                      }`}
+                    >
+                      {autosaveState.kind === "saved"
+                        ? `Autosaved${formatAutosaveTime(autosaveState.savedAt) ? ` ${formatAutosaveTime(autosaveState.savedAt)}` : ""}`
+                        : autosaveState.kind === "saving"
+                          ? "Autosaving…"
+                          : "Autosave off"}
+                    </span>
+                  )}
                 </div>
                 <div
                   id="studio-board"
@@ -2336,6 +2473,9 @@ export default function PlanStudio() {
                       <button
                         type="button"
                         onClick={() => {
+                          clearAutosaveDraft();
+                          lastAutosavedRef.current = null;
+                          setAutosaveState({ kind: "idle", savedAt: "" });
                           commit(
                             emptyPreset("Untitled plan", marketCode),
                             undefined,
@@ -4019,6 +4159,9 @@ export default function PlanStudio() {
                     <button
                       type="button"
                       onClick={() => {
+                        clearAutosaveDraft();
+                        lastAutosavedRef.current = null;
+                        setAutosaveState({ kind: "idle", savedAt: "" });
                         commit(
                           emptyPreset("Untitled plan", marketCode),
                           undefined,

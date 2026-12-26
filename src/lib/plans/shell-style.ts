@@ -20,7 +20,7 @@ import type {
 } from "./preset-shell-scene";
 
 export type ShellFinish = "render" | "white" | "lines";
-export type ShellView = "aerial" | "top" | "front" | "side";
+export type ShellView = "aerial" | "top" | "front" | "back" | "side" | "left";
 
 export const SHELL_FINISHES: readonly { key: ShellFinish; label: string }[] = [
   { key: "render", label: "Render" },
@@ -32,7 +32,9 @@ export const SHELL_VIEWS: readonly { key: ShellView; label: string }[] = [
   { key: "aerial", label: "3D" },
   { key: "top", label: "Top" },
   { key: "front", label: "Front" },
+  { key: "back", label: "Back" },
   { key: "side", label: "Side" },
+  { key: "left", label: "Left" },
 ];
 
 /** Where the dollhouse cut runs, above each floor: just over a window sill
@@ -178,7 +180,110 @@ export function edgeStyle(finish: ShellFinish): {
 } {
   if (finish === "lines") return { color: 0x1f2937, opacity: 1 };
   if (finish === "white") return { color: 0x6b7280, opacity: 0.35 };
-  return { color: 0x475569, opacity: 0.18 };
+  return { color: 0x475569, opacity: 0.14 };
+}
+
+/**
+ * Computes slope-aligned planar UVs for custom roof triangles so tile courses
+ * always run horizontally along the eaves on every gable and hip face.
+ */
+export function roofUvs(positions: number[], tileRepeatM = 2.2): Float32Array {
+  const count = Math.floor(positions.length / 3);
+  const uvs = new Float32Array(count * 2);
+  const inv = 1 / Math.max(tileRepeatM, 0.2);
+
+  for (let i = 0; i < count; i += 3) {
+    const ax = positions[i * 3];
+    const ay = positions[i * 3 + 1];
+    const az = positions[i * 3 + 2];
+    const bx = positions[(i + 1) * 3];
+    const by = positions[(i + 1) * 3 + 1];
+    const bz = positions[(i + 1) * 3 + 2];
+    const cx = positions[(i + 2) * 3];
+    const cy = positions[(i + 2) * 3 + 1];
+    const cz = positions[(i + 2) * 3 + 2];
+
+    const e1x = bx - ax;
+    const e1y = by - ay;
+    const e1z = bz - az;
+    const e2x = cx - ax;
+    const e2y = cy - ay;
+    const e2z = cz - az;
+
+    // Face normal.
+    let nx = e1y * e2z - e1z * e2y;
+    let ny = e1z * e2x - e1x * e2z;
+    let nz = e1x * e2y - e1y * e2x;
+    const nLen = Math.hypot(nx, ny, nz) || 1;
+    nx /= nLen;
+    ny /= nLen;
+    nz /= nLen;
+
+    // Horizontal tangent perpendicular to normal and world up (0, 1, 0).
+    let ux = nz;
+    let uz = -nx;
+    const uLen = Math.hypot(ux, uz);
+    if (uLen < 1e-4) {
+      ux = 1;
+      uz = 0;
+    } else {
+      ux /= uLen;
+      uz /= uLen;
+    }
+
+    // Slope tangent running down/up the pitch face = cross(normal, uAxis).
+    const vx = ny * uz;
+    const vy = nz * ux - nx * uz;
+    const vz = -ny * ux;
+
+    for (let k = 0; k < 3 && i + k < count; k++) {
+      const px = positions[(i + k) * 3];
+      const py = positions[(i + k) * 3 + 1];
+      const pz = positions[(i + k) * 3 + 2];
+      uvs[(i + k) * 2] = (px * ux + pz * uz) * inv;
+      uvs[(i + k) * 2 + 1] = (px * vx + py * vy + pz * vz) * inv;
+    }
+  }
+
+  return uvs;
+}
+
+/**
+ * Finds the horizontal ridge line of a pitched roof (vertices at the highest y)
+ * so the 3D view can cap it with realistic ridge trim.
+ */
+export function ridgeCapsOf(
+  slopes: number[],
+): Array<{ start: [number, number, number]; end: [number, number, number] }> {
+  if (slopes.length < 9) return [];
+  let maxY = -Infinity;
+  for (let i = 1; i < slopes.length; i += 3) {
+    if (slopes[i] > maxY) maxY = slopes[i];
+  }
+  const topPoints: [number, number, number][] = [];
+  for (let i = 0; i < slopes.length; i += 3) {
+    const x = slopes[i];
+    const y = slopes[i + 1];
+    const z = slopes[i + 2];
+    if (Math.abs(y - maxY) < 0.02) {
+      const exists = topPoints.some(
+        (p) =>
+          Math.abs(p[0] - x) < 0.03 &&
+          Math.abs(p[1] - y) < 0.03 &&
+          Math.abs(p[2] - z) < 0.03,
+      );
+      if (!exists) topPoints.push([x, y, z]);
+    }
+  }
+  if (topPoints.length < 2) return [];
+  const xs = topPoints.map((p) => p[0]);
+  const zs = topPoints.map((p) => p[2]);
+  const dx = Math.max(...xs) - Math.min(...xs);
+  const dz = Math.max(...zs) - Math.min(...zs);
+  const sorted = [...topPoints].sort((a, b) =>
+    dx >= dz ? a[0] - b[0] : a[2] - b[2],
+  );
+  return [{ start: sorted[0], end: sorted[sorted.length - 1] }];
 }
 
 /**
@@ -237,7 +342,7 @@ export interface CameraPose {
 /**
  * Where the camera stands for each view. Distances follow the plan's size so
  * a bungalow and a mansion both fill the panel. Front looks at the south face
- * (the bottom of the drawing), side at the east face.
+ * (the bottom of the drawing), back at north, side at east, left at west.
  */
 export function cameraFor(
   view: ShellView,
@@ -263,9 +368,21 @@ export function cameraFor(
         target: [cx, h * 0.35, cz],
         fov: 35,
       };
+    case "back":
+      return {
+        position: [cx, h * 0.6, -span * 1.6],
+        target: [cx, h * 0.35, cz],
+        fov: 35,
+      };
     case "side":
       return {
         position: [w + span * 1.6, h * 0.6, cz],
+        target: [cx, h * 0.35, cz],
+        fov: 35,
+      };
+    case "left":
+      return {
+        position: [-span * 1.6, h * 0.6, cz],
         target: [cx, h * 0.35, cz],
         fov: 35,
       };
