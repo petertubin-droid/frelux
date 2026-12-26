@@ -21,6 +21,7 @@ import { installChunkReloadHandler } from "@/lib/chunk-reload";
 // Catch stale chunk 404s after fresh deployment and reload cleanly once
 installChunkReloadHandler();
 import { shouldUnregisterWorker } from "@/lib/sw-cleanup";
+import { startPwaLifecycle } from "@/lib/pwa-lifecycle";
 import "./index.css";
 
 // Initialize FRELUX error monitoring, global error listeners
@@ -80,7 +81,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       })
       .catch(() => {})
       .finally(() => {
-        navigator.serviceWorker.register("/app-sw.js").catch(() => {
+        navigator.serviceWorker.register("/app-sw.js").then(startPwaLifecycle).catch(() => {
           // Service worker registration failed, app still works without offline support
         });
       });

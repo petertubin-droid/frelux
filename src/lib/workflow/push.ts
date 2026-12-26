@@ -1,3 +1,4 @@
+import { PUSH_WORKER_URL } from "@/lib/push-notifications";
 // =========================================================
 // FRELUX: WORKFLOW WEB PUSH (client)
 //
@@ -58,7 +59,7 @@ export async function subscribeWorkflowPush(): Promise<PushOutcome> {
     return { ok: false, reason: "not configured" };
   }
   try {
-    const reg = await navigator.serviceWorker.register("/sw-push.js");
+    const reg = await navigator.serviceWorker.register(PUSH_WORKER_URL);
     await navigator.serviceWorker.ready;
     if (Notification.permission === "denied") {
       return { ok: false, reason: "denied" };

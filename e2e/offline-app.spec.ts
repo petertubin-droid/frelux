@@ -64,4 +64,41 @@ test.describe("installed app offline", () => {
     expect(sw).not.toContain("storage.googleapis.com");
     expect(sw).not.toContain("__WORKBOX_DIR__");
   });
+
+  test("a calculator never opened works on the first offline launch", async ({ page, context }) => {
+    await launchApp(page);
+    // The installed app saves every calculator ahead of time.
+    const result = await page.evaluate(
+      () =>
+        new Promise<{ saved: number; total: number }>((resolve) => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = (event) => resolve(event.data);
+          navigator.serviceWorker.controller!.postMessage({ type: "WARM_OFFLINE" }, [channel.port2]);
+        }),
+    );
+    expect(result.total).toBeGreaterThan(100);
+    expect(result.saved).toBe(result.total);
+
+    await context.setOffline(true);
+    await page.goto("/paint-calculator");
+    await expect(page).not.toHaveTitle(/You're offline/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/paint/i);
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole("heading", { name: /something went wrong|failed to load/i })).toHaveCount(0);
+    // The calculator itself rendered from the saved files, not an error screen.
+    await expect(page.getByText(/Calculate paint quantities/i).first()).toBeVisible();
+    await context.setOffline(false);
+  });
+
+  test("turning notifications on keeps the offline worker in control", async ({ page }) => {
+    await launchApp(page);
+    // What the notification settings do in production: register the push worker.
+    const script = await page.evaluate(async () => {
+      const reg = await navigator.serviceWorker.register("/app-sw.js");
+      await navigator.serviceWorker.ready;
+      return (reg.active ?? reg.waiting ?? reg.installing)!.scriptURL;
+    });
+    expect(script).toMatch(/\/app-sw\.js$/);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/app-sw\.js$/);
+  });
 });

@@ -30,8 +30,15 @@ const { precacheAndRoute } = self.workbox.precaching;
 precacheAndRoute(precacheManifest);
 
 // ── Runtime caching strategies ──────────────────────────────────
-const CACHE_VERSION = 'frelux-v6';
+const CACHE_VERSION = 'frelux-v7';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+// Calculators saved ahead of time for the first offline launch, from
+// /offline-bundle.json (written by scripts/generate-sw.mjs). Kept apart from
+// the page and runtime caches so their size limits never evict them.
+const OFFLINE_CACHE = `${CACHE_VERSION}-offline`;
+const OFFLINE_BUNDLE_URL = '/offline-bundle.json';
+// Images and scripts cached as they are used; the oldest go first.
+const MAX_RUNTIME_ENTRIES = 250;
 // Pages kept for offline use. public/offline.html lists this cache, so the
 // name is matched there as /^frelux-v\d+-pages$/.
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
@@ -48,6 +55,42 @@ async function trimPageCache() {
   for (let i = 0; i < keys.length - MAX_PAGES; i += 1) {
     await cache.delete(keys[i]);
   }
+}
+
+async function trimRuntimeCache() {
+  const cache = await caches.open(RUNTIME_CACHE);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - MAX_RUNTIME_ENTRIES; i += 1) {
+    await cache.delete(keys[i]);
+  }
+}
+
+// Download the calculators listed in /offline-bundle.json so they open with no
+// signal even if never visited. Runs when a page asks (installed app, not on
+// Data Saver), skips files already saved, and stops quietly when offline.
+let warming = null;
+async function warmOfflineBundle() {
+  const response = await fetch(OFFLINE_BUNDLE_URL, { cache: 'no-store' });
+  if (!response.ok) return { saved: 0, total: 0 };
+  const bundle = await response.json();
+  const cache = await caches.open(OFFLINE_CACHE);
+  const wanted = [...(bundle.assets || []), ...(bundle.pages || [])];
+  const keep = new Set(wanted.map((path) => new URL(path, self.location.origin).href));
+  for (const key of await cache.keys()) {
+    if (!keep.has(key.url)) await cache.delete(key);
+  }
+  let saved = 0;
+  for (const path of wanted) {
+    const url = new URL(path, self.location.origin).href;
+    if (await cache.match(url)) { saved += 1; continue; }
+    try {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (res.ok && res.type === 'basic') { await cache.put(url, res); saved += 1; }
+    } catch {
+      break; // offline again: resume next time
+    }
+  }
+  return { saved, total: wanted.length };
 }
 
 function withTimeout(promise, ms) {
@@ -111,7 +154,9 @@ self.addEventListener('fetch', (event) => {
         // Query strings (?source=app, ?utm_...) do not change the page.
         const key = new Request(url.origin + url.pathname);
         const cache = await caches.open(PAGE_CACHE);
-        const cached = await cache.match(key);
+        const cached =
+          (await cache.match(key)) ||
+          (await caches.open(OFFLINE_CACHE).then((c) => c.match(key, { ignoreVary: true })));
         const network = fetch(request)
           .then(async (response) => {
             if (response && response.ok && response.type === 'basic') {
@@ -147,12 +192,19 @@ self.addEventListener('fetch', (event) => {
     url.pathname.match(/\.(woff2|png|jpg|svg|webp|ico)$/)
   ) {
     event.respondWith(
-      caches.match(request).then((cached) => {
+      // ignoreVary: a module script asks with an Origin header, the pre-saved
+      // copy was fetched without one, and a "Vary: Origin" reply would
+      // otherwise never match offline.
+      caches.match(request, { ignoreVary: true }).then((cached) => {
         const fetchPromise = fetch(request)
           .then((response) => {
             if (response.status === 200) {
               const clone = response.clone();
-              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
+              caches
+                .open(RUNTIME_CACHE)
+                .then((cache) => cache.put(request, clone))
+                .then(trimRuntimeCache)
+                .catch(() => {});
             }
             return response;
           })
@@ -169,48 +221,30 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
   }
-});
-
-// =========================================================
-// PUSH NOTIFICATIONS (unchanged from v3)
-// =========================================================
-
-self.addEventListener('push', (event) => {
-  if (!event.data) return;
-
-  let payload;
-  try {
-    payload = event.data.json();
-  } catch {
-    payload = { title: 'FRELUX SMART CALC', body: event.data.text() };
+  if (event.data && event.data.type === 'WARM_OFFLINE') {
+    if (!warming) {
+      warming = warmOfflineBundle()
+        .catch(() => ({ saved: 0, total: 0 }))
+        .finally(() => { warming = null; });
+    }
+    const port = event.ports && event.ports[0];
+    event.waitUntil(
+      warming.then((result) => { if (port) port.postMessage({ type: 'OFFLINE_READY', ...result }); }),
+    );
   }
-
-  const title = payload.title || 'FRELUX SMART CALC';
-  const body = payload.body || '';
-  const url = payload.url || '/messages';
-  const icon = payload.icon || '/icon-192.png';
-  const badge = payload.badge || '/icon-192.png';
-  const tag = payload.tag || 'frelux-message';
-
-  const options = {
-    body,
-    icon,
-    badge,
-    tag,
-    data: { url },
-    requireInteraction: payload.requireInteraction || false,
-    actions: payload.actions || [
-      { action: 'view', title: 'View' },
-      { action: 'dismiss', title: 'Dismiss' },
-    ],
-  };
-
-  event.waitUntil(self.registration.showNotification(title, options));
 });
+
+// =========================================================
+// PUSH NOTIFICATIONS
+// Same handlers as public/sw-push.js. In production this worker is the only
+// one at scope "/", so it must show notifications itself: registering
+// /sw-push.js at the same scope would replace this worker and switch
+// offline mode off until the next page load.
+// =========================================================
 
 function safeTargetUrl(rawUrl) {
   try {
-    const resolved = new URL(rawUrl || '/', self.location.origin);
+    const resolved = new URL(rawUrl || "/", self.location.origin);
     if (resolved.origin !== self.location.origin) {
       return `${self.location.origin}/`;
     }
@@ -220,31 +254,84 @@ function safeTargetUrl(rawUrl) {
   }
 }
 
-// Handle notification click - focus or open the relevant page
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  if (event.action === 'dismiss') return;
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    try {
+      const text = event.data ? event.data.text() : "";
+      data = text ? { title: "Frelux update", body: text } : {};
+    } catch {
+      data = {};
+    }
+  }
 
-  const targetUrl = safeTargetUrl(event.notification.data?.url || '/messages');
-  const parsed = new URL(targetUrl);
-  const internalPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  const title = (data && data.title) || "Frelux update";
+  const category = (data && data.category) || "system";
+  const targetUrl = safeTargetUrl(data && data.url);
+  const options = {
+    body: (data && data.body) || "",
+    tag: (data && data.tag) || `frelux-${category}`,
+    icon: (data && data.icon) || "/icon-192.png",
+    badge: (data && data.badge) || "/icon-192.png",
+    requireInteraction: Boolean(data && data.requireInteraction),
+    actions: Array.isArray(data && data.actions)
+      ? data.actions
+      : [
+          { action: "view", title: "Open" },
+          { action: "dismiss", title: "Dismiss" },
+        ],
+    data: { url: targetUrl, category },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  if (event.action === "dismiss") return;
+
+  const targetUrl = safeTargetUrl(
+    event.notification.data && event.notification.data.url,
+  );
+  const targetPath = new URL(targetUrl);
+  const internalPath = `${targetPath.pathname}${targetPath.search}${targetPath.hash}`;
 
   event.waitUntil(
     self.clients
-      .matchAll({ type: 'window', includeUncontrolled: true })
+      .matchAll({ type: "window", includeUncontrolled: true })
       .then((clientList) => {
         for (const client of clientList) {
-          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
-            client.postMessage({ type: 'NOTIFICATION_CLICK', url: internalPath });
+          if (
+            client.url &&
+            client.url.startsWith(self.location.origin) &&
+            "focus" in client
+          ) {
+            if ("navigate" in client) {
+              return client
+                .navigate(targetUrl)
+                .then(() => client.focus())
+                .catch(() => {
+                  client.postMessage({
+                    type: "NOTIFICATION_CLICK",
+                    url: internalPath,
+                  });
+                  return client.focus();
+                });
+            }
+            client.postMessage({
+              type: "NOTIFICATION_CLICK",
+              url: internalPath,
+            });
             return client.focus();
           }
         }
         return self.clients.openWindow(targetUrl);
-      })
+      }),
   );
 });
 
-self.addEventListener('pushsubscriptionchange', (event) => {
+self.addEventListener("pushsubscriptionchange", (event) => {
   event.waitUntil(
     (async () => {
       try {
@@ -261,11 +348,11 @@ self.addEventListener('pushsubscriptionchange', (event) => {
         }
         if (!nextSub) return;
         const clients = await self.clients.matchAll({
-          type: 'window',
+          type: "window",
           includeUncontrolled: true,
         });
         const payload = {
-          type: 'PUSH_SUBSCRIPTION_CHANGED',
+          type: "PUSH_SUBSCRIPTION_CHANGED",
           oldEndpoint: oldSub ? oldSub.endpoint : null,
           subscription: nextSub.toJSON(),
         };
@@ -273,8 +360,8 @@ self.addEventListener('pushsubscriptionchange', (event) => {
           client.postMessage(payload);
         }
       } catch {
-        /* best-effort; re-synced on next visit */
+        /* best-effort; user will re-sync on next visit */
       }
-    })()
+    })(),
   );
 });

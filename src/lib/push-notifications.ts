@@ -25,7 +25,15 @@ export async function getPushPublicKey(): Promise<string | undefined> {
   return (await getPushPublicKeyCandidates())[0];
 }
 
-const PUSH_SCOPE = "/sw-push.js";
+/**
+ * The worker that receives pushes. Every worker the site hosts sits at scope
+ * "/", and a scope holds one worker, so registering /sw-push.js in production
+ * replaced the offline worker (/app-sw.js) until the next page load. The
+ * offline worker shows notifications too, so production uses it; development
+ * builds have no /app-sw.js and keep the standalone notification worker.
+ */
+export const PUSH_WORKER_URL = import.meta.env.PROD ? "/app-sw.js" : "/sw-push.js";
+const PUSH_SCOPE = "/";
 
 async function waitForActiveWorker(
   reg: ServiceWorkerRegistration,
@@ -54,8 +62,11 @@ async function waitForActiveWorker(
 
 async function pushRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration(PUSH_SCOPE);
-  if (existing) return waitForActiveWorker(existing);
-  const created = await navigator.serviceWorker.register(PUSH_SCOPE);
+  const script =
+    existing?.active?.scriptURL ?? existing?.waiting?.scriptURL ?? existing?.installing?.scriptURL ?? "";
+  if (existing && script.endsWith(PUSH_WORKER_URL)) return waitForActiveWorker(existing);
+  // Re-registering the same scope keeps its push subscription.
+  const created = await navigator.serviceWorker.register(PUSH_WORKER_URL);
   return waitForActiveWorker(created);
 }
 

@@ -19,7 +19,7 @@
  * Usage: node scripts/generate-sw.mjs
  */
 import { copyWorkboxLibraries, injectManifest } from "workbox-build";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "fs";
 
 const swSrc = "public/sw-template.js";
 const swDest = "dist/app-sw.js";
@@ -51,6 +51,84 @@ if (shell.length === 0) {
   console.error("❌ No /assets/ entry files found in dist/index.html.");
   process.exit(1);
 }
+
+/**
+ * Calculators saved ahead of time for the first offline launch. The routes come
+ * from src/App.tsx (every path naming a calculator or estimator, plus the
+ * lazily loaded page component each one renders); the files each page needs
+ * come from Vite's build manifest: the page chunk, everything it imports or
+ * loads later (dynamic imports such as panels opened on demand) and their CSS.
+ * Written to dist/offline-bundle.json; the worker downloads it when the
+ * installed app asks.
+ */
+const OFFLINE_ROUTE = /(calculator|estimator)/;
+const OFFLINE_BUNDLE_LIMIT = 40 * 1024 * 1024;
+// Heavy optional libraries a calculator only loads for an export or a map.
+const OFFLINE_SKIP = /(supabase-vendor|maplibre|web-ifc|three|jspdf|html2canvas|xlsx|pdf\.worker)/i;
+function calculatorRoutes() {
+  const app = readFileSync("src/App.tsx", "utf8");
+  const lazyFiles = new Map();
+  for (const m of app.matchAll(/const (\w+) = lazy\w*\(\s*\(\)\s*=>\s*import\(\s*"@\/([^"]+)"\s*\)/g)) {
+    lazyFiles.set(m[1], m[2]);
+  }
+  const routes = new Map();
+  for (const block of app.split("<Route").slice(1)) {
+    const path = block.match(/^\s*path="(\/[^"]*)"/)?.[1];
+    if (!path || !OFFLINE_ROUTE.test(path) || /[:*]/.test(path)) continue;
+    const component = [...block.matchAll(/<([A-Z]\w*)[\s/>]/g)].map((m) => m[1]).find((name) => lazyFiles.has(name));
+    if (component) routes.set(path, `src/${lazyFiles.get(component)}`);
+  }
+  return routes;
+}
+function offlineBundle() {
+  const manifestPath = `${distDir}/.vite/manifest.json`;
+  if (!existsSync(manifestPath)) return null;
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const keyFor = (source) =>
+    [source, `${source}.tsx`, `${source}.ts`, `${source}/index.tsx`, `${source}/index.ts`].find((k) => manifest[k]);
+  const assets = new Set();
+  const seen = new Set();
+  const visit = (key) => {
+    const entry = manifest[key];
+    if (!entry || seen.has(key) || OFFLINE_SKIP.test(entry.file) || OFFLINE_SKIP.test(key)) return;
+    seen.add(key);
+    if (entry.isEntry) {
+      // The shell is precached already, but the layout loads parts of every
+      // calculator page lazily (size bar, guide, footer): keep those too.
+      for (const child of entry.dynamicImports || []) {
+        if (child.startsWith("src/components/") && !/\/ads\/|Ad(Slot|sterra)|Monetag/.test(child)) visit(child);
+      }
+      return;
+    }
+    assets.add(entry.file);
+    for (const css of entry.css || []) assets.add(css);
+    for (const child of [...(entry.imports || []), ...(entry.dynamicImports || [])]) visit(child);
+  };
+  const pages = [];
+  for (const key of Object.keys(manifest)) if (manifest[key].isEntry) visit(key);
+  for (const [path, source] of calculatorRoutes()) {
+    const key = keyFor(source);
+    if (!key) continue;
+    visit(key);
+    if (existsSync(`${distDir}${path}/index.html`)) pages.push(path);
+  }
+  const files = [...assets].sort();
+  const bytes = files.reduce((sum, file) => sum + (existsSync(`${distDir}/${file}`) ? statSync(`${distDir}/${file}`).size : 0), 0);
+  return { pages: pages.sort(), assets: files.map((file) => `/${file}`), bytes };
+}
+const bundle = offlineBundle();
+// The build manifest only feeds this step; it is not part of the site.
+rmSync(`${distDir}/.vite`, { recursive: true, force: true });
+if (!bundle || bundle.pages.length === 0 || bundle.assets.length === 0) {
+  console.error("❌ Offline calculator bundle is empty (needs build.manifest in vite.config.ts and prerendered calculator pages).");
+  process.exit(1);
+}
+if (bundle.bytes > OFFLINE_BUNDLE_LIMIT) {
+  console.error(`❌ Offline calculator bundle is ${(bundle.bytes / 1048576).toFixed(1)} MB, over the ${OFFLINE_BUNDLE_LIMIT / 1048576} MB limit.`);
+  process.exit(1);
+}
+writeFileSync(`${distDir}/offline-bundle.json`, JSON.stringify({ pages: bundle.pages, assets: bundle.assets }));
+console.log(`✅ Offline bundle — ${bundle.pages.length} calculator pages, ${bundle.assets.length} files (${(bundle.bytes / 1048576).toFixed(1)} MB)`);
 
 const workboxDir = await copyWorkboxLibraries(distDir);
 

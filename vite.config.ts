@@ -65,6 +65,9 @@ export default defineConfig({
   build: {
     target: "es2020",
     cssCodeSplit: true,
+    // scripts/generate-sw.mjs reads dist/.vite/manifest.json to list the
+    // calculator chunks the app saves for offline use, then deletes it.
+    manifest: true,
     chunkSizeWarningLimit: 1000,
     // Only generate hidden sourcemaps when Sentry is configured
     sourcemap: hasSentryToken ? "hidden" : false,
