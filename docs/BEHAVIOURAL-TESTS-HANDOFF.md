@@ -399,8 +399,14 @@ the test.
   openings (add/width/position/remove), join report with singular/plural sentences,
   delete; 49 new strings in all 12 locales. Fixed "Add a opening to this wall" →
   "Add an opening to this wall". The same i18n test now covers this file too.
-- Still open: Playwright browser tests for drawn walls in 3D and arcs at desktop and phone
-  sizes (`e2e/plan-studio-*.spec.ts`). The sandbox's Chromium cannot start
-  (`libglib-2.0.so.0` missing, no package manager), so they must be written and run where
-  Chromium works. The rest of Plan Studio (`PlanStudio.tsx`,
-  `PresetCanvas.tsx` and other `src/components/plans` panels) is still English only.
+- Browser tests (2026-12-26): `e2e/plan-studio-drawn-walls.spec.ts`, desktop Chrome and
+  Pixel 5, all 4 runs pass against a production build. (1) A 6 m wall, 1 m to 5 m curved
+  1 m deep: every board arc has radius 2.5 m and the browser's own `getTotalLength()` of the
+  arcs is 4.636 m (2 × 2.5 × asin(0.8)); the two straight ends stay lines; Straighten
+  gives back one 6 m wall. (2) A drawn wall with a door: the 3D summary counts the door,
+  and deleting the wall drops the count by one and changes the painted 3D picture. The 3D
+  view is opened only after edits, because a software-drawn WebGL scene keeps a headless
+  browser too busy for clicks. The sandbox runs them with the system Chromium
+  (`executablePath: "/bin/chromium"` in a local config; not committed).
+- Still open: the rest of Plan Studio (`PlanStudio.tsx`, `PresetCanvas.tsx` and other
+  `src/components/plans` panels) is still English only.
