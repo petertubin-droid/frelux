@@ -144,7 +144,8 @@ Pricing, which then explains). Hiding them in app mode is a polish item.
 | 2 | `6937899a` | Offline worker, offline page, browser tests |
 | 4 | `4b7991f9` | No outside checkout for digital goods in the app |
 | 5 | `bbe25d06` | Immediate self-serve account deletion |
-| 6 | (this) | Upgrade buttons hidden in the app |
+| 6 | `c8aa4a1f` | Upgrade buttons hidden in the app |
+| 7 | (this) | Nigerian visitors default to ₦ |
 
 
 ## Upgrade buttons in the app (batch 6)
@@ -156,3 +157,13 @@ installed app it renders nothing; gates show "Plans and purchases aren't
 available in the app." instead. My Profile's credit wallet hides its two
 pricing buttons in the app. The web is unchanged. Tests:
 `src/components/app/UpgradeLink.test.tsx` (3).
+
+
+## Naira by default (batch 7)
+
+With no saved estimate settings, `activeCurrencyCode()` and
+`useDisplayCurrency()` in `src/lib/currency` used `suggestCurrency(null)`,
+which is USD, so a first-time visitor in Nigeria saw dollars. They now use
+`visitorCountryCode()`: the saved market (`frelux_market`), else timezone /
+browser locale, else Nigeria. A saved currency or market still wins; a New
+York visitor still gets USD. Tests: `src/lib/currency/visitor-currency.test.ts` (5).

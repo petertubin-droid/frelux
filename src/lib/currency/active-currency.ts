@@ -4,6 +4,7 @@
 // from the saved global settings, so a result block can compare it with the
 // visitor's display currency and offer a conversion.
 
+import { detectMarketCode } from "@/lib/international/market-suggest";
 import { CURRENCY_STORAGE_KEY } from "@/lib/international/fx-display";
 import { suggestCurrency } from "./catalogue";
 
@@ -33,7 +34,25 @@ function readStoredSettings(): StoredSettings {
 export function activeCurrencyCode(): string {
   const stored = readStoredSettings();
   if (stored.currencyCode) return stored.currencyCode.toUpperCase();
-  return suggestCurrency(stored.countryCode ?? null);
+  return suggestCurrency(stored.countryCode ?? visitorCountryCode());
+}
+
+/**
+ * The visitor's country when none was saved with their settings: the market
+ * they picked (or that was detected on their first visit), then their
+ * timezone/locale, then Nigeria, the site's home market. Without this a
+ * Nigerian visitor with no saved settings saw dollars.
+ */
+export function visitorCountryCode(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const market = window.localStorage.getItem("frelux_market");
+      if (market && /^[A-Za-z]{2}$/.test(market)) return market.toUpperCase();
+    } catch {
+      // storage blocked: fall through to detection
+    }
+  }
+  return detectMarketCode() ?? "NG";
 }
 
 /** The currency the visitor asked to see figures in, if they chose one. */

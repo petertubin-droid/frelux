@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CURRENCY_STORAGE_KEY } from "@/lib/international/fx-display";
 import { suggestCurrency } from "./catalogue";
+import { visitorCountryCode } from "./active-currency";
 import {
   convert,
   formatMoney,
@@ -58,7 +59,7 @@ export function useRateTable(): CurrencyState {
 
 /** The currency this visitor sees figures in, and a way to change it. */
 export function useDisplayCurrency(countryCode?: string | null) {
-  const suggested = suggestCurrency(countryCode);
+  const suggested = suggestCurrency(countryCode || visitorCountryCode());
   const [code, setCode] = useState<string>(() => {
     if (typeof window === "undefined") return suggested;
     return window.localStorage.getItem(CURRENCY_STORAGE_KEY) || suggested;
