@@ -8,6 +8,8 @@
  * as it was.
  */
 import { useEffect, useMemo, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
+import { fill } from "@/lib/diaspora/display";
 import { AppWindow, DoorOpen, X } from "lucide-react";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { smallButton, unitsFor } from "@/components/plans/WallInspector";
@@ -45,7 +47,10 @@ export interface OpeningPlacerProps {
   marketCode?: string | null;
   unitSystem?: UnitSystem;
   formatLength?: (metres: number) => string;
-  onPlace: (result: Extract<OpeningAtPickResult, { ok: true }>, label: string) => void;
+  onPlace: (
+    result: Extract<OpeningAtPickResult, { ok: true }>,
+    label: string,
+  ) => void;
   onCancel: () => void;
 }
 
@@ -58,8 +63,11 @@ export function OpeningPlacer({
   onPlace,
   onCancel,
 }: OpeningPlacerProps) {
+  const { t } = useLanguage();
   const u = unitsFor(unitSystem);
-  const defaults = openingDefaultsForMarket(marketCode ?? document.marketCode ?? null);
+  const defaults = openingDefaultsForMarket(
+    marketCode ?? document.marketCode ?? null,
+  );
   const categories: OpeningCategory[] =
     pick.kind === "room"
       ? ["window", "internal_door", "entrance_door"]
@@ -87,11 +95,18 @@ export function OpeningPlacer({
     setStyle(next);
     setWidthMm((current) => {
       const min =
-        STYLE_MIN_WIDTH_MM[`${category === "window" ? "window" : "door"}:${next}`] ?? 300;
+        STYLE_MIN_WIDTH_MM[
+          `${category === "window" ? "window" : "door"}:${next}`
+        ] ?? 300;
       if (current >= min) return current;
       return Math.max(
         min,
-        styleDefaultWidthMm(next, category, marketCode, defaults[category].widthMm),
+        styleDefaultWidthMm(
+          next,
+          category,
+          marketCode,
+          defaults[category].widthMm,
+        ),
       );
     });
     setReason(null);
@@ -99,7 +114,9 @@ export function OpeningPlacer({
 
   const widths = useMemo(() => {
     const min =
-      STYLE_MIN_WIDTH_MM[`${category === "window" ? "window" : "door"}:${style}`] ?? 300;
+      STYLE_MIN_WIDTH_MM[
+        `${category === "window" ? "window" : "door"}:${style}`
+      ] ?? 300;
     const list = category === "window" ? WINDOW_WIDTHS_MM : DOOR_WIDTHS_MM;
     return Array.from(new Set([defaults[category].widthMm, ...list]))
       .filter((mm) => mm >= min && mm <= pick.wallLengthMm)
@@ -110,9 +127,17 @@ export function OpeningPlacer({
     const at = formatLength(pick.offsetMm / 1000);
     if (pick.kind === "room") {
       const room = document.rooms.find((entry) => entry.id === pick.roomId);
-      return `${room?.name ?? "Room"}, ${pick.wall} wall · ${at} from the ${OPENING_WALL_START_CORNER[pick.wall]}`;
+      return fill(t("{room}, {wall} wall · {at} from the {corner}"), {
+        room: room?.name ?? t("Room"),
+        wall: t(pick.wall),
+        at,
+        corner: t(OPENING_WALL_START_CORNER[pick.wall]),
+      });
     }
-    return `Hand-drawn wall · ${at} from its start (${formatLength(pick.wallLengthMm / 1000)} long)`;
+    return fill(t("Hand-drawn wall · {at} from its start ({length} long)"), {
+      at,
+      length: formatLength(pick.wallLengthMm / 1000),
+    });
   })();
 
   const shortValue = (mm: number) =>
@@ -132,7 +157,7 @@ export function OpeningPlacer({
       marketCode,
     );
     if (!result.ok) {
-      setReason(result.reason);
+      setReason(t(result.reason));
       return;
     }
     const noun = category === "window" ? "window" : "door";
@@ -142,19 +167,22 @@ export function OpeningPlacer({
   return (
     <section
       data-opening-placer={pick.kind}
-      aria-label="Place a door or window"
+      aria-label={t("Place a door or window")}
       className="rounded-lg border border-sky-300 bg-card p-3 shadow-md dark:border-sky-800"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-semibold">Place a door or window</p>
-          <p data-opening-placer-where className="text-xs text-muted-foreground">
+          <p className="text-sm font-semibold">{t("Place a door or window")}</p>
+          <p
+            data-opening-placer-where
+            className="text-xs text-muted-foreground"
+          >
             {where}
           </p>
         </div>
         <button
           type="button"
-          aria-label="Close the door and window placer"
+          aria-label={t("Close the door and window placer")}
           className="rounded-md p-1 hover:bg-muted"
           onClick={onCancel}
         >
@@ -162,7 +190,11 @@ export function OpeningPlacer({
         </button>
       </div>
 
-      <div role="radiogroup" aria-label="What goes here" className="mt-2 flex flex-wrap gap-1">
+      <div
+        role="radiogroup"
+        aria-label={t("What goes here")}
+        className="mt-2 flex flex-wrap gap-1"
+      >
         {categories.map((entry) => {
           const Icon = entry === "window" ? AppWindow : DoorOpen;
           const on = entry === category;
@@ -176,30 +208,38 @@ export function OpeningPlacer({
               onClick={() => choose(entry)}
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
-              {CATEGORY_LABELS[entry]}
+              {t(CATEGORY_LABELS[entry])}
             </button>
           );
         })}
       </div>
 
       <label className="mt-2 block">
-        <span className="text-xs uppercase tracking-wide text-muted-foreground">Type</span>
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">
+          {t("Type")}
+        </span>
         <select
-          aria-label={`${category === "window" ? "Window" : "Door"} type`}
+          aria-label={category === "window" ? t("Window type") : t("Door type")}
           className="mt-0.5 block w-full rounded-md border border-border bg-background px-2 py-1 text-sm"
           value={style}
           onChange={(event) => chooseStyle(event.target.value as OpeningStyle)}
         >
           {styleOptionsFor(category).map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
       </label>
 
-      <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">Width</p>
-      <div className="mt-0.5 flex flex-wrap gap-1" role="group" aria-label="Common widths">
+      <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">
+        {t("Width")}
+      </p>
+      <div
+        className="mt-0.5 flex flex-wrap gap-1"
+        role="group"
+        aria-label={t("Common widths")}
+      >
         {widths.map((mm) => (
           <button
             key={mm}
@@ -211,19 +251,17 @@ export function OpeningPlacer({
               setReason(null);
             }}
           >
-            {unitSystem === "imperial"
-              ? `${shortValue(mm)} in`
-              : `${mm} mm`}
+            {unitSystem === "imperial" ? `${shortValue(mm)} in` : `${mm} mm`}
           </button>
         ))}
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
         <label className="block">
           <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Width ({u.short})
+            {t("Width")} ({u.short})
           </span>
           <DraftNumberField
-            aria-label="Opening width"
+            aria-label={t("Opening width")}
             value={shortValue(widthMm)}
             min={shortValue(300)}
             max={shortValue(Math.max(300, pick.wallLengthMm))}
@@ -237,10 +275,10 @@ export function OpeningPlacer({
         </label>
         <label className="block">
           <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-            Height ({u.short})
+            {t("Height")} ({u.short})
           </span>
           <DraftNumberField
-            aria-label="Opening height"
+            aria-label={t("Opening height")}
             value={shortValue(heightMm)}
             min={shortValue(300)}
             max={shortValue(3000)}
@@ -255,10 +293,10 @@ export function OpeningPlacer({
         {category === "window" && (
           <label className="block">
             <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              Sill ({u.short})
+              {t("Sill")} ({u.short})
             </span>
             <DraftNumberField
-              aria-label="Sill height"
+              aria-label={t("Sill height")}
               value={shortValue(sillMm)}
               min={0}
               max={shortValue(2400)}
@@ -284,10 +322,12 @@ export function OpeningPlacer({
           className={`${smallButton} border-primary bg-primary text-primary-foreground hover:bg-primary/90`}
           onClick={place}
         >
-          Place {category === "window" ? "window" : "door"} here
+          {category === "window"
+            ? t("Place window here")
+            : t("Place door here")}
         </button>
         <button type="button" className={smallButton} onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </section>

@@ -384,5 +384,17 @@ the test.
   `src/components/plans/PresetCanvas.curved-wall.behavior.test.tsx` (2).
 - Checks at the time: 107 plan test files (2,879 tests) and 27 board/panel files passed;
   typecheck clean; nothing deployed.
-- Still open: Playwright browser tests for these at desktop and phone sizes
-  (`e2e/plan-studio-*.spec.ts`); Plan Studio controls are English only.
+- Translation, part 1 (2026-12-26): the wall Reshape panel (`WallShapeTool.tsx`) and the
+  tap-to-place door/window card (`OpeningPlacer.tsx`) go through `t()`, including the
+  compass words, the "where" line, door/window style names and the result line; 71 strings
+  hand-written in all 12 locale files. The shape names use their own keys
+  (`wall shape: shift|bend|curve`) because "Shift" already means a work shift
+  ("Changement" in French). Engine refusal reasons (`result.reason`, `outcome.reason`)
+  are still English sentences with numbers in them. Tests:
+  `src/components/plans/WallPanels.i18n.behavior.test.tsx` (French panels still reshape
+  and place a door; every key in all 12 locales with matching placeholders).
+- Still open: Playwright browser tests for drawn walls in 3D and arcs at desktop and phone
+  sizes (`e2e/plan-studio-*.spec.ts`). The sandbox's Chromium cannot start
+  (`libglib-2.0.so.0` missing, no package manager), so they must be written and run where
+  Chromium works. The rest of Plan Studio (`WallInspector.tsx`, `PlanStudio.tsx`,
+  `PresetCanvas.tsx` and other `src/components/plans` panels) is still English only.

@@ -8,7 +8,15 @@
  * changes, and a reason is shown in place of Apply when it cannot be built.
  */
 import { useMemo } from "react";
-import { ArrowLeftRight, Crosshair, Spline, Waves, CornerDownRight } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { fill } from "@/lib/diaspora/display";
+import {
+  ArrowLeftRight,
+  Crosshair,
+  Spline,
+  Waves,
+  CornerDownRight,
+} from "lucide-react";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { smallButton, unitsFor } from "@/components/plans/WallInspector";
 import {
@@ -46,9 +54,11 @@ const KIND_ICONS = {
 } as const;
 
 const KIND_HINTS: Record<WallShapeKind, string> = {
-  shift: "Moves the stretch out square, with a return at each end: a recess or a nib.",
+  shift:
+    "Moves the stretch out square, with a return at each end: a recess or a nib.",
   bend: "Pushes the middle of the stretch out to a point: a splayed or angled wall.",
-  curve: "Bows the stretch into an arc through A and B: a bay or a curved screen.",
+  curve:
+    "Bows the stretch into an arc through A and B: a bay or a curved screen.",
 };
 
 /** A new draft for a wall, with the points still to pick. */
@@ -118,6 +128,15 @@ export function WallShapeTool({
   unitSystem = "metric",
   formatLength = (m) => `${m.toFixed(2)} m`,
 }: WallShapeToolProps) {
+  const { t } = useLanguage();
+  const side = (value: 1 | -1) => t(shapeSideName(wall, value));
+  // "Shift" alone already means a work shift elsewhere, so the shape names
+  // have their own keys; English (or a missing entry) shows the plain label.
+  const shapeName = (kind: WallShapeKind) => {
+    const key = `wall shape: ${kind}`;
+    const said = t(key);
+    return said === key ? WALL_SHAPE_LABELS[kind] : said;
+  };
   const u = unitsFor(unitSystem);
   const lengthMm = wallLengthMm(wall);
   const active = draft && draft.wallId === wall.id ? draft : null;
@@ -130,7 +149,7 @@ export function WallShapeTool({
     return (
       <div data-wall-shape-tool="idle">
         <p className="text-xs uppercase tracking-wide text-muted-foreground">
-          Reshape a stretch
+          {t("Reshape a stretch")}
         </p>
         <div className="mt-1 flex flex-wrap gap-1">
           {(Object.keys(WALL_SHAPE_LABELS) as WallShapeKind[]).map((kind) => {
@@ -140,11 +159,13 @@ export function WallShapeTool({
                 key={kind}
                 type="button"
                 className={smallButton}
-                aria-label={`${WALL_SHAPE_LABELS[kind]} a stretch of this wall`}
+                aria-label={fill(t("{shape} a stretch of this wall"), {
+                  shape: shapeName(kind),
+                })}
                 onClick={() => onDraftChange(startShapeDraft(wall.id, kind))}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden />
-                {WALL_SHAPE_LABELS[kind]}
+                {shapeName(kind)}
               </button>
             );
           })}
@@ -162,18 +183,24 @@ export function WallShapeTool({
   const longValue = (mm: number) => Math.round(u.toLong(mm / 1000) * 100) / 100;
   const prompt =
     active.fromMm === null
-      ? "Tap the wall where the stretch starts (A)."
+      ? t("Tap the wall where the stretch starts (A).")
       : active.toMm === null
-        ? "Now tap where it ends (B)."
+        ? t("Now tap where it ends (B).")
         : null;
 
   return (
     <section
       data-wall-shape-tool={active.kind}
-      aria-label={`${WALL_SHAPE_LABELS[active.kind]} a stretch of this wall`}
+      aria-label={fill(t("{shape} a stretch of this wall"), {
+        shape: shapeName(active.kind),
+      })}
       className="rounded-md border border-amber-300 bg-amber-50/60 p-2 dark:border-amber-700 dark:bg-amber-950/30"
     >
-      <div role="radiogroup" aria-label="Reshape" className="flex flex-wrap gap-1">
+      <div
+        role="radiogroup"
+        aria-label={t("Reshape")}
+        className="flex flex-wrap gap-1"
+      >
         {(Object.keys(WALL_SHAPE_LABELS) as WallShapeKind[]).map((kind) => {
           const Icon = KIND_ICONS[kind];
           const on = kind === active.kind;
@@ -192,13 +219,13 @@ export function WallShapeTool({
               }
             >
               <Icon className="h-3.5 w-3.5" aria-hidden />
-              {WALL_SHAPE_LABELS[kind]}
+              {shapeName(kind)}
             </button>
           );
         })}
       </div>
       <p className="mt-1 text-[11px] text-muted-foreground">
-        {KIND_HINTS[active.kind]}
+        {t(KIND_HINTS[active.kind])}
       </p>
 
       <div className="mt-2 flex items-center gap-2">
@@ -215,22 +242,30 @@ export function WallShapeTool({
           }
         >
           <Crosshair className="h-3.5 w-3.5" aria-hidden />
-          {active.picking ? "Picking on the board…" : "Pick A and B on the board"}
+          {active.picking
+            ? t("Picking on the board…")
+            : t("Pick A and B on the board")}
         </button>
       </div>
       {prompt && active.picking && (
-        <p role="status" className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-300">
-          {prompt} Slide your finger along the wall to fine-tune; it is placed when you lift.
+        <p
+          role="status"
+          className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-300"
+        >
+          {prompt}{" "}
+          {t(
+            "Slide your finger along the wall to fine-tune; it is placed when you lift.",
+          )}
         </p>
       )}
 
       <div className="mt-2 grid grid-cols-2 gap-2">
         <label className="block">
           <span className="text-xs uppercase tracking-wide text-muted-foreground">
-            A from start ({u.long})
+            {fill(t("A from start ({unit})"), { unit: u.long })}
           </span>
           <DraftNumberField
-            aria-label="Stretch starts at"
+            aria-label={t("Stretch starts at")}
             value={active.fromMm === null ? 0 : longValue(active.fromMm)}
             min={0}
             max={longValue(lengthMm)}
@@ -247,11 +282,15 @@ export function WallShapeTool({
         </label>
         <label className="block">
           <span className="text-xs uppercase tracking-wide text-muted-foreground">
-            B from start ({u.long})
+            {fill(t("B from start ({unit})"), { unit: u.long })}
           </span>
           <DraftNumberField
-            aria-label="Stretch ends at"
-            value={active.toMm === null ? longValue(lengthMm) : longValue(active.toMm)}
+            aria-label={t("Stretch ends at")}
+            value={
+              active.toMm === null
+                ? longValue(lengthMm)
+                : longValue(active.toMm)
+            }
             min={0}
             max={longValue(lengthMm)}
             step={u.longStep}
@@ -267,10 +306,14 @@ export function WallShapeTool({
         </label>
         <label className="block">
           <span className="text-xs uppercase tracking-wide text-muted-foreground">
-            {active.kind === "shift" ? "Move by" : "Depth"} ({u.short})
+            {active.kind === "shift" ? t("Move by") : t("Depth")} ({u.short})
           </span>
           <DraftNumberField
-            aria-label={active.kind === "shift" ? "Move the stretch by" : "Depth at the middle"}
+            aria-label={
+              active.kind === "shift"
+                ? t("Move the stretch by")
+                : t("Depth at the middle")
+            }
             value={shortValue(depthAbs)}
             min={shortValue(50)}
             max={shortValue(20000)}
@@ -285,15 +328,21 @@ export function WallShapeTool({
           <button
             type="button"
             className={smallButton}
-            aria-label={`Push ${shapeSideName(wall, sign)}; switch to ${shapeSideName(wall, sign === 1 ? -1 : 1)}`}
+            aria-label={fill(t("Push {side}; switch to {other}"), {
+              side: side(sign),
+              other: side(sign === 1 ? -1 : 1),
+            })}
             onClick={() => set({ depthMm: -active.depthMm })}
           >
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden />
-            Push {shapeSideName(wall, sign)}
+            {fill(t("Push {side}"), { side: side(sign) })}
           </button>
         </div>
       </div>
-      <div className="mt-1 flex flex-wrap gap-1" aria-label="Common depths">
+      <div
+        className="mt-1 flex flex-wrap gap-1"
+        aria-label={t("Common depths")}
+      >
         {DEPTH_STEPS_MM.map((mm) => (
           <button
             key={mm}
@@ -314,10 +363,19 @@ export function WallShapeTool({
       )}
       {outcome && outcome.ok && (
         <p role="status" className="mt-2 text-xs text-muted-foreground">
-          {formatLength((outcome.plan.toMm - outcome.plan.fromMm) / 1000)} stretch
-          {" · "}
-          {outcome.plan.pieces.length} wall pieces · wall length{" "}
-          {formatLength(lengthMm / 1000)} → {formatLength(outcome.plan.lengthMm / 1000)}
+          {fill(
+            t(
+              "{stretch} stretch · {pieces} wall pieces · wall length {before} → {after}",
+            ),
+            {
+              stretch: formatLength(
+                (outcome.plan.toMm - outcome.plan.fromMm) / 1000,
+              ),
+              pieces: outcome.plan.pieces.length,
+              before: formatLength(lengthMm / 1000),
+              after: formatLength(outcome.plan.lengthMm / 1000),
+            },
+          )}
         </p>
       )}
       <div className="mt-2 flex gap-1">
@@ -327,14 +385,16 @@ export function WallShapeTool({
           disabled={!outcome || !outcome.ok}
           onClick={() => onApply(active)}
         >
-          Apply {WALL_SHAPE_LABELS[active.kind].toLowerCase()}
+          {fill(t("Apply {shape}"), {
+            shape: shapeName(active.kind).toLowerCase(),
+          })}
         </button>
         <button
           type="button"
           className={smallButton}
           onClick={() => onDraftChange(null)}
         >
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </section>
