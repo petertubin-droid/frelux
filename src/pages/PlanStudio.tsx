@@ -306,6 +306,8 @@ import {
   roomsWithErrors,
 } from "@/lib/plans/room-edit";
 
+import { useLanguage } from "@/lib/i18n";
+
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
 
 /**
@@ -319,6 +321,7 @@ const DRAG_READOUT_MS = 250;
 export const STATUS_NOTE_MS = 7000;
 
 export default function PlanStudio() {
+  const { t } = useLanguage();
   const { market } = useMarket();
   const marketCode = market?.marketCode ?? "NG";
   const sharedBuilding = useBuildingSize();
@@ -1630,7 +1633,7 @@ export default function PlanStudio() {
     roomWalls,
     segment: selectedSegment,
     floorRooms,
-  });
+  }, t);
   const clearBoardSelection = () => {
     setSelectedSegmentIndex(null);
     setSelectedOpeningId(null);

@@ -17,6 +17,7 @@ import {
 import { outwardSide } from "./board-handles";
 import type { RoomWall } from "./room-walls";
 import { wallLengthM, wallsOnFloor } from "./partition-walls";
+import { fill } from "@/lib/diaspora/display";
 
 export type BoardSelectionKind = "opening" | "roomWall" | "wall" | "outerWall";
 
@@ -76,6 +77,8 @@ export function describeBoardSelection(
     segment?: OutlineSegment | null;
     floorRooms?: PresetRoom[];
   },
+  /** The page's translator; English when left out. */
+  t: (key: string) => string = (key) => key,
 ): BoardSelection | null {
   if (ids.openingId && ids.roomId) {
     const room = document.rooms.find((entry) => entry.id === ids.roomId);
@@ -87,8 +90,11 @@ export function describeBoardSelection(
         kind: "opening",
         // By what it is: the stored label is the schedule's group name,
         // often plural ("Windows"), which misreads for the one tapped.
-        title: OPENING_TITLES[opening.category] ?? capital(opening.category),
-        where: `${opening.wall} wall of ${room.name}`,
+        title: t(OPENING_TITLES[opening.category] ?? capital(opening.category)),
+        where: fill(t("{wall} wall of {room}"), {
+          wall: t(opening.wall),
+          room: room.name,
+        }),
         lengthM: opening.widthMm / 1000,
         group: "rooms",
         deletable: true,
@@ -99,12 +105,12 @@ export function describeBoardSelection(
     const wall = ids.roomWalls.find((entry) => entry.key === ids.roomWallKey);
     if (wall) {
       const name = (id: string) =>
-        document.rooms.find((room) => room.id === id)?.name ?? "a room";
+        document.rooms.find((room) => room.id === id)?.name ?? t("a room");
       const sideA = wall.before.map(name).join(", ");
       const sideB = wall.after.map(name).join(", ");
       return {
         kind: "roomWall",
-        title: `Wall between ${sideA} and ${sideB}`,
+        title: fill(t("Wall between {a} and {b}"), { a: sideA, b: sideB }),
         lengthM: Math.abs(wall.to - wall.from),
         group: "walls",
         // It is the edge of two rooms: it moves, it does not go on its own.
@@ -119,8 +125,8 @@ export function describeBoardSelection(
     if (wall) {
       return {
         kind: "wall",
-        title: "Wall",
-        where: "drawn by hand",
+        title: t("Wall"),
+        where: t("drawn by hand"),
         lengthM: wallLengthM(wall),
         group: "walls",
         deletable: true,
@@ -131,8 +137,8 @@ export function describeBoardSelection(
     const { side, outward } = outerWallFacing(ids.segment, ids.floorRooms);
     return {
       kind: "outerWall",
-      title: "Outer wall",
-      where: `${side} side`,
+      title: t("Outer wall"),
+      where: fill(t("{side} side"), { side: t(side) }),
       lengthM: ids.segment.lengthM,
       group: null,
       deletable: false,
