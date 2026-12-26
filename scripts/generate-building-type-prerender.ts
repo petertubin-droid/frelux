@@ -6,6 +6,7 @@
  * Run: npm run buildings:prerender
  */
 
+import { RESIDENTIAL_QUANTITY_GUIDES } from "@/config/building-type-guides";
 import { mkdirSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
 import {
@@ -53,6 +54,11 @@ const calculatorLinks = [
 ]
   .map(([label, path]) => `<li><a href="${path}">${label}</a></li>`)
   .join("");
+
+const quantityGuideLinks = RESIDENTIAL_QUANTITY_GUIDES.map(
+  (guide) =>
+    `<li><a href="${guide.path}">${guide.label}</a>: ${guide.answers}</li>`,
+).join("");
 
 /**
  * The six design plans, written as plain HTML so a crawler reads the same house
@@ -152,6 +158,11 @@ function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
     `<h2>Estimate a ${type.label.toLowerCase()}</h2>` +
     `<p>Choose a calculator and select ${type.label} as the building type. The schedule loads as editable rooms and the deterministic engine produces quantities, coverage, waste and current market prices.</p>` +
     `<ul>${calculatorLinks}</ul>` +
+    (type.residential
+      ? `<h2>Work out the materials, trade by trade</h2>` +
+        `<p>Each guide shows how to measure one trade of a ${type.label.toLowerCase()} from its drawings, so the quantities can be checked before they are priced.</p>` +
+        `<ul>${quantityGuideLinks}</ul>`
+      : "") +
     `<h2>${type.label} questions</h2>` +
     faqs.map((faq) => `<h3>${faq.q}</h3><p>${faq.a}</p>`).join("") +
     `<p><a href="/building-types">All building types</a></p>`

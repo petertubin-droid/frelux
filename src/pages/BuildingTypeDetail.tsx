@@ -4,6 +4,7 @@
  * a search engine and an AI agent can read the same thing a contractor reads.
  */
 
+import { RESIDENTIAL_QUANTITY_GUIDES } from "@/config/building-type-guides";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "@/components/ui/PageHeader";
 import { useSeo, useBreadcrumbJsonLd, SITE_URL } from "@/lib/seo";
@@ -310,6 +311,34 @@ export default function BuildingTypeDetail() {
             ))}
           </div>
         </section>
+
+        {type.residential && (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold text-foreground">
+              Work out the materials, trade by trade
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Each guide shows how to measure one trade of a{" "}
+              {type.label.toLowerCase()} from its drawings, so the quantities
+              can be checked before they are priced.
+            </p>
+            <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+              {RESIDENTIAL_QUANTITY_GUIDES.map((guide) => (
+                <li key={guide.path}>
+                  <Link
+                    to={guide.path}
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    {guide.label}
+                  </Link>
+                  <span className="text-muted-foreground">
+                    : {guide.answers}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <PlanGallery plans={plans} typeKey={type.key} />
 
