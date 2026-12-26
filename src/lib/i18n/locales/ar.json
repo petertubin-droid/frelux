@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} سجلات ملغاة غير محسوبة أعلاه.",
   "{count} credentials have expired and are not counted as verified": "انتهت صلاحية {count} شهادات ولا تُحتسب كموثقة",
   "Unread messages": "الرسائل غير المقروءة",
-  "Your conversations could not be loaded.": "تعذّر تحميل محادثاتك."
+  "Your conversations could not be loaded.": "تعذّر تحميل محادثاتك.",
+  "Loading workflow items…": "جارٍ تحميل عناصر سير العمل…",
+  "Workflow items could not be loaded.": "تعذّر تحميل عناصر سير العمل.",
+  "History could not be loaded.": "تعذّر تحميل السجل.",
+  "Loading history…": "جارٍ تحميل السجل…",
+  "No history recorded yet.": "لا يوجد سجل مسجّل بعد.",
+  "Enter an amount of 0 or more.": "أدخل مبلغًا قيمته 0 أو أكثر.",
+  "Delete {name} from this record?": "هل تريد حذف {name} من هذا السجل؟",
+  "No workflow items yet": "لا توجد عناصر سير عمل بعد",
+  "No RFIs yet": "لا توجد طلبات معلومات بعد",
+  "No submittals yet": "لا توجد تقديمات بعد",
+  "No change orders yet": "لا توجد أوامر تغيير بعد"
 }

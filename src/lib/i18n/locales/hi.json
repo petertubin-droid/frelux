@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} रद्द रिकॉर्ड ऊपर नहीं गिने गए हैं।",
   "{count} credentials have expired and are not counted as verified": "{count} प्रमाणपत्रों की अवधि समाप्त हो गई है और उन्हें सत्यापित नहीं गिना जाता",
   "Unread messages": "अपठित संदेश",
-  "Your conversations could not be loaded.": "आपकी बातचीत लोड नहीं हो सकी।"
+  "Your conversations could not be loaded.": "आपकी बातचीत लोड नहीं हो सकी।",
+  "Loading workflow items…": "वर्कफ़्लो आइटम लोड हो रहे हैं…",
+  "Workflow items could not be loaded.": "वर्कफ़्लो आइटम लोड नहीं हो सके।",
+  "History could not be loaded.": "इतिहास लोड नहीं हो सका।",
+  "Loading history…": "इतिहास लोड हो रहा है…",
+  "No history recorded yet.": "अभी तक कोई इतिहास दर्ज नहीं है।",
+  "Enter an amount of 0 or more.": "0 या उससे अधिक की राशि दर्ज करें।",
+  "Delete {name} from this record?": "क्या {name} को इस रिकॉर्ड से हटाएँ?",
+  "No workflow items yet": "अभी तक कोई वर्कफ़्लो आइटम नहीं",
+  "No RFIs yet": "अभी तक कोई RFI नहीं",
+  "No submittals yet": "अभी तक कोई सबमिटल नहीं",
+  "No change orders yet": "अभी तक कोई चेंज ऑर्डर नहीं"
 }

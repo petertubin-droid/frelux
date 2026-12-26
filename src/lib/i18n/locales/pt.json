@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} registos cancelados não são contados acima.",
   "{count} credentials have expired and are not counted as verified": "{count} credenciais expiraram e não são contadas como verificadas",
   "Unread messages": "Mensagens não lidas",
-  "Your conversations could not be loaded.": "Não foi possível carregar as suas conversas."
+  "Your conversations could not be loaded.": "Não foi possível carregar as suas conversas.",
+  "Loading workflow items…": "Carregando itens do fluxo de trabalho…",
+  "Workflow items could not be loaded.": "Não foi possível carregar os itens do fluxo de trabalho.",
+  "History could not be loaded.": "Não foi possível carregar o histórico.",
+  "Loading history…": "Carregando histórico…",
+  "No history recorded yet.": "Nenhum histórico registrado ainda.",
+  "Enter an amount of 0 or more.": "Informe um valor de 0 ou mais.",
+  "Delete {name} from this record?": "Excluir {name} deste registro?",
+  "No workflow items yet": "Nenhum item do fluxo de trabalho ainda",
+  "No RFIs yet": "Nenhum RFI ainda",
+  "No submittals yet": "Nenhuma submissão ainda",
+  "No change orders yet": "Nenhuma ordem de alteração ainda"
 }

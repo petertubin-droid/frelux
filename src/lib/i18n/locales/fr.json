@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} enregistrements annulés ne sont pas comptés ci-dessus.",
   "{count} credentials have expired and are not counted as verified": "{count} justificatifs ont expiré et ne sont pas comptés comme vérifiés",
   "Unread messages": "Messages non lus",
-  "Your conversations could not be loaded.": "Impossible de charger vos conversations."
+  "Your conversations could not be loaded.": "Impossible de charger vos conversations.",
+  "Loading workflow items…": "Chargement des éléments du flux de travail…",
+  "Workflow items could not be loaded.": "Impossible de charger les éléments du flux de travail.",
+  "History could not be loaded.": "Impossible de charger l’historique.",
+  "Loading history…": "Chargement de l’historique…",
+  "No history recorded yet.": "Aucun historique enregistré pour le moment.",
+  "Enter an amount of 0 or more.": "Saisissez un montant de 0 ou plus.",
+  "Delete {name} from this record?": "Supprimer {name} de ce dossier ?",
+  "No workflow items yet": "Aucun élément de flux de travail pour le moment",
+  "No RFIs yet": "Aucune demande d’information pour le moment",
+  "No submittals yet": "Aucune soumission pour le moment",
+  "No change orders yet": "Aucun ordre de modification pour le moment"
 }

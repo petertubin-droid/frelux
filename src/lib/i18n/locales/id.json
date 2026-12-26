@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} catatan yang dibatalkan tidak dihitung di atas.",
   "{count} credentials have expired and are not counted as verified": "{count} kredensial telah kedaluwarsa dan tidak dihitung sebagai terverifikasi",
   "Unread messages": "Pesan belum dibaca",
-  "Your conversations could not be loaded.": "Percakapan Anda tidak dapat dimuat."
+  "Your conversations could not be loaded.": "Percakapan Anda tidak dapat dimuat.",
+  "Loading workflow items…": "Memuat item alur kerja…",
+  "Workflow items could not be loaded.": "Item alur kerja tidak dapat dimuat.",
+  "History could not be loaded.": "Riwayat tidak dapat dimuat.",
+  "Loading history…": "Memuat riwayat…",
+  "No history recorded yet.": "Belum ada riwayat yang tercatat.",
+  "Enter an amount of 0 or more.": "Masukkan jumlah 0 atau lebih.",
+  "Delete {name} from this record?": "Hapus {name} dari catatan ini?",
+  "No workflow items yet": "Belum ada item alur kerja",
+  "No RFIs yet": "Belum ada RFI",
+  "No submittals yet": "Belum ada submittal",
+  "No change orders yet": "Belum ada perintah perubahan"
 }

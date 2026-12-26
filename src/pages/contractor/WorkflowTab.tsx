@@ -21,7 +21,6 @@ import {
   type WorkflowStatus,
   type WorkflowDocType,
   isOverdue,
-  labelFor,
   nextStatuses,
   summarize,
 } from "@/lib/workflow/workflow-engine";
@@ -162,6 +161,11 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The list read failed and nothing has loaded yet: say so instead of
+  // "No workflow items yet", which reads as an empty project.
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Documents whose audit trail could not be read.
+  const [eventsFailed, setEventsFailed] = useState<Record<string, boolean>>({});
   const [participants, setParticipants] = useState<
     Record<string, WorkflowParticipant[]>
   >({});
@@ -181,7 +185,9 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
     try {
       setDocs(await fetchProjectWorkflowDocuments(projectId));
       setError(null);
+      setLoadFailed(false);
     } catch (e) {
+      setLoadFailed(true);
       setError(
         e instanceof Error ? e.message : "Failed to load workflow items",
       );
@@ -276,20 +282,37 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
   );
   const summary = useMemo(() => summarize(docs ?? [], now), [docs, now]);
 
+  /**
+   * (Re)read one document's audit trail. Until it answers the trail shows
+   * "Loading history…"; a failed read says so with Try again, rather than
+   * leaving the loading line up for good.
+   */
+  async function loadEvents(id: string) {
+    setEvents((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setEventsFailed((prev) => ({ ...prev, [id]: false }));
+    try {
+      const list = await fetchWorkflowEvents(id);
+      setEvents((prev) => ({ ...prev, [id]: list }));
+    } catch {
+      setEventsFailed((prev) => ({ ...prev, [id]: true }));
+    }
+  }
+
   async function openDocument(id: string) {
     if (expanded === id) {
       setExpanded(null);
       return;
     }
+    // Drafts belong to the document they were typed on: a note or invite
+    // typed on one card must not be posted to the next one opened.
+    setCommentDraft("");
+    setShareEmail("");
     setExpanded(id);
-    if (!events[id]) {
-      try {
-        const list = await fetchWorkflowEvents(id);
-        setEvents((prev) => ({ ...prev, [id]: list }));
-      } catch {
-        setEvents((prev) => ({ ...prev, [id]: [] }));
-      }
-    }
+    if (!events[id]) await loadEvents(id);
     if (!participants[id]) {
       try {
         const list = await listWorkflowParticipants(id);
@@ -326,19 +349,8 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
       await inviteWorkflowParticipant(doc, email, shareRole);
       setShareEmail("");
       await refreshParticipants(doc.id);
-      // The invite lands in the audit trail as a comment —
-      // drop the cached events so the trail reloads honestly.
-      setEvents((prev) => {
-        const next = { ...prev };
-        delete next[doc.id];
-        return next;
-      });
-      try {
-        const list = await fetchWorkflowEvents(doc.id);
-        setEvents((prev) => ({ ...prev, [doc.id]: list }));
-      } catch {
-        /* audit refresh is best-effort */
-      }
+      // The invite lands in the audit trail as a comment: reload it.
+      await loadEvents(doc.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Share failed");
     } finally {
@@ -352,17 +364,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
     try {
       await removeWorkflowParticipant(doc, email);
       await refreshParticipants(doc.id);
-      setEvents((prev) => {
-        const next = { ...prev };
-        delete next[doc.id];
-        return next;
-      });
-      try {
-        const list = await fetchWorkflowEvents(doc.id);
-        setEvents((prev) => ({ ...prev, [doc.id]: list }));
-      } catch {
-        /* audit refresh is best-effort */
-      }
+      await loadEvents(doc.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Removal failed");
     } finally {
@@ -386,17 +388,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
       await uploadWorkflowAttachment(doc, file);
       await refreshAttachments(doc.id);
       // The upload lands in the audit trail; refresh it.
-      setEvents((prev) => {
-        const next = { ...prev };
-        delete next[doc.id];
-        return next;
-      });
-      try {
-        const list = await fetchWorkflowEvents(doc.id);
-        setEvents((prev) => ({ ...prev, [doc.id]: list }));
-      } catch {
-        /* audit refresh is best-effort */
-      }
+      await loadEvents(doc.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -408,6 +400,15 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
     doc: WorkflowDocument,
     attachment: WorkflowAttachment,
   ) {
+    if (
+      !window.confirm(
+        t("Delete {name} from this record?").replace(
+          "{name}",
+          attachment.file_name,
+        ),
+      )
+    )
+      return;
     setAttachBusy(true);
     setError(null);
     try {
@@ -432,7 +433,19 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim()) return;
+    // A change-order amount is money: refuse a negative or unreadable one
+    // instead of storing it (the number box's min="0" is only a hint).
+    const amountText = form.amount.trim();
+    const amount =
+      form.doc_type === "change_order" && amountText !== ""
+        ? Number(amountText)
+        : null;
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+      setError(t("Enter an amount of 0 or more."));
+      return;
+    }
     setSaving(true);
+    setError(null);
     try {
       await createWorkflowDocument({
         project_id: projectId,
@@ -442,10 +455,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
         priority: form.priority,
         assignee: form.assignee.trim() || null,
         due_date: form.due_date || null,
-        amount:
-          form.doc_type === "change_order" && form.amount
-            ? Number(form.amount)
-            : null,
+        amount,
         currency,
       });
       setForm(emptyForm);
@@ -460,21 +470,14 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
 
   async function onTransition(doc: WorkflowDocument, to: WorkflowStatus) {
     setSaving(true);
+    setError(null);
     try {
       await transitionWorkflowDocument(doc, to);
-      // audit events refresh for that doc
-      setEvents((prev) => {
-        const next = { ...prev };
-        delete next[doc.id];
-        return next;
-      });
       await load();
-      if (expanded === doc.id) {
-        setEvents((prev) => ({
-          ...prev,
-          [doc.id]: prev[doc.id] ?? [],
-        }));
-      }
+      // The change is now in the audit trail. The old code dropped the
+      // trail and put back an empty list, so an open card showed
+      // "Loading history…" for good and hid the event just recorded.
+      await loadEvents(doc.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Transition failed");
     } finally {
@@ -485,6 +488,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
   async function onComment(doc: WorkflowDocument) {
     if (!commentDraft.trim()) return;
     setSaving(true);
+    setError(null);
     try {
       const note = commentDraft.trim();
       await addWorkflowComment(doc, note);
@@ -788,15 +792,42 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
       )}
 
       {/* Document list */}
-      {visible.length === 0 ? (
+      {docs === null ? (
+        loadFailed ? (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <p className="text-sm font-medium">
+              {t("Workflow items could not be loaded.")}
+            </p>
+            <button
+              type="button"
+              onClick={load}
+              disabled={busy}
+              className="mt-3 rounded-lg border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
+            >
+              {t("Try again")}
+            </button>
+          </div>
+        ) : (
+          <p
+            role="status"
+            className="p-6 text-center text-sm text-muted-foreground"
+          >
+            {t("Loading workflow items…")}
+          </p>
+        )
+      ) : visible.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center">
           <ClipboardCheck className="mx-auto h-8 w-8 text-muted-foreground/60" />
           <p className="mt-3 text-sm font-medium">
-            No{" "}
-            {filter === "all"
-              ? "workflow items"
-              : labelFor(filter as WorkflowDocType).toLowerCase() + "s"}{" "}
-            yet
+            {t(
+              filter === "rfi"
+                ? "No RFIs yet"
+                : filter === "submittal"
+                  ? "No submittals yet"
+                  : filter === "change_order"
+                    ? "No change orders yet"
+                    : "No workflow items yet",
+            )}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             RFIs, submittals and change orders keep the project auditable —
@@ -926,11 +957,29 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                             </span>
                           </li>
                         ))}
-                        {(events[doc.id] ?? []).length === 0 && (
-                          <li className="text-xs text-muted-foreground">
-                            Loading history…
+                        {eventsFailed[doc.id] ? (
+                          <li
+                            role="alert"
+                            className="flex items-center gap-2 text-xs text-destructive"
+                          >
+                            {t("History could not be loaded.")}
+                            <button
+                              type="button"
+                              onClick={() => void loadEvents(doc.id)}
+                              className="rounded border px-2 py-0.5 text-foreground hover:bg-accent"
+                            >
+                              {t("Try again")}
+                            </button>
                           </li>
-                        )}
+                        ) : !events[doc.id] ? (
+                          <li className="text-xs text-muted-foreground">
+                            {t("Loading history…")}
+                          </li>
+                        ) : events[doc.id].length === 0 ? (
+                          <li className="text-xs text-muted-foreground">
+                            {t("No history recorded yet.")}
+                          </li>
+                        ) : null}
                       </ol>
                     </div>
 

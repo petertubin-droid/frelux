@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "キャンセルされた記録{count}件は上の集計に含まれていません。",
   "{count} credentials have expired and are not counted as verified": "資格{count}件の有効期限が切れており、検証済みとして数えていません",
   "Unread messages": "未読メッセージ",
-  "Your conversations could not be loaded.": "会話を読み込めませんでした。"
+  "Your conversations could not be loaded.": "会話を読み込めませんでした。",
+  "Loading workflow items…": "ワークフロー項目を読み込み中…",
+  "Workflow items could not be loaded.": "ワークフロー項目を読み込めませんでした。",
+  "History could not be loaded.": "履歴を読み込めませんでした。",
+  "Loading history…": "履歴を読み込み中…",
+  "No history recorded yet.": "まだ履歴はありません。",
+  "Enter an amount of 0 or more.": "0 以上の金額を入力してください。",
+  "Delete {name} from this record?": "この記録から {name} を削除しますか？",
+  "No workflow items yet": "ワークフロー項目はまだありません",
+  "No RFIs yet": "RFI はまだありません",
+  "No submittals yet": "提出書類はまだありません",
+  "No change orders yet": "変更指示はまだありません"
 }

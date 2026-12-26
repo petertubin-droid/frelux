@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} 条已取消记录未计入上方。",
   "{count} credentials have expired and are not counted as verified": "{count} 项资质已过期，不计为已验证",
   "Unread messages": "未读消息",
-  "Your conversations could not be loaded.": "无法加载您的对话。"
+  "Your conversations could not be loaded.": "无法加载您的对话。",
+  "Loading workflow items…": "正在加载工作流事项…",
+  "Workflow items could not be loaded.": "无法加载工作流事项。",
+  "History could not be loaded.": "无法加载历史记录。",
+  "Loading history…": "正在加载历史记录…",
+  "No history recorded yet.": "暂无历史记录。",
+  "Enter an amount of 0 or more.": "请输入 0 或以上的金额。",
+  "Delete {name} from this record?": "要从此记录中删除 {name} 吗？",
+  "No workflow items yet": "暂无工作流事项",
+  "No RFIs yet": "暂无信息请求（RFI）",
+  "No submittals yet": "暂无报审文件",
+  "No change orders yet": "暂无变更单"
 }

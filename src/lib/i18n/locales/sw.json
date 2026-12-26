@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "Rekodi {count} zilizoghairiwa hazihesabiwi hapo juu.",
   "{count} credentials have expired and are not counted as verified": "Vyeti {count} vimeisha muda na havihesabiwi kama vimethibitishwa",
   "Unread messages": "Ujumbe ambao haujasomwa",
-  "Your conversations could not be loaded.": "Mazungumzo yako hayakuweza kupakiwa."
+  "Your conversations could not be loaded.": "Mazungumzo yako hayakuweza kupakiwa.",
+  "Loading workflow items…": "Inapakia vipengele vya mtiririko wa kazi…",
+  "Workflow items could not be loaded.": "Vipengele vya mtiririko wa kazi havikuweza kupakiwa.",
+  "History could not be loaded.": "Historia haikuweza kupakiwa.",
+  "Loading history…": "Inapakia historia…",
+  "No history recorded yet.": "Bado hakuna historia iliyorekodiwa.",
+  "Enter an amount of 0 or more.": "Weka kiasi cha 0 au zaidi.",
+  "Delete {name} from this record?": "Futa {name} kutoka kwenye rekodi hii?",
+  "No workflow items yet": "Bado hakuna vipengele vya mtiririko wa kazi",
+  "No RFIs yet": "Bado hakuna RFI",
+  "No submittals yet": "Bado hakuna nyaraka za kuidhinishwa",
+  "No change orders yet": "Bado hakuna maagizo ya mabadiliko"
 }

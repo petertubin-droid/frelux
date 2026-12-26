@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "{count} geannuleerde records zijn hierboven niet meegeteld.",
   "{count} credentials have expired and are not counted as verified": "{count} certificaten zijn verlopen en tellen niet als geverifieerd",
   "Unread messages": "Ongelezen berichten",
-  "Your conversations could not be loaded.": "Uw gesprekken konden niet worden geladen."
+  "Your conversations could not be loaded.": "Uw gesprekken konden niet worden geladen.",
+  "Loading workflow items…": "Workflowitems laden…",
+  "Workflow items could not be loaded.": "Workflowitems konden niet worden geladen.",
+  "History could not be loaded.": "Geschiedenis kon niet worden geladen.",
+  "Loading history…": "Geschiedenis laden…",
+  "No history recorded yet.": "Nog geen geschiedenis vastgelegd.",
+  "Enter an amount of 0 or more.": "Voer een bedrag van 0 of meer in.",
+  "Delete {name} from this record?": "{name} uit dit dossier verwijderen?",
+  "No workflow items yet": "Nog geen workflowitems",
+  "No RFIs yet": "Nog geen RFI’s",
+  "No submittals yet": "Nog geen inzendingen",
+  "No change orders yet": "Nog geen wijzigingsopdrachten"
 }

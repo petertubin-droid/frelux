@@ -4400,5 +4400,16 @@
   "{count} cancelled records are not counted above.": "Отменённые записи ({count}) не учтены выше.",
   "{count} credentials have expired and are not counted as verified": "Срок действия документов ({count}) истёк, они не считаются проверенными",
   "Unread messages": "Непрочитанные сообщения",
-  "Your conversations could not be loaded.": "Не удалось загрузить ваши беседы."
+  "Your conversations could not be loaded.": "Не удалось загрузить ваши беседы.",
+  "Loading workflow items…": "Загрузка элементов рабочего процесса…",
+  "Workflow items could not be loaded.": "Не удалось загрузить элементы рабочего процесса.",
+  "History could not be loaded.": "Не удалось загрузить историю.",
+  "Loading history…": "Загрузка истории…",
+  "No history recorded yet.": "История пока не записана.",
+  "Enter an amount of 0 or more.": "Введите сумму 0 или больше.",
+  "Delete {name} from this record?": "Удалить {name} из этой записи?",
+  "No workflow items yet": "Элементов рабочего процесса пока нет",
+  "No RFIs yet": "Запросов RFI пока нет",
+  "No submittals yet": "Документов на согласование пока нет",
+  "No change orders yet": "Распоряжений об изменениях пока нет"
 }
