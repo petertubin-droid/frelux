@@ -109,3 +109,67 @@ export function storedBoardSize(): BoardSize {
 
 /** The grid, written the way a drawing sheet states it. */
 export const PRESET_GRID_LABEL = "50 mm";
+
+/** The keys the board answers for a chosen room or wall. */
+const BOARD_KEYS = new Set([
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Delete",
+  "Backspace",
+  "Escape",
+  "[",
+  "]",
+  "{",
+  "}",
+  "r",
+  "R",
+  "m",
+  "M",
+]);
+
+/** Controls that use the arrow keys themselves. */
+const ARROW_OWNING_ROLES =
+  "[role='slider'], [role='listbox'], [role='option'], [role='menu'], [role='menuitem'], [role='menuitemradio'], [role='combobox'], [role='tablist'], [role='tab'], [role='radiogroup'], [role='radio'], [role='spinbutton'], [role='tree'], [role='grid']";
+
+/**
+ * Whether a key pressed away from the board still belongs to the board.
+ *
+ * On a laptop the keyboard is how a draughtsman nudges: choose a room, then
+ * press the arrows. The board only heard its keys while it held focus, so a
+ * room that had just been added (focus still on Add room) or chosen from the
+ * room list never moved (2026-12-26). A key pressed anywhere in the studio,
+ * or anywhere at all while the workspace has the screen, now reaches the
+ * board when something on it is chosen, unless a text box, a list, a slider
+ * or another dialog owns that key.
+ */
+export function routesKeyToBoard(
+  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "target">,
+  context: {
+    board: Element | null;
+    studio: Element | null;
+    workspace: boolean;
+    hasSelection: boolean;
+  },
+): boolean {
+  if (!context.hasSelection || !context.board) return false;
+  const modified = event.ctrlKey || event.metaKey;
+  const duplicate = modified && event.key.toLowerCase() === "d";
+  if (!duplicate && (modified || !BOARD_KEYS.has(event.key))) return false;
+  // Letters on their own are shortcuts only without Alt (Alt+R is a menu).
+  if (/^[a-z]$/i.test(event.key) && event.altKey) return false;
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  // The board's own handler already has it.
+  if (context.board.contains(target)) return false;
+  if (isTypingTarget(target)) return false;
+  if (target.closest(ARROW_OWNING_ROLES)) return false;
+  const dialog = target.closest("[role='dialog'], [role='alertdialog']");
+  if (dialog && dialog !== context.studio) return false;
+  if (context.studio?.contains(target)) return true;
+  const ownerDocument = target.ownerDocument;
+  const resting =
+    target === ownerDocument?.body || target === ownerDocument?.documentElement;
+  return context.workspace && resting;
+}

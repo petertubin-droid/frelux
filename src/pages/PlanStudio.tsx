@@ -97,6 +97,7 @@ import {
   type BoardSize,
   isTypingTarget,
   lengthReadout,
+  routesKeyToBoard,
   MOD_KEY,
   PRESET_GRID_LABEL,
   roomLabel,
@@ -207,6 +208,7 @@ import {
   serializePreset,
   setRoomRect,
   setRoomRotation,
+  roomRotationDeg,
   shiftToOrigin,
   updateOpening,
   updateRoom,
@@ -411,7 +413,9 @@ export default function PlanStudio() {
   // The window's own width decides the page layout (see pageColumns).
   const [studioWindowWidth, setStudioWindowWidth] = useState(0);
   const studioWindowObserver = useRef<ResizeObserver | null>(null);
+  const studioWindowRef = useRef<HTMLDivElement | null>(null);
   const setStudioWindowNode = useCallback((node: HTMLDivElement | null) => {
+    studioWindowRef.current = node;
     studioWindowObserver.current?.disconnect();
     studioWindowObserver.current = null;
     if (!node) return;
@@ -1510,9 +1514,25 @@ export default function PlanStudio() {
    * ten), Alt + arrows resize it, Delete removes it, Ctrl+D copies it and
    * Escape lets it go. Typing in a field is left alone.
    */
-  const onBoardKeyDown = (event: React.KeyboardEvent) => {
+  const onBoardKeyDown = (event: React.KeyboardEvent | KeyboardEvent) => {
+    // A room, grip or opening on the board that answered the key itself
+    // (a room's [ and ] turn it) has the last word.
+    if (event.defaultPrevented) return;
     if (isTypingTarget(event.target)) return;
     if (event.key === "Escape") {
+      // Escape first lets go of what is chosen; only an Escape with nothing
+      // chosen leaves the workspace. One press did both, so letting go of a
+      // room threw an architect out of the full-screen drawing.
+      if (
+        drawingWall ||
+        selectedId ||
+        selectedFurnitureId ||
+        selectedOpeningId ||
+        selectedWallId ||
+        selectedRoomWallKey
+      ) {
+        event.preventDefault();
+      }
       setDrawingWall(false);
       setSelectedId(null);
       setSelectedFurnitureId(null);
@@ -1629,8 +1649,70 @@ export default function PlanStudio() {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
       event.preventDefault();
       duplicateSelected();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Turning from the keyboard wherever focus is: R a quarter turn (Shift
+    // the other way), [ and ] a degree (Shift fifteen). The room itself
+    // answers [ and ] when it holds focus, and that press stops above.
+    const turn =
+      event.key.toLowerCase() === "r"
+        ? event.shiftKey
+          ? -90
+          : 90
+        : event.key === "]" || event.key === "}"
+          ? event.shiftKey
+            ? 15
+            : 1
+          : event.key === "[" || event.key === "{"
+            ? event.shiftKey
+              ? -15
+              : -1
+            : 0;
+    if (turn !== 0) {
+      event.preventDefault();
+      const room = selected;
+      commit(
+        (current) => {
+          const now = current.rooms.find((item) => item.id === room.id);
+          return now
+            ? setRoomRotation(current, room.id, roomRotationDeg(now) + turn)
+            : current;
+        },
+        undefined,
+        `rotate ${roomLabel(room)}`,
+      );
     }
   };
+
+  // Keys pressed away from the board, for a chosen room or wall: see
+  // routesKeyToBoard. Heard in the capture phase so a chosen room's Escape
+  // is spent letting it go before the workspace's own Escape leaves.
+  const boardKeysRef = useRef(onBoardKeyDown);
+  boardKeysRef.current = onBoardKeyDown;
+  const boardKeyContext = useRef({ workspace: false, hasSelection: false });
+  boardKeyContext.current = {
+    workspace: boardView.workspace,
+    hasSelection: Boolean(
+      selectedId || selectedWallId || selectedRoomWallKey || drawingWall,
+    ),
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (
+        !routesKeyToBoard(event, {
+          board: boardRef.current,
+          studio: studioWindowRef.current,
+          ...boardKeyContext.current,
+        })
+      )
+        return;
+      boardKeysRef.current(event);
+    };
+    window.document.addEventListener("keydown", onKey, true);
+    return () => window.document.removeEventListener("keydown", onKey, true);
+  }, []);
 
   /**
    * Undo and redo from the keyboard, anywhere on the page except inside a
