@@ -87,6 +87,12 @@ export interface PresetWall {
   /** What it is for, when it is worth saying: "screen", "nib", "store". */
   note?: string;
   openings?: PresetWallOpening[];
+  /**
+   * Set on the pieces a reshape made from one stretch of a wall (a shift, a
+   * bend or a curve), so the studio can name them together and straighten
+   * them again. Each piece is still an ordinary straight wall.
+   */
+  shape?: { group: string; kind: "shift" | "bend" | "curve" };
 }
 
 export type WallEnd = "start" | "end";
