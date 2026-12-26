@@ -894,9 +894,14 @@ export default function Layout() {
         )}
         {/* Reads release_notices at runtime, so a published notice appears
             without a deploy and hides itself when it expires. */}
-        <Suspense fallback={null}>
-          <ReleaseNoticeBanner />
-        </Suspense>
+        {/* One top notice at a time: on a phone a site notice plus a release
+            notice plus the market caveat filled the first screen. A live
+            site notice (maintenance, outage) takes the slot. */}
+        {!siteNotice && (
+          <Suspense fallback={null}>
+            <ReleaseNoticeBanner />
+          </Suspense>
+        )}
         {/* The market caveat qualifies a calculation result, so it is scoped
             to calculator pages rather than printed above every route. */}
         {[
@@ -914,19 +919,26 @@ export default function Layout() {
           "NL",
         ].includes(marketCode) &&
           isCalculatorPath(location.pathname) && (
-            <div
+            <details
               role="note"
               aria-label="Market estimate notice"
-              className="mx-auto mt-2 w-[min(100%-2rem,80rem)] rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+              className="group mx-auto mt-2 w-[min(100%-2rem,80rem)] rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200"
             >
-              <strong className="font-semibold">
-                {marketCode} estimates are preliminary.
-              </strong>{" "}
-              Local standards, methods, product sizes, and prices may be
-              unverified. Confirm project-specific requirements and current
-              supplier pricing locally; structural and safety-critical results
-              require review by a licensed local professional.
-            </div>
+              {/* Collapsed to one line so it doesn't stack up with other
+                  notices on a phone; the full caveat is one tap away. */}
+              <summary className="cursor-pointer list-none font-semibold [&::-webkit-details-marker]:hidden">
+                {marketCode} estimates are preliminary.{" "}
+                <span className="font-normal underline group-open:hidden">
+                  Details
+                </span>
+              </summary>
+              <p className="mt-1">
+                Local standards, methods, product sizes, and prices may be
+                unverified. Confirm project-specific requirements and current
+                supplier pricing locally; structural and safety-critical
+                results require review by a licensed local professional.
+              </p>
+            </details>
           )}
         <BuildingSizeProvider>
           <PriceBookProvider>

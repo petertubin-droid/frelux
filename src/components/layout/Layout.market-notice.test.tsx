@@ -46,4 +46,15 @@ describe("market caveat placement in the shell", () => {
     await renderLayoutAt("/paint-calculator");
     expect(screen.queryByRole("note", { name: NOTICE })).toBeTruthy();
   });
+
+  it("on a calculator page it is one collapsed line, with the full caveat a tap away", async () => {
+    await renderLayoutAt("/paint-calculator");
+    const note = screen.getByRole("note", { name: NOTICE });
+    expect(note.tagName).toBe("DETAILS");
+    expect(note).not.toHaveAttribute("open");
+    expect(note.querySelector("summary")).toHaveTextContent(
+      /estimates are preliminary/,
+    );
+    expect(note).toHaveTextContent(/licensed local professional/);
+  });
 });

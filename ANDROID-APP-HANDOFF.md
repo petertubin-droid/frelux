@@ -145,7 +145,8 @@ Pricing, which then explains). Hiding them in app mode is a polish item.
 | 4 | `4b7991f9` | No outside checkout for digital goods in the app |
 | 5 | `bbe25d06` | Immediate self-serve account deletion |
 | 6 | `c8aa4a1f` | Upgrade buttons hidden in the app |
-| 7 | (this) | Nigerian visitors default to ₦ |
+| 7 | `49ea2409` | Nigerian visitors default to ₦ |
+| 8 | (this) | Fewer banners stacked at the top |
 
 
 ## Upgrade buttons in the app (batch 6)
@@ -167,3 +168,14 @@ which is USD, so a first-time visitor in Nigeria saw dollars. They now use
 `visitorCountryCode()`: the saved market (`frelux_market`), else timezone /
 browser locale, else Nigeria. A saved currency or market still wins; a New
 York visitor still gets USD. Tests: `src/lib/currency/visitor-currency.test.ts` (5).
+
+
+## Top-of-page banners (batch 8)
+
+`src/components/layout/Layout.tsx`: one top notice at a time. A live site
+notice (maintenance/outage) takes the slot, and the release notice waits until
+it is gone. The calculator-page market caveat is now a collapsed one-line
+`<details>` ("NG estimates are preliminary. Details") instead of a
+four-line box. The cookie prompt was already held back until the first-visit
+entry screen closes. Test: `Layout.market-notice.test.tsx` (+1). Not yet
+covered by a test: release notice hidden while a site notice shows.
