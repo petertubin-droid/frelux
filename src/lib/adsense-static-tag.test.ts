@@ -58,8 +58,10 @@ describe("AdSense tag in the served HTML", () => {
     // default; a pause is only applied to a stored refusal.
     expect(html).toContain("window.adsbygoogle.requestNonPersonalizedAds = 1");
     const boot = html.indexOf("window.adsbygoogle = window.adsbygoogle");
-    const pauseAt = html.indexOf("pauseAdRequests = 1");
     const refusalAt = html.indexOf("stored.categories.advertising === true");
+    // The installed-app branch pauses earlier on purpose (no web ads inside
+    // the app), so look for the pause that answers a stored refusal.
+    const pauseAt = html.indexOf("pauseAdRequests = 1", refusalAt);
     expect(refusalAt).toBeGreaterThan(boot);
     expect(pauseAt).toBeGreaterThan(refusalAt);
   });

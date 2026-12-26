@@ -110,6 +110,10 @@ import {
   writeLibrary,
 } from "@/lib/plans/local-library";
 import {
+  AutosaveBadge,
+  useAutosaveStore,
+} from "@/components/plans/studio/AutosaveBadge";
+import {
   clearAutosaveDraft,
   formatAutosaveTime,
   isMeaningfulDraft,
@@ -436,10 +440,9 @@ export default function PlanStudio() {
     studioWindowObserver.current = observer;
   }, []);
   const [floor, setFloor] = useState(0);
-  const [autosaveState, setAutosaveState] = useState<{
-    kind: "idle" | "saving" | "saved" | "error";
-    savedAt: string;
-  }>({ kind: "idle", savedAt: "" });
+  // Kept out of this component's state so an autosave never redraws the studio.
+  const autosaveStore = useAutosaveStore();
+  const setAutosaveState = autosaveStore.set;
   const restoredAutosaveRef = useRef(false);
   const ocrLoadedRef = useRef(false);
   const skipInitialAutosaveRef = useRef(true);
@@ -1896,15 +1899,20 @@ export default function PlanStudio() {
   // Held only once a drag has actually moved something: a press that has not
   // moved yet (a tap, a click) never freezes the panels around the board.
   const dragUnderWay = history.live && history.liveBase !== null;
-  const boardSelection = describeBoardSelection(document, floor, {
-    roomId: selectedId,
-    openingId: selectedOpeningId,
-    roomWallKey: selectedRoomWallKey,
-    wallId: selectedWallId,
-    roomWalls,
-    segment: selectedSegment,
-    floorRooms,
-  }, t);
+  const boardSelection = describeBoardSelection(
+    document,
+    floor,
+    {
+      roomId: selectedId,
+      openingId: selectedOpeningId,
+      roomWallKey: selectedRoomWallKey,
+      wallId: selectedWallId,
+      roomWalls,
+      segment: selectedSegment,
+      floorRooms,
+    },
+    t,
+  );
   const clearBoardSelection = () => {
     setSelectedSegmentIndex(null);
     setSelectedOpeningId(null);
@@ -2096,9 +2104,7 @@ export default function PlanStudio() {
             role={boardView.workspace ? "dialog" : undefined}
             aria-modal={boardView.workspace ? true : undefined}
             aria-label={
-              boardView.workspace
-                ? "Plan Studio CAD workspace"
-                : undefined
+              boardView.workspace ? "Plan Studio CAD workspace" : undefined
             }
             className={
               boardView.workspace
@@ -2118,7 +2124,10 @@ export default function PlanStudio() {
                 }
               >
                 <StudioBrandMark compact={boardView.workspace && !railLabels} />
-                <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
+                <span
+                  aria-hidden
+                  className="hidden h-5 w-px bg-border sm:block"
+                />
                 {/* At least a readable name: on a phone the toolbar wraps
                     under it instead of squeezing the name to three letters. */}
                 <div
@@ -2187,32 +2196,7 @@ export default function PlanStudio() {
                           : "Not saved yet"}
                     </span>
                   </span>
-                  {autosaveState.kind !== "idle" && (
-                    <span
-                      data-testid="studio-autosave-state"
-                      data-autosave-state={autosaveState.kind}
-                      title={
-                        autosaveState.kind === "saved"
-                          ? autosaveState.savedAt
-                            ? `Draft automatically saved in this browser at ${formatAutosaveTime(autosaveState.savedAt)}`
-                            : "Draft automatically saved in this browser"
-                          : autosaveState.kind === "saving"
-                            ? "Saving draft in this browser"
-                            : "Automatic browser save is unavailable or storage is full"
-                      }
-                      className={`hidden shrink-0 text-[11px] font-medium lg:inline ${
-                        autosaveState.kind === "error"
-                          ? "text-amber-300"
-                          : "text-muted-foreground"
-                      }`}
-                    >
-                      {autosaveState.kind === "saved"
-                        ? `Autosaved${formatAutosaveTime(autosaveState.savedAt) ? ` ${formatAutosaveTime(autosaveState.savedAt)}` : ""}`
-                        : autosaveState.kind === "saving"
-                          ? "Autosaving…"
-                          : "Autosave off"}
-                    </span>
-                  )}
+                  <AutosaveBadge store={autosaveStore} />
                 </div>
                 <div
                   id="studio-board"
@@ -2389,9 +2373,7 @@ export default function PlanStudio() {
                     <MonitorSmartphone className="h-4 w-4" aria-hidden />
                   )}
                   <span className={titleLabels ? "" : "sr-only"}>
-                    {boardView.workspace
-                      ? "Leave workspace"
-                      : "CAD workspace"}
+                    {boardView.workspace ? "Leave workspace" : "CAD workspace"}
                   </span>
                 </button>
               </div>
@@ -2654,8 +2636,7 @@ export default function PlanStudio() {
                     <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                       <p
                         className={
-                          boardView.workspace &&
-                          !isDesktop(boardView.viewport)
+                          boardView.workspace && !isDesktop(boardView.viewport)
                             ? "sr-only"
                             : "text-xs text-muted-foreground"
                         }
@@ -2917,7 +2898,9 @@ export default function PlanStudio() {
                   </div>
                   <div
                     className={
-                      canvasFirst ? "relative order-first mb-2" : "relative sm:pl-4"
+                      canvasFirst
+                        ? "relative order-first mb-2"
+                        : "relative sm:pl-4"
                     }
                   >
                     <div
@@ -3441,53 +3424,54 @@ export default function PlanStudio() {
                         }
                       />
                     </div>
-                  {placingOpening && (
-                    <div className="mt-2" data-opening-placer-slot>
-                      {openingPick ? (
-                        <OpeningPlacer
-                          pick={openingPick}
-                          document={document}
-                          marketCode={marketCode}
-                          unitSystem={unitSystem}
-                          formatLength={lengthReadout}
-                          onCancel={() => {
-                            setOpeningPick(null);
-                            setPlacingOpening(false);
-                          }}
-                          onPlace={(result, label) => {
-                            commit(() => result.document, undefined, label);
-                            const pick = openingPick;
-                            setOpeningPick(null);
-                            setSelectedFurnitureId(null);
-                            if (pick.kind === "room") {
-                              setSelectedWallId(null);
-                              setSelectedRoomWallKey(null);
-                              setSelectedId(pick.roomId);
-                              setSelectedOpeningId(result.openingId);
-                            } else {
-                              setSelectedId(null);
-                              setSelectedOpeningId(null);
-                              setSelectedWallId(pick.wallId);
-                              setSelectedWallOpeningId(result.openingId);
-                            }
-                            setStatus(
-                              result.slid
-                                ? `Placed ${lengthReadout(result.offsetMm / 1000)} from the wall's start, slid along to clear what is already there. Tap another wall to place the next one.`
-                                : "Placed. Tap another wall to place the next one.",
-                            );
-                          }}
-                        />
-                      ) : (
-                        <p
-                          role="status"
-                          className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 p-2 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
-                        >
-                          Tap a wall where the door or window goes. Slide your
-                          finger along it to fine-tune; the loupe shows the point.
-                        </p>
-                      )}
-                    </div>
-                  )}
+                    {placingOpening && (
+                      <div className="mt-2" data-opening-placer-slot>
+                        {openingPick ? (
+                          <OpeningPlacer
+                            pick={openingPick}
+                            document={document}
+                            marketCode={marketCode}
+                            unitSystem={unitSystem}
+                            formatLength={lengthReadout}
+                            onCancel={() => {
+                              setOpeningPick(null);
+                              setPlacingOpening(false);
+                            }}
+                            onPlace={(result, label) => {
+                              commit(() => result.document, undefined, label);
+                              const pick = openingPick;
+                              setOpeningPick(null);
+                              setSelectedFurnitureId(null);
+                              if (pick.kind === "room") {
+                                setSelectedWallId(null);
+                                setSelectedRoomWallKey(null);
+                                setSelectedId(pick.roomId);
+                                setSelectedOpeningId(result.openingId);
+                              } else {
+                                setSelectedId(null);
+                                setSelectedOpeningId(null);
+                                setSelectedWallId(pick.wallId);
+                                setSelectedWallOpeningId(result.openingId);
+                              }
+                              setStatus(
+                                result.slid
+                                  ? `Placed ${lengthReadout(result.offsetMm / 1000)} from the wall's start, slid along to clear what is already there. Tap another wall to place the next one.`
+                                  : "Placed. Tap another wall to place the next one.",
+                              );
+                            }}
+                          />
+                        ) : (
+                          <p
+                            role="status"
+                            className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 p-2 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-200"
+                          >
+                            Tap a wall where the door or window goes. Slide your
+                            finger along it to fine-tune; the loupe shows the
+                            point.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                     {/* Furniture: layout only, never priced. Placed in the chosen

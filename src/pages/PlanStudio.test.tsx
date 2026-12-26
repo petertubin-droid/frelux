@@ -409,7 +409,7 @@ describe("Plan Studio: openings placed on a wall", () => {
     );
 
     expect(screen.queryByText(/1 placed openings/)).toBeNull();
-    expect(screen.getByText(/counted/)).toBeDefined();
+    expect(screen.getByText(/Counted for now/)).toBeDefined();
   });
 });
 

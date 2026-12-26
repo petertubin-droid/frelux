@@ -38,7 +38,7 @@ export function isMeaningfulDraft(doc: PresetDocument): boolean {
   const blankName = emptyPreset().name;
   const name = (doc.name ?? "").trim();
   if (name && name !== blankName && name !== "Untitled plan") return true;
-  if ((doc.notes ?? "").trim().length > 0) return true;
+  if ((doc.description ?? "").trim().length > 0) return true;
   return false;
 }
 
@@ -59,7 +59,9 @@ export function readAutosaveDraft(): AutosaveDraft | null {
     if (!document || !isMeaningfulDraft(document)) return null;
     const maxFloor = Math.max(
       0,
-      ...(document.rooms ?? []).map((r) => Math.max(0, Math.trunc(r.floor ?? 0))),
+      ...(document.rooms ?? []).map((r) =>
+        Math.max(0, Math.trunc(r.floor ?? 0)),
+      ),
       ...(document.partitions ?? []).map((w) =>
         Math.max(0, Math.trunc(w.floor ?? 0)),
       ),

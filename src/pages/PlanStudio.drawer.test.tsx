@@ -92,10 +92,10 @@ describe("live cost", () => {
     renderStudio();
     startWithRoom();
     expect(
-      within(costPanel()).getByText(/blocks across \d block lines/),
+      within(costPanel()).getByText(/blocks across \d+ lines?/),
     ).toBeDefined();
     expect(
-      within(costPanel()).getByText(/openings take .* out of the walls/),
+      within(costPanel()).getByText(/Openings deduct .* from gross wall/),
     ).toBeDefined();
   });
 });
@@ -220,9 +220,9 @@ describe("the opening palette", () => {
 
     const deducted = (): number => {
       const line =
-        within(costPanel()).getByText(/openings take .* out of the walls/)
+        within(costPanel()).getByText(/Openings deduct .* from gross wall/)
           .textContent ?? "";
-      return Number(line.match(/take ([\d.]+) m²/)?.[1] ?? "0");
+      return Number(line.match(/deduct ([\d.]+) m²/)?.[1] ?? "0");
     };
 
     const before = deducted();
