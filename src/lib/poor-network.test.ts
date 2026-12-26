@@ -46,7 +46,7 @@ describe("poor network behaviour", () => {
     const sw = read("public/sw-template.js");
     const nav = sw.slice(sw.indexOf("request.mode === 'navigate'"));
     const block = nav.slice(0, nav.indexOf("Same-origin static assets"));
-    expect(block).toContain("const cached = await cache.match(request)");
+    expect(block).toContain("const cached = await cache.match(key)");
     expect(block).toContain("event.waitUntil(network)");
     expect(block).not.toContain("if (cached) {\n          return cached;");
   });

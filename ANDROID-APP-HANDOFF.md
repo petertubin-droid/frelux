@@ -10,7 +10,7 @@ Source of the checklist: the "Play Store & PWA Readiness" audit (2026-12-26).
 | --- | --- | --- |
 | Web app manifest | Already live and valid at `/manifest.json` (served as `application/manifest+json`, linked in `<head>`). `start_url` now `/?source=app` so every launch is recognised as the app. | `public/manifest.json` |
 | AdSense inside the app | **Done (batch 1).** Installed app = no ads of any kind. | see "App mode" below |
-| Offline service worker + fallback page | To do (batch 2) | `public/sw-template.js`, `scripts/generate-sw.mjs` |
+| Offline service worker + fallback page | **Done (batch 2).** | `public/sw-template.js`, `scripts/generate-sw.mjs`, `public/offline.html` |
 | Account & data deletion URL | **Done (batch 3).** URL for the Data safety form: `https://freluxtools.com/data-request#delete-account` | `src/pages/legal/DataRequest.tsx`, `src/pages/Profile.tsx`, `src/pages/legal/PrivacyPolicy.tsx` |
 | Google Play Billing (no Paystack/crypto checkout in the app) | To do (batch 4) | pricing / checkout |
 | Digital Asset Links (`/.well-known/assetlinks.json`) | To do: needs the app's package name and signing-key SHA-256 from the owner | `public/.well-known/` |
@@ -43,6 +43,31 @@ app and so is ad-free. Accepted trade-off: simpler, and policy-safe.
 Tests: `src/lib/app-mode.test.ts` (13); `src/lib/adsense-account.test.ts`
 updated so the app-only pause is allowed but a browser tab / crawler is still
 never paused before consent.
+
+## Offline worker (batch 2)
+
+The worker stays `/app-sw.js` (registered in `src/main.tsx`; `/sw.js` is the
+ad network's push worker and is left alone). Changes:
+
+- **No CDN.** `generate-sw.mjs` copies the Workbox runtime into
+  `dist/workbox-v7.4.1/` and points the worker at it. Before, a blocked or
+  slow `storage.googleapis.com` meant the worker never installed.
+- **Small first install.** Precache is now the shell only: offline page,
+  manifest, icons, fonts, and the JS/CSS `dist/index.html` loads — 37 files,
+  about 1.6 MB. Everything else (each calculator's chunk, images) is cached the
+  first time it is used, so a tool opened once works offline afterwards.
+- **Pages.** Navigations are cache-first into `frelux-v6-pages` (keyed
+  without the query string, newest 60 kept), refreshed in the background.
+  A page never opened, with no connection or no answer within 8 s, gets
+  `public/offline.html`: "You're offline", Try again (reloads by itself when
+  the signal returns), and a list of the pages saved on the phone. The browser's
+  own error page never shows, which Play reviews as a broken app.
+- Cache version bumped v5 → v6; old caches are cleared on activate.
+
+Tests: `e2e/offline-app.spec.ts` with `playwright-offline.config.ts`
+(`npm run build && npm run test:offline`; set `PLAYWRIGHT_CHROMIUM_PATH` to
+use a system Chromium). Separate config because the main one turns service
+workers off. Not in CI yet; add it to the E2E job if wanted.
 
 ## Account deletion (batch 3)
 
@@ -78,4 +103,5 @@ Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).
 | Batch | Commit | What |
 | --- | --- | --- |
 | 1 | `3eafcd5c` | App mode + ads off in the app |
-| 3 | (this) | Account deletion page + in-app entry |
+| 3 | `c2ba3de0` | Account deletion page + in-app entry |
+| 2 | (this) | Offline worker, offline page, browser tests |

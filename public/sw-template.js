@@ -5,18 +5,20 @@
 // with the actual precache manifest of all built assets.
 //
 // Features:
-//   - Precache all built JS/CSS/font assets (workbox precache)
+//   - Precache the app shell, fonts, icons and offline page (scripts/generate-sw.mjs)
 //   - Network-first for navigation (fresh pages, offline fallback)
 //   - Stale-while-revalidate for same-origin static assets
 //   - Push notification support (unchanged from v3)
 
-// Load the Workbox runtime (v7.4.1, pinned to match workbox-build).
+// Load the Workbox runtime. scripts/generate-sw.mjs copies it into dist/ and
+// replaces __WORKBOX_DIR__ with that folder, so the worker installs with no
+// third-party CDN (blocked or unreachable on many site connections, and a
+// failed importScripts means the worker never activates at all).
 // Without this import, self.workbox is undefined, the SW throws at
 // install and never activates, which kills precaching and the
 // browser install prompt entirely.
-importScripts(
-  'https://storage.googleapis.com/workbox-cdn/releases/7.4.1/workbox-sw.js',
-);
+importScripts('/__WORKBOX_DIR__/workbox-sw.js');
+self.workbox.setConfig({ modulePathPrefix: '/__WORKBOX_DIR__/' });
 
 // ── Precache manifest (injected by workbox-build) ──────────────
 const precacheManifest = self.__WB_MANIFEST || [];
@@ -28,8 +30,35 @@ const { precacheAndRoute } = self.workbox.precaching;
 precacheAndRoute(precacheManifest);
 
 // ── Runtime caching strategies ──────────────────────────────────
-const CACHE_VERSION = 'frelux-v5';
+const CACHE_VERSION = 'frelux-v6';
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+// Pages kept for offline use. public/offline.html lists this cache, so the
+// name is matched there as /^frelux-v\d+-pages$/.
+const PAGE_CACHE = `${CACHE_VERSION}-pages`;
+const OFFLINE_URL = '/offline.html';
+// The most pages kept for offline use; the oldest go first.
+const MAX_PAGES = 60;
+// A navigation that takes longer than this on a weak signal falls back to a
+// saved copy (or the offline page) instead of a blank screen.
+const NAVIGATION_TIMEOUT_MS = 8000;
+
+async function trimPageCache() {
+  const cache = await caches.open(PAGE_CACHE);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - MAX_PAGES; i += 1) {
+    await cache.delete(keys[i]);
+  }
+}
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      () => { clearTimeout(timer); resolve(null); },
+    );
+  });
+}
 
 // Take control immediately when a new SW version deploys - a returning
 // visitor with a long-lived tab must not keep running stale ad/JS code
@@ -72,15 +101,23 @@ self.addEventListener('fetch', (event) => {
   // On a poor connection the network-first version left the user staring at
   // nothing for however long the request took. Serving the cached page and
   // revalidating behind it means a repeat visit paints immediately; the next
-  // visit already has the update.
+  // visit already has the update. A page never opened before goes to the
+  // network; with no connection (or none within NAVIGATION_TIMEOUT_MS) it
+  // gets the offline page, never the browser's offline dinosaur, which Google
+  // Play reviews as a broken app.
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(RUNTIME_CACHE);
-        const cached = await cache.match(request);
+        // Query strings (?source=app, ?utm_...) do not change the page.
+        const key = new Request(url.origin + url.pathname);
+        const cache = await caches.open(PAGE_CACHE);
+        const cached = await cache.match(key);
         const network = fetch(request)
-          .then((response) => {
-            if (response && response.ok) cache.put(request, response.clone());
+          .then(async (response) => {
+            if (response && response.ok && response.type === 'basic') {
+              await cache.put(key, response.clone());
+              await trimPageCache();
+            }
             return response;
           })
           .catch(() => null);
@@ -88,13 +125,12 @@ self.addEventListener('fetch', (event) => {
           event.waitUntil(network);
           return cached;
         }
-        const fresh = await network;
+        const fresh = await withTimeout(network, NAVIGATION_TIMEOUT_MS);
         if (fresh) return fresh;
         return (
-          (await caches.match('/index.html')) ||
-          (await caches.match('/')) ||
+          (await self.workbox.precaching.matchPrecache(OFFLINE_URL)) ||
           new Response(
-            '<!doctype html><meta charset="utf-8"><title>FRELUX is offline</title><p>You are offline. Reconnect and reload to use the calculators.',
+            '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FRELUX is offline</title><p style="font:16px system-ui;padding:24px">You are offline. Reconnect and try again.</p><button onclick="location.reload()">Try again</button>',
             { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 },
           )
         );
