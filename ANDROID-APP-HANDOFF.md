@@ -12,7 +12,7 @@ Source of the checklist: the "Play Store & PWA Readiness" audit (2026-12-26).
 | AdSense inside the app | **Done (batch 1).** Installed app = no ads of any kind. | see "App mode" below |
 | Offline service worker + fallback page | **Done (batch 2).** | `public/sw-template.js`, `scripts/generate-sw.mjs`, `public/offline.html` |
 | Account & data deletion URL | **Done (batch 3).** URL for the Data safety form: `https://freluxtools.com/data-request#delete-account` | `src/pages/legal/DataRequest.tsx`, `src/pages/Profile.tsx`, `src/pages/legal/PrivacyPolicy.tsx` |
-| Google Play Billing (no Paystack/crypto checkout in the app) | To do (batch 4) | pricing / checkout |
+| Google Play Billing (no Paystack/crypto checkout in the app) | **Done (batch 4)** as the "free companion" option: no digital checkout starts in the app. Play Billing itself not integrated. | `src/lib/payments/app-store-policy.ts` |
 | Digital Asset Links (`/.well-known/assetlinks.json`) | To do: needs the app's package name and signing-key SHA-256 from the owner | `public/.well-known/` |
 | Phone header clutter, NGN default currency | Follow-ups, not started | |
 
@@ -91,6 +91,32 @@ possible later upgrade; not needed for Play.
 
 Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).
 
+## Digital purchases in the app (batch 4)
+
+`digitalCheckoutBlock()` (`src/lib/payments/app-store-policy.ts`) returns a
+message in the installed app and null on the web. It is checked at the top of
+every digital-goods checkout, so nothing opens Paystack, Flutterwave, BTCPay or
+NOWPayments in the app whichever button the user found:
+`startSubscriptionCheckout`, `initializeSubscriptionCheckout`,
+`startPrintCheckout`, `startProjectPassCheckout`, `initializeApiPlanCheckout`,
+`initializeBtcPayCheckout`, `initializeNowPaymentsCheckout`, and listing
+promotion in `PromoteProduct.tsx`. The Pricing page shows a note, hides the
+payment-method picker, and a plan button explains instead of checking out.
+
+Left alone on purpose (physical goods / real-world services, which Play allows
+to be paid outside Play Billing): marketplace orders, escrow for construction
+work, procurement. Already-paid plans and credits keep working in the app.
+
+The message does not link to the website's checkout: Play's anti-steering
+rule. If sales inside the app are wanted later, integrate Play Billing via the
+Digital Goods API in the TWA and route these same functions to it.
+
+Tests: `src/lib/payments/app-store-policy.test.ts` (5),
+`src/pages/Pricing.test.tsx` "inside the Google Play app" (2).
+
+Not yet done: other upgrade buttons around the site still show (they lead to
+Pricing, which then explains). Hiding them in app mode is a polish item.
+
 ## Owner actions (cannot be done from code)
 
 1. Choose the Android package name (e.g. `com.freluxtools.app`) and create the
@@ -104,4 +130,5 @@ Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).
 | --- | --- | --- |
 | 1 | `3eafcd5c` | App mode + ads off in the app |
 | 3 | `c2ba3de0` | Account deletion page + in-app entry |
-| 2 | (this) | Offline worker, offline page, browser tests |
+| 2 | `6937899a` | Offline worker, offline page, browser tests |
+| 4 | (this) | No outside checkout for digital goods in the app |

@@ -14,6 +14,7 @@
 // - PAYSTACK_SECRET_KEY, secret key (edge function / server only)
 // =========================================================
 
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import {
   supabase,
   isSupabaseConfigured,
@@ -78,6 +79,8 @@ export async function initializeSubscriptionCheckout(
 ): Promise<
   { authorization_url: string; reference: string } | { error: string }
 > {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) return { error: appBlock };
   if (!isSupabaseConfigured) {
     return {
       error: "Payment system is not configured. Please try again later.",

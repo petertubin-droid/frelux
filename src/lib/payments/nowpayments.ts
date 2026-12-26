@@ -3,6 +3,7 @@
 // Connects to NOWPayments via Supabase Edge Functions
 // =========================================================
 
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { supabase, getFunctionErrorMessage } from "@/lib/supabase";
 import type { SubscriptionPlan } from "@/lib/subscription";
 
@@ -37,6 +38,8 @@ export async function initializeNowPaymentsCheckout(params: {
   payCurrency?: string;
   email?: string;
 }): Promise<NowPaymentsInvoiceResult> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) throw new Error(appBlock);
   const { data, error } = await supabase.functions.invoke(
     "nowpayments-checkout",
     {

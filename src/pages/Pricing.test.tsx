@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -215,5 +215,33 @@ describe("Pricing, crypto portal and retired BTCPay option", () => {
       expect(getByTestId("plan-price-pro").textContent).toBe("$4.99");
       expect(getByTestId("plan-price-pro").getAttribute("data-currency")).toBe("USD");
     });
+  });
+});
+
+describe("Pricing inside the Google Play app", () => {
+  beforeEach(async () => {
+    const { APP_MODE_SESSION_KEY, resetAppModeForTests } = await import("@/lib/app-mode");
+    sessionStorage.setItem(APP_MODE_SESSION_KEY, "1");
+    resetAppModeForTests();
+  });
+  afterEach(async () => {
+    const { resetAppModeForTests } = await import("@/lib/app-mode");
+    sessionStorage.clear();
+    resetAppModeForTests();
+  });
+
+  it("says purchases aren't available and offers no payment method", async () => {
+    const { getByTestId, queryByTestId } = await renderPage();
+    expect(getByTestId("app-purchase-note")).toHaveTextContent(
+      "Purchases aren't available in the FRELUX Android app",
+    );
+    expect(queryByTestId("gateway-selector")).toBeNull();
+  });
+
+  it("a paid plan's button explains instead of starting a checkout", async () => {
+    const { getAllByRole, findByText } = await renderPage();
+    const premium = getAllByRole("button", { name: /Premium plan/ })[0];
+    fireEvent.click(premium);
+    expect(await findByText("Not available in the app")).toBeInTheDocument();
   });
 });

@@ -15,6 +15,7 @@
 // key_hash is NEVER selected for display anywhere.
 // =========================================================
 
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { supabase } from "@/lib/supabase";
 import { apiKeyDisplayPrefix } from "@/lib/frelix-api/key-format";
 
@@ -271,6 +272,8 @@ export async function getPlans(): Promise<ApiKeyPlan[]> {
 export async function initializeApiPlanCheckout(
   planKey: string,
 ): Promise<{ authorization_url: string } | { error: string }> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) return { error: appBlock };
   const {
     data: { session },
   } = await supabase.auth.getSession();

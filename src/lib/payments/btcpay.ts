@@ -3,6 +3,7 @@
 // Connects to BTCPay Server via Supabase Edge Functions
 // =========================================================
 
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { supabase, getFunctionErrorMessage } from "@/lib/supabase";
 import type { SubscriptionPlan } from "@/lib/subscription";
 
@@ -57,6 +58,8 @@ export async function initializeBtcPayCheckout(params: {
   originMarketCode?: string | null;
   email?: string;
 }): Promise<BtcPayInvoiceResult> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) throw new Error(appBlock);
   const { data, error } = await supabase.functions.invoke("btcpay-checkout", {
     body: {
       purpose: "subscription",

@@ -1,3 +1,4 @@
+import { APP_PURCHASE_UNAVAILABLE, digitalCheckoutAllowed } from "@/lib/payments/app-store-policy";
 import BtcPayCheckoutModal from "@/components/payments/BtcPayCheckoutModal";
 import type { BtcPayInvoiceResult } from "@/lib/payments/btcpay";
 import { useState, useEffect, useMemo } from "react";
@@ -392,9 +393,17 @@ export default function Pricing() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Google Play app: no outside checkout for plans (see app-store-policy).
+  const inApp = !digitalCheckoutAllowed();
+
   async function handleSubscribe(plan: PricingPlan) {
     if (plan.id === "free") {
       navigate("/dashboard");
+      return;
+    }
+
+    if (inApp) {
+      toast({ title: "Not available in the app", message: APP_PURCHASE_UNAVAILABLE });
       return;
     }
 
@@ -603,6 +612,15 @@ export default function Pricing() {
 
       {/* Billing cycle toggle */}
       <div className="relative mx-auto max-w-6xl px-4 py-8">
+        {inApp && (
+          <p
+            role="note"
+            data-testid="app-purchase-note"
+            className="mb-6 rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
+          >
+            {APP_PURCHASE_UNAVAILABLE}
+          </p>
+        )}
         {/* A soft brand glow behind the hero, so the pricing page reads as a
             product surface rather than a plain list of boxes. */}
         <div
@@ -611,7 +629,7 @@ export default function Pricing() {
         />
         {/* Payment method selector: both gateways stay live; admin
             setting is the default, the user may override it. */}
-        {gateways.length > 1 && (
+        {!inApp && gateways.length > 1 && (
           <div className="mb-6 flex justify-center">
             <div
               role="radiogroup"

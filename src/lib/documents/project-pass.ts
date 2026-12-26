@@ -10,6 +10,7 @@
  * pointer for the return trip: it is not an entitlement and the server verifies
  * it before issuing anything.
  */
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import {
   getFunctionErrorMessage,
   getSupabase,
@@ -71,6 +72,8 @@ export async function startProjectPassCheckout(params: {
   email?: string | null;
   marketCode?: string | null;
 }): Promise<{ ok: true; redirectUrl: string } | { ok: false; error: string }> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) return { ok: false, error: appBlock };
   if (!isSupabaseConfigured) {
     return { ok: false, error: "Payments are not configured." };
   }

@@ -10,6 +10,7 @@
  *   payment; the browser can read its own passes and can never create one.
  */
 
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { BUNDLED_RATE_SNAPSHOT } from "@/lib/currency/rates";
 import { formatByCode } from "@/lib/international/currency-format";
 import { isProjectPassActive } from "@/lib/documents/project-pass";
@@ -208,6 +209,8 @@ export async function startPrintCheckout(params: {
   email?: string | null;
   marketCode?: string | null;
 }): Promise<{ ok: true; redirectUrl: string } | { ok: false; error: string }> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) return { ok: false, error: appBlock };
   if (!isSupabaseConfigured)
     return { ok: false, error: "Payments are not configured." };
   const supabase = await getSupabase();

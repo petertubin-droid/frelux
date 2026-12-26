@@ -1,3 +1,4 @@
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { CURRENCY_REGISTRY } from "@studio-shared/currency-registry";
 // =========================================================
 // FRELUX Payment Gateway Dispatch
@@ -212,6 +213,8 @@ export async function startSubscriptionCheckout(
   marketCode?: string | null,
   originMarketCode?: string | null,
 ): Promise<CheckoutStartResult> {
+  const appBlock = digitalCheckoutBlock();
+  if (appBlock) return { error: appBlock };
   const wanted = marketCode
     ? gatewayForMarket(marketCode)
     : await fetchConfiguredGateway();

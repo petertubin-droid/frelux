@@ -1,3 +1,4 @@
+import { digitalCheckoutBlock } from "@/lib/payments/app-store-policy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Loader2, Rocket } from "lucide-react";
@@ -222,6 +223,12 @@ export default function PromoteProduct() {
       startingRef.current = false;
     };
     try {
+      // Promotion is a digital service: no outside checkout in the Play app.
+      const appBlock = digitalCheckoutBlock();
+      if (appBlock) {
+        stop(appBlock);
+        return;
+      }
       const baseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
       if (!baseUrl) {
         stop("Payments are not available right now. Please try again later.");
