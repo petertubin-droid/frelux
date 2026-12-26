@@ -77,9 +77,16 @@ export default function PrivacyPolicy() {
               </p>
               <p>
                 <strong>How long we keep it.</strong> Your name, email and photo
-                are kept for as long as your account exists. You can delete your
-                account from your account settings, which removes that profile
-                data and your saved projects. You can also revoke FRELUX's
+                are kept for as long as your account exists. You can ask us to
+                delete your account from My Profile, or without signing in on
+                the{" "}
+                <Link
+                  to="/data-request?type=deletion#delete-account"
+                  className="text-primary underline"
+                >
+                  account deletion page
+                </Link>
+                , which removes that profile data and your saved projects. You can also revoke FRELUX's
                 access at any time from the{" "}
                 <a
                   href="https://myaccount.google.com/permissions"

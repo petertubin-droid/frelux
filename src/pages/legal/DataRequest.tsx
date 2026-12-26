@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useAuthSafe } from "@/lib/auth";
 import { useSeo } from "@/lib/seo";
 import { getSupabase } from "@/lib/supabase-lazy";
 import { useLanguage } from "@/lib/i18n";
@@ -19,6 +21,18 @@ const REQUEST_TYPES = [
   "Other",
 ] as const;
 
+const DELETION_TYPE = REQUEST_TYPES[1];
+
+/** `?type=deletion` or `#delete-account` opens the form on a deletion request. */
+function initialRequestType(
+  search: string,
+  hash: string,
+): (typeof REQUEST_TYPES)[number] {
+  const wanted = new URLSearchParams(search).get("type");
+  if (wanted === "deletion" || hash === "#delete-account") return DELETION_TYPE;
+  return REQUEST_TYPES[0];
+}
+
 export default function DataRequest() {
   const { t: tr } = useLanguage();
   useSeo({
@@ -27,10 +41,17 @@ export default function DataRequest() {
       "Submit a GDPR or CCPA data subject request: access, deletion, correction, portability, or advertising opt-out.",
     canonicalPath: "/data-request",
   });
-  const [email, setEmail] = useState("");
-  const [type, setType] = useState<(typeof REQUEST_TYPES)[number]>(
-    REQUEST_TYPES[0],
+  const location = useLocation();
+  const { user } = useAuthSafe();
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [type, setType] = useState<(typeof REQUEST_TYPES)[number]>(() =>
+    initialRequestType(location.search, location.hash),
   );
+  // The session can restore after the first render; fill the email then,
+  // unless the visitor has already typed one.
+  useEffect(() => {
+    if (user?.email) setEmail((current) => current || user.email || "");
+  }, [user?.email]);
   const [details, setDetails] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
@@ -67,6 +88,53 @@ export default function DataRequest() {
         )}
       />
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+        {/* The account and data deletion page listed in Google Play's Data
+            safety form. It has to name the app, give the steps, and say what
+            is deleted and what is kept. */}
+        <section
+          id="delete-account"
+          aria-labelledby="delete-account-title"
+          className="scroll-mt-28 rounded-2xl border bg-card p-6"
+        >
+          <h2 id="delete-account-title" className="text-lg font-semibold">
+            {tr("Delete your FRELUX account")}
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tr(
+              "This applies to FRELUX SMART CALC on the web and the FRELUX Android app. You don't need to be signed in.",
+            )}
+          </p>
+          <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm">
+            <li>
+              {tr(
+                "Enter the email address of your FRELUX account below and choose “Deletion: delete my personal data”.",
+              )}
+            </li>
+            <li>{tr("Submit the request.")}</li>
+            <li>
+              {tr(
+                "We email you to confirm it's your account, then delete it within 30 days.",
+              )}
+            </li>
+          </ol>
+          <p className="mt-4 text-sm">
+            <strong>{tr("What we delete:")}</strong>{" "}
+            {tr(
+              "your account and sign-in, profile (name, photo, contact details), saved projects, estimates and plans, Pro Connect and marketplace listings, and messages.",
+            )}
+          </p>
+          <p className="mt-2 text-sm">
+            <strong>{tr("What we keep:")}</strong>{" "}
+            {tr(
+              "payment and invoice records we're required by law to keep, for as long as the law requires, and anonymous usage statistics that can't identify you.",
+            )}
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tr(
+              "Signed in on your phone? You can also start this from My Profile → Delete your account.",
+            )}
+          </p>
+        </section>
         {state === "done" ? (
           <div className="mt-8 rounded-2xl border bg-card p-6" role="status">
             <h2 className="text-lg font-semibold">{tr("Request received")}</h2>
