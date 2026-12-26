@@ -124,7 +124,7 @@ describe("wall point picking on the board", () => {
     fireEvent.pointerDown(surface(), { pointerId: 1, pointerType: "mouse", ...wall });
     fireEvent.pointerUp(surface(), { pointerId: 1, pointerType: "mouse", ...wall });
     expect(picks()).toEqual([["partition", "wall-1", 4500]]);
-    expect(document.querySelectorAll("line[data-wall-section-preview]")).toHaveLength(3);
+    expect(document.querySelectorAll("[data-wall-section-preview]")).toHaveLength(3);
     expect(document.querySelectorAll("[data-wall-section-cut]")).toHaveLength(2);
   });
 });

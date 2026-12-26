@@ -34,7 +34,9 @@ import {
   distanceToWall,
   findWall,
   joinWallWithNeighbours,
+  wallArc,
   wallLengthMm,
+  wallRunLengthM,
   type PresetWall,
   type PresetWallOpening,
 } from "./partition-walls";
@@ -86,7 +88,14 @@ export interface WallSectionPlan {
   toMm: number;
   depthMm: number;
   /** Every piece, in order from the wall's first point to its last. */
-  pieces: Array<{ x1: number; y1: number; x2: number; y2: number }>;
+  pieces: Array<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    /** Set on a curve's pieces: each is a true arc of the one circle. */
+    sagittaMm?: number;
+  }>;
   /** Index range of the pieces that make the reshaped section. */
   sectionStart: number;
   sectionEnd: number;
@@ -189,7 +198,7 @@ function arcPoints(
   nx: number,
   ny: number,
   depthM: number,
-): Point[] {
+): { points: Point[]; centre: Point; radius: number } {
   const chord = Math.hypot(b.x - a.x, b.y - a.y);
   const s = Math.abs(depthM);
   const sign = Math.sign(depthM);
@@ -238,7 +247,7 @@ function arcPoints(
     });
   }
   points.push(b);
-  return points;
+  return { points, centre, radius };
 }
 
 /**
@@ -304,13 +313,23 @@ export function planWallSection(
     y: round3(p.y + ny * depthM),
   });
 
+  if (wallArc(wall)) {
+    return {
+      ok: false,
+      reason:
+        "This piece is already curved. Straighten it first, then reshape the straight wall.",
+    };
+  }
   let section: Point[];
+  let circle: { centre: Point; radius: number } | null = null;
   if (kind === "shift") {
     section = [a, out(a), out(b), b];
   } else if (kind === "bend") {
     section = [a, out(pointOnWall(wall, (lo + hi) / 2)), b];
   } else {
-    section = arcPoints(a, b, nx, ny, depthM);
+    const arc = arcPoints(a, b, nx, ny, depthM);
+    section = arc.points;
+    circle = { centre: arc.centre, radius: arc.radius };
   }
 
   const chain: Point[] = [];
@@ -325,6 +344,29 @@ export function planWallSection(
   }));
   const sectionStart = lo > 0 ? 1 : 0;
   const sectionEnd = sectionStart + section.length - 2;
+  // Each piece of a curve is a true arc of the one circle, not a chord: its
+  // sagitta is r(1 − cos(θ/2)) for the angle θ it spans, on the side away from
+  // the centre. Drawn as an arc and measured along it.
+  if (circle) {
+    for (let index = sectionStart; index <= sectionEnd; index += 1) {
+      const piece = pieces[index];
+      const chordM = Math.hypot(piece.x2 - piece.x1, piece.y2 - piece.y1);
+      const half = Math.asin(Math.min(1, chordM / (2 * circle.radius)));
+      const sag = circle.radius * (1 - Math.cos(half));
+      const mid = {
+        x: (piece.x1 + piece.x2) / 2,
+        y: (piece.y1 + piece.y2) / 2,
+      };
+      const pnx = -(piece.y2 - piece.y1) / (chordM || 1);
+      const pny = (piece.x2 - piece.x1) / (chordM || 1);
+      const away =
+        (mid.x - circle.centre.x) * pnx + (mid.y - circle.centre.y) * pny;
+      const sagittaMm = Math.round(Math.sign(away || 1) * sag * 1e6) / 1000;
+      if (Math.abs(sagittaMm) >= 0.5) {
+        (piece as WallSectionPlan["pieces"][number]).sagittaMm = sagittaMm;
+      }
+    }
+  }
   for (const piece of pieces) {
     const length = Math.hypot(piece.x2 - piece.x1, piece.y2 - piece.y1);
     if (length < WALL_MIN_LENGTH_M - 0.002) {
@@ -340,10 +382,7 @@ export function planWallSection(
       };
     }
   }
-  const total = pieces.reduce(
-    (sum, piece) => sum + Math.hypot(piece.x2 - piece.x1, piece.y2 - piece.y1),
-    0,
-  );
+  const total = pieces.reduce((sum, piece) => sum + wallRunLengthM(piece), 0);
   return {
     ok: true,
     plan: {
@@ -450,6 +489,7 @@ export function reshapeWallSection(
         .map((entry) => entry.opening),
     };
     delete base.shape;
+    if (piece.sagittaMm === undefined) delete base.sagittaMm;
     if (inSection) base.shape = { group, kind: request.kind };
     else if (ownTag) base.shape = ownTag;
     return base;
@@ -521,6 +561,7 @@ export function straightenShape(
     openings: [],
   };
   delete straight.shape;
+  delete straight.sagittaMm;
   const length = Math.hypot(
     straight.x2 - straight.x1,
     straight.y2 - straight.y1,

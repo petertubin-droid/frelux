@@ -96,6 +96,116 @@ export interface PresetWall {
    * them again. Each piece is still an ordinary straight wall.
    */
   shape?: { group: string; kind: "shift" | "bend" | "curve" };
+  /**
+   * A curved piece: how far the middle of its arc stands off the straight
+   * line between its ends, millimetres. Positive bulges to the left of the
+   * run as drawn, (−uy, ux) with y down the page; absent is a straight wall.
+   * The arc is a true circular arc: drawn as one, measured along it.
+   */
+  sagittaMm?: number;
+}
+
+type ArcLike = Pick<PresetWall, "x1" | "y1" | "x2" | "y2" | "sagittaMm">;
+
+/** The circle a curved piece follows. */
+export interface WallArc {
+  centre: Point;
+  radiusM: number;
+  /** Angle the arc turns through, radians (under π for a piece). */
+  sweepRad: number;
+  /** Length along the arc, metres. */
+  lengthM: number;
+  /** The arc's middle point. */
+  apex: Point;
+  /** SVG arc sweep flag in the board's y-down space. */
+  sweepFlag: 0 | 1;
+  /** SVG large-arc flag. */
+  largeArc: 0 | 1;
+}
+
+/** A sagitta below half a millimetre is a straight wall. */
+const ARC_MIN_SAGITTA_M = 0.0005;
+
+/** The arc of a curved piece, or null for a straight one. */
+export function wallArc(wall: ArcLike): WallArc | null {
+  const sagitta = (wall.sagittaMm ?? 0) / 1000;
+  const chord = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+  if (!(Math.abs(sagitta) >= ARC_MIN_SAGITTA_M) || chord < 1e-6) return null;
+  const ux = (wall.x2 - wall.x1) / chord;
+  const uy = (wall.y2 - wall.y1) / chord;
+  const nx = -uy;
+  const ny = ux;
+  const depth = Math.abs(sagitta);
+  const sign = Math.sign(sagitta);
+  const radiusM = (chord * chord) / (8 * depth) + depth / 2;
+  const half = Math.asin(Math.min(1, chord / (2 * radiusM)));
+  const large = depth > chord / 2 + 1e-9;
+  const sweepRad = large ? 2 * Math.PI - 2 * half : 2 * half;
+  const mid = { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 };
+  const apex = { x: mid.x + nx * sagitta, y: mid.y + ny * sagitta };
+  const toCentre = radiusM - depth;
+  const centre = {
+    x: mid.x - nx * sign * toCentre,
+    y: mid.y - ny * sign * toCentre,
+  };
+  return {
+    centre,
+    radiusM,
+    sweepRad,
+    lengthM: radiusM * sweepRad,
+    apex,
+    // Bulging to the left of the run, the arc turns the negative way in
+    // y-down space; to the right, the positive way.
+    sweepFlag: sagitta > 0 ? 0 : 1,
+    largeArc: large ? 1 : 0,
+  };
+}
+
+/**
+ * The length a wall is built to, metres: along the arc for a curved piece,
+ * end to end for a straight one. Quantities use this; openings and handles,
+ * which sit on straight walls only, use the end-to-end length.
+ */
+export function wallRunLengthM(wall: ArcLike): number {
+  return (
+    wallArc(wall)?.lengthM ?? Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
+  );
+}
+
+/** The SVG path of a wall's centre line: a true arc when it is curved. */
+export function wallPathD(wall: ArcLike): string {
+  const arc = wallArc(wall);
+  if (!arc) return `M ${wall.x1} ${wall.y1} L ${wall.x2} ${wall.y2}`;
+  const r = Math.round(arc.radiusM * 1e6) / 1e6;
+  return `M ${wall.x1} ${wall.y1} A ${r} ${r} 0 ${arc.largeArc} ${arc.sweepFlag} ${wall.x2} ${wall.y2}`;
+}
+
+/**
+ * Points along a wall's centre line, ends included: the two ends of a straight
+ * wall, or a point at least every `maxTurnDeg` of a curved one, for the 3D
+ * model, which builds in straight boxes.
+ */
+export function wallCentrePoints(wall: ArcLike, maxTurnDeg = 3): Point[] {
+  const arc = wallArc(wall);
+  const start = { x: wall.x1, y: wall.y1 };
+  const end = { x: wall.x2, y: wall.y2 };
+  if (!arc) return [start, end];
+  const count = Math.max(
+    1,
+    Math.ceil((arc.sweepRad * 180) / Math.PI / maxTurnDeg),
+  );
+  const a0 = Math.atan2(start.y - arc.centre.y, start.x - arc.centre.x);
+  const direction = arc.sweepFlag === 1 ? 1 : -1;
+  const points: Point[] = [start];
+  for (let index = 1; index < count; index += 1) {
+    const angle = a0 + (direction * arc.sweepRad * index) / count;
+    points.push({
+      x: arc.centre.x + arc.radiusM * Math.cos(angle),
+      y: arc.centre.y + arc.radiusM * Math.sin(angle),
+    });
+  }
+  points.push(end);
+  return points;
 }
 
 export type WallEnd = "start" | "end";
@@ -637,6 +747,8 @@ export function openingsOverlap(
 
 /** The longest an opening on this wall may be, nibs included. */
 export function maxOpeningWidthMm(wall: PresetWall): number {
+  // A door or window frame is straight: it cannot be set in a curved piece.
+  if (wallArc(wall)) return 0;
   return Math.max(0, wallLengthMm(wall) - 2 * WALL_OPENING_NIB_MM);
 }
 
@@ -1107,6 +1219,8 @@ function wallVector(wall: PresetWall): {
  */
 export function wallsInLine(a: PresetWall, b: PresetWall): boolean {
   if ((a.floor ?? 0) !== (b.floor ?? 0)) return false;
+  // Curved pieces are never one straight run.
+  if (wallArc(a) || wallArc(b)) return false;
   const first = wallVector(a);
   const second = wallVector(b);
   if (first.length < EPS || second.length < EPS) return false;

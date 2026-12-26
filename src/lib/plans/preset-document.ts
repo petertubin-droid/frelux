@@ -46,8 +46,25 @@ import type { PresetWall, PresetWallOpening } from "./partition-walls";
 const partitionFloorOf = (wall: Pick<PresetWall, "floor">) =>
   Math.max(0, Math.trunc(wall.floor ?? 0));
 
+/** End to end, metres: the line openings, spans and handles are measured on. */
 const partitionLengthM = (wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2">) =>
   Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+
+/**
+ * Built length: along the arc for a curved piece (the same arithmetic as
+ * `wallRunLengthM` in partition-walls.ts), end to end for a straight one.
+ */
+const partitionRunLengthM = (
+  wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2" | "sagittaMm">,
+) => {
+  const chord = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+  const depth = Math.abs((wall.sagittaMm ?? 0) / 1000);
+  if (!(depth >= 0.0005) || chord < 1e-6) return chord;
+  const radius = (chord * chord) / (8 * depth) + depth / 2;
+  const half = Math.asin(Math.min(1, chord / (2 * radius)));
+  const sweep = depth > chord / 2 + 1e-9 ? 2 * Math.PI - 2 * half : 2 * half;
+  return radius * sweep;
+};
 
 /** The hand-drawn walls standing on one floor. */
 export function partitionsOnFloor(
@@ -179,7 +196,12 @@ export function partitionBuiltLengths(
   const shared = partitionSharedSpans(document.rooms, partitions);
   const out = new Map<string, number>();
   for (const wall of partitions) {
-    const length = partitionLengthM(wall);
+    const length = partitionRunLengthM(wall);
+    // A curved piece is its own blockwork: nothing straight runs along it.
+    if (length - partitionLengthM(wall) > 1e-9) {
+      out.set(wall.id, length);
+      continue;
+    }
     const covered = (shared.get(wall.id) ?? []).reduce(
       (total, [lo, hi]) => total + (hi - lo),
       0,
@@ -1081,6 +1103,10 @@ export function scaleFloorPlan(
               y1: snapToGrid(Math.max(0, wall.y1 * scale), grid),
               x2: snapToGrid(Math.max(0, wall.x2 * scale), grid),
               y2: snapToGrid(Math.max(0, wall.y2 * scale), grid),
+              // A curve scales with the plan.
+              ...(wall.sagittaMm
+                ? { sagittaMm: Math.round(wall.sagittaMm * scale * 1000) / 1000 }
+                : {}),
             });
           }),
         }
@@ -1539,7 +1565,7 @@ function withPartitions(
   // wall, already in the run: it is counted once, not twice.
   const built = partitionBuiltLengths({ rooms, partitions });
   for (const wall of partitions) {
-    const length = built.get(wall.id) ?? partitionLengthM(wall);
+    const length = built.get(wall.id) ?? partitionRunLengthM(wall);
     if (!(length > 0)) continue;
     const height =
       wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling;

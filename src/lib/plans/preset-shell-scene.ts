@@ -39,6 +39,8 @@ import {
 } from "@/lib/estimation/openings";
 import {
   resolvedWallHeightMm,
+  wallArc,
+  wallCentrePoints,
   wallLengthM,
   type PresetWall,
   type PresetWallOpening,
@@ -1208,6 +1210,34 @@ export function partitionWallBoxes(
   shared: ReadonlyArray<readonly [number, number]> = [],
 ): ShellBox[] {
   const boxes: ShellBox[] = [];
+  // A curved piece is built as short straight runs along its true arc, a turn
+  // of three degrees at most each; it carries no doors or windows.
+  if (wallArc(wall)) {
+    const points = wallCentrePoints(wall, 3);
+    for (let index = 1; index < points.length; index += 1) {
+      const a = points[index - 1];
+      const b = points[index];
+      boxes.push(
+        ...partitionWallBoxes(
+          document,
+          {
+            ...wall,
+            x1: a.x,
+            y1: a.y,
+            x2: b.x,
+            y2: b.y,
+            sagittaMm: undefined,
+            openings: [],
+          },
+          floorY,
+          walls,
+          fills,
+          marketCode,
+        ),
+      );
+    }
+    return boxes;
+  }
   const length = wallLengthM(wall);
   if (!(length > 0.001)) return boxes;
   const thickness =

@@ -59,6 +59,7 @@ import {
   wallsInLine,
   wallAngleDeg,
   wallLengthMm,
+  wallRunLengthM,
   wallThicknessM,
   wallsOnFloor,
   type PresetWall,
@@ -132,7 +133,7 @@ export function wallLabel(
   system: UnitSystem = "metric",
 ): string {
   const u = unitsFor(system);
-  return `Wall ${index + 1}, ${u.toLong(wallLengthMm(wall) / 1000).toFixed(2)} ${u.long}`;
+  return `Wall ${index + 1}, ${u.toLong(wallRunLengthM(wall)).toFixed(2)} ${u.long}`;
 }
 
 export const smallButton =

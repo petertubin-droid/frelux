@@ -98,6 +98,8 @@ import {
 import {
   distanceToWall,
   wallLengthM,
+  wallArc,
+  wallPathD,
   wallThicknessM,
   type PresetWall,
   type PresetWallOpening,
@@ -374,7 +376,13 @@ export interface PresetCanvasProps {
     wallId: string;
     fromMm: number | null;
     toMm: number | null;
-    preview?: Array<{ x1: number; y1: number; x2: number; y2: number }> | null;
+    preview?: Array<{
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      sagittaMm?: number;
+    }> | null;
   } | null;
   /** Where a door or window is about to go, marked until it is placed. */
   openingTarget?: Point | null;
@@ -2956,6 +2964,7 @@ export function PresetCanvas({
                   y: wall.y1 + uy * metres,
                 });
                 const chosen = wall.id === selectedWallId;
+                const curved = wallArc(wall) !== null;
                 const openings = wall.openings ?? [];
                 return (
                   <g
@@ -2964,37 +2973,61 @@ export function PresetCanvas({
                     data-wall-selected={chosen || undefined}
                   >
                     {/* The hit area is a finger wide whatever the wall is. */}
-                    <line
-                      x1={wall.x1}
-                      y1={wall.y1}
-                      x2={wall.x2}
-                      y2={wall.y2}
-                      stroke="transparent"
-                      strokeWidth={Math.max(thickness, 0.22)}
-                      strokeLinecap="butt"
-                      style={{ cursor: "move" }}
-                      onPointerDown={(event) => beginWallDrag(event, wall)}
-                    />
-                    {(chosen
-                      ? ([[0, length]] as [number, number][])
-                      : ownSpans
-                    ).map(([lo, hi]) => {
-                      const a = at(lo);
-                      const b = at(hi);
-                      return (
-                        <line
-                          key={`${lo}-${hi}`}
-                          data-wall-run
-                          x1={a.x}
-                          y1={a.y}
-                          x2={b.x}
-                          y2={b.y}
-                          stroke={chosen ? "#0f766e" : "#334155"}
-                          strokeWidth={thickness}
-                          strokeLinecap="butt"
-                        />
-                      );
-                    })}
+                    {curved ? (
+                      <path
+                        d={wallPathD(wall)}
+                        fill="none"
+                        stroke="transparent"
+                        strokeWidth={Math.max(thickness, 0.22)}
+                        style={{ cursor: "move" }}
+                        onPointerDown={(event) => beginWallDrag(event, wall)}
+                      />
+                    ) : (
+                      <line
+                        x1={wall.x1}
+                        y1={wall.y1}
+                        x2={wall.x2}
+                        y2={wall.y2}
+                        stroke="transparent"
+                        strokeWidth={Math.max(thickness, 0.22)}
+                        strokeLinecap="butt"
+                        style={{ cursor: "move" }}
+                        onPointerDown={(event) => beginWallDrag(event, wall)}
+                      />
+                    )}
+                    {/* A curved piece is drawn as its true arc. */}
+                    {curved && (
+                      <path
+                        data-wall-run
+                        data-wall-arc
+                        d={wallPathD(wall)}
+                        fill="none"
+                        stroke={chosen ? "#0f766e" : "#334155"}
+                        strokeWidth={thickness}
+                        strokeLinecap="butt"
+                      />
+                    )}
+                    {!curved &&
+                      (chosen
+                        ? ([[0, length]] as [number, number][])
+                        : ownSpans
+                      ).map(([lo, hi]) => {
+                        const a = at(lo);
+                        const b = at(hi);
+                        return (
+                          <line
+                            key={`${lo}-${hi}`}
+                            data-wall-run
+                            x1={a.x}
+                            y1={a.y}
+                            x2={b.x}
+                            y2={b.y}
+                            stroke={chosen ? "#0f766e" : "#334155"}
+                            strokeWidth={thickness}
+                            strokeLinecap="butt"
+                          />
+                        );
+                      })}
                     {/* Openings are cut out of the wall, not laid on top of it. */}
                     {openings.map((opening) => {
                       const from = opening.offsetMm / 1000;
@@ -3100,18 +3133,34 @@ export function PresetCanvas({
                                 strokeLinecap="butt"
                               />
                               <line
-                                x1={a.x + nx * thickness * WALL_WINDOW_LINE_SHARE}
-                                y1={a.y + ny * thickness * WALL_WINDOW_LINE_SHARE}
-                                x2={b.x + nx * thickness * WALL_WINDOW_LINE_SHARE}
-                                y2={b.y + ny * thickness * WALL_WINDOW_LINE_SHARE}
+                                x1={
+                                  a.x + nx * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                y1={
+                                  a.y + ny * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                x2={
+                                  b.x + nx * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                y2={
+                                  b.y + ny * thickness * WALL_WINDOW_LINE_SHARE
+                                }
                                 stroke={WINDOW_INK}
                                 strokeWidth={0.018}
                               />
                               <line
-                                x1={a.x - nx * thickness * WALL_WINDOW_LINE_SHARE}
-                                y1={a.y - ny * thickness * WALL_WINDOW_LINE_SHARE}
-                                x2={b.x - nx * thickness * WALL_WINDOW_LINE_SHARE}
-                                y2={b.y - ny * thickness * WALL_WINDOW_LINE_SHARE}
+                                x1={
+                                  a.x - nx * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                y1={
+                                  a.y - ny * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                x2={
+                                  b.x - nx * thickness * WALL_WINDOW_LINE_SHARE
+                                }
+                                y2={
+                                  b.y - ny * thickness * WALL_WINDOW_LINE_SHARE
+                                }
                                 stroke={WINDOW_INK}
                                 strokeWidth={0.018}
                               />
@@ -3603,13 +3652,11 @@ export function PresetCanvas({
                   />
                 )}
                 {(wallSection.preview ?? []).map((piece, index) => (
-                  <line
+                  <path
                     key={index}
                     data-wall-section-preview
-                    x1={piece.x1}
-                    y1={piece.y1}
-                    x2={piece.x2}
-                    y2={piece.y2}
+                    d={wallPathD(piece)}
+                    fill="none"
                     stroke="#0f766e"
                     strokeOpacity={0.75}
                     strokeWidth={thickness}
@@ -3619,7 +3666,10 @@ export function PresetCanvas({
                 ))}
                 {[a, b].map((point, index) =>
                   point ? (
-                    <g key={index} data-wall-section-cut={index === 0 ? "from" : "to"}>
+                    <g
+                      key={index}
+                      data-wall-section-cut={index === 0 ? "from" : "to"}
+                    >
                       <circle
                         cx={point.x}
                         cy={point.y}
@@ -3663,7 +3713,12 @@ export function PresetCanvas({
                 stroke="#0284c7"
                 strokeWidth={0.04}
               />
-              <circle cx={openingTarget.x} cy={openingTarget.y} r={0.05} fill="#0284c7" />
+              <circle
+                cx={openingTarget.x}
+                cy={openingTarget.y}
+                r={0.05}
+                fill="#0284c7"
+              />
             </g>
           )}
           {/* Wall point mode: a sheet over everything, so a press anywhere
@@ -3717,7 +3772,9 @@ export function PresetCanvas({
                     y={pickHover.point.y - 0.3}
                     fontSize={0.24}
                     textAnchor="middle"
-                    className={wallPick === "section" ? "fill-amber-800" : "fill-sky-800"}
+                    className={
+                      wallPick === "section" ? "fill-amber-800" : "fill-sky-800"
+                    }
                   >
                     {formatLength(pickHover.offsetMm / 1000)} ·{" "}
                     {formatLength(
