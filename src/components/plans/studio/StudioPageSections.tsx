@@ -1,14 +1,19 @@
 /**
- * The fixed parts of the Plan Studio page around the editor: what it does,
- * how it works, questions and related tools. They take no state, so they live
- * apart from the editor. Moved out of src/pages/PlanStudio.tsx unchanged.
+ * The fixed parts of the Plan Studio page around the editor: highlights,
+ * how it works, About This Tool, FAQs and related tools. Uses the shared
+ * FRELUX page utilities (AboutThisToolSection, FaqItemsWithSchema, RelatedTools,
+ * EstimateDisclaimer) so Plan Studio matches every other tool page on the site.
  */
 import { Coins, DoorOpen, LandPlot, PencilRuler } from "lucide-react";
-
+import AboutThisToolSection from "@/components/calculators/AboutThisToolSection";
+import { FaqItemsWithSchema } from "@/components/seo/ToolFaqs";
 import { RelatedTools } from "@/components/seo/SeoSections";
 import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
-import { PLAN_STUDIO_FAQS } from "@/content/plan-studio";
-import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
+import {
+  PLAN_STUDIO_ABOUT,
+  PLAN_STUDIO_FAQS,
+  PLAN_STUDIO_RELATED_LINKS,
+} from "@/content/plan-studio";
 
 /** The four things the studio answers, shown above the board. */
 const STUDIO_HIGHLIGHTS = [
@@ -87,27 +92,32 @@ export function StudioHowItWorks() {
     <section
       id="studio-how"
       aria-labelledby="studio-how-heading"
-      className="scroll-mt-24 pt-6"
+      className="mx-auto max-w-7xl scroll-mt-24 px-4 pt-8 sm:px-6 lg:px-8"
     >
       <h2
         id="studio-how-heading"
-        className="font-display text-2xl font-bold tracking-tight"
+        className="text-2xl font-bold tracking-tight text-foreground dark:text-primary-foreground"
       >
         How it works
       </h2>
-      <ol className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <ol className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STUDIO_STEPS.map((step, index) => (
           <li
             key={step.title}
-            className="relative rounded-2xl border border-border bg-card p-5"
+            className="relative rounded-xl border border-border/60 bg-card p-5"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-              {index + 1}
+            <span
+              aria-hidden="true"
+              className="faq-marker inline-flex text-xs font-bold"
+            >
+              {String(index + 1).padStart(2, "0")}
             </span>
-            <h3 className="mt-3 font-display text-base font-bold">
+            <h3 className="mt-2 text-base font-semibold text-foreground">
               {step.title}
             </h3>
-            <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
+            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+              {step.body}
+            </p>
           </li>
         ))}
       </ol>
@@ -115,34 +125,30 @@ export function StudioHowItWorks() {
   );
 }
 
-/** The page's questions, the same ones in its FAQ schema. */
+/** Shared About This Tool & Methodology section for Plan Studio. */
+export function StudioAboutThisTool() {
+  return (
+    <AboutThisToolSection
+      id="studio-about"
+      config={PLAN_STUDIO_ABOUT}
+      relatedLinks={[]}
+      showFaq={false}
+    />
+  );
+}
+
+/**
+ * The page's questions rendered through the shared FaqSection accordion and
+ * emitting matching FAQPage structured data from the exact same strings.
+ */
 export function StudioFaq() {
   return (
-    <section
-      id="studio-faq"
-      aria-labelledby="studio-faq-heading"
-      className="scroll-mt-24"
-    >
-      <h2
-        id="studio-faq-heading"
-        className="font-display text-2xl font-bold tracking-tight"
-      >
-        Questions
-      </h2>
-      <dl className="mt-4 grid gap-4 md:grid-cols-2">
-        {PLAN_STUDIO_FAQS.map((entry) => (
-          <div
-            key={entry.question}
-            className="rounded-2xl border border-border bg-card p-5"
-          >
-            <dt className="font-semibold text-foreground">{entry.question}</dt>
-            <dd className="mt-2 text-sm text-muted-foreground">
-              {entry.answer}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <div id="studio-faq" className="scroll-mt-24">
+      <FaqItemsWithSchema
+        faqs={PLAN_STUDIO_FAQS}
+        title="Plan Studio: frequently asked questions"
+      />
+    </div>
   );
 }
 
@@ -152,30 +158,8 @@ export function StudioRelatedAndDisclaimer() {
     <>
       <RelatedTools
         title="Measure and price the plan you draw"
-        links={[
-          {
-            label: "Floor plan OCR",
-            path: FLOOR_PLAN_OCR_PATH,
-            description: "Read rooms and sizes off a photo of a drawing",
-          },
-          {
-            label: "Build-to-Roof Estimator",
-            path: "/build-to-roof-estimator",
-            description: "Foundation to roof materials and cost",
-          },
-          {
-            label: "Design plans",
-            path: "/design-plans",
-            description: "Published plans with room and opening schedules",
-          },
-          {
-            label: "Building types",
-            path: "/building-types",
-            description: "Room schedules for every building type",
-          },
-        ]}
+        links={PLAN_STUDIO_RELATED_LINKS}
       />
-
       <EstimateDisclaimer text="Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote." />
     </>
   );

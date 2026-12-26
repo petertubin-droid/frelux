@@ -1,25 +1,35 @@
 import { FaqItemsWithSchema } from "@/components/seo/ToolFaqs";
 import { RelatedTools } from "@/components/seo/SeoSections";
 import type { RelatedLink } from "@/components/seo/SeoSections";
-import { getAboutToolConfig, getAboutToolFaqs } from "@/config/about-this-tool";
+import {
+  getAboutToolConfig,
+  getAboutToolFaqs,
+  type AboutThisToolConfig,
+} from "@/config/about-this-tool";
 
 export default function AboutThisToolSection({
   route,
   relatedLinks,
   showFaq = true,
+  id,
+  config,
+  faqs: customFaqs,
 }: {
-  route: string;
+  route?: string;
   relatedLinks: RelatedLink[];
   showFaq?: boolean;
+  id?: string;
+  config?: AboutThisToolConfig;
+  faqs?: { question: string; answer: string }[];
 }) {
-  const content = getAboutToolConfig(route);
+  const content = config ?? (route ? getAboutToolConfig(route) : undefined);
   if (!content) return null;
-  const faqs = getAboutToolFaqs(route);
-
+  const faqs = customFaqs ?? (route ? getAboutToolFaqs(route) : []);
   return (
     <section
+      id={id}
       aria-labelledby={`${content.slug}-about-tool`}
-      className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8"
+      className="mx-auto max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6 lg:px-8"
       data-testid="about-this-tool"
     >
       <div className="mx-auto max-w-4xl">
@@ -46,16 +56,16 @@ export default function AboutThisToolSection({
             </p>
           </article>
         </div>
-
         {content.methodology && (
           <div className="mt-4 rounded-xl border bg-card p-5">
-            <h3 className="font-semibold">{content.methodologyHeading ?? "How the number is produced"}</h3>
+            <h3 className="font-semibold">
+              {content.methodologyHeading ?? "How the number is produced"}
+            </h3>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
               {content.methodology}
             </p>
           </div>
         )}
-
         <div className="mt-4 rounded-xl border border-muted-foreground/20 bg-muted/30 p-5">
           <h3 className="font-semibold">
             Formulas, assumptions &amp; local standards
@@ -95,7 +105,6 @@ export default function AboutThisToolSection({
             </p>
           )}
         </div>
-
         <p className="mt-4 text-sm leading-6 text-muted-foreground">
           <strong>Scope:</strong> Preliminary planning and quantity information
           only. This tool is not a certified design, code-compliance
@@ -104,9 +113,8 @@ export default function AboutThisToolSection({
           decisions with the relevant qualified professional.
         </p>
       </div>
-
       {showFaq && faqs.length > 0 && (
-        <div className="mt-2">
+        <div id={id ? `${id}-faq` : undefined} className="mt-2">
           <FaqItemsWithSchema
             faqs={faqs}
             title={`${content.name}: frequently asked questions`}

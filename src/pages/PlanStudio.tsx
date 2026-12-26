@@ -76,6 +76,7 @@ import { SelectedRoomSection } from "@/components/plans/studio/SelectedRoomSecti
 import { StartFromSection } from "@/components/plans/studio/StartFromSection";
 import { AccountLibrarySection } from "@/components/plans/studio/AccountLibrarySection";
 import {
+  StudioAboutThisTool,
   StudioFaq,
   StudioHighlights,
   StudioHowItWorks,
@@ -103,8 +104,9 @@ import {
 } from "@/lib/plans/local-library";
 import {
   PLAN_STUDIO_DESCRIPTION,
-  PLAN_STUDIO_FAQS,
+  PLAN_STUDIO_FEATURE_LIST,
   PLAN_STUDIO_KEYWORDS,
+  PLAN_STUDIO_LANGUAGES,
   PLAN_STUDIO_PATH,
   PLAN_STUDIO_TITLE,
 } from "@/content/plan-studio";
@@ -161,7 +163,7 @@ import { lazy, Suspense as LazySuspense } from "react";
 import { planCost } from "@/lib/plans/plan-costing";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { useSearchParams } from "react-router-dom";
-import { useSeo, useBreadcrumbJsonLd, useFaqJsonLd } from "@/lib/seo";
+import { SITE_URL, useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import {
   PRESET_GRID_M,
   presetGridFor,
@@ -326,13 +328,36 @@ export default function PlanStudio() {
   const marketCode = market?.marketCode ?? "NG";
   const sharedBuilding = useBuildingSize();
 
+  const structuredDataArray = useMemo(
+    () => [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "FRELUX Plan Studio",
+        url: `${SITE_URL}${PLAN_STUDIO_PATH}/`,
+        description: PLAN_STUDIO_DESCRIPTION,
+        applicationCategory: "DesignApplication",
+        applicationSubCategory: "Floor Plan Drawing and Construction Costing",
+        operatingSystem: "Web",
+        browserRequirements: "Requires JavaScript and HTML5 Canvas/SVG",
+        isAccessibleForFree: true,
+        inLanguage: [...PLAN_STUDIO_LANGUAGES],
+        keywords: PLAN_STUDIO_KEYWORDS,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        featureList: [...PLAN_STUDIO_FEATURE_LIST],
+      },
+    ],
+    [],
+  );
+
   useSeo({
     title: PLAN_STUDIO_TITLE,
     description: PLAN_STUDIO_DESCRIPTION,
     canonicalPath: PLAN_STUDIO_PATH,
+    ogType: "website",
     keywords: PLAN_STUDIO_KEYWORDS,
+    structuredDataArray,
   });
-  useFaqJsonLd(PLAN_STUDIO_FAQS);
   useBreadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Design plans", path: "/design-plans" },
@@ -1744,8 +1769,9 @@ export default function PlanStudio() {
             label="Jump to a part of this page"
             sections={[
               { id: "studio-board", label: "Drawing board" },
-              { id: "studio-tutorial", label: "Tutorial" },
               { id: "studio-how", label: "How it works" },
+              { id: "studio-tutorial", label: "Tutorial" },
+              { id: "studio-about", label: "About" },
               { id: "studio-faq", label: "Questions" },
             ]}
           />
@@ -3709,6 +3735,11 @@ export default function PlanStudio() {
           </div>
         </FeatureGate>
 
+        {/* Fixed wording: drawn once, not again on every edit of the plan. */}
+        <HeldWhileDragging held>
+          <StudioHowItWorks />
+        </HeldWhileDragging>
+
         <StudioTutorialGuide
           mode={tutorialMode}
           onModeChange={setChosenTutorialMode}
@@ -3727,7 +3758,7 @@ export default function PlanStudio() {
 
         {/* Fixed wording: drawn once, not again on every edit of the plan. */}
         <HeldWhileDragging held>
-          <StudioHowItWorks />
+          <StudioAboutThisTool />
 
           <AdSlot slotKey="calculator_mid" className="my-2" />
 

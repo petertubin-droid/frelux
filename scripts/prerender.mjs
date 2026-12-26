@@ -2414,23 +2414,32 @@ const routes = [
     // Copy mirrors src/content/plan-studio.ts; plan-studio-seo-parity.test.ts
     // holds the two together.
     path: "/plan-studio",
-    title: "Plan Studio: Draw a Floor Plan and Price It Live | FRELUX",
-    description:
-      "Draw a floor plan room by room, place doors and windows, check it against plot setbacks, and read areas, block counts and local cost as you draw. Free.",
+    title: "Plan Studio: Free 2D & 3D Floor Plan Editor | FRELUX",
+    description: "Draw 2D & 3D floor plans free online. Add rooms, curved walls, doors, windows, furniture & roofs, check plot setbacks, export PDF & price live. Try now.",
     priority: "0.9",
     changefreq: "monthly",
-    keywords:
-      "free floor plan drawing tool, draw building plan online, 2D floor plan editor, floor plan cost calculator, plot setback checker, building plan drawing software, room schedule from a drawing, house plan maker, plan studio",
-    content:
-      '<h1>Plan Studio: draw a building plan and measure it as you draw</h1><p>A free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, draw rooms on a 50 mm grid, add floors, place doors and windows on the walls, and check the building against your plot and setbacks. The floor area, wall area and block count are measured from the drawing as it changes, and the cost is shown where your market has reference prices.</p><h2>How it works</h2><ol><li>Start a plan: open a published plan, read one from a photo, or start with a blank board.</li><li>Draw and place openings: size and move each room, draw the other floors, and hang doors and windows on the walls.</li><li>Check the plot: choose your plot and setbacks; a building that runs past a setback is flagged and cannot be handed on.</li><li>Measure and price: read the live quantities, then use the plan in the calculators so every trade measures the same rooms.</li></ol><h2>Tutorial: using Plan Studio step by step</h2><ol><li><strong>Welcome to Plan Studio.</strong> This tour walks through drawing a plan from an empty board to a measured, priced building in about two minutes. You can keep working while it is open: every step points at the real control.</li><li><strong>Start a plan.</strong> Begin from a published plan, read one from a photo of a drawing, or press New blank preset for an empty board. Starting from a published plan is the fastest way to learn the board.</li><li><strong>Add rooms and spaces.</strong> Press Add room for a new room, Add staircase for a flight, or one of the outdoor buttons for a sit-out, balcony or other space outside the walls. Each new room is selected so you can size it straight away.</li><li><strong>Select, move and resize on the board.</strong> Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. To turn it, double-click the selected room for a turning grip, or set the angle in the room panel. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.</li><li><strong>Choose a room by name.</strong> The chips above the board list every room on this floor. Click one to select a room that is hard to reach with the mouse, such as a store tucked behind a corridor.</li><li><strong>Type exact sizes.</strong> The Selected room panel holds the name, the use, the drawn size and the rotation. Type a width or depth and the board redraws when you leave the field; the room keeps its place.</li><li><strong>Place doors and windows.</strong> With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle. Choose a placed opening to set its style: a single, double, sliding, pocket or bifold door or an archway, and a casement, sliding, fixed or louvre window with its panes.</li><li><strong>Draw and edit walls.</strong> In Walls, press Draw wall, then press and drag on the board. Walls run square to the grid; hold Shift to free the angle. A wall between two rooms can be chosen and slid, or removed to join the rooms into one.</li><li><strong>Try the furniture.</strong> Choose a room, then pick a piece under Furniture: it is placed in that room at a standard size for your market. Drag it on the board, or use the arrows to move it, R to turn it and Delete to remove it. Furniture checks warn when a piece leaves its room, overlaps another or blocks a door. Furniture is never priced and never changes a measure.</li><li><strong>Add floors.</strong> The floor tabs above the board are the storeys. Add floor starts a new storey as a copy of the one below, so a duplex is edited floor by floor. Each tab shows how many rooms it holds.</li><li><strong>Give the board more room.</strong> Choose a compact, standard or tall board while you draw a large footprint, or press Full screen to give the whole screen to the drawing. Exit full screen gives it back.</li><li><strong>Undo, redo and the magnet.</strong> Every change can be undone: Ctrl + Z to undo, Ctrl + Shift + Z or Ctrl + Y to redo, or the buttons on the board. The magnet button switches snapping to neighbouring edges and centres on and off.</li><li><strong>Fit the plan to the plot.</strong> In Plot and walls, choose a common plot size or enter your own, set the front, side and rear setbacks, and pick the external and internal wall thicknesses. The site plan shows the buildable area and flags a building that runs past a setback.</li><li><strong>Read the live quantities and checks.</strong> Live cost measures floor area, wall area, openings and block count from the drawing as it changes, and prices them where your market has reference prices. Checks lists what would stop the plan being built or measured: rooms too small or overlapping, openings that do not fit their wall, a floor with no staircase up, or a building past a setback.</li><li><strong>See it in 3D.</strong> Show 3D shell draws the rooms, walls and openings as a solid at your market\'s wall thicknesses. Drag to turn it. It is a second view of the same drawing, so nothing you do there changes the plan.</li><li><strong>Save, export and price every trade.</strong> Save keeps the plan in this browser, Export JSON downloads it, and Export PNG or Export PDF prints a drawing sheet. Use in the calculators makes this plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms.</li><li><strong>Keyboard shortcuts.</strong> Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. A chosen piece of furniture moves with the arrows, turns with R and goes with Delete. On a Mac use ⌘ for Ctrl.</li></ol><h3>On a phone or tablet</h3><ul><li>Tap: Select a room, opening, wall or piece of furniture</li><li>Tap a room chip: Select a room by name, however small it is</li><li>One-finger drag: Move a room or a piece of furniture, or drag a grip to resize a room; a magnified view in the corner shows where it lands</li><li>Double-tap a chosen room: Bring out the turning grip, then drag it to turn the room</li><li>Two-finger pinch: Zoom the board without moving anything</li><li>Turn the phone: Board takes the full height in landscape</li><li>Landscape / Full screen: The same, without turning the phone</li></ul><p><strong>When to switch to a computer.</strong> A phone is fine for sketching, checking and small changes. For a full set of rooms or precise wall work, open the same page on a computer: Save or Export JSON here, then Import JSON there.</p><h2>Questions</h2><h3>What is Plan Studio?</h3><p>Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.</p><h3>Can I draw more than one floor?</h3><p>Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.</p><h3>Does the plan have to fit a plot?</h3><p>You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.</p><h3>Does the drawing show what the building costs?</h3><p>Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market\'s currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country\'s prices in your currency.</p><h3>Which units and wall thicknesses does it use?</h3><p>Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.</p><h3>Do the plans feed the calculators?</h3><p>Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.</p><h3>Is my drawing saved?</h3><p>Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.</p><h2>Related tools</h2><ul><li><a href="/floor-plan-ocr/">Floor plan OCR</a>: read rooms and sizes off a photo of a drawing</li><li><a href="/build-to-roof-estimator/">Build-to-Roof Estimator</a>: foundation to roof materials and cost</li><li><a href="/design-plans/">Design plans</a>: published plans with room and opening schedules</li><li><a href="/building-types/">Building types</a>: room schedules for every building type</li></ul><p><small>Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote.</small></p>',
+    keywords: "free floor plan maker, draw floor plan online, 2D floor plan editor, 3D house plan viewer, architectural floor plan creator, house plan designer free, building plan drawing software, floor plan with dimensions, floor plan cost calculator, floor plan to BOQ, plot setback checker, curved wall floor plan editor, multi-storey duplex floor plan maker, room schedule generator, door and window schedule, floor plan PDF export, printable architectural drawing sheet, floor plan OCR photo to drawing, floor plan furniture layout, roof plan gable hip flat, masonry block count from floor plan, metric and imperial floor plan, mobile touch floor plan app, plan studio",
+    content: "<h1>Plan Studio: draw a building plan and measure it as you draw</h1><p>A free 2D drafting board and 3D viewer for building plans. Start from a published plan, a photo of a drawing or a blank board, draw rooms on a 50 mm grid, add floors, reshape curved or bent walls, place doors and windows on the walls, lay out furniture, preview roofs in 3D, check the building against your plot and setbacks, and export PDF or PNG drawing sheets. The floor area, wall area and block count are measured as you draw, and the cost is shown where your market has reference prices.</p><h2>How it works</h2><ol><li><strong>Start a plan.</strong> Open a published plan, read one from a photo, or start with a blank board and add rooms.</li><li><strong>Draw and place openings.</strong> Size and move each room, draw the other floors, and hang doors and windows on the walls.</li><li><strong>Check the plot.</strong> Choose your plot and setbacks. A building that runs past a setback is flagged and cannot be handed on.</li><li><strong>Measure and price.</strong> Read the live quantities, then use the plan in the calculators so every trade measures the same rooms.</li></ol><h2>Tutorial: using Plan Studio step by step</h2><ol><li><strong>Welcome to Plan Studio.</strong> This tour walks through drawing a plan from an empty board to a measured, priced building in about two minutes. You can keep working while it is open: every step points at the real control.</li><li><strong>Start a plan.</strong> Begin from a published plan, read one from a photo of a drawing, or press New blank preset for an empty board. Starting from a published plan is the fastest way to learn the board.</li><li><strong>Add rooms and spaces.</strong> Press Add room for a new room, Add staircase for a flight, or one of the outdoor buttons for a sit-out, balcony or other space outside the walls. Each new room is selected so you can size it straight away.</li><li><strong>Select, move and resize on the board.</strong> Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. To turn it, double-click the selected room for a turning grip, or set the angle in the room panel. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.</li><li><strong>Choose a room by name.</strong> The chips above the board list every room on this floor. Click one to select a room that is hard to reach with the mouse, such as a store tucked behind a corridor.</li><li><strong>Type exact sizes.</strong> The Selected room panel holds the name, the use, the drawn size and the rotation. Type a width or depth and the board redraws when you leave the field; the room keeps its place.</li><li><strong>Place doors and windows.</strong> With a room selected, open Doors and windows, choose the type and the wall, and place it. Use the middle-of-wall buttons for a centred opening, or drag the opening along its wall on the board; the magnet holds the corners and the middle. Choose a placed opening to set its style: a single, double, sliding, pocket or bifold door or an archway, and a casement, sliding, fixed or louvre window with its panes.</li><li><strong>Draw and edit walls.</strong> In Walls, press Draw wall, then press and drag on the board. Walls run square to the grid; hold Shift to free the angle. A wall between two rooms can be chosen and slid, or removed to join the rooms into one.</li><li><strong>Try the furniture.</strong> Choose a room, then pick a piece under Furniture: it is placed in that room at a standard size for your market. Drag it on the board, or use the arrows to move it, R to turn it and Delete to remove it. Furniture checks warn when a piece leaves its room, overlaps another or blocks a door. Furniture is never priced and never changes a measure.</li><li><strong>Add floors.</strong> The floor tabs above the board are the storeys. Add floor starts a new storey as a copy of the one below, so a duplex is edited floor by floor. Each tab shows how many rooms it holds.</li><li><strong>Give the board more room.</strong> Choose a compact, standard or tall board while you draw a large footprint, or press Full screen to give the whole screen to the drawing. Exit full screen gives it back.</li><li><strong>Undo, redo and the magnet.</strong> Every change can be undone: Ctrl + Z to undo, Ctrl + Shift + Z or Ctrl + Y to redo, or the buttons on the board. The magnet button switches snapping to neighbouring edges and centres on and off.</li><li><strong>Fit the plan to the plot.</strong> In Plot and walls, choose a common plot size or enter your own, set the front, side and rear setbacks, and pick the external and internal wall thicknesses. The site plan shows the buildable area and flags a building that runs past a setback.</li><li><strong>Read the live quantities and checks.</strong> Live cost measures floor area, wall area, openings and block count from the drawing as it changes, and prices them where your market has reference prices. Checks lists what would stop the plan being built or measured: rooms too small or overlapping, openings that do not fit their wall, a floor with no staircase up, or a building past a setback.</li><li><strong>See it in 3D.</strong> Show 3D shell draws the rooms, walls and openings as a solid at your market's wall thicknesses. Drag to turn it. It is a second view of the same drawing, so nothing you do there changes the plan.</li><li><strong>Save, export and price every trade.</strong> Save keeps the plan in this browser, Export JSON downloads it, and Export PNG or Export PDF prints a drawing sheet. Use in the calculators makes this plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms.</li><li><strong>Keyboard shortcuts.</strong> Click a room on the board, then: arrows move it one grid step (Shift + arrows, ten), Alt + arrows resize it, [ and ] turn it a degree (Shift for 15°), Ctrl + D copies it, Delete removes it and Escape lets it go. A chosen piece of furniture moves with the arrows, turns with R and goes with Delete. On a Mac use ⌘ for Ctrl.</li></ol><h3>On a phone or tablet</h3><ul><li>Tap: Select a room, opening, wall or piece of furniture</li><li>Tap a room chip: Select a room by name, however small it is</li><li>One-finger drag: Move a room or a piece of furniture, or drag a grip to resize a room; a magnified view in the corner shows where it lands</li><li>Double-tap a chosen room: Bring out the turning grip, then drag it to turn the room</li><li>Two-finger pinch: Zoom the board without moving anything</li><li>Turn the phone: Board takes the full height in landscape</li><li>Landscape / Full screen: The same, without turning the phone</li></ul><p><strong>When to switch to a computer.</strong> A phone is fine for sketching, checking and small changes. For a full set of rooms or precise wall work, open the same page on a computer: Save or Export JSON here, then Import JSON there.</p><h2>About This Tool &amp; Methodology</h2><h3>What it covers</h3><p>Plan Studio is a free browser-based 2D drafting board and on-demand 3D viewer for residential and light building plans. Start from a blank board, a published building plan, a photograph read with OCR, or a saved JSON file. Draw rooms, staircases and outdoor spaces across multiple floors; reshape straight, shifted, bent or curved walls; place six door styles and six window styles with pane settings; lay out furniture with clearance checks; preview a 3D shell with gable, hip or flat parapet roofs; check the footprint against your plot and setbacks; and measure areas, block counts and live costs as you draw.</p><h3>Inputs and results</h3><p><strong>Inputs:</strong> Starting source (blank board, published plan, OCR drawing photo, saved preset or JSON file), room names, uses, sizes and angles, floor count, wall thicknesses and shapes (straight, shift, bend or curve), door and window types, styles, widths, heights and positions, roof style and pitch, optional furniture items, plot width/depth and front/side/rear setbacks, and your selected market.</p><p><strong>Result:</strong> Measured gross floor area, external and partition wall runs, opening and room schedules, estimated masonry block count, live Build-to-Roof cost (where your market has reference prices), buildability and setback checks, a rotatable 3D shell preview, printable A4/A3/Letter PNG and PDF drawing sheets at 200 DPI with standard architectural scales, downloadable JSON project files, and direct handoff to all FRELUX trade calculators.</p><h3>How the drawing is measured, checked and priced</h3><p>Every room, wall and opening snaps to a 50 mm metric grid (1 inch in imperial markets) so drawn sizes map to buildable dimensions. Floor area sums the drawn rooms on each storey, and multi-storey totals add every floor together. External walls default to 225 mm and internal partitions to 150 mm (with 125 mm partitions available); opening areas are deducted from wall runs to estimate masonry block counts. Geometric checks run after each edit to flag overlapping rooms, rooms narrower than their selected use allows, openings that exceed their wall, upper floors without a staircase, furniture blocking a door or leaving its room, and footprints that cross a plot setback. Where your selected market has a local price book, the drawing feeds the Build-to-Roof engine directly for live pricing in that market's currency; elsewhere it reports measured quantities only rather than inventing prices.</p><h3>Formulas, assumptions &amp; local standards</h3><ul><li>Drafting grid snaps to 50 mm in metric markets and 1 inch in imperial markets, with magnet alignment to neighbouring edges and wall centres.</li><li>Default wall thicknesses are 225 mm external and 150 mm partition (125 mm partition selectable), and masonry block counts assume hollow/solid blockwork.</li><li>Setback validation is strictly geometric against the front, side and rear distances you enter; it does not replace statutory planning approval.</li><li>Furniture and fixtures use market-aware standard sizes (such as Twin, Full, Queen and King beds in North America) and are never priced or added to material quantities.</li><li>The 3D solid shell renders the exact drawn plan and roof style (gable, hip, flat with parapet, or none at 10 to 45 degrees pitch) as a read-only preview.</li><li>Exported PNG and PDF drawing sheets render at 200 DPI on A4, A3 or Letter paper using standard architectural scales and local market paper defaults.</li></ul><p><strong>Scope:</strong> Preliminary planning and quantity information only. This tool is not a certified design, code-compliance determination, site inspection, or supplier quotation. Verify dimensions, product data, local requirements, and safety-critical decisions with the relevant qualified professional.</p><h2>Plan Studio: frequently asked questions</h2><h3>What is Plan Studio?</h3><p>Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.</p><h3>Is Plan Studio free to use without signing up?</h3><p>Yes. Drawing, 3D previewing, setback checking, live quantity measurement, browser saving, JSON import/export, and PNG or PDF drawing sheet export all work free in your browser without creating an account. Signing in is optional and only needed if you want to store presets in your own cloud library across devices.</p><h3>Can I draw more than one floor?</h3><p>Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.</p><h3>Can I preview my floor plan in 3D and add a roof?</h3><p>Yes. Choose Show 3D shell to inspect your rooms, walls, doors, windows and storeys as a solid 3D model you can rotate. The 3D view loads on demand to keep slow connections fast, and supports gable, hip, flat parapet or open roof options with pitch adjustable between 10 and 45 degrees. Nothing you rotate in 3D alters the 2D drawing.</p><h3>Does Plan Studio support curved, bent and partition walls?</h3><p>Yes. You can draw new walls square to the grid or hold Shift for free angles, slide or delete shared walls to join two rooms into one, and reshape wall sections with shift (recess or bay), bend (chamfer) or curve geometry. External and internal partition walls can each be edited without losing connected openings.</p><h3>What door and window styles can I place?</h3><p>Plan Studio supports six door styles (single leaf, double, sliding, pocket, bifold and archway) and six window styles (casement, sliding, fixed, louvre, frameless glass and tall floor-to-ceiling frameless glass) with configurable pane counts. Drag any opening along its wall with magnet snapping to corners or centres.</p><h3>Can I add furniture and check room clearances?</h3><p>Yes. Place standard bedroom, living, kitchen, bathroom and office furniture inside any room at market-aware sizes (including Twin, Full, Queen and King beds in North America). Drag to reposition, press R to rotate 90 degrees and Delete to remove. Checks warn if a piece leaves its room, overlaps another item or blocks a door. Furniture is never priced or counted in material quantities.</p><h3>Does the plan have to fit a plot?</h3><p>You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.</p><h3>Does the drawing show what the building costs?</h3><p>Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency.</p><h3>Which units and wall thicknesses does it use?</h3><p>Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.</p><h3>Can I turn a photo of a floor plan into an editable drawing?</h3><p>Yes. Use Read a plan photo inside Plan Studio, or open the dedicated Floor plan OCR page and send the result straight into the editor. The reader pulls room names and dimensions from printed or hand-drawn plans in your browser so you can snap, verify and edit every room on the grid.</p><h3>Can I export my plan as PDF, PNG or JSON?</h3><p>Yes. Export PNG and Export PDF generate 200 DPI architectural drawing sheets with a title block, scale bar, north arrow and room totals on A4, A3 or Letter paper (defaulting to Letter in North America and A4 elsewhere) at standard scales. Export JSON saves the complete editable drawing so you can share it or reopen it anytime with Import JSON.</p><h3>Can I add staircases, balconies and outdoor spaces?</h3><p>Yes. Use Add staircase to place flights connecting storeys, and use the outdoor space buttons to add balconies, sit-outs and exterior areas outside the main walls. Checks also warn if an upper floor is missing a staircase connecting it to the level below.</p><h3>Do the plans feed the calculators?</h3><p>Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.</p><h3>Does Plan Studio work on a phone or tablet?</h3><p>Yes. On touch screens it adapts with one-finger dragging, a magnified loupe while moving or resizing grips, double-tap rotation, two-finger pinch zoom that never shifts rooms, room chips to pick tiny spaces by name, and Landscape or Full screen modes. For intensive multi-room drafting you can export JSON and continue on a computer.</p><h3>Which languages and markets are supported?</h3><p>Plan Studio supports English alongside 12 translated interface languages (Arabic, German, Spanish, French, Hindi, Indonesian, Japanese, Dutch, Portuguese, Russian, Swahili and Chinese). Paper defaults, bed sizes, units and live price books follow the market you select.</p><h3>How do live Checks catch drawing mistakes?</h3><p>After every change, Checks scans the drawing and marks each finding with an icon and clear label: Error items block handoff (such as overlapping rooms, rooms narrower than their use allows, openings too wide for their wall or buildings crossing a plot setback), while Check warnings highlight items to review before building.</p><h3>Is my drawing saved?</h3><p>Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.</p><h2>Measure and price the plan you draw</h2><ul><li><a href=\"/floor-plan-ocr/\">Floor plan OCR</a>: Read rooms and sizes off a photo of a drawing</li><li><a href=\"/build-to-roof-estimator/\">Build-to-Roof Estimator</a>: Foundation to roof materials and cost</li><li><a href=\"/mathematical-plan-elevation/\">Mathematical Plan Elevation</a>: Heights, roof area and quantities from dimensions</li><li><a href=\"/design-plans/\">Design plans</a>: Published plans with room and opening schedules</li><li><a href=\"/building-types/\">Building types</a>: Room schedules for every building type</li><li><a href=\"/boq-generator/\">BOQ Generator</a>: Structured bill of quantities from your building</li></ul><p><small>Plan Studio measures the rooms you draw and prices them with reference rates where your market has them. It is not an architectural or structural design: have a qualified professional check the plan, the setbacks and the quantities before you build, order or quote.</small></p>",
     structuredData: [
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         name: "FRELUX Plan Studio",
+        url: `${SITE_URL}/plan-studio/`,
+        description: "Draw 2D & 3D floor plans free online. Add rooms, curved walls, doors, windows, furniture & roofs, check plot setbacks, export PDF & price live. Try now.",
         applicationCategory: "DesignApplication",
+        applicationSubCategory: "Floor Plan Drawing and Construction Costing",
         operatingSystem: "Web",
-        offers: { "@type": "Offer", price: "0" },
+        browserRequirements: "Requires JavaScript and HTML5 Canvas/SVG",
+        isAccessibleForFree: true,
+        inLanguage: ["en","ar","de","es","fr","hi","id","ja","nl","pt","ru","sw","zh"],
+        keywords: "free floor plan maker, draw floor plan online, 2D floor plan editor, 3D house plan viewer, architectural floor plan creator, house plan designer free, building plan drawing software, floor plan with dimensions, floor plan cost calculator, floor plan to BOQ, plot setback checker, curved wall floor plan editor, multi-storey duplex floor plan maker, room schedule generator, door and window schedule, floor plan PDF export, printable architectural drawing sheet, floor plan OCR photo to drawing, floor plan furniture layout, roof plan gable hip flat, masonry block count from floor plan, metric and imperial floor plan, mobile touch floor plan app, plan studio",
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "USD",
+        },
+        featureList: ["Interactive 2D floor plan drafting board with 50 mm metric and 1 inch imperial grid snapping","Start from a blank board, published building plan, OCR floor plan photo, browser library, account library or JSON import","Multi-storey building editor with floor tabs, copy-from-floor-below and staircase checks","Room, staircase and outdoor space palettes (balconies, sit-outs and exterior spaces) with exact dimension entry and rotation","Editable outer, curved, bent, shifted and internal partition walls with edge-sliding, wall deletion and room joining","Six door styles (single, double, sliding, pocket, bifold, archway) and six window styles (casement, sliding, fixed, louvre, frameless glass, tall frameless glass) with configurable panes","Furniture and fixture library (bedroom, living, kitchen, bathroom, office) with overlap and door-blocking checks","On-demand 3D solid shell viewer with gable, hip, flat parapet or open roof options and 10 to 45 degree pitch control","Plot size and front/side/rear setback checker with scaled site plan preview","Live area, wall run, opening schedule, masonry block count and local Build-to-Roof cost panel","Live geometric and buildability checks highlighting overlapping rooms, minimum sizes, misplaced openings and setback overflows","Printable 200 DPI PNG and PDF architectural drawing sheets (A4, A3, Letter) at standard scales with title block and schedules","Full undo/redo history, magnet snapping, keyboard shortcuts, touch pinch-zoom, magnified loupe, landscape and full-screen modes","Direct handoff to FRELUX trade calculators for blockwork, roofing, plastering, tiling, painting, electrical and plumbing","Available in English plus 12 translated interface languages across global markets"],
       },
       {
         "@context": "https://schema.org",
@@ -2446,13 +2455,13 @@ const routes = [
             "@type": "ListItem",
             position: 2,
             name: "Design plans",
-            item: `${SITE_URL}/design-plans`,
+            item: `${SITE_URL}/design-plans/`,
           },
           {
             "@type": "ListItem",
             position: 3,
             name: "Plan Studio",
-            item: `${SITE_URL}/plan-studio`,
+            item: `${SITE_URL}/plan-studio/`,
           },
         ],
       },
@@ -2462,60 +2471,148 @@ const routes = [
         mainEntity: [
           {
             "@type": "Question",
-            name: "What is Plan Studio?",
-            acceptedAnswer: {
+            "name": "What is Plan Studio?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes.",
-            },
+              "text": "Plan Studio is a free drafting board for building plans. Start from a published plan, a photo of a drawing or a blank board, then add, size, move and rename rooms, reshape the outer wall, draw each floor, and place doors and windows on a chosen wall. The floor area, wall runs and schedules are measured from the drawing as it changes."
+            }
           },
           {
             "@type": "Question",
-            name: "Can I draw more than one floor?",
-            acceptedAnswer: {
+            "name": "Is Plan Studio free to use without signing up?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor.",
-            },
+              "text": "Yes. Drawing, 3D previewing, setback checking, live quantity measurement, browser saving, JSON import/export, and PNG or PDF drawing sheet export all work free in your browser without creating an account. Signing in is optional and only needed if you want to store presets in your own cloud library across devices."
+            }
           },
           {
             "@type": "Question",
-            name: "Does the plan have to fit a plot?",
-            acceptedAnswer: {
+            "name": "Can I draw more than one floor?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable.",
-            },
+              "text": "Yes. Each floor is its own drawing with its own rooms and openings, and the building total is the sum of the floors. A new floor starts as a copy of the one below, so a duplex or storey building can be edited floor by floor."
+            }
           },
           {
             "@type": "Question",
-            name: "Does the drawing show what the building costs?",
-            acceptedAnswer: {
+            "name": "Can I preview my floor plan in 3D and add a roof?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency.",
-            },
+              "text": "Yes. Choose Show 3D shell to inspect your rooms, walls, doors, windows and storeys as a solid 3D model you can rotate. The 3D view loads on demand to keep slow connections fast, and supports gable, hip, flat parapet or open roof options with pitch adjustable between 10 and 45 degrees. Nothing you rotate in 3D alters the 2D drawing."
+            }
           },
           {
             "@type": "Question",
-            name: "Which units and wall thicknesses does it use?",
-            acceptedAnswer: {
+            "name": "Does Plan Studio support curved, bent and partition walls?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building.",
-            },
+              "text": "Yes. You can draw new walls square to the grid or hold Shift for free angles, slide or delete shared walls to join two rooms into one, and reshape wall sections with shift (recess or bay), bend (chamfer) or curve geometry. External and internal partition walls can each be edited without losing connected openings."
+            }
           },
           {
             "@type": "Question",
-            name: "Do the plans feed the calculators?",
-            acceptedAnswer: {
+            "name": "What door and window styles can I place?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings.",
-            },
+              "text": "Plan Studio supports six door styles (single leaf, double, sliding, pocket, bifold and archway) and six window styles (casement, sliding, fixed, louvre, frameless glass and tall floor-to-ceiling frameless glass) with configurable pane counts. Drag any opening along its wall with magnet snapping to corners or centres."
+            }
           },
           {
             "@type": "Question",
-            name: "Is my drawing saved?",
-            acceptedAnswer: {
+            "name": "Can I add furniture and check room clearances?",
+            "acceptedAnswer": {
               "@type": "Answer",
-              text: "Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it.",
-            },
+              "text": "Yes. Place standard bedroom, living, kitchen, bathroom and office furniture inside any room at market-aware sizes (including Twin, Full, Queen and King beds in North America). Drag to reposition, press R to rotate 90 degrees and Delete to remove. Checks warn if a piece leaves its room, overlaps another item or blocks a door. Furniture is never priced or counted in material quantities."
+            }
           },
+          {
+            "@type": "Question",
+            "name": "Does the plan have to fit a plot?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can check it. Choose a common plot size in feet or metres, or enter your own, then set the front, side and rear setbacks your planning authority requires. The site plan shows the buildable area and whether the building fits, and a plan that runs past a setback is refused, so it cannot be priced as if it were buildable."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the drawing show what the building costs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Where your market has its own price book, yes: the live cost panel prices the drawing with the Build-to-Roof engine as it changes, in your market's currency. Everywhere else the panel still measures the floor area, wall area, openings and block count, and says plainly that no local prices are available rather than showing another country's prices in your currency."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which units and wall thicknesses does it use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Rooms are drawn in metres on a 50 mm grid, and plot sizes can be chosen in feet or metres with both shown. External walls default to 225 mm and partitions to 150 mm, with 125 mm partitions available, and the block count follows the thickness you choose. The count assumes a masonry building."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I turn a photo of a floor plan into an editable drawing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Use Read a plan photo inside Plan Studio, or open the dedicated Floor plan OCR page and send the result straight into the editor. The reader pulls room names and dimensions from printed or hand-drawn plans in your browser so you can snap, verify and edit every room on the grid."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I export my plan as PDF, PNG or JSON?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Export PNG and Export PDF generate 200 DPI architectural drawing sheets with a title block, scale bar, north arrow and room totals on A4, A3 or Letter paper (defaulting to Letter in North America and A4 elsewhere) at standard scales. Export JSON saves the complete editable drawing so you can share it or reopen it anytime with Import JSON."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I add staircases, balconies and outdoor spaces?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Use Add staircase to place flights connecting storeys, and use the outdoor space buttons to add balconies, sit-outs and exterior areas outside the main walls. Checks also warn if an upper floor is missing a staircase connecting it to the level below."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do the plans feed the calculators?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Use in the calculators makes the drafted plan the shared building, so blockwork, roofing, plastering, tiling, painting, electrical and plumbing all measure the same rooms and openings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Plan Studio work on a phone or tablet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. On touch screens it adapts with one-finger dragging, a magnified loupe while moving or resizing grips, double-tap rotation, two-finger pinch zoom that never shifts rooms, room chips to pick tiny spaces by name, and Landscape or Full screen modes. For intensive multi-room drafting you can export JSON and continue on a computer."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which languages and markets are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Plan Studio supports English alongside 12 translated interface languages (Arabic, German, Spanish, French, Hindi, Indonesian, Japanese, Dutch, Portuguese, Russian, Swahili and Chinese). Paper defaults, bed sizes, units and live price books follow the market you select."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do live Checks catch drawing mistakes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "After every change, Checks scans the drawing and marks each finding with an icon and clear label: Error items block handoff (such as overlapping rooms, rooms narrower than their use allows, openings too wide for their wall or buildings crossing a plot setback), while Check warnings highlight items to review before building."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my drawing saved?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Only where you choose. Save keeps it in this browser, Export JSON downloads a file you can import later or share, and a signed-in account can keep presets in its own library. Nothing is published unless you publish it."
+            }
+          }
         ],
       },
     ],
