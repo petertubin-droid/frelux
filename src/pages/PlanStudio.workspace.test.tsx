@@ -218,7 +218,7 @@ describe("landscape workspace", () => {
     expect(win.dataset.workspaceLayout).toBe("stacked");
     const body = win.querySelector("[data-studio-body]") as HTMLElement;
     expect(body.style.gridTemplateRows).toBe(
-      "auto minmax(0, 1fr) minmax(0, 42%)",
+      "auto auto minmax(0, 1fr)",
     );
   });
 
@@ -314,11 +314,13 @@ describe("CAD workspace (2026-12-26)", () => {
     }
   });
 
-  it("draws the board on the dark CAD sheet", () => {
+  it("draws the board on the light CAD sheet inside the dark studio chrome", () => {
     renderStudio();
+    const win = document.querySelector("[data-studio-window]") as HTMLElement;
+    expect(win.dataset.studioTheme).toBe("dark");
     const sheet = document.querySelector(".plan-studio-sheet") as HTMLElement;
-    expect(sheet.classList.contains("dark")).toBe(true);
-    expect(sheet.dataset.sheetTheme).toBe("cad-dark");
+    expect(sheet.classList.contains("dark")).toBe(false);
+    expect(sheet.dataset.sheetTheme).toBe("cad-light");
   });
 });
 

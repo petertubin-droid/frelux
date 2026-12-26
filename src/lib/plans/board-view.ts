@@ -76,17 +76,21 @@ export function boardHeightClass(
 ): string {
   if (isRotatedPhone(viewport)) return "h-[100svh] min-h-0";
   if (isPhone(viewport)) {
+    // Keep the drawing sheet proportional on upright phones instead of stretching vertically.
     return boardSize === "compact"
-      ? "h-[46svh] min-h-[260px]"
+      ? "h-[240px] max-h-[38svh] min-h-[220px]"
       : boardSize === "standard"
-        ? "h-[60svh] min-h-[320px]"
-        : "h-[78svh] min-h-[420px]";
+        ? "h-[320px] max-h-[48svh] min-h-[260px]"
+        : "h-[420px] max-h-[60svh] min-h-[320px]";
   }
-  return boardSize === "compact"
-    ? "h-[380px]"
-    : boardSize === "standard"
-      ? "h-[520px]"
-      : "h-[720px]";
+  const base =
+    boardSize === "compact"
+      ? "h-[380px]"
+      : boardSize === "standard"
+        ? "h-[520px]"
+        : "h-[720px]";
+  // Desktop mode on a tall portrait phone (e.g. 980x1900): cap vertical stretch.
+  return viewport.height > viewport.width ? `${base} max-h-[520px]` : base;
 }
 
 /**
@@ -128,7 +132,7 @@ export function boardFrameClass({
  * minimum on a short rotated phone.
  */
 export const WORKSPACE_FRAME_CLASS =
-  "relative h-[var(--studio-board-h,calc(100dvh-5rem))] min-h-[240px] overflow-hidden overscroll-contain rounded-lg border border-border bg-white dark:bg-slate-950";
+  "relative h-[var(--studio-board-h,min(calc(100dvh-5rem),760px))] min-h-[240px] overflow-hidden overscroll-contain rounded-lg border border-border bg-white";
 
 /**
  * The landscape board's frame: above the site chrome (z-40) like the full

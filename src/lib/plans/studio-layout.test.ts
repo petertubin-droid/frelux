@@ -81,7 +81,7 @@ describe("landscape workspace layout", () => {
 
   it("writes stacked rows on an upright phone and nothing outside the workspace", () => {
     expect(studioGridStyle(PHONE, true).gridTemplateRows).toBe(
-      "auto minmax(0, 1fr) minmax(0, 42%)",
+      "auto auto minmax(0, 1fr)",
     );
     expect(studioGridStyle(DESKTOP, false)).toEqual({});
   });
@@ -200,7 +200,14 @@ describe("CAD workspace (2026-12-26)", () => {
   });
 
   it("keeps the floor row on screen on a desktop and gives a phone the height", () => {
-    expect(workspaceBoardHeight(LAPTOP)).toBe("calc(100dvh - 11.5rem)");
+    expect(workspaceBoardHeight(LAPTOP)).toBe("min(calc(100dvh - 11.5rem), 760px)");
+    expect(workspaceBoardHeight(PHONE)).toBe("clamp(250px, 44dvh, 420px)");
+    expect(workspaceBoardHeight({ width: 980, height: 1900, touch: true })).toBe(
+      "clamp(250px, 44dvh, 420px)",
+    );
+    expect(workspaceBoardHeight({ width: 1080, height: 2200, touch: true })).toBe(
+      "min(calc(100dvh - 11.5rem), 520px)",
+    );
     expect(workspaceBoardHeight(ROTATED)).toBe("calc(100dvh - 4.25rem)");
     expect(studioGridStyle(ROTATED, true)["--studio-board-h"]).toBe(
       "calc(100dvh - 4.25rem)",

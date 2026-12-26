@@ -165,7 +165,7 @@ import {
   InspectorGroup,
   ToolGroup,
   ToolLabel,
-  WindowLights,
+  StudioBrandMark,
 } from "@/components/plans/studio/StudioChrome";
 import { lazy, Suspense as LazySuspense } from "react";
 import { planCost } from "@/lib/plans/plan-costing";
@@ -1924,17 +1924,17 @@ export default function PlanStudio() {
             <div
               role="region"
               aria-label="Plan Studio tutorial offer"
-              className="flex flex-col gap-3 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <GraduationCap className="h-4 w-4" aria-hidden />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-sm font-semibold tracking-tight text-foreground">
                     New to Plan Studio?
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     A two-minute guided tour points at each control in turn,
                     with instructions for{" "}
                     {tutorialMode === "desktop"
@@ -1948,7 +1948,7 @@ export default function PlanStudio() {
                 <button
                   type="button"
                   onClick={() => openTutorial(0)}
-                  className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                  className="min-h-9 rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
                   Start the tour
                 </button>
@@ -1958,7 +1958,7 @@ export default function PlanStudio() {
                     setTutorialOffer(false);
                     writeTutorialState("dismissed");
                   }}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent"
+                  className="min-h-9 rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   Not now
                 </button>
@@ -1975,6 +1975,7 @@ export default function PlanStudio() {
             data-studio-window
             data-page-columns={boardView.workspace ? undefined : pageLayout}
             data-workspace={boardView.workspace ? "true" : undefined}
+            data-studio-theme="dark"
             data-workspace-layout={
               boardView.workspace
                 ? workspaceLayout(boardView.viewport)
@@ -1990,7 +1991,7 @@ export default function PlanStudio() {
             className={
               boardView.workspace
                 ? "plan-studio-window fixed inset-0 z-[60] !m-0 flex h-[100dvh] flex-col overflow-hidden text-foreground"
-                : "plan-studio-window overflow-hidden rounded-2xl border border-border text-foreground shadow-2xl"
+                : "plan-studio-window overflow-hidden rounded-xl border border-border text-foreground shadow-[0_12px_40px_-16px_rgba(15,23,42,0.18)]"
             }
           >
             <HeldWhileDragging held={dragUnderWay}>
@@ -2000,28 +2001,12 @@ export default function PlanStudio() {
                 data-studio-titlebar
                 className={
                   boardView.workspace
-                    ? "studio-titlebar flex min-h-12 shrink-0 flex-nowrap items-center gap-2 border-b border-border px-2 py-1"
-                    : "studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2"
+                    ? "studio-titlebar flex min-h-12 shrink-0 flex-nowrap items-center gap-2 border-b border-border px-2.5 py-1.5"
+                    : "studio-titlebar flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3.5 py-2"
                 }
               >
-                {boardView.workspace ? (
-                  <span
-                    data-studio-brand
-                    className="flex shrink-0 items-center gap-1.5 pl-1 pr-1 text-sm font-semibold tracking-tight text-foreground"
-                  >
-                    <span
-                      aria-hidden
-                      className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground"
-                    >
-                      <LayoutGrid className="h-4 w-4" />
-                    </span>
-                    <span className={railLabels ? "" : "sr-only"}>
-                      Plan Studio
-                    </span>
-                  </span>
-                ) : (
-                  <WindowLights />
-                )}
+                <StudioBrandMark compact={boardView.workspace && !railLabels} />
+                <span aria-hidden className="hidden h-5 w-px bg-border sm:block" />
                 {/* At least a readable name: on a phone the toolbar wraps
                     under it instead of squeezing the name to three letters. */}
                 <div
@@ -2067,10 +2052,10 @@ export default function PlanStudio() {
                           ? "Changes since the last save in this browser"
                           : "This plan has not been saved in this browser yet"
                     }
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium ${
                       saveState === "saved"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
+                        ? "text-emerald-400"
+                        : "text-amber-300"
                     }`}
                   >
                     {saveState === "saved" ? (
@@ -2099,7 +2084,7 @@ export default function PlanStudio() {
                   className={
                     boardView.workspace
                       ? "flex min-w-0 shrink scroll-mt-36 flex-nowrap items-center gap-0.5 overflow-x-auto"
-                      : "flex scroll-mt-36 flex-wrap items-center gap-0.5"
+                      : "flex min-w-0 max-w-full scroll-mt-36 flex-nowrap items-center gap-0.5 overflow-x-auto sm:flex-wrap"
                   }
                 >
                   <button
@@ -2206,7 +2191,7 @@ export default function PlanStudio() {
                     onClick={useInCalculators}
                     data-tutorial="handoff"
                     disabled={document.rooms.length === 0}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-40"
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 py-1.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 disabled:opacity-40"
                   >
                     <Ruler className="h-4 w-4" aria-hidden />{" "}
                     <span
@@ -2233,7 +2218,7 @@ export default function PlanStudio() {
                         ? "Hide the inspector to give the canvas the width"
                         : "Show the inspector beside the canvas"
                     }
-                    className={`${toolTileClass(false)} shrink-0`}
+                    className="studio-tool inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border/80 bg-background px-2.5 py-1.5 text-[13px] font-medium text-foreground/85 transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {inspectorPane ? (
                       <PanelRightClose className="h-4 w-4" aria-hidden />
@@ -2254,7 +2239,11 @@ export default function PlanStudio() {
                       ? "Leave the CAD workspace for the page view (Esc)"
                       : "Open the full-screen CAD workspace: tools, canvas and inspector side by side"
                   }
-                  className={`${toolTileClass(boardView.workspace)} shrink-0`}
+                  className={`studio-tool inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    boardView.workspace
+                      ? "border-primary/35 bg-primary/10 text-primary hover:bg-primary/15"
+                      : "border-border/80 bg-background text-foreground/85 hover:bg-muted/80 hover:text-foreground"
+                  }`}
                 >
                   {boardView.workspace ? (
                     <Minimize2 className="h-4 w-4" aria-hidden />
@@ -2510,13 +2499,13 @@ export default function PlanStudio() {
                 aria-label="Drafting board"
                 className={
                   boardView.workspace
-                    ? "studio-canvas min-h-0 space-y-3 overflow-y-auto p-2"
-                    : "studio-canvas min-w-0 space-y-3 p-0 sm:p-3"
+                    ? "studio-canvas min-h-0 space-y-2.5 overflow-y-auto p-2"
+                    : "studio-canvas min-w-0 space-y-2.5 p-0 sm:p-3"
                 }
               >
                 <div
                   data-canvas-first={canvasFirst ? "" : undefined}
-                  className={`rounded-none border-0 bg-card/60 px-1 py-2 sm:rounded-xl sm:border sm:border-border sm:p-3 ${
+                  className={`rounded-none border-0 bg-card/90 px-1.5 py-2 sm:rounded-xl sm:border sm:border-border/90 sm:p-3 sm:shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
                     canvasFirst ? "flex flex-col !p-1" : ""
                   }`}
                 >
@@ -2549,7 +2538,7 @@ export default function PlanStudio() {
                     inside the tab list, so a screen reader counted them as
                     floors. */}
                       <div
-                        className="flex flex-wrap items-center gap-2"
+                        className="flex flex-wrap items-center gap-0.5 rounded-lg border border-border/80 bg-muted/70 p-0.5"
                         role="tablist"
                         aria-label="Floors"
                       >
@@ -2569,14 +2558,14 @@ export default function PlanStudio() {
                                 setSelectedId(null);
                                 setSelectedOpeningId(null);
                               }}
-                              className={`rounded-md border px-3 py-1.5 text-sm transition-colors ${
+                              className={`inline-flex min-h-8 items-center rounded-md px-2.5 py-1 text-[13px] transition-colors duration-150 ${
                                 active
-                                  ? "border-primary bg-primary/10 font-semibold text-foreground"
-                                  : "border-border text-muted-foreground hover:bg-accent"
+                                  ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border/70"
+                                  : "text-muted-foreground hover:text-foreground"
                               }`}
                             >
                               Floor {index + 1}
-                              <span className="ml-2 text-xs tabular-nums opacity-70">
+                              <span className="ml-1.5 text-[11px] tabular-nums opacity-70">
                                 {count} {count === 1 ? "room" : "rooms"}
                               </span>
                             </button>
@@ -2595,7 +2584,7 @@ export default function PlanStudio() {
                           setSelectedOpeningId(null);
                           setFloor(floors);
                         }}
-                        className="rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent"
+                        className="inline-flex min-h-9 items-center rounded-md border border-border/80 bg-background px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:bg-muted/70 hover:text-foreground"
                       >
                         Add floor
                       </button>
@@ -2612,7 +2601,7 @@ export default function PlanStudio() {
                             setSelectedOpeningId(null);
                             setFloor(Math.max(0, floor - 1));
                           }}
-                          className="rounded-md border border-border px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
+                          className="inline-flex min-h-9 items-center rounded-md border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-medium text-red-300 transition-colors hover:border-red-400/50 hover:bg-red-500/20"
                         >
                           Remove floor {floor + 1}
                         </button>
@@ -2667,9 +2656,9 @@ export default function PlanStudio() {
                       <div
                         role="group"
                         aria-label="Size of the drawing board"
-                        className="flex items-center gap-1 rounded-lg border border-border bg-background/60 px-2 py-1"
+                        className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-muted/70 p-0.5"
                       >
-                        <span className="text-xs text-muted-foreground">
+                        <span className="px-1.5 text-[11px] font-medium text-muted-foreground">
                           Board
                         </span>
                         {BOARD_SIZES.map((size) => (
@@ -2679,10 +2668,10 @@ export default function PlanStudio() {
                             aria-pressed={boardSize === size}
                             aria-label={`${BOARD_SIZE_LABELS[size]} board`}
                             onClick={() => chooseBoardSize(size)}
-                            className={`rounded-md px-1.5 py-0.5 text-xs font-medium ${
+                            className={`rounded-md px-2 py-1 text-xs font-medium transition-colors duration-150 ${
                               boardSize === size
-                                ? "bg-primary/10 text-foreground"
-                                : "text-muted-foreground hover:bg-accent"
+                                ? "bg-background text-foreground shadow-sm ring-1 ring-border/70"
+                                : "text-muted-foreground hover:text-foreground"
                             }`}
                           >
                             {BOARD_SIZE_LABELS[size]}
@@ -2747,10 +2736,10 @@ export default function PlanStudio() {
                             }}
                             aria-pressed={room.id === selectedId}
                             className={
-                              "rounded-full border px-2.5 py-1 text-xs transition " +
+                              "inline-flex min-h-7 items-center rounded-md border px-2.5 py-0.5 text-xs font-medium transition-colors duration-150 " +
                               (room.id === selectedId
-                                ? "border-primary bg-primary/10 text-foreground"
-                                : "border-border bg-background text-muted-foreground hover:border-primary/50")
+                                ? "border-primary/70 bg-primary/10 text-primary"
+                                : "border-border/80 bg-background text-muted-foreground hover:border-border hover:text-foreground")
                             }
                           >
                             {roomLabel(room)}
@@ -2767,7 +2756,7 @@ export default function PlanStudio() {
                     ) : null}
                   </HeldWhileDragging>
 
-                  {/* Rulers along the board, as on a drafting sheet. */}
+                  {/* Calibrated rulers and origin square along the drafting sheet. */}
                   <div
                     data-board-rulers
                     className={
@@ -2775,7 +2764,13 @@ export default function PlanStudio() {
                     }
                     aria-hidden
                   >
-                    <div className="flex h-4 items-end overflow-hidden rounded-t-md bg-card/80">
+                    <span
+                      aria-hidden
+                      className="absolute bottom-0 left-0 top-0 flex w-4 items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-muted-foreground"
+                    >
+                      {unitSystem === "imperial" ? "ft" : "m"}
+                    </span>
+                    <div className="flex h-4 items-end overflow-hidden rounded-tr-md border-b border-border/80 bg-muted/70">
                       <BoardRuler orientation="horizontal" length={1200} />
                     </div>
                   </div>
@@ -2789,7 +2784,7 @@ export default function PlanStudio() {
                       className={
                         canvasFirst
                           ? "hidden"
-                          : "absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md bg-card/80 sm:block"
+                          : "absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
                       }
                     >
                       <BoardRuler orientation="vertical" length={1200} />
@@ -2811,10 +2806,9 @@ export default function PlanStudio() {
                         fullscreen: boardView.fullscreen,
                         landscape: boardView.landscape,
                         workspace: boardView.workspace,
-                      })} plan-studio-sheet dark`}
-                      // The CAD sheet: the board draws with its dark palette
-                      // (light ink on graphite) inside the white workspace.
-                      data-sheet-theme="cad-dark"
+                      })} plan-studio-sheet`}
+                      // Light architectural drafting paper framed by the dark CAD workspace.
+                      data-sheet-theme="cad-light"
                     >
                       {/* Top left: the board's own toolbar (magnet, undo, zoom)
                       sits top right, and this button used to cover its zoom
@@ -3149,7 +3143,7 @@ export default function PlanStudio() {
                             role="group"
                             aria-label="History"
                             data-tutorial="history"
-                            className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
+                            className="flex items-center gap-0.5 rounded-lg border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md"
                           >
                             <button
                               type="button"
@@ -3321,7 +3315,7 @@ export default function PlanStudio() {
                   room, or in the middle of the floor when none is chosen. */}
                     <div
                       data-tutorial="furniture"
-                      className="rounded-xl border border-border bg-card p-3"
+                      className="rounded-xl border border-border/90 bg-card p-3.5"
                       role="group"
                       aria-label="Furniture"
                     >
@@ -3396,7 +3390,7 @@ export default function PlanStudio() {
                                   `Added a ${label.toLowerCase()}${selected ? ` to ${roomLabel(selected)}` : ""}. Drag it, or use the arrow keys and R to turn it.`,
                                 );
                               }}
-                              className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] text-foreground transition hover:border-primary/60 hover:bg-primary/10"
+                              className="inline-flex min-h-7 items-center rounded-md border border-border/80 bg-background px-2.5 py-0.5 text-[11px] font-medium text-foreground transition-colors duration-150 hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
                             >
                               + {label}
                             </button>
@@ -3532,7 +3526,7 @@ export default function PlanStudio() {
                   from above and turned by hand. Off until asked for. */}
                     <div
                       data-tutorial="shell"
-                      className="rounded-xl border border-border bg-card p-3"
+                      className="rounded-xl border border-border/90 bg-card p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -3767,22 +3761,22 @@ export default function PlanStudio() {
                         : "studio-inspector border-t border-border"
                 }
               >
-                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-                  <p className="text-xs font-semibold text-foreground">
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-sm">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-foreground">
                     Inspector
                   </p>
-                  <div className="flex items-center gap-1 text-[11px]">
+                  <div className="flex items-center gap-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setInspector(setAllInspectorGroups(true))}
-                      className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      className="rounded-md px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       Expand all
                     </button>
                     <button
                       type="button"
                       onClick={() => setInspector(setAllInspectorGroups(false))}
-                      className="rounded px-1.5 py-0.5 text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                      className="rounded-md px-2 py-1 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       Collapse all
                     </button>
@@ -4068,43 +4062,43 @@ function EmptyBoardCard({
     <div
       role="region"
       aria-label="Start drawing"
-      className="rounded-2xl border border-slate-200 bg-white/95 p-4 text-center text-slate-800 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100"
+      className="rounded-xl border border-slate-200/95 bg-white/95 p-3.5 text-center text-slate-900 shadow-[0_14px_38px_-14px_rgba(15,23,42,0.18)] backdrop-blur-md sm:p-5"
     >
-      <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        <LayoutGrid className="h-5 w-5" aria-hidden />
+      <span className="mx-auto hidden h-10 w-10 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 sm:inline-flex">
+        <LayoutGrid className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
       </span>
-      <p className="mt-2 text-sm font-semibold">
+      <p className="mt-2 font-display text-sm font-semibold tracking-tight text-slate-900 sm:mt-3 sm:text-base">
         {firstFloor ? "Start your plan" : `Floor ${floorNumber} is empty`}
       </p>
-      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+      <p className="mx-auto mt-1 max-w-[28ch] text-[11px] leading-snug text-slate-600 sm:text-xs sm:leading-relaxed">
         {firstFloor
           ? "Add a room and drag it into place, or start from a published plan and reshape it."
           : "Add a room, or pick a space from the palette."}
       </p>
-      <div className="mt-3 flex flex-col gap-2">
+      <div className="mt-3 flex flex-col gap-1.5 sm:mt-4 sm:gap-2">
         <button
           type="button"
           onClick={onAddRoom}
-          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-sm"
         >
-          <Plus className="h-4 w-4" aria-hidden />
+          <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden />
           {firstFloor
             ? "Add your first room"
             : `Add a room to floor ${floorNumber}`}
         </button>
         {firstFloor ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={onPublishedPlan}
-              className="min-h-10 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:hover:bg-slate-800"
+              className="min-h-9 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-10 sm:px-2.5 sm:py-2 sm:text-xs"
             >
               Use a published plan
             </button>
             <button
               type="button"
               onClick={onTour}
-              className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 py-2 text-xs font-medium hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:hover:bg-slate-800"
+              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-10 sm:px-2.5 sm:py-2 sm:text-xs"
             >
               <GraduationCap className="h-3.5 w-3.5" aria-hidden />
               Guided tour
@@ -4112,6 +4106,11 @@ function EmptyBoardCard({
           </div>
         ) : null}
       </div>
+      {firstFloor ? (
+        <p className="mt-3.5 hidden border-t border-slate-200 pt-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-500 sm:block">
+          50 mm grid · Snap to wall · Instant quantities
+        </p>
+      ) : null}
     </div>
   );
 }

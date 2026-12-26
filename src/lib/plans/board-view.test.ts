@@ -78,10 +78,15 @@ describe("the board frame", () => {
     expect(boardHeightClass("compact", rotated)).toBe("h-[100svh] min-h-0");
   });
 
-  it("keeps the chosen size on an upright phone, with no cap below the drawing", () => {
-    expect(boardHeightClass("compact", phone)).toContain("46svh");
-    expect(boardHeightClass("tall", phone)).toContain("78svh");
+  it("keeps the chosen size proportional on an upright phone without stretching vertically", () => {
+    expect(boardHeightClass("compact", phone)).toContain("max-h-[38svh]");
+    expect(boardHeightClass("standard", phone)).toContain("max-h-[48svh]");
+    expect(boardHeightClass("tall", phone)).toContain("max-h-[60svh]");
     expect(boardHeightClass("compact", desktop)).toBe("h-[380px]");
+    // Desktop Mode on a tall portrait phone (e.g. 980x1900) caps vertical stretch.
+    const phoneDesktopMode: Viewport = { width: 980, height: 1900, touch: true };
+    expect(boardHeightClass("standard", phoneDesktopMode)).toContain("max-h-[520px]");
+    expect(boardHeightClass("tall", phoneDesktopMode)).toContain("max-h-[520px]");
   });
 
   it("honours a landscape request on an upright phone", () => {

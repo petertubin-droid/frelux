@@ -230,19 +230,19 @@ export function WallInspector({
       aria-label={t("Walls")}
       className="rounded-xl border border-border bg-card p-4"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          <Wallpaper className="h-4 w-4" aria-hidden />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
+          <Wallpaper className="h-3.5 w-3.5" aria-hidden />
           {t("Walls")}
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {onToggleDrawWall && (
             <button
               type="button"
               onClick={onToggleDrawWall}
               aria-pressed={drawingWall}
               aria-label={t("Draw a wall on the board")}
-              className={`${smallButton} ${
+              className={`${smallButton} shrink-0 whitespace-nowrap ${
                 drawingWall ? "border-primary bg-primary/10 text-primary" : ""
               }`}
             >
@@ -254,7 +254,7 @@ export function WallInspector({
             type="button"
             onClick={addWallHere}
             aria-label={t("Add a wall")}
-            className={smallButton}
+            className={`${smallButton} shrink-0 whitespace-nowrap`}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             {t("Add wall")}

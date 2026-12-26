@@ -1,6 +1,6 @@
 /**
- * The bar a tap on a door, window or wall brings up over the board. See
- * `describeBoardSelection` for why it exists.
+ * Contextual architectural bar shown over the board for a chosen door,
+ * window or wall. See `describeBoardSelection` for why it exists.
  */
 import { Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { BoardSelection } from "@/lib/plans/board-selection";
@@ -17,17 +17,11 @@ export function BoardSelectionBar({
   step,
 }: {
   selection: BoardSelection;
-  /** The length or width, already in the visitor's units. */
   length: string;
   onEdit: () => void;
   onDelete?: () => void;
   onClear: () => void;
-  /**
-   * For an outer wall, which has no controls of its own in the drawer: move
-   * it one step out (the building grows) or in (it shrinks).
-   */
   onNudge?: (direction: "out" | "in") => void;
-  /** The step a nudge moves, already in the visitor's units. */
   step?: string;
 }) {
   const { t } = useLanguage();
@@ -39,15 +33,16 @@ export function BoardSelectionBar({
       role="region"
       aria-label={fill(t("Chosen: {name}"), { name })}
       data-board-selection={selection.kind}
-      className="absolute bottom-2 left-1/2 z-20 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-amber-500/60 bg-card/95 py-1 pl-3 pr-1 text-xs shadow-md backdrop-blur"
+      className="absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-xl border border-slate-600/80 bg-slate-900/92 p-1.5 pl-3 text-xs text-slate-100 shadow-xl backdrop-blur-md"
     >
-      <span className="min-w-0 truncate">
-        <span className="font-semibold">{selection.title}</span>
+      <span className="min-w-0 truncate tabular-nums">
+        <span className="font-semibold text-white">{selection.title}</span>
         {selection.where ? (
-          <span className="text-muted-foreground"> · {selection.where}</span>
+          <span className="text-slate-400"> · {selection.where}</span>
         ) : null}
-        <span className="text-muted-foreground"> · {length}</span>
+        <span className="text-slate-300"> · {length}</span>
       </span>
+      <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-slate-700" />
       {selection.kind === "outerWall" && onNudge ? (
         <>
           <button
@@ -58,7 +53,7 @@ export function BoardSelectionBar({
                 ? fill(t("Move {name} out {step}"), { name, step })
                 : fill(t("Move {name} out"), { name })
             }
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-primary px-2.5 font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />
             {t("wall nudge: Out")}
@@ -71,7 +66,7 @@ export function BoardSelectionBar({
                 ? fill(t("Move {name} in {step}"), { name, step })
                 : fill(t("Move {name} in"), { name })
             }
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-border px-3 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800/80 px-2.5 font-semibold text-slate-100 transition-colors hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Minus className="h-3.5 w-3.5" aria-hidden />
             {t("wall nudge: In")}
@@ -83,7 +78,7 @@ export function BoardSelectionBar({
           type="button"
           onClick={onEdit}
           aria-label={fill(t("Edit {name}"), { name })}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-primary px-2.5 font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden />
           {t("Edit")}
@@ -94,7 +89,7 @@ export function BoardSelectionBar({
           type="button"
           onClick={onDelete}
           aria-label={fill(t("Delete {name}"), { name })}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-red-400 transition-colors hover:bg-red-500/15 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Trash2 className="h-4 w-4" aria-hidden />
         </button>
@@ -103,7 +98,7 @@ export function BoardSelectionBar({
         type="button"
         onClick={onClear}
         aria-label={t("Clear the choice")}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <X className="h-4 w-4" aria-hidden />
       </button>

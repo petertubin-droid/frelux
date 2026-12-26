@@ -1,25 +1,51 @@
 /**
- * The drafting-application chrome around Plan Studio: the window's title bar,
- * the tool palette's groups and buttons, the inspector's collapsible groups and
- * the board's rulers. Presentation only; every action stays in PlanStudio.
+ * The drafting-application chrome around Plan Studio: the studio brand mark,
+ * the tool palette groups and tiles, the inspector collapsible sections and
+ * the calibrated board rulers. Presentation only; every action stays in PlanStudio.
  */
 import { memo, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { rulerTicks } from "@/lib/plans/studio-layout";
 
-/** Three window lights, as on a desktop drafting app. Decorative. */
-export function WindowLights() {
+/** Crisp geometric architectural mark for the Plan Studio title bar. */
+export function StudioBrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <span aria-hidden className="hidden shrink-0 items-center gap-1.5 sm:flex">
-      <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
-      <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
-      <span className="h-3 w-3 rounded-full bg-[#28c840]" />
+    <span
+      data-studio-brand
+      className="flex shrink-0 items-center gap-2 pr-1 text-foreground"
+    >
+      <span
+        aria-hidden
+        className="grid h-7 w-7 place-items-center rounded-md border border-primary/25 bg-primary text-primary-foreground shadow-sm"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="square"
+        >
+          <path d="M3 3h14v14H3z" strokeOpacity="0.95" />
+          <path d="M3 10.5h7.5V17" strokeOpacity="0.95" />
+          <path d="M10.5 3v4.5h6.5" strokeOpacity="0.7" />
+        </svg>
+      </span>
+      <span
+        className={
+          compact
+            ? "sr-only"
+            : "hidden text-[13px] font-semibold tracking-tight text-foreground sm:inline"
+        }
+      >
+        Plan Studio
+      </span>
     </span>
   );
 }
 
-/** A named group in the tool palette ("Drafting tools", "Outdoor"…). */
+/** A named group in the tool palette ("Drafting tools", "Outdoor spaces"...). */
 export function ToolGroup({
   title,
   showTitle = true,
@@ -30,11 +56,15 @@ export function ToolGroup({
   children: ReactNode;
 }) {
   return (
-    <div role="group" aria-label={title} className="space-y-2">
+    <div
+      role="group"
+      aria-label={title}
+      className="space-y-1.5 lg:border-b lg:border-border/65 lg:pb-3.5 lg:last:border-b-0 lg:last:pb-0"
+    >
       <p
         className={
           showTitle
-            ? "text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+            ? "px-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
             : "sr-only"
         }
       >
@@ -46,9 +76,8 @@ export function ToolGroup({
 }
 
 /**
- * A palette tile's name. Beside the icon where the rail is wide; where it is
- * narrow (a phone, the stacked workspace) a short caption under the icon, so
- * no tile is ever an unnamed icon on a touch screen with no hover tooltip.
+ * A palette tile name. Beside the icon where the rail is wide; where it is
+ * narrow (a phone, the stacked workspace) a short caption under the icon.
  */
 export function ToolLabel({
   children,
@@ -57,17 +86,15 @@ export function ToolLabel({
 }: {
   children: ReactNode;
   show: boolean;
-  /** Shorter text for the narrow caption; defaults to the full name. */
   caption?: ReactNode;
 }) {
   if (show) return <span className="truncate">{children}</span>;
-  // The caption is for the eye; the full name stays the accessible name.
   return (
     <>
       <span
         aria-hidden
         data-tool-caption
-        className="line-clamp-2 w-full text-center text-[10px] font-medium leading-tight text-muted-foreground"
+        className="line-clamp-2 w-full text-center text-[10px] font-medium leading-tight text-current opacity-90"
       >
         {caption ?? children}
       </span>
@@ -77,9 +104,8 @@ export function ToolLabel({
 }
 
 /**
- * A collapsible inspector group with an uppercase header, the way a drafting
- * app's inspector reads. Closed content is hidden, not unmounted, so editing
- * state inside a section survives a collapse.
+ * A collapsible inspector group styled as a precision architectural panel.
+ * Closed content is hidden, not unmounted, so editing state survives collapse.
  */
 export function InspectorGroup({
   id,
@@ -98,7 +124,7 @@ export function InspectorGroup({
   return (
     <div
       data-inspector-group={id}
-      className="border-b border-border/80 last:border-b-0"
+      className="border-b border-border/80 bg-transparent last:border-b-0"
     >
       <h2 className="m-0">
         <button
@@ -106,27 +132,29 @@ export function InspectorGroup({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={onToggle}
-          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-foreground/90 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          className="flex min-h-10 w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-foreground/90 transition-colors duration-150 hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
         >
-          {title}
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className={`h-1.5 w-1.5 rounded-full transition-colors ${open ? "bg-primary" : "bg-border"}`}
+            />
+            {title}
+          </span>
           <ChevronDown
             aria-hidden
-            className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`}
+            className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 ${open ? "" : "-rotate-90"}`}
           />
         </button>
       </h2>
-      <div id={bodyId} hidden={!open} className="space-y-3 px-3 pb-4">
+      <div id={bodyId} hidden={!open} className="space-y-3 px-3.5 pb-4 pt-1">
         {children}
       </div>
     </div>
   );
 }
 
-/** A ruler strip along the top or left of the board. Decorative. */
-/**
- * Memoised: its two props never change, yet it was redrawn, 240 tick lines,
- * on every pointer step of every drag because the studio re-renders then.
- */
+/** Calibrated drafting ruler along the top or left edge of the board. */
 export const BoardRuler = memo(function BoardRuler({
   orientation,
   length,
@@ -142,8 +170,8 @@ export const BoardRuler = memo(function BoardRuler({
       data-board-ruler={orientation}
       className={
         horizontal
-          ? "pointer-events-none block h-4 w-full text-muted-foreground"
-          : "pointer-events-none block h-full w-4 text-muted-foreground"
+          ? "pointer-events-none block h-4 w-full text-slate-400"
+          : "pointer-events-none block h-full w-4 text-slate-400"
       }
       preserveAspectRatio="none"
       viewBox={horizontal ? `0 0 ${length} 16` : `0 0 16 ${length}`}
@@ -154,22 +182,22 @@ export const BoardRuler = memo(function BoardRuler({
             key={tick.at}
             x1={tick.at}
             x2={tick.at}
-            y1={tick.major ? 4 : 10}
+            y1={tick.major ? 3 : tick.at % 50 === 0 ? 7 : 11}
             y2={16}
             stroke="currentColor"
             strokeWidth={tick.major ? 1 : 0.6}
-            opacity={tick.major ? 0.8 : 0.45}
+            opacity={tick.major ? 0.72 : 0.36}
           />
         ) : (
           <line
             key={tick.at}
             y1={tick.at}
             y2={tick.at}
-            x1={tick.major ? 4 : 10}
+            x1={tick.major ? 3 : tick.at % 50 === 0 ? 7 : 11}
             x2={16}
             stroke="currentColor"
             strokeWidth={tick.major ? 1 : 0.6}
-            opacity={tick.major ? 0.8 : 0.45}
+            opacity={tick.major ? 0.72 : 0.36}
           />
         ),
       )}

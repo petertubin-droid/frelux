@@ -74,10 +74,18 @@ export function inspectorStartsOpen(viewport: Viewport): boolean {
  * board the whole height and scrolls to reach the row.
  */
 export function workspaceBoardHeight(viewport: Viewport): string {
-  if (workspaceLayout(viewport) === "stacked") return "calc(58dvh - 8rem)";
-  return inspectorStartsOpen(viewport)
-    ? "calc(100dvh - 11.5rem)"
-    : "calc(100dvh - 4.25rem)";
+  if (workspaceLayout(viewport) === "stacked") {
+    return "clamp(250px, 44dvh, 420px)";
+  }
+  if (!inspectorStartsOpen(viewport)) {
+    return "calc(100dvh - 4.25rem)";
+  }
+  // Cap tall portrait screens (e.g. a phone using Desktop Mode) so the board
+  // keeps clean architectural proportions instead of stretching down the screen.
+  if (viewport.height > viewport.width) {
+    return "min(calc(100dvh - 11.5rem), 520px)";
+  }
+  return "min(calc(100dvh - 11.5rem), 760px)";
 }
 
 /** CSS grid template for the window body. */
@@ -94,7 +102,7 @@ export function studioGridStyle(
   if (workspaceLayout(viewport) === "stacked") {
     return {
       gridTemplateColumns: "minmax(0, 1fr)",
-      gridTemplateRows: "auto minmax(0, 1fr) minmax(0, 42%)",
+      gridTemplateRows: "auto auto minmax(0, 1fr)",
       "--studio-board-h": workspaceBoardHeight(viewport),
     };
   }
@@ -224,10 +232,10 @@ export function rulerTicks(
  * and as a tooltip, and the name shown beside it where `showLabel` is set.
  */
 export const toolTileClass = (active = false): string =>
-  `studio-tool inline-flex min-h-10 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${
+  `studio-tool inline-flex min-h-10 items-center gap-2 rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40 ${
     active
-      ? "bg-primary text-primary-foreground"
-      : "text-foreground/90 hover:bg-accent hover:text-accent-foreground"
+      ? "border-primary/90 bg-primary text-primary-foreground shadow-sm hover:bg-primary/95"
+      : "border-transparent text-foreground/85 hover:border-border/80 hover:bg-accent/75 hover:text-accent-foreground"
   }`;
 
 /* ------------------------------------------------------------ page window -- */

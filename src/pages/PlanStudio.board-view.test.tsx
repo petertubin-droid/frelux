@@ -165,6 +165,6 @@ describe("Plan Studio board framing", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /Tall board/i }));
     expect(board().dataset.boardSize).toBe("tall");
-    expect(board().className).toContain("78svh");
+    expect(board().className).toContain("max-h-[60svh]");
   });
 });

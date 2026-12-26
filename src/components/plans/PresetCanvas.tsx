@@ -2771,7 +2771,7 @@ export function PresetCanvas({
               d="M 0.5 0 L 0.5 0.5 L 0 0.5"
               fill="none"
               stroke="currentColor"
-              strokeOpacity="0.12"
+              strokeOpacity="0.2"
               strokeWidth="0.012"
             />
           </pattern>
@@ -2786,7 +2786,7 @@ export function PresetCanvas({
               d="M 2 0 L 2 2 L 0 2"
               fill="none"
               stroke="currentColor"
-              strokeOpacity="0.22"
+              strokeOpacity="0.34"
               strokeWidth="0.02"
             />
           </pattern>
@@ -3881,19 +3881,19 @@ export function PresetCanvas({
       !drawingWall ? (
         <div
           data-board-empty
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-3 pt-14 sm:p-4"
         >
           <div className="pointer-events-auto w-full max-w-sm">
             {emptyState}
           </div>
         </div>
       ) : null}
-      <div className="absolute right-2 top-2 flex flex-wrap items-center justify-end gap-1">
+      <div className="absolute right-2.5 top-2.5 flex flex-wrap items-center justify-end gap-1.5">
         {overlay}
         <div
           role="group"
           aria-label="Zoom"
-          className="flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-0.5 shadow-sm"
+          className="flex items-center gap-0.5 rounded-lg border border-border/90 bg-card/90 p-0.5 shadow-lg backdrop-blur-md"
         >
           <button
             type="button"

@@ -64,21 +64,23 @@ export function StudioHighlights() {
   return (
     <ul
       aria-label="What Plan Studio does"
-      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid grid-cols-1 divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-card sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
     >
       {STUDIO_HIGHLIGHTS.map((item) => (
         <li
           key={item.title}
-          className="flex gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          className="flex gap-3 px-4 py-3.5 sm:border-b sm:border-border/70 sm:odd:border-r xl:border-b-0 xl:odd:border-r-0"
         >
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
             <item.icon className="h-4 w-4" aria-hidden />
           </span>
-          <div>
-            <p className="text-sm font-semibold text-foreground">
+          <div className="min-w-0">
+            <p className="text-[13px] font-semibold tracking-tight text-foreground">
               {item.title}
             </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{item.body}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              {item.body}
+            </p>
           </div>
         </li>
       ))}
