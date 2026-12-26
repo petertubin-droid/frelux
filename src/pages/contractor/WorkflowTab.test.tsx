@@ -151,10 +151,10 @@ describe("WorkflowTab (global operations control plane)", () => {
     const buttons = await screen.findAllByRole("button");
     const labels = buttons.map((b) => b.textContent ?? "");
     // open RFI: only answered + close are legal
-    expect(labels).toContain("answered");
-    expect(labels).toContain("closed");
-    expect(labels).not.toContain("approved");
-    expect(labels).not.toContain("in review");
+    expect(labels).toContain("Answered");
+    expect(labels).toContain("Closed");
+    expect(labels).not.toContain("Approved");
+    expect(labels).not.toContain("In review");
   });
 
   it("shows the immutable audit trail on expand", async () => {
@@ -210,7 +210,9 @@ describe("WorkflowTab (global operations control plane)", () => {
       screen.getByRole("button", { name: /^share$/i }),
     ).toBeInTheDocument();
     expect(await screen.findByText("eng@site.com")).toBeInTheDocument();
-    expect(screen.getByText("reviewer")).toBeInTheDocument();
+    expect(
+      screen.getByText("Reviewer", { selector: "span" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /remove access for eng@site.com/i }),
     ).toBeInTheDocument();

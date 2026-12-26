@@ -140,10 +140,10 @@ describe("Workflow tab", () => {
       submittal,
     ]);
     q.fetchWorkflowEvents.mockResolvedValue([created, answered]);
-    fireEvent.click(within(card).getByRole("button", { name: "answered" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Answered" }));
 
     expect(
-      await within(card).findByText("open → answered"),
+      await within(card).findByText("Open → Answered"),
     ).toBeInTheDocument();
     expect(q.transitionWorkflowDocument).toHaveBeenCalledWith(rfi, "answered");
     expect(within(card).queryByText("Loading history…")).toBeNull();
@@ -291,5 +291,118 @@ describe("Workflow tab", () => {
     await waitFor(() =>
       expect(att.deleteWorkflowAttachment).toHaveBeenCalledTimes(1),
     );
+  });
+
+  it("shows record words in the visitor's language (French)", async () => {
+    localStorage.setItem("frelux_lang", "fr");
+    try {
+      const { LanguageProvider } = await import("@/lib/i18n");
+      q.fetchProjectWorkflowDocuments.mockResolvedValue([
+        { ...rfi, priority: "high" },
+        submittal,
+      ]);
+      q.fetchWorkflowEvents.mockResolvedValue([
+        {
+          ...created,
+          id: "e2",
+          event_type: "transition",
+          from_status: "draft",
+          to_status: "open",
+          note: null,
+          actor: "Ada",
+        },
+      ]);
+      render(
+        <LanguageProvider>
+          <WorkflowTab projectId="proj-1" currency="USD" />
+        </LanguageProvider>,
+      );
+      const card = (
+        await screen.findByText("Slab thickness in zone B")
+      ).closest("li")!;
+      expect(within(card).getByText("Ouverte")).toBeInTheDocument();
+      expect(
+        within(card).getByLabelText("Priorité : Élevée"),
+      ).toHaveTextContent("Élevée");
+      expect(within(card).getByText("Rév. 1")).toBeInTheDocument();
+      fireEvent.click(
+        within(card).getByRole("button", { name: "Afficher les détails" }),
+      );
+      expect(
+        await within(card).findByText("Brouillon → Ouverte"),
+      ).toBeInTheDocument();
+      expect(within(card).getByText(/par Ada/)).toBeInTheDocument();
+      // Transition buttons for an open RFI.
+      expect(
+        within(card).getByRole("button", { name: "Répondue" }),
+      ).toBeInTheDocument();
+      expect(
+        within(card).getByRole("button", { name: "Clôturée" }),
+      ).toBeInTheDocument();
+      // A reviewer is a "Réviseur", not a film critic; a viewer is not a TV viewer.
+      const role = within(card).getByLabelText(
+        /rôle|role/i,
+      ) as HTMLSelectElement;
+      const options = Array.from(role.options).map((o) =>
+        o.textContent?.trim(),
+      );
+      expect(options).toEqual(["Réviseur", "Lecteur"]);
+      expect(within(card).getByText(/Non partagé/)).toBeInTheDocument();
+      expect(within(card).getByText("Ajouter un fichier")).toBeInTheDocument();
+      expect(
+        within(card).queryByText(/\bopen\b|\bhigh\b|Rev 1|Add file/),
+      ).toBeNull();
+    } finally {
+      localStorage.removeItem("frelux_lang");
+    }
+  });
+
+  it("does not show a slow answer for the previous project under the new one", async () => {
+    let answerOld!: (docs: WorkflowDocument[]) => void;
+    q.fetchProjectWorkflowDocuments.mockImplementation((projectId: string) =>
+      projectId === "proj-1"
+        ? new Promise<WorkflowDocument[]>((resolve) => {
+            answerOld = resolve;
+          })
+        : Promise.resolve([
+            { ...submittal, project_id: "proj-2", title: "Kerb samples" },
+          ]),
+    );
+    const view = render(<WorkflowTab projectId="proj-1" currency="USD" />);
+    view.rerender(<WorkflowTab projectId="proj-2" currency="USD" />);
+    expect(await screen.findByText("Kerb samples")).toBeInTheDocument();
+
+    answerOld([rfi]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Slab thickness in zone B")).toBeNull();
+    expect(screen.getByText("Kerb samples")).toBeInTheDocument();
+  });
+
+  it("closes the open card and its draft when switching project", async () => {
+    q.fetchProjectWorkflowDocuments.mockImplementation((projectId: string) =>
+      Promise.resolve(
+        projectId === "proj-1" ? [rfi] : [{ ...rfi, project_id: "proj-2" }],
+      ),
+    );
+    const view = renderTab();
+    const card = await expand("Slab thickness in zone B");
+    fireEvent.change(
+      within(card).getByPlaceholderText("Add a note to the record…"),
+      {
+        target: { value: "For project one only" },
+      },
+    );
+    view.rerender(<WorkflowTab projectId="proj-2" currency="USD" />);
+    await waitFor(() =>
+      expect(q.fetchProjectWorkflowDocuments).toHaveBeenCalledWith("proj-2"),
+    );
+    await screen.findByText("Slab thickness in zone B");
+    expect(
+      screen.queryByPlaceholderText("Add a note to the record…"),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand details" }));
+    expect(
+      screen.getByPlaceholderText("Add a note to the record…"),
+    ).toHaveValue("");
   });
 });

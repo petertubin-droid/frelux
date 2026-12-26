@@ -12,7 +12,7 @@
  *  - Immutable audit trail + revision history visible per document.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatByCode } from "@/lib/international/currency-format";
 import {
   type WorkflowDocument,
@@ -98,23 +98,77 @@ const PRIORITY_STYLES: Record<WorkflowPriority, string> = {
   urgent: "bg-destructive/10 text-destructive",
 };
 
+/** English wording for the record words the tab shows. Each is looked up
+ * under a `workflow.*` key so a translation can't borrow a same-spelled
+ * word from elsewhere on the site ("Open" the verb, "Viewer" as in TV). */
+const WORKFLOW_EN: Record<string, string> = {
+  "workflow.status.draft": "Draft",
+  "workflow.status.open": "Open",
+  "workflow.status.in_review": "In review",
+  "workflow.status.answered": "Answered",
+  "workflow.status.approved": "Approved",
+  "workflow.status.rejected": "Rejected",
+  "workflow.status.closed": "Closed",
+  "workflow.priority.low": "Low",
+  "workflow.priority.normal": "Normal",
+  "workflow.priority.high": "High",
+  "workflow.priority.urgent": "Urgent",
+  "workflow.priority_label": "Priority: {priority}",
+  "workflow.role.reviewer": "Reviewer",
+  "workflow.role.viewer": "Viewer",
+  "workflow.event.created": "Created",
+  "workflow.event.revision": "Revision",
+  "workflow.event.comment": "Note",
+  "workflow.by": "by {name}",
+  "workflow.revision_short": "Rev {n}",
+  "workflow.not_shared": "Not shared: invite a reviewer or viewer by email.",
+  "workflow.working": "Working…",
+  "workflow.add_file": "Add file",
+  "workflow.expand": "Expand details",
+  "workflow.collapse": "Collapse details",
+  "workflow.export_record_of": "Export record {ref}",
+  "workflow.remove_access": "Remove access for {email}",
+  "workflow.download_file": "Download {name}",
+  "workflow.file_link": "Get link for {name}",
+  "workflow.delete_file": "Delete {name}",
+};
+
+/** Translate a `workflow.*` key, falling back to its English wording, and
+ * fill `{placeholders}`. */
+function workflowText(
+  t: (key: string) => string,
+  key: string,
+  vars: Record<string, string | number> = {},
+): string {
+  const found = t(key);
+  let text = found === key ? (WORKFLOW_EN[key] ?? key) : found;
+  for (const [name, value] of Object.entries(vars))
+    text = text.split(`{${name}}`).join(String(value));
+  return text;
+}
+
 function StatusBadge({ status }: { status: WorkflowStatus }) {
+  const { t } = useLanguage();
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${STATUS_STYLES[status]}`}
     >
-      {status.replace("_", " ")}
+      {workflowText(t, `workflow.status.${status}`)}
     </span>
   );
 }
 
 function PriorityDot({ priority }: { priority: WorkflowPriority }) {
+  const { t } = useLanguage();
+  const label = workflowText(t, `workflow.priority.${priority}`);
   return (
     <span
-      aria-label={`Priority: ${priority}`}
+      aria-label={workflowText(t, "workflow.priority_label", {
+        priority: label,
+      })}
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${PRIORITY_STYLES[priority]}`}
     >
-      {priority}
+      {label}
     </span>
   );
 }
@@ -180,20 +234,43 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
 
   const now = useMemo(() => new Date().toISOString(), []);
 
+  // Counts list reads, so only the newest one is shown. Switching project
+  // while a slow read for the previous one is out must not paint that
+  // project's items (or its error) under the new one.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setBusy(true);
     try {
-      setDocs(await fetchProjectWorkflowDocuments(projectId));
+      const list = await fetchProjectWorkflowDocuments(projectId);
+      if (seq !== loadSeq.current) return;
+      setDocs(list);
       setError(null);
       setLoadFailed(false);
     } catch (e) {
+      if (seq !== loadSeq.current) return;
       setLoadFailed(true);
       setError(
         e instanceof Error ? e.message : "Failed to load workflow items",
       );
     } finally {
-      setBusy(false);
+      if (seq === loadSeq.current) setBusy(false);
     }
+  }, [projectId]);
+
+  // A different project starts from a clean slate: nothing from the last
+  // one (items, open card, history, drafts) carries over.
+  useEffect(() => {
+    setDocs(null);
+    setLoadFailed(false);
+    setError(null);
+    setExpanded(null);
+    setEvents({});
+    setEventsFailed({});
+    setParticipants({});
+    setAttachments({});
+    setCommentDraft("");
+    setShareEmail("");
   }, [projectId]);
 
   useEffect(() => {
@@ -885,7 +962,9 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                         )}
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        Rev {doc.revision_no}
+                        {workflowText(t, "workflow.revision_short", {
+                          n: doc.revision_no,
+                        })}
                       </span>
                     </div>
                   </div>
@@ -893,7 +972,10 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                     type="button"
                     onClick={() => openDocument(doc.id)}
                     aria-expanded={isOpen}
-                    aria-label={isOpen ? "Collapse details" : "Expand details"}
+                    aria-label={workflowText(
+                      t,
+                      isOpen ? "workflow.collapse" : "workflow.expand",
+                    )}
                     className="rounded-lg border p-2 text-muted-foreground hover:bg-accent"
                   >
                     {isOpen ? (
@@ -923,7 +1005,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                                   : "bg-primary text-primary-foreground hover:bg-primary/90"
                             }`}
                           >
-                            {s.replace("_", " ")}
+                            {workflowText(t, `workflow.status.${s}`)}
                           </button>
                         ))}
                       </div>
@@ -948,12 +1030,17 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                             <span className="text-muted-foreground">
                               <span className="font-medium text-foreground">
                                 {ev.event_type === "transition"
-                                  ? `${ev.from_status} → ${ev.to_status}`
-                                  : ev.event_type}
+                                  ? `${workflowText(t, `workflow.status.${ev.from_status}`)} → ${workflowText(t, `workflow.status.${ev.to_status}`)}`
+                                  : workflowText(
+                                      t,
+                                      `workflow.event.${ev.event_type}`,
+                                    )}
                               </span>{" "}
                               {ev.note ? `· ${ev.note} · ` : "· "}
-                              {new Date(ev.created_at).toLocaleString()} · by{" "}
-                              {ev.actor}
+                              {new Date(ev.created_at).toLocaleString()} ·{" "}
+                              {workflowText(t, "workflow.by", {
+                                name: ev.actor ?? "",
+                              })}
                             </span>
                           </li>
                         ))}
@@ -995,7 +1082,13 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                             attachments[doc.id] ?? [],
                           )
                         }
-                        aria-label={`Export record ${doc.reference_code}`}
+                        aria-label={workflowText(
+                          t,
+                          "workflow.export_record_of",
+                          {
+                            ref: doc.reference_code,
+                          },
+                        )}
                         className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent"
                       >
                         <FileDown className="h-3.5 w-3.5" />{" "}
@@ -1026,14 +1119,23 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                                     : "rounded bg-muted px-1.5 py-0.5 font-medium text-muted-foreground"
                                 }
                               >
-                                {p.participant_role}
+                                {workflowText(
+                                  t,
+                                  `workflow.role.${p.participant_role}`,
+                                )}
                               </span>
                             </span>
                             <button
                               type="button"
                               onClick={() => onUnshare(doc, p.email)}
                               disabled={shareBusy}
-                              aria-label={`Remove access for ${p.email}`}
+                              aria-label={workflowText(
+                                t,
+                                "workflow.remove_access",
+                                {
+                                  email: p.email,
+                                },
+                              )}
                               className="rounded p-1 text-muted-foreground hover:bg-accent disabled:opacity-50"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -1042,7 +1144,7 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                         ))}
                         {(participants[doc.id] ?? []).length === 0 && (
                           <li className="text-xs text-muted-foreground">
-                            Not shared — invite a reviewer or viewer by email.
+                            {workflowText(t, "workflow.not_shared")}
                           </li>
                         )}
                       </ul>
@@ -1065,8 +1167,12 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                           aria-label={t("Invite role")}
                           className="rounded-md border bg-background px-3 py-2 text-sm"
                         >
-                          <option value="reviewer">{t("Reviewer")}</option>
-                          <option value="viewer">{t("Viewer")}</option>
+                          <option value="reviewer">
+                            {workflowText(t, "workflow.role.reviewer")}
+                          </option>
+                          <option value="viewer">
+                            {workflowText(t, "workflow.role.viewer")}
+                          </option>
                         </select>
                         <button
                           type="button"
@@ -1094,7 +1200,13 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                               type="button"
                               onClick={() => onDownloadAttachment(a)}
                               className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
-                              aria-label={`Download ${a.file_name}`}
+                              aria-label={workflowText(
+                                t,
+                                "workflow.download_file",
+                                {
+                                  name: a.file_name,
+                                },
+                              )}
                             >
                               <Paperclip className="h-3.5 w-3.5 shrink-0" />
                               <span className="truncate font-medium text-foreground">
@@ -1109,7 +1221,13 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                               <button
                                 type="button"
                                 onClick={() => onDownloadAttachment(a)}
-                                aria-label={`Get link for ${a.file_name}`}
+                                aria-label={workflowText(
+                                  t,
+                                  "workflow.file_link",
+                                  {
+                                    name: a.file_name,
+                                  },
+                                )}
                                 className="rounded p-1 text-muted-foreground hover:bg-accent"
                               >
                                 <Download className="h-3.5 w-3.5" />
@@ -1118,7 +1236,13 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                                 type="button"
                                 onClick={() => onDeleteAttachment(doc, a)}
                                 disabled={attachBusy}
-                                aria-label={`Delete ${a.file_name}`}
+                                aria-label={workflowText(
+                                  t,
+                                  "workflow.delete_file",
+                                  {
+                                    name: a.file_name,
+                                  },
+                                )}
                                 className="rounded p-1 text-muted-foreground hover:bg-accent disabled:opacity-50"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1134,7 +1258,10 @@ export function WorkflowTab({ projectId, currency }: WorkflowTabProps) {
                       </ul>
                       <label className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-lg border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50">
                         <Paperclip className="h-4 w-4" />
-                        {attachBusy ? "Working…" : "Add file"}
+                        {workflowText(
+                          t,
+                          attachBusy ? "workflow.working" : "workflow.add_file",
+                        )}
                         <input
                           type="file"
                           className="hidden"
