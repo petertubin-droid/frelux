@@ -50,6 +50,7 @@ import {
   onConsentChange,
 } from "@/lib/ad-consent";
 import { firstBlockingGate, markAdGate } from "@/lib/ad-gate";
+import { isInstalledApp } from "@/lib/app-mode";
 import { useCommandPalette } from "@/components/ui/useCommandPalette";
 import { loadAdRuntime } from "@/lib/ad-runtime";
 
@@ -257,6 +258,7 @@ export default function Layout() {
       authLoading: Boolean(authLoading),
       hasConsentChoice: hasAnyConsentChoice(),
       slowNetwork: !shouldLoadAdSdks(),
+      installedApp: isInstalledApp(),
     });
     if (blocked) {
       markAdGate(blocked);

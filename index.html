@@ -122,6 +122,30 @@
         // explicitly declined advertising pauses requests, and accepting lifts
         // non-personalised mode.
         window.adsbygoogle.requestNonPersonalizedAds = 1;
+        // Installed app (Google Play / home screen): Google Play bans web ads
+        // inside an app wrapper, so requests stay paused for the whole session
+        // and the app's own gate (src/lib/app-mode.ts) never lifts them.
+        // Keep this check in step with isAppEnvironment there.
+        try {
+          var inApp =
+            sessionStorage.getItem("frelux_app_mode") === "1" ||
+            new URLSearchParams(location.search).get("source") === "app" ||
+            document.referrer.indexOf("android-app://") === 0 ||
+            (window.matchMedia &&
+              window.matchMedia(
+                "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)",
+              ).matches) ||
+            navigator.standalone === true;
+          if (inApp) {
+            window.__FRELUX_APP_MODE__ = true;
+            window.adsbygoogle.pauseAdRequests = 1;
+            document.documentElement.setAttribute("data-app-mode", "app");
+            try { sessionStorage.setItem("frelux_app_mode", "1"); } catch (e) {}
+            return;
+          }
+        } catch (error) {
+          /* detection failed: treat as a browser tab */
+        }
         try {
           var raw = localStorage.getItem("frelux_cookie_consent");
           if (!raw) return;

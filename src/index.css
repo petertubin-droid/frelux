@@ -4147,3 +4147,13 @@ html[data-frelux-wide-view="true"]
 .plan-studio-window .studio-titlebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"])[aria-label="Plan name"]:focus {
   background-color: hsl(255 12% 20%);
 }
+
+/* Installed app (Google Play / home screen): Google Play bans web ads inside
+   an app wrapper. Ad requests never start there (index.html, lib/app-mode.ts);
+   this also hides any ad container or auto-placed unit that slips through. */
+html[data-app-mode] ins.adsbygoogle,
+html[data-app-mode] .google-auto-placed,
+html[data-app-mode] .frelux-ad-unit,
+html[data-app-mode] [data-ad-slot-key] {
+  display: none !important;
+}

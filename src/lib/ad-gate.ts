@@ -12,6 +12,7 @@
 export type AdGateReason =
   | "not-run"
   | "admin-route"
+  | "installed-app"
   | "entitlement-loading"
   | "paid"
   | "no-consent"
@@ -27,6 +28,8 @@ export type AdGateReason =
 export const AD_GATE_LABELS: Record<AdGateReason, string> = {
   "not-run": "Ad injection has not run yet on this page",
   "admin-route": "Admin routes never load ad SDKs",
+  "installed-app":
+    "Running as the installed app (Google Play bans web ads there), no ad SDKs",
   "entitlement-loading": "Waiting for the sign-in state to resolve",
   paid: "The signed-in viewer is a paid subscriber",
   "no-consent": "The visitor has not answered the cookie banner (no longer blocks AdSense)",
@@ -97,6 +100,8 @@ export interface AdGateInput {
    */
   hasConsentChoice: boolean;
   slowNetwork: boolean;
+  /** Running as the installed Android / home-screen app. */
+  installedApp?: boolean;
 }
 
 /**
@@ -105,6 +110,7 @@ export interface AdGateInput {
  */
 export function firstBlockingGate(input: AdGateInput): AdGateReason | null {
   if (input.pathname.startsWith("/admin")) return "admin-route";
+  if (input.installedApp) return "installed-app";
   if (input.authLoading) return "entitlement-loading";
   if (input.isPaid) return "paid";
   // No consent gate here: AdSense runs non-personalised until the visitor

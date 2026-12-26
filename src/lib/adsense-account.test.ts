@@ -50,8 +50,15 @@ describe("AdSense account hygiene", () => {
       html.indexOf("window.adsbygoogle = window.adsbygoogle || []"),
       html.indexOf("</script>", html.indexOf("window.adsbygoogle = window.adsbygoogle")),
     );
-    const pauseAt = boot.indexOf("pauseAdRequests = 1");
-    const refusalAt = boot.indexOf("stored.categories.advertising === true");
+    // The installed app pauses for the whole session (Google Play bans web
+    // ads in an app wrapper); a crawler or browser tab never takes that branch.
+    const appStart = boot.indexOf("var inApp");
+    const appEnd = boot.indexOf("return;", appStart);
+    expect(appStart).toBeGreaterThan(-1);
+    expect(boot.slice(appStart, appEnd)).toContain("pauseAdRequests = 1");
+    const browserBoot = boot.slice(0, appStart) + boot.slice(appEnd);
+    const pauseAt = browserBoot.indexOf("pauseAdRequests = 1");
+    const refusalAt = browserBoot.indexOf("stored.categories.advertising === true");
     expect(pauseAt).toBeGreaterThan(-1);
     expect(refusalAt).toBeGreaterThan(-1);
     // A pause that appears before the consent branch would hit the crawler too.

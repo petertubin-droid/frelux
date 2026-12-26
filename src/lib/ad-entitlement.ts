@@ -15,6 +15,8 @@
  * "Not known yet" therefore means "no ads", never "free".
  */
 
+import { isInstalledApp } from "@/lib/app-mode";
+
 export interface AdEntitlement {
   /** True when the signed-in viewer holds an active paid plan. */
   isPaid: boolean;
@@ -30,6 +32,8 @@ export function adsAllowedForViewer({
   isPaid,
   loading,
 }: AdEntitlement): boolean {
+  // Google Play forbids web ad networks inside the Android app.
+  if (isInstalledApp()) return false;
   if (loading) return false;
   return !isPaid;
 }

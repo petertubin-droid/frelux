@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
+import { isInstalledApp } from "@/lib/app-mode";
 import {
   canServeProviderAds,
   onConsentChange,
@@ -259,7 +260,7 @@ export default function AdSlot({
     let cancelled = false;
     // Paid subscribers never see ads, resolve to "none" without fetching
     // config or logging impressions.
-    if (isPaid) {
+    if (isPaid || isInstalledApp()) {
       setResolved("none");
       return;
     }
@@ -1121,8 +1122,9 @@ export default function AdSlot({
     }
   }, [resolved, slotKey]);
 
-  // Paid subscribers never see ads
-  if (isPaid) return null;
+  // Paid subscribers never see ads, and neither does the installed app
+  // (Google Play bans web ad networks inside an app wrapper).
+  if (isPaid || isInstalledApp()) return null;
 
   if (resolved === null) return null;
   if (resolved === "none") {

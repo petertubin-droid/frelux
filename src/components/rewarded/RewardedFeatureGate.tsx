@@ -1,3 +1,4 @@
+import { isInstalledApp } from "@/lib/app-mode";
 import { Lock, CheckCircle2, Clock } from "lucide-react";
 import { useRewardedAccess, formatExpiry } from "@/lib/rewarded-access";
 import { RewardedAdModal } from "./RewardedAdModal";
@@ -22,8 +23,9 @@ export function RewardedFeatureGate({
   const access = useRewardedAccess(toolKey);
   const { isPaid } = useAuth();
 
-  // Paid subscribers bypass the ad gate entirely
-  if (isPaid) {
+  // Paid subscribers bypass the ad gate entirely. So does the installed app:
+  // it cannot show the ad, so the tool is simply open there.
+  if (isPaid || isInstalledApp()) {
     return <>{children(access)}</>;
   }
 
