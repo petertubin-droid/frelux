@@ -96,14 +96,31 @@ export const BOARD_SIZE_LABELS: Record<BoardSize, string> = {
 };
 export const BOARD_SIZE_KEY = "frelux.plan-board-size";
 
-export function storedBoardSize(): BoardSize {
+/**
+ * Has this visitor chosen a board size on this device?
+ *
+ * Admin > Plan Studio sets the size a first-time visitor opens at, and a
+ * visitor who has picked their own size keeps it: their choice is a preference
+ * about their screen, not something a site setting should overwrite.
+ */
+export function hasStoredBoardSize(): boolean {
+  try {
+    return BOARD_SIZES.includes(
+      window.localStorage.getItem(BOARD_SIZE_KEY) as BoardSize,
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function storedBoardSize(fallback: BoardSize = "standard"): BoardSize {
   try {
     const stored = window.localStorage.getItem(BOARD_SIZE_KEY);
     return BOARD_SIZES.includes(stored as BoardSize)
       ? (stored as BoardSize)
-      : "standard";
+      : fallback;
   } catch {
-    return "standard";
+    return fallback;
   }
 }
 

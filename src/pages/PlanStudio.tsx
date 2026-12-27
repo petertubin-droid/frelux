@@ -95,6 +95,7 @@ import {
   BOARD_SIZE_LABELS,
   BOARD_SIZES,
   type BoardSize,
+  hasStoredBoardSize,
   isTypingTarget,
   lengthReadout,
   routesKeyToBoard,
@@ -104,6 +105,7 @@ import {
   storedBoardSize,
   typedToMetres,
 } from "@/components/plans/studio/studio-helpers";
+import { usePlanStudioSettings } from "@/lib/plans/plan-studio-settings";
 import {
   readLibrary,
   type SavedPreset,
@@ -440,6 +442,10 @@ export default function PlanStudio() {
     studioWindowObserver.current = observer;
   }, []);
   const [floor, setFloor] = useState(0);
+  // Admin > Plan Studio: the board's heights, the size it opens at, autosave and
+  // the tour. Read from site_settings, so the admin's change reaches every
+  // visitor; a row that says nothing leaves the studio exactly as it shipped.
+  const planStudio = usePlanStudioSettings();
   // Kept out of this component's state so an autosave never redraws the studio.
   const autosaveStore = useAutosaveStore();
   const setAutosaveState = autosaveStore.set;
@@ -509,6 +515,17 @@ export default function PlanStudio() {
   const [furnitureGroup, setFurnitureGroup] =
     useState<FurnitureGroup>("bedroom");
   const [boardSize, setBoardSize] = useState<BoardSize>(storedBoardSize);
+  /**
+   * Open at the size the admin set, once the site settings arrive, unless this
+   * visitor has already chosen a size on this device.
+   */
+  const appliedDefaultBoardSizeRef = useRef(false);
+  useEffect(() => {
+    if (!planStudio.loaded || appliedDefaultBoardSizeRef.current) return;
+    appliedDefaultBoardSizeRef.current = true;
+    if (hasStoredBoardSize()) return;
+    setBoardSize(planStudio.defaultBoardSize);
+  }, [planStudio.loaded, planStudio.defaultBoardSize]);
   /**
    * A move is taken as the board gives it, to the millimetre.
    *
@@ -726,6 +743,7 @@ export default function PlanStudio() {
   // during edits so dragging stays smooth, and flush immediately on exit or
   // refresh so work is never lost.
   useEffect(() => {
+    if (!planStudio.autosaveEnabled) return;
     if (skipInitialAutosaveRef.current) return;
     const meaningful = isMeaningfulDraft(document);
     if (!meaningful) return;
@@ -754,9 +772,10 @@ export default function PlanStudio() {
         autosaveTimerRef.current = null;
       }
     };
-  }, [document, floor]);
+  }, [document, floor, planStudio.autosaveEnabled]);
 
   useEffect(() => {
+    if (!planStudio.autosaveEnabled) return;
     const flushNow = () => {
       if (autosaveTimerRef.current !== null) {
         window.clearTimeout(autosaveTimerRef.current);
@@ -783,7 +802,7 @@ export default function PlanStudio() {
       window.removeEventListener("pagehide", flushNow);
       window.document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [planStudio.autosaveEnabled]);
 
   /**
    * Furniture and hand-drawn walls belong to one floor. Changing floor used to
@@ -1526,6 +1545,12 @@ export default function PlanStudio() {
     () =>
       searchParams.get("tutorial") !== "1" && readTutorialState() === "unseen",
   );
+  // An explicit ?tutorial=1 link is a request, so it always opens; the offer is
+  // the site's invitation, and Admin > Plan Studio can switch it off.
+  useEffect(() => {
+    if (!planStudio.loaded || planStudio.tutorialEnabled) return;
+    setTutorialOffer(false);
+  }, [planStudio.loaded, planStudio.tutorialEnabled]);
   // Stable handlers keep the written guide below the board from re-rendering
   // on every drag of a room.
   const openTutorial = useCallback((index = 0) => {
@@ -2196,7 +2221,16 @@ export default function PlanStudio() {
                           : "Not saved yet"}
                     </span>
                   </span>
-                  <AutosaveBadge store={autosaveStore} />
+                  {planStudio.autosaveEnabled ? (
+                    <AutosaveBadge store={autosaveStore} />
+                  ) : (
+                    <span
+                      className="text-xs text-muted-foreground"
+                      data-testid="autosave-off"
+                    >
+                      Autosave off
+                    </span>
+                  )}
                 </div>
                 <div
                   id="studio-board"
@@ -2930,6 +2964,7 @@ export default function PlanStudio() {
                         fullscreen: boardView.fullscreen,
                         landscape: boardView.landscape,
                         workspace: boardView.workspace,
+                        heights: planStudio.boardHeights,
                       })} plan-studio-sheet`}
                       // Light architectural drafting paper framed by the dark CAD workspace.
                       data-sheet-theme="cad-light"
