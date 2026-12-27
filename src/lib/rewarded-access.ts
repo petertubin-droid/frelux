@@ -109,7 +109,7 @@ function _endOfDayISO(): string {
 
 // ─────────────────────────────────────────────────────────
 // Client-side daily count and cooldown, UX hints only.
-// Real enforcement is server-side in the grant-rewarded-unlock
+// Real enforcement is server-side in the verify-rewarded-ad
 // edge function. These provide immediate feedback without
 // a round-trip, but can be bypassed (that's OK, the server
 // is the source of truth).
@@ -465,12 +465,14 @@ export function useRewardedAccess(toolKey: string): RewardedAccess {
     ): Promise<void> => {
       try {
         const { data, error: fnError } = await supabase.functions.invoke(
-          "grant-rewarded-unlock",
+          "verify-rewarded-ad",
           {
             body: {
               toolKey,
               clientHash,
               adProvider: provider,
+              adEventId: `${toolKey}:${clientHash}`,
+              mode: "unlock_feature",
             },
           },
         );

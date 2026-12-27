@@ -96,3 +96,12 @@ verify_jwt = false
 # verified message sender (for Pro Connect), admin role (for broadcasts), or
 # the signed-in user for their own test notification.
 verify_jwt = false
+
+# AdMob calls the SSV callback (GET) server-to-server without a JWT; the
+# callback is authenticated by Google's ECDSA signature instead.
+[functions.verify-rewarded-ad]
+verify_jwt = false
+
+# Store app purchases: signed-in users only (the function also checks).
+[functions.store-purchase-verify]
+verify_jwt = true

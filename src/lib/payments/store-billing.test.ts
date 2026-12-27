@@ -144,7 +144,7 @@ describe("the cordova-plugin-purchase adapter", () => {
 
   it("ties purchases to the FRELUX account and sends the Play purchase token", async () => {
     const f = fakeCdv();
-    const adapter = createCdvPurchaseAdapter("android", f.cdv)!;
+    const adapter = createCdvPurchaseAdapter("android", f.cdv as never)!;
     const onApproved = vi.fn();
     await adapter.init(["frelux_pro_monthly"], "0b1c-uuid", onApproved);
     expect(f.store.obfuscator).toBe("disabled");
@@ -163,7 +163,7 @@ describe("the cordova-plugin-purchase adapter", () => {
 
   it("sends the App Store transaction ID on iOS", async () => {
     const f = fakeCdv();
-    const adapter = createCdvPurchaseAdapter("ios", f.cdv)!;
+    const adapter = createCdvPurchaseAdapter("ios", f.cdv as never)!;
     const onApproved = vi.fn();
     await adapter.init(["frelux_pro_monthly"], "u", onApproved);
     f.approve({ transactionId: "2000001", products: [{ id: "frelux_pro_monthly" }], finish: vi.fn() });
@@ -171,8 +171,8 @@ describe("the cordova-plugin-purchase adapter", () => {
   });
 
   it("tells a cancelled sheet apart from a store error", async () => {
-    expect(await createCdvPurchaseAdapter("android", fakeCdv({ code: 6777006 }).cdv)!.order("p")).toEqual({ cancelled: true });
-    expect(await createCdvPurchaseAdapter("android", fakeCdv({ code: 1, message: "Item unavailable" }).cdv)!.order("p")).toEqual({
+    expect(await createCdvPurchaseAdapter("android", fakeCdv({ code: 6777006 }).cdv as never)!.order("p")).toEqual({ cancelled: true });
+    expect(await createCdvPurchaseAdapter("android", fakeCdv({ code: 1, message: "Item unavailable" }).cdv as never)!.order("p")).toEqual({
       cancelled: false, error: "Item unavailable",
     });
   });

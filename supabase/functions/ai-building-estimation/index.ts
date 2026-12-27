@@ -72,7 +72,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 /**
- * Check for an active rewarded unlock (granted by grant-rewarded-unlock
+ * Check for an active rewarded unlock (granted by verify-rewarded-ad
  * after a real Monetag rewarded ad). If the client (or, when signed in,
  * the user) has an unexpired unlock for the image_estimator tool, the
  * daily free-usage limit does not apply.

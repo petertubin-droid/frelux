@@ -1,4 +1,6 @@
 import { isInstalledApp } from "@/lib/app-mode";
+import { getNativePlatform } from "@/lib/native/platform";
+import { NativeRewardedGate } from "./NativeRewardedGate";
 import { Lock, CheckCircle2, Clock } from "lucide-react";
 import { useRewardedAccess, formatExpiry } from "@/lib/rewarded-access";
 import { RewardedAdModal } from "./RewardedAdModal";
@@ -21,13 +23,31 @@ export function RewardedFeatureGate({
 }: Props) {
   const { t } = useLanguage();
   const access = useRewardedAccess(toolKey);
-  const { isPaid } = useAuth();
+  const { isPaid, user } = useAuth();
+  const nativePlatform = getNativePlatform();
 
-  // Paid subscribers bypass the ad gate entirely. So does the installed app:
-  // it cannot show the ad, so the tool is simply open there.
-  if (isPaid || isInstalledApp()) {
-    return <>{children(access)}</>;
+  // Paid subscribers bypass the ad gate entirely.
+  if (isPaid) return <>{children(access)}</>;
+
+  // The store app shows AdMob rewarded videos (web ad networks are not
+  // allowed there).
+  if (nativePlatform) {
+    return (
+      <NativeRewardedGate
+        access={access}
+        platform={nativePlatform}
+        userId={user?.id ?? null}
+        featureName={featureName}
+        features={features}
+      >
+        {children(access)}
+      </NativeRewardedGate>
+    );
   }
+
+  // A home-screen install of the website shows no ads at all, so the tool is
+  // simply open there.
+  if (isInstalledApp()) return <>{children(access)}</>;
 
   if (access.loading) {
     return (

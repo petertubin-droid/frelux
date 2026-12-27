@@ -1033,7 +1033,7 @@ function LockedView({
 }) {
   // Standard rewarded flow (same as the calculators): real Monetag
   // rewarded ad via the bridge, 5-second watch, client attestation,
-  // server-side grant through the grant-rewarded-unlock edge function.
+  // server-side grant through the verify-rewarded-ad edge function.
   // The old inline flow bypassed the real ad and sent no attestation
   // token, so the server always rejected the unlock.
   const rewarded = useRewardedAccess("image_estimator");
