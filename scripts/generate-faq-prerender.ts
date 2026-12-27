@@ -173,7 +173,7 @@ const hubContent = [
 
 routes.push({
   path: "/faq",
-  title: "Construction and Material Questions, Answered | FRELUX SMART CALC",
+  title: "Construction & Material Questions, Answered | FRELUX",
   description:
     "Every construction question FRELUX answers, by trade: how each calculator works, the arithmetic behind the quantity, and what it refuses to assume.",
   content: hubContent,

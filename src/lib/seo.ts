@@ -44,6 +44,7 @@ export interface SeoMeta {
   ogType?: string;
   twitterSite?: string;
   ogImage?: string;
+  ogImageAlt?: string;
   noIndex?: boolean;
   keywords?: string;
   structuredData?: object;
@@ -57,6 +58,32 @@ export interface SeoMeta {
 }
 
 const DEFAULT_OG_IMAGE = `${SITE_URL}/social-cover.png`;
+const HUB_OG_IMAGES: Record<string, { image: string; alt: string }> = {
+  "/plan-studio": {
+    image: `${SITE_URL}/og/plan-studio.png`,
+    alt: "FRELUX Plan Studio: free 2D and 3D floor plan editor with angled rooms and curved walls",
+  },
+  "/floor-plan-ocr": {
+    image: `${SITE_URL}/og/floor-plan-ocr.png`,
+    alt: "FRELUX Floor Plan OCR: convert a floor plan photo into an editable drawing in your browser",
+  },
+  "/boq-generator": {
+    image: `${SITE_URL}/og/boq-generator.png`,
+    alt: "FRELUX BOQ Generator: measured bills of quantities priced in your local currency",
+  },
+  "/build-to-roof-estimator": {
+    image: `${SITE_URL}/og/build-to-roof-estimator.png`,
+    alt: "FRELUX Build-to-Roof Estimator: foundation to roof material quantities and costs",
+  },
+  "/material-price-index": {
+    image: `${SITE_URL}/og/material-price-index.png`,
+    alt: "FRELUX Material Price Index: verified construction material prices by market",
+  },
+  "/colors": {
+    image: `${SITE_URL}/og/colors.png`,
+    alt: "FRELUX Paint Color Library: browse shades and calculate room paint quantities",
+  },
+};
 
 function setMeta(attr: "name" | "property", key: string, content: string) {
   let el = document.head.querySelector(
@@ -185,7 +212,12 @@ export function useSeo(meta: SeoMeta | null) {
         : `${trimmedCanonical.startsWith("/") ? trimmedCanonical : `/${trimmedCanonical}`}/`;
     const canonicalUrl = `${SITE_URL}${canonicalPath}`;
     const seoLocale = localeFromPathname(window.location.pathname);
-    const ogImage = meta.ogImage ?? DEFAULT_OG_IMAGE;
+    const hubOg = HUB_OG_IMAGES[pathname];
+    const ogImage = meta.ogImage ?? hubOg?.image ?? DEFAULT_OG_IMAGE;
+    const ogImageAlt =
+      meta.ogImageAlt ??
+      hubOg?.alt ??
+      (fullTitle.includes("FRELUX") ? fullTitle : `${fullTitle} | FRELUX`);
 
     // Primary meta
     document.title = fullTitle;
@@ -208,7 +240,7 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("property", "og:image", ogImage);
     setMeta("property", "og:image:width", "1200");
     setMeta("property", "og:image:height", "630");
-    setMeta("property", "og:image:alt", `${fullTitle}: FRELUX`);
+    setMeta("property", "og:image:alt", ogImageAlt);
     setMeta(
       "property",
       "og:locale",
@@ -237,7 +269,7 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("name", "twitter:title", fullTitle);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", ogImage);
-    setMeta("name", "twitter:image:alt", `${fullTitle}: FRELUX`);
+    setMeta("name", "twitter:image:alt", ogImageAlt);
     if (meta.twitterSite) {
       setMeta("name", "twitter:site", meta.twitterSite);
       setMeta("name", "twitter:creator", meta.twitterSite);

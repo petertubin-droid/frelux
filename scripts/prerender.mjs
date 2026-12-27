@@ -7308,7 +7308,7 @@ for (const route of routes) {
   // canonical is a redirect loop for Googlebot (GSC: "Page with redirect").
   const canonicalUrl =
     route.canonical ||
-    `${SITE_URL}${route.path}${route.path === "/" ? "" : "/"}`;
+    `${SITE_URL}${route.path.endsWith("/") ? route.path : `${route.path}/`}`;
   if (html.includes('rel="canonical"')) {
     html = html.replace(
       /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/,
@@ -7321,12 +7321,45 @@ for (const route of routes) {
     );
   }
 
+  const escAttr = (v) => String(v ?? "").replace(/"/g, "&quot;");
+  const hubOgMap = {
+    "/plan-studio": {
+      image: `${SITE_URL}/og/plan-studio.png`,
+      alt: "FRELUX Plan Studio: free 2D and 3D floor plan editor with angled rooms and curved walls",
+    },
+    "/floor-plan-ocr": {
+      image: `${SITE_URL}/og/floor-plan-ocr.png`,
+      alt: "FRELUX Floor Plan OCR: convert a floor plan photo into an editable drawing in your browser",
+    },
+    "/boq-generator": {
+      image: `${SITE_URL}/og/boq-generator.png`,
+      alt: "FRELUX BOQ Generator: measured bills of quantities priced in your local currency",
+    },
+    "/build-to-roof-estimator": {
+      image: `${SITE_URL}/og/build-to-roof-estimator.png`,
+      alt: "FRELUX Build-to-Roof Estimator: foundation to roof material quantities and costs",
+    },
+    "/material-price-index": {
+      image: `${SITE_URL}/og/material-price-index.png`,
+      alt: "FRELUX Material Price Index: verified construction material prices by market",
+    },
+    "/colors": {
+      image: `${SITE_URL}/og/colors.png`,
+      alt: "FRELUX Paint Color Library: browse shades and calculate room paint quantities",
+    },
+  };
+  const routeKey = route.path.replace(/\/$/, "") || "/";
+  const routeOg = hubOgMap[routeKey];
+  const routeOgImage = route.ogImage || routeOg?.image || ogImage;
+  const routeOgAlt = route.ogImageAlt || routeOg?.alt || route.title;
+
   // OG tags
   const ogReplacements = [
-    ["og:title", route.title],
-    ["og:description", route.ogDescription || route.description],
+    ["og:title", escAttr(route.title)],
+    ["og:description", escAttr(route.ogDescription || route.description)],
     ["og:url", canonicalUrl],
-    ["og:image", ogImage],
+    ["og:image", routeOgImage],
+    ["og:image:alt", escAttr(routeOgAlt)],
   ];
   for (const [prop, val] of ogReplacements) {
     const regex = new RegExp(
@@ -7344,12 +7377,12 @@ for (const route of routes) {
       );
     }
   }
-
   // Twitter
   const twReplacements = [
-    ["twitter:title", route.title],
-    ["twitter:description", route.ogDescription || route.description],
-    ["twitter:image", ogImage],
+    ["twitter:title", escAttr(route.title)],
+    ["twitter:description", escAttr(route.ogDescription || route.description)],
+    ["twitter:image", routeOgImage],
+    ["twitter:image:alt", escAttr(routeOgAlt)],
   ];
   for (const [prop, val] of twReplacements) {
     const regex = new RegExp(
@@ -7359,7 +7392,6 @@ for (const route of routes) {
       html = html.replace(regex, `<meta name="${prop}" content="${val}" />`);
     }
   }
-
   // Robots
   const robotsContent =
     route.robots ||

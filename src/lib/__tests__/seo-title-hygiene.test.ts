@@ -92,4 +92,38 @@ describe("SEO title and metadata hygiene", () => {
     const headers = read("public/_headers");
     expect(headers).not.toContain("X-XSS-Protection");
   });
+
+  it("ships tailored 1200x630 social preview cards for top hubs and wires og:image:alt", () => {
+    const prerender = read("scripts/prerender.mjs");
+    const seoTs = read("src/lib/seo.ts");
+    const faqGen = read("scripts/generate-faq-prerender.ts");
+    const faqBuilt = read("scripts/generated/faq-prerender.mjs");
+    const seoMap = read("scripts/seo-content-map.mjs");
+    const indexHtml = read("index.html");
+
+    for (const file of [
+      "public/og/plan-studio.png",
+      "public/og/floor-plan-ocr.png",
+      "public/og/boq-generator.png",
+      "public/og/build-to-roof-estimator.png",
+      "public/og/material-price-index.png",
+      "public/og/colors.png",
+    ]) {
+      const buf = readFileSync(join(ROOT, file));
+      expect(buf.subarray(0, 8).toString("hex"), file).toBe("89504e470d0a1a0a");
+      expect(buf.readUInt32BE(16), `${file} width`).toBe(1200);
+      expect(buf.readUInt32BE(20), `${file} height`).toBe(630);
+    }
+
+    expect(prerender).toContain("og:image:alt");
+    expect(prerender).toContain("twitter:image:alt");
+    expect(prerender).toContain("route.ogImage || routeOg?.image");
+    expect(seoTs).toContain("HUB_OG_IMAGES");
+    expect(faqGen).not.toContain("FRELUX SMART CALC");
+    expect(faqBuilt).not.toContain("FRELUX SMART CALC");
+    expect(indexHtml).toContain('"url": "https://freluxtools.com/"');
+    expect(seoMap).toContain('href="/plan-studio/"');
+    expect(seoMap).toContain('href="/floor-plan-ocr/"');
+    expect(seoMap).toContain('href="/material-prices/"');
+  });
 });
