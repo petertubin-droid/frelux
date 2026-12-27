@@ -104,7 +104,7 @@ export function evaluateAppleTransaction(
   };
 }
 
-/** Reads a JWS payload without checking it; only for answers fetched from Apple over TLS with our key. */
+/** Reads a JWS payload without checking it. Not for trust decisions: store-apis uses verifyAppleJws. */
 export function decodeJwsPayload<T>(jws: string): T | null {
   const part = jws.split(".")[1];
   if (!part) return null;

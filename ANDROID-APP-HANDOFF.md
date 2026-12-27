@@ -47,6 +47,14 @@ billing and stays ad-free.
 - `grant-rewarded-unlock` removed (was a refusal stub); its slot is used by
   `store-purchase-verify` (project is at the 100-function limit).
 
+### Apple signature check
+App Store transactions are trusted only after `_shared/apple-jws.ts` checks
+Apple's ES256 signature, the three-certificate chain to the pinned Apple Root
+CA - G3 (SHA-256 `63:34:3A:BF…91:79`), Apple's leaf/intermediate markers and
+validity at `signedDate`. 8 tests with a throwaway test chain; also run once
+under Deno. Not yet tried with a real sandbox purchase (needs the App Store
+setup).
+
 ### Offline tests in CI
 `e2e/offline-app.spec.ts` (6 tests) now runs in CI's E2E job as its own step
 (`npm run test:offline`, service workers on). The normal E2E config skips it,

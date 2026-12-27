@@ -7,7 +7,8 @@
 //   APPLE_IAP_KEY_ID, APPLE_IAP_ISSUER_ID, APPLE_IAP_PRIVATE_KEY (.p8 text)
 //   APPLE_BUNDLE_ID                   e.g. com.freluxtools.app
 // =========================================================
-import { decodeJwsPayload, type AppleTransactionPayload, type GoogleSubscriptionV2 } from "./store-purchase-rules.ts";
+import { verifyAppleJws } from "./apple-jws.ts";
+import { type AppleTransactionPayload, type GoogleSubscriptionV2 } from "./store-purchase-rules.ts";
 
 const enc = new TextEncoder();
 const b64url = (bytes: Uint8Array | string) =>
@@ -115,7 +116,8 @@ export async function fetchAppleTransaction(transactionId: string): Promise<Appl
     if (res.status === 404) continue;
     if (!res.ok) throw new Error(`App Store answered ${res.status}`);
     const { signedTransactionInfo } = (await res.json()) as { signedTransactionInfo?: string };
-    return signedTransactionInfo ? decodeJwsPayload<AppleTransactionPayload>(signedTransactionInfo) : null;
+    // Trusted only when Apple's signature and certificate chain check out.
+    return signedTransactionInfo ? verifyAppleJws<AppleTransactionPayload>(signedTransactionInfo) : null;
   }
   return null;
 }
