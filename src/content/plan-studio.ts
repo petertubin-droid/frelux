@@ -48,7 +48,7 @@ export const PLAN_STUDIO_FEATURE_LIST: readonly string[] = [
   "Multi-storey building editor with floor tabs, copy-from-floor-below and staircase checks",
   "Room, staircase and outdoor space palettes (balconies, sit-outs and exterior spaces) with exact dimension entry and rotation",
   "Editable outer, curved, bent, shifted and internal partition walls with edge-sliding, wall deletion and room joining",
-  "Six door styles (single, double, sliding, pocket, bifold, archway) and six window styles (casement, sliding, fixed, louvre, frameless glass, tall frameless glass) with configurable panes",
+  "Six door styles (single, double, sliding, pocket, bifold, archway) and fourteen window styles (casement, sliding, fixed, louvre, frameless glass, tall frameless glass, awning, hopper, tilt and turn, pivot, sash, clerestory, bay and bow) with configurable panes",
   "Furniture and fixture library (bedroom, living, kitchen, bathroom, office) with overlap and door-blocking checks",
   "Realistic 3D building view with procedural plaster, roof tile, timber, tile, concrete and walnut textures, lighting moods (Morning, Noon, Golden hour, Studio), foundation plinth, cutaway, 6 camera angles and PNG export",
   "Realistic movable 2D elevation views (Front, Rear, Right and Left) with projected doors, windows, roof shading, datum dimensions, pan and zoom controls, and SVG export",
@@ -68,7 +68,7 @@ export const PLAN_STUDIO_ABOUT: AboutThisToolConfig = {
   name: "Plan Studio",
   category: "design",
   scope:
-    "Plan Studio is a free browser-based 2D drafting board, realistic 3D building viewer and movable 2D elevation studio for residential and light building plans. Start from a blank board, a published building plan, a photograph read with OCR, or a saved JSON file. Your active drawing automatically saves in your browser as you work so a refresh or exit will not lose progress. Draw rooms, staircases and outdoor spaces across multiple floors; reshape straight, shifted, bent or curved walls; place and edit six door styles and six window styles (including promoting counted living room openings directly onto walls); lay out furniture with clearance checks; inspect a textured 3D building model with lighting presets, roof styles and PNG export; pan and zoom all four realistic 2D elevations; check the footprint against your plot and setbacks; and measure areas, block counts and live costs as you draw.",
+    "Plan Studio is a free browser-based 2D drafting board, realistic 3D building viewer and movable 2D elevation studio for residential and light building plans. Start from a blank board, a published building plan, a photograph read with OCR, or a saved JSON file. Your active drawing automatically saves in your browser as you work so a refresh or exit will not lose progress. Draw rooms, staircases and outdoor spaces across multiple floors; reshape straight, shifted, bent or curved walls; place and edit six door styles and fourteen window styles, bay and bow windows included (including promoting counted living room openings directly onto walls); lay out furniture with clearance checks; inspect a textured 3D building model with lighting presets, roof styles and PNG export; pan and zoom all four realistic 2D elevations; check the footprint against your plot and setbacks; and measure areas, block counts and live costs as you draw.",
   inputs:
     "Starting source (blank board, published plan, OCR drawing photo, saved preset or JSON file), room names, uses, sizes and angles, floor count, wall thicknesses and shapes (straight, shift, bend or curve), door and window types, styles, widths, heights and positions, roof style and pitch, optional furniture items, plot width/depth and front/side/rear setbacks, and your selected market.",
   result:
@@ -127,7 +127,7 @@ export const PLAN_STUDIO_FAQS: PlanStudioFaq[] = [
   {
     question: "What door and window styles can I place?",
     answer:
-      "Plan Studio supports six door styles (single leaf, double, sliding, pocket, bifold and archway) and six window styles (casement, sliding, fixed, louvre, frameless glass and tall floor-to-ceiling frameless glass) with configurable pane counts. Drag any opening along its wall with magnet snapping to corners or centres.",
+      "Plan Studio supports six door styles (single leaf, double, sliding, pocket, bifold and archway) and fourteen window styles (casement, sliding, fixed, louvre, frameless glass, tall floor-to-ceiling frameless glass, awning, hopper, tilt and turn, pivot, sash, clerestory, and bay and bow windows that stand out from the wall) with configurable pane counts. Drag any opening along its wall with magnet snapping to corners or centres.",
   },
   {
     question: "Can I add furniture and check room clearances?",

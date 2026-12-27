@@ -15,6 +15,7 @@ export const TRANSLATED_FILES = [
   "src/components/plans/studio/BoardSelectionBar.tsx",
   "src/components/plans/studio/RoomListSection.tsx",
   "src/components/plans/studio/SelectedRoomSection.tsx",
+  "src/components/plans/StudioDrawingSheet.tsx",
 ];
 
 const localeDir = join(root, "src/lib/i18n/locales");

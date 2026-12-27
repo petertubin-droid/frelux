@@ -5,7 +5,9 @@
  */
 import type { PresetOpening, PresetRoom } from "@/lib/plans/preset-document";
 import {
+  bayProjectionMm,
   isFramelessStyle,
+  isProjectingStyle,
   openingStyleOf,
   panesOf,
 } from "@/lib/plans/opening-styles";
@@ -191,6 +193,38 @@ function leafAndArc(
 }
 
 /**
+ * The outline of a bay or bow as [along, out] pairs in metres, from the start
+ * jamb to the end jamb. A bay: 45° cheeks and a straight front. A bow: a
+ * circular arc through both jambs that rises by the projection at its middle.
+ */
+export function projectionOutline(
+  style: "bay" | "bow",
+  width: number,
+  projection: number,
+): Array<[number, number]> {
+  if (style === "bay") {
+    const p = Math.min(projection, width / 2);
+    return [
+      [0, 0],
+      [p, p],
+      [width - p, p],
+      [width, 0],
+    ];
+  }
+  const r = (width * width) / (8 * projection) + projection / 2;
+  const half = Math.asin(Math.min(1, width / (2 * r)));
+  const points: Array<[number, number]> = [];
+  const steps = 12;
+  for (let i = 0; i <= steps; i += 1) {
+    const angle = -half + (2 * half * i) / steps;
+    const t = width / 2 + r * Math.sin(angle);
+    const out = r * Math.cos(angle) - (r - projection);
+    points.push([rd(t), rd(Math.max(0, out))]);
+  }
+  return points;
+}
+
+/**
  * The marks for one opening in its style. Windows: the frame as two lines
  * either side of the wall line, with pane divisions, a pair of overlapping
  * sashes, a glass line or louvre blades. Doors: a hinged leaf and its swing,
@@ -254,17 +288,88 @@ export function openingMarks(
     return marks;
   }
 
+  if (opening.category === "window" && isProjectingStyle(style)) {
+    // Bay and bow: the wall is open between two jambs and the window stands
+    // out from its outer face, glazed all round. A bay has 45° cheeks and a
+    // straight front; a bow is a shallow arc of lights. Drawn as the outer
+    // frame line and a glass line just inside it.
+    const p = bayProjectionMm(opening) / 1000;
+    marks.push(
+      seg("jamb", 0, -0.03, 0, 0.03),
+      seg("jamb", width, -0.03, width, 0.03),
+    );
+    const outline = projectionOutline(style, width, p);
+    const pathOf = (inset: number) =>
+      outline
+        .map(([t, depth], i) => {
+          const point = at(t, -Math.max(0, depth - inset));
+          return `${i ? "L" : "M"} ${rd(point.x)} ${rd(point.y)}`;
+        })
+        .join(" ");
+    marks.push({ type: "path", role: "frame", d: pathOf(0) });
+    marks.push({ type: "path", role: "glass", d: pathOf(0.03) });
+    // Mullions where the lights meet.
+    const corners = style === "bay" ? [1, 2] : [];
+    if (style === "bow") {
+      const lights = panesOf(opening);
+      const steps = outline.length - 1;
+      for (let i = 1; i < lights; i += 1) {
+        corners.push(Math.round((steps * i) / lights));
+      }
+    }
+    for (const index of corners) {
+      const [t, depth] = outline[index];
+      marks.push(seg("pane", t, -depth, t, -Math.max(0, depth - 0.05)));
+    }
+    return marks;
+  }
+
   if (opening.category === "window") {
     const f = 0.03;
     marks.push(seg("frame", 0, -f, width, -f), seg("frame", 0, f, width, f));
     marks.push(seg("jamb", 0, -f, 0, f), seg("jamb", width, -f, width, f));
     const panes = panesOf(opening);
-    if (style === "casement" || style === "fixed") {
+    if (
+      style === "casement" ||
+      style === "fixed" ||
+      style === "awning" ||
+      style === "hopper" ||
+      style === "tilt_turn" ||
+      style === "pivot" ||
+      style === "clerestory"
+    ) {
+      // Awning, hopper and tilt-and-turn read as a casement in plan: how
+      // they open shows on the elevation. A pivot is marked by a tick across
+      // each light at its pivot; a clerestory sits high in the wall, which a
+      // plan shows by drawing its frame dashed.
+      if (style === "clerestory") {
+        marks.length = 0;
+        marks.push(
+          seg("frame", 0, -f, width, -f, true),
+          seg("frame", 0, f, width, f, true),
+          seg("jamb", 0, -f, 0, f),
+          seg("jamb", width, -f, width, f),
+        );
+      }
+      if (style === "pivot") {
+        for (let i = 0; i < panes; i += 1) {
+          const mid = (width * (i + 0.5)) / panes;
+          marks.push(seg("sash", mid - 0.04, -f, mid + 0.04, f));
+        }
+      }
       for (let i = 1; i < panes; i += 1) {
         const t = (width * i) / panes;
         marks.push(seg("pane", t, -f, t, f));
       }
       if (style === "fixed") marks.push(seg("glass", 0, 0, width, 0));
+    } else if (style === "sash") {
+      // Two sashes, one in front of the other, the full width of the frame.
+      marks.push(seg("sash", 0, -0.012, width, -0.012));
+      marks.push(seg("sash", 0, 0.012, width, 0.012));
+      for (let i = 1; i < panes; i += 1) {
+        const t = (width * i) / panes;
+        marks.push(seg("pane", t, -f, t, f));
+      }
     } else if (style === "sliding") {
       const share = width / panes;
       for (let i = 0; i < panes; i += 1) {

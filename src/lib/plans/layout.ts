@@ -50,6 +50,8 @@ export interface PlanBay {
   y: number;
   w: number;
   depth: number;
+  /** Splayed (45° cheeks, the default) or a bow's shallow arc. */
+  shape?: "splayed" | "bow";
 }
 
 /** Open floor on an upper level, such as the stair well. */

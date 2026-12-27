@@ -429,3 +429,18 @@ the test.
   labels ("move Room 2", "rotate …"), door/window style names from `styleOptionsFor` and
   the palette size names are still English. Machine-free hand translations, not yet
   reviewed by native speakers.
+
+### Plan Studio: window types, bay and bow windows, user-written plan summary (2026-12-27)
+
+Done:
+- Window styles grew from 6 to 14: awning, hopper, tilt and turn, pivot, sash, clerestory, bay and bow (`src/lib/plans/opening-styles.ts`). Clerestory moves high in the wall (head 100 mm under the ceiling). Board marks per style in `preset-marks.ts`.
+- Bay (splayed, 45° cheeks) and bow (arc) windows stand out from the wall. `PresetOpening.projectionMm` (300–1200 mm, default 600) is saved, parsed, clamped and dropped when the window is made flat. Editable in the opening card ("Stands out mm"). A bay too narrow to leave a 600 mm front light is flagged (`bay-front-too-narrow`). Glass run and bay floor area helpers: `glazedRunMm`, `bayFloorAreaM2`.
+- Drawing view: bays and bows are drawn as projections with the presets' bay renderer (`studioBays`, `studioDrawingGeometry` in `studio-drawing.ts`; bow shape added to `PlanBay`/`bayPath`). The sheet grows to fit a projection on any side.
+- Plan summary is now the owner's own text (`PresetDocument.description`), shown only once a room is drawn, undoable; opening a catalogue plan no longer copies its generated summary in. Computed figures are labelled "Plan figures".
+- Translations for all new phrases and window names in 12 locales; `StudioDrawingSheet.tsx` added to the i18n key check.
+- Tests: `src/lib/plans/__tests__/window-styles-bay.test.ts` (10), `src/pages/PlanStudio.bay-summary.test.tsx` (4).
+
+Still open:
+- 3D shell and 2D elevations draw bay/bow windows as flat windows in the wall; the projection shows only on the board and Drawing sheet.
+- Bay floor area is not yet added to the measured floor area or pricing.
+- Playwright desktop/phone runs still need a machine where Chromium starts (sandbox lacks libglib).

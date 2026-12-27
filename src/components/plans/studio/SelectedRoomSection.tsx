@@ -72,6 +72,10 @@ import {
   styleHasPaneChoice,
   panesOf,
   MAX_PANES,
+  isProjectingStyle,
+  bayProjectionMm,
+  BAY_MIN_PROJECTION_MM,
+  BAY_MAX_PROJECTION_MM,
 } from "@/lib/plans/opening-styles";
 import { type BoardView } from "@/lib/plans/use-board-view";
 
@@ -830,6 +834,32 @@ export function SelectedRoomSection({
                                 </option>
                               ))}
                           </select>
+                        </label>
+                      ) : null}
+                      {opening.category === "window" &&
+                      isProjectingStyle(openingStyleOf(opening)) ? (
+                        <label className="block">
+                          <span className="text-[10px] uppercase text-muted-foreground">
+                            {t("Stands out mm")}
+                          </span>
+                          <DraftNumberField
+                            min={BAY_MIN_PROJECTION_MM}
+                            max={BAY_MAX_PROJECTION_MM}
+                            decimals={0}
+                            value={bayProjectionMm(opening)}
+                            aria-label={`Projection of ${opening.id}`}
+                            onCommit={(next) =>
+                              commit(
+                                (current) =>
+                                  updateOpening(current, selected.id, opening.id, {
+                                    projectionMm: Math.round(next),
+                                  }),
+                                `opening:${opening.id}:projection`,
+                                "change how far the bay stands out",
+                              )
+                            }
+                            className="w-full rounded border border-border bg-background px-1 py-0.5 text-xs tabular-nums"
+                          />
                         </label>
                       ) : null}
                     </div>

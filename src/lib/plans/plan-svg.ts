@@ -112,7 +112,7 @@ export function drawnOpeningMarks(
   ];
   const sideM = (wallPx / scale) / 4;
   if (opening.category === "window") {
-    const frameless = opening.style === "frameless" || opening.style === "frameless-tall" || opening.style === "fixed";
+    const frameless = opening.style === "frameless" || opening.style === "frameless_tall" || opening.style === "fixed";
     const glassOffsets = frameless ? [-sideM / 1.5, sideM / 1.5] : [-sideM, sideM];
     if (!frameless)
       out.push(`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${INK}" stroke-width="1" />`);
@@ -372,6 +372,31 @@ const FLOOR_TITLES = [
 /** A splayed bay: the cheeks at 45 degrees, glazed on all three faces. */
 function bayPath(bay: PlanBay): Array<[number, number]> {
   const { x, y, w, depth: d } = bay;
+  if (bay.shape === "bow") {
+    // A circular arc through both ends that rises by the depth at its middle.
+    const r = (w * w) / (8 * d) + d / 2;
+    const half = Math.asin(Math.min(1, w / (2 * r)));
+    const pts: Array<[number, number]> = [];
+    for (let i = 0; i <= 12; i += 1) {
+      const angle = -half + (2 * half * i) / 12;
+      const along = w / 2 + r * Math.sin(angle);
+      const out = Math.max(0, r * Math.cos(angle) - (r - d));
+      switch (bay.side) {
+        case "front":
+          pts.push([x + along, y + out]);
+          break;
+        case "rear":
+          pts.push([x + along, y - out]);
+          break;
+        case "right":
+          pts.push([x + out, y + along]);
+          break;
+        default:
+          pts.push([x - out, y + along]);
+      }
+    }
+    return pts;
+  }
   switch (bay.side) {
     case "front":
       return [
@@ -553,7 +578,8 @@ export function planSvg(
         `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${n(t * 0.2)}" />`,
       );
       // Cut the room wall where the bay opens from it.
-      const [p0, , , p3] = pts;
+      const p0 = pts[0];
+      const p3 = pts[pts.length - 1];
       if (bay.side === "front" || bay.side === "rear")
         parts.push(
           `<rect x="${n(x(p0[0]) + t * 0.3)}" y="${n(y(p0[1]) - t / 2 - 1)}" width="${n((p3[0] - p0[0]) * scale - t * 0.6)}" height="${n(t + 2)}" fill="#ffffff" />`,

@@ -28,6 +28,8 @@ import {
 import {
   openingStyleIssues,
   styleFitsCategory,
+  isProjectingStyle,
+  bayProjectionMm,
   isDoorStyle,
   isWindowStyle,
   MAX_PANES,
@@ -388,6 +390,11 @@ export interface PresetOpening extends OpeningGroup {
   style?: OpeningStyle;
   /** Panes across a window, or leaves in a bifold. Absent means automatic. */
   panes?: number;
+  /**
+   * Bay and bow windows only: how far the window stands out from the wall
+   * face, mm. Absent means the standard 600 mm.
+   */
+  projectionMm?: number;
 }
 
 /** Wall names as a reader of the drawing sees them. */
@@ -1030,6 +1037,7 @@ export interface PresetIssue {
     | "entrance-archway"
     | "window-panes"
     | "frameless-tall-short"
+    | "bay-front-too-narrow"
     | "furniture-outside"
     | "furniture-overlap"
     | "furniture-blocks-door"
@@ -2806,6 +2814,8 @@ export interface NewOpening {
   label?: string;
   style?: OpeningStyle;
   panes?: number;
+  /** Bay and bow windows: how far it stands out from the wall, mm. */
+  projectionMm?: number;
 }
 
 export const DEFAULT_SILL_MM: Record<OpeningCategory, number> = {
@@ -3089,6 +3099,11 @@ export function placeOpening(
     ...(Number.isFinite(opening.panes) && (opening.panes as number) >= 1
       ? { panes: Math.min(MAX_PANES, Math.round(opening.panes as number)) }
       : {}),
+    ...(opening.category === "window" &&
+    isProjectingStyle(opening.style) &&
+    Number.isFinite(opening.projectionMm)
+      ? { projectionMm: bayProjectionMm(opening) }
+      : {}),
   };
   return {
     document: {
@@ -3216,6 +3231,14 @@ export function updateOpening(
         if (merged.style && !styleFitsCategory(merged.style, merged.category)) {
           delete merged.style;
           delete merged.panes;
+        }
+        if (
+          merged.category !== "window" ||
+          !isProjectingStyle(merged.style)
+        ) {
+          delete merged.projectionMm;
+        } else if (merged.projectionMm !== undefined) {
+          merged.projectionMm = bayProjectionMm(merged);
         }
         if (merged.panes !== undefined) {
           if (!Number.isFinite(merged.panes) || merged.panes < 1) {
@@ -3415,7 +3438,9 @@ export function documentFromPlan(plan: PlanSpecification): PresetDocument {
   const document: PresetDocument = {
     id: `preset-${plan.id}`,
     name: plan.name,
-    description: plan.summary,
+    // The plan summary is the owner's own words, written once the plan is
+    // drawn; the catalogue's generated line is not carried into it.
+    description: "",
     typeKey: plan.typeKey,
     marketCode: plan.marketCode,
     // The plan is specified in its market's wall, so the drawing opens with the
@@ -3839,6 +3864,18 @@ function parseOpenings(raw: unknown): PresetOpening[] {
         : {}),
       ...(Number.isFinite(entry.panes) && (entry.panes as number) >= 1
         ? { panes: Math.min(MAX_PANES, Math.round(entry.panes as number)) }
+        : {}),
+      ...(category === "window" &&
+      isProjectingStyle(entry.style) &&
+      Number.isFinite(entry.projectionMm) &&
+      (entry.projectionMm as number) > 0
+        ? {
+            projectionMm: bayProjectionMm({
+              category,
+              style: entry.style as OpeningStyle,
+              projectionMm: entry.projectionMm as number,
+            }),
+          }
         : {}),
     });
   }

@@ -7,10 +7,14 @@
  * the user hung them rather than inferred from a room schedule.
  */
 import { planSvg, type DrawnOpening } from "./plan-svg";
+import type { PlanBay } from "./layout";
+import { bayProjectionMm, isProjectingStyle } from "./opening-styles";
 import {
   documentToGeometry,
+  floorOf,
   roomOpenings,
   roomRotationDeg,
+  translatePlan,
   type PresetDocument,
 } from "./preset-document";
 
@@ -39,11 +43,96 @@ export function studioOpenings(document: PresetDocument): DrawnOpening[][] {
   );
 }
 
+/**
+ * Bay and bow windows on the drawing: each becomes a projection off its room,
+ * drawn by the presets' own bay renderer, instead of a window in the wall.
+ */
+export function studioBays(document: PresetDocument): PlanBay[] {
+  const bays: PlanBay[] = [];
+  for (const room of document.rooms) {
+    for (const opening of roomOpenings(room)) {
+      if (opening.category !== "window" || !isProjectingStyle(opening.style))
+        continue;
+      const depth = bayProjectionMm(opening) / 1000;
+      const w = opening.widthMm / 1000;
+      const at = (opening.offsetMm ?? 0) / 1000;
+      const base = {
+        floor: floorOf(room),
+        room: room.name,
+        w,
+        depth,
+        shape: opening.style === "bow" ? ("bow" as const) : ("splayed" as const),
+      };
+      switch (opening.wall) {
+        case "south":
+          bays.push({ ...base, side: "front", x: room.x + at, y: room.y + room.h });
+          break;
+        case "north":
+          bays.push({ ...base, side: "rear", x: room.x + at, y: room.y });
+          break;
+        case "east":
+          bays.push({ ...base, side: "right", x: room.x + room.w, y: room.y + at });
+          break;
+        case "west":
+          bays.push({ ...base, side: "left", x: room.x, y: room.y + at });
+          break;
+      }
+    }
+  }
+  return bays;
+}
+
+function bayExtent(bay: PlanBay) {
+  switch (bay.side) {
+    case "front":
+      return { x0: bay.x, x1: bay.x + bay.w, y0: bay.y, y1: bay.y + bay.depth };
+    case "rear":
+      return { x0: bay.x, x1: bay.x + bay.w, y0: bay.y - bay.depth, y1: bay.y };
+    case "right":
+      return { x0: bay.x, x1: bay.x + bay.depth, y0: bay.y, y1: bay.y + bay.w };
+    default:
+      return { x0: bay.x - bay.depth, x1: bay.x, y0: bay.y, y1: bay.y + bay.w };
+  }
+}
+
+/**
+ * The geometry the sheet draws: the rooms as placed, with any bay or bow that
+ * stands out past the top or left edge making room for itself, and the sheet
+ * grown to take projections on every side.
+ */
+export function studioDrawingGeometry(document: PresetDocument) {
+  const first = studioBays(document).map(bayExtent);
+  const dx = Math.max(0, ...first.map((e) => -e.x0));
+  const dy = Math.max(0, ...first.map((e) => -e.y0));
+  const shifted = translatePlan(document, dx, dy);
+  const geometry = documentToGeometry(shifted);
+  const bays = studioBays(shifted);
+  const extents = bays.map(bayExtent);
+  if (bays.length) {
+    // The sheet is measured from the origin; with a projection pushing the
+    // rooms down or right, the far edge is the rooms' own, not their span.
+    for (const room of shifted.rooms) {
+      extents.push({ x0: room.x, x1: room.x + room.w, y0: room.y, y1: room.y + room.h });
+    }
+  }
+  return {
+    document: shifted,
+    geometry: {
+      ...geometry,
+      bays,
+      lengthM: Math.max(geometry.lengthM, ...extents.map((e) => e.x1)),
+      widthM: Math.max(geometry.widthM, ...extents.map((e) => e.y1)),
+    },
+  };
+}
+
 export function studioDrawingSvg(
   document: PresetDocument,
   options: StudioDrawingOptions = {},
 ): string {
-  const geometry = documentToGeometry(document);
+  const drawn = studioDrawingGeometry(document);
+  const geometry = drawn.geometry;
+  document = drawn.document;
   const totalAreaM2 = geometry.placed.reduce(
     (sum, room) => sum + (room.room.areaM2 ?? room.w * room.h),
     0,
@@ -56,7 +145,14 @@ export function studioDrawingSvg(
     totalAreaM2,
     units: options.units ?? "metric",
     walls: document.partitions ?? [],
-    openings: studioOpenings(document),
+    // Bays and bows are drawn as projections, not as windows in the wall.
+    openings: studioOpenings(document).map((list, index) =>
+      list.filter(
+        (_, at) =>
+          !isProjectingStyle(roomOpenings(document.rooms[index])[at]?.style) ||
+          roomOpenings(document.rooms[index])[at]?.category !== "window",
+      ),
+    ),
   });
 }
 

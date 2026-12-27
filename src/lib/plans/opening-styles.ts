@@ -22,7 +22,20 @@ export type DoorStyle =
   "single" | "double" | "sliding" | "pocket" | "bifold" | "archway";
 
 export type WindowStyle =
-  "casement" | "sliding" | "fixed" | "louvre" | "frameless" | "frameless_tall";
+  | "casement"
+  | "sliding"
+  | "fixed"
+  | "louvre"
+  | "frameless"
+  | "frameless_tall"
+  | "awning"
+  | "hopper"
+  | "tilt_turn"
+  | "pivot"
+  | "sash"
+  | "clerestory"
+  | "bay"
+  | "bow";
 
 export type OpeningStyle = DoorStyle | WindowStyle;
 
@@ -42,6 +55,14 @@ export const WINDOW_STYLES: readonly WindowStyle[] = [
   "louvre",
   "frameless",
   "frameless_tall",
+  "awning",
+  "hopper",
+  "tilt_turn",
+  "pivot",
+  "sash",
+  "clerestory",
+  "bay",
+  "bow",
 ];
 
 export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = {
@@ -60,6 +81,14 @@ export const WINDOW_STYLE_LABELS: Record<WindowStyle, string> = {
   louvre: "Louvre",
   frameless: "Frameless glass",
   frameless_tall: "Tall frameless glass (floor to ceiling)",
+  awning: "Awning (top-hung)",
+  hopper: "Hopper (bottom-hung)",
+  tilt_turn: "Tilt and turn",
+  pivot: "Pivot",
+  sash: "Sash (double-hung)",
+  clerestory: "Clerestory (high-level)",
+  bay: "Bay (splayed, projects out)",
+  bow: "Bow (curved, projects out)",
 };
 
 /** Short nouns for schedules: "Double door", "Louvre window". */
@@ -79,6 +108,14 @@ const WINDOW_NOUNS: Record<WindowStyle, string> = {
   louvre: "Louvre window",
   frameless: "Frameless glass window",
   frameless_tall: "Tall frameless glass",
+  awning: "Awning window",
+  hopper: "Hopper window",
+  tilt_turn: "Tilt-and-turn window",
+  pivot: "Pivot window",
+  sash: "Sash window",
+  clerestory: "Clerestory window",
+  bay: "Bay window",
+  bow: "Bow window",
 };
 
 /**
@@ -99,7 +136,89 @@ export const STYLE_MIN_WIDTH_MM: Record<string, number> = {
   "window:louvre": 300,
   "window:frameless": 300,
   "window:frameless_tall": 300,
+  "window:awning": 300,
+  "window:hopper": 300,
+  "window:tilt_turn": 400,
+  "window:pivot": 400,
+  "window:sash": 400,
+  "window:clerestory": 300,
+  // A bay needs a front light of at least 600 mm between two 45° cheeks of the
+  // default 600 mm projection; a bow needs room for at least three curved lights.
+  "window:bay": 1500,
+  "window:bow": 1800,
 };
+
+/**
+ * Bay and bow windows stand out from the wall face, on their own small floor,
+ * instead of sitting in the wall's thickness. They are drawn as a projection
+ * on the board and on the drawing sheet.
+ */
+export const BAY_DEFAULT_PROJECTION_MM = 600;
+export const BAY_MIN_PROJECTION_MM = 300;
+export const BAY_MAX_PROJECTION_MM = 1200;
+/** The front light of a splayed bay, between its two cheeks. */
+export const BAY_MIN_FRONT_MM = 600;
+
+export function isProjectingStyle(style: unknown): style is "bay" | "bow" {
+  return style === "bay" || style === "bow";
+}
+
+/** How far a bay or bow stands out from the wall, mm (0 for any other window). */
+export function bayProjectionMm(opening: {
+  category: OpeningCategory;
+  style?: OpeningStyle;
+  projectionMm?: number;
+}): number {
+  if (opening.category !== "window" || !isProjectingStyle(opening.style))
+    return 0;
+  const raw = Number(opening.projectionMm);
+  if (!Number.isFinite(raw) || raw <= 0) return BAY_DEFAULT_PROJECTION_MM;
+  return Math.round(
+    Math.min(BAY_MAX_PROJECTION_MM, Math.max(BAY_MIN_PROJECTION_MM, raw)),
+  );
+}
+
+/**
+ * The glass run of a projecting window, mm: a splayed bay's front light plus
+ * its two 45° cheeks; a bow's arc. Other windows: their width.
+ */
+export function glazedRunMm(opening: {
+  category: OpeningCategory;
+  widthMm: number;
+  style?: OpeningStyle;
+  projectionMm?: number;
+}): number {
+  const p = bayProjectionMm(opening);
+  if (!p) return opening.widthMm;
+  const w = opening.widthMm;
+  if (opening.style === "bay") {
+    const front = Math.max(0, w - 2 * p);
+    return Math.round(front + 2 * p * Math.SQRT2);
+  }
+  // Bow: arc length for chord w and rise p.
+  const r = (w * w) / (8 * p) + p / 2;
+  const theta = 2 * Math.asin(Math.min(1, w / (2 * r)));
+  return Math.round(r * theta);
+}
+
+/** Bay floor area, m²: the trapezium of a splayed bay, the segment of a bow. */
+export function bayFloorAreaM2(opening: {
+  category: OpeningCategory;
+  widthMm: number;
+  style?: OpeningStyle;
+  projectionMm?: number;
+}): number {
+  const p = bayProjectionMm(opening) / 1000;
+  if (!p) return 0;
+  const w = opening.widthMm / 1000;
+  if (opening.style === "bay") {
+    const front = Math.max(0, w - 2 * p);
+    return ((w + front) / 2) * p;
+  }
+  const r = (w * w) / (8 * p) + p / 2;
+  const theta = 2 * Math.asin(Math.min(1, w / (2 * r)));
+  return (r * r * (theta - Math.sin(theta))) / 2;
+}
 
 /**
  * Frameless glass: toughened panels held in a hidden floor and head channel
@@ -143,7 +262,15 @@ export function sizeForStyleChange(
   if (style === "frameless_tall") {
     return { heightMm: Math.max(300, Math.round(ceilingMm)), sillMm: 0 };
   }
-  if (current.style === "frameless_tall") {
+  if (style === "clerestory") {
+    // A strip of glass high in the wall, its head 100 mm under the ceiling.
+    const heightMm = Math.min(600, Math.max(300, Math.round(ceilingMm) - 1900));
+    return {
+      heightMm,
+      sillMm: Math.max(1800, Math.round(ceilingMm) - 100 - heightMm),
+    };
+  }
+  if (current.style === "frameless_tall" || current.style === "clerestory") {
     return {
       heightMm: categoryDefaults.heightMm,
       sillMm: categoryDefaults.sillMm,
@@ -251,6 +378,14 @@ export function panesOf(opening: StyledOpeningLike): number {
     }
     case "fixed":
       return requested ?? 1;
+    case "bay":
+      // A front light and two cheeks.
+      return 3;
+    case "bow":
+      return Math.max(
+        3,
+        requested ?? Math.max(3, Math.min(MAX_PANES, Math.round(opening.widthMm / 600))),
+      );
     case "frameless":
     case "frameless_tall":
       // As few panels as glass is cut in: one up to 2400 mm, then split.
@@ -283,7 +418,14 @@ export function styleHasPaneChoice(opening: StyledOpeningLike): boolean {
     style === "louvre" ||
     isFramelessStyle(style) ||
     style === "sliding" ||
-    style === "bifold"
+    style === "bifold" ||
+    style === "awning" ||
+    style === "hopper" ||
+    style === "tilt_turn" ||
+    style === "pivot" ||
+    style === "sash" ||
+    style === "clerestory" ||
+    style === "bow"
   );
 }
 
@@ -315,6 +457,8 @@ export function styleDefaultWidthMm(
     }
   }
   if (style === "sliding") return imperial ? 1524 : 1500;
+  if (style === "bay") return imperial ? 2134 : 2100;
+  if (style === "bow") return imperial ? 2438 : 2400;
   return categoryDefaultMm;
 }
 
@@ -355,7 +499,8 @@ export interface StyleIssue {
     | "pocket-no-wall"
     | "entrance-archway"
     | "window-panes"
-    | "frameless-tall-short";
+    | "frameless-tall-short"
+    | "bay-front-too-narrow";
   message: string;
 }
 
@@ -373,6 +518,7 @@ export function openingStyleIssues(
     hinge?: "start" | "end";
     heightMm?: number;
     sillMm?: number;
+    projectionMm?: number;
   },
   wallMm: number,
   neighbours: WallNeighbour[],
@@ -445,6 +591,16 @@ export function openingStyleIssues(
       issues.push({
         code: "frameless-tall-short",
         message: `tall frameless glass runs from the floor to the ceiling; this one is ${Math.round(opening.heightMm)} mm tall on a ${Math.round(sill)} mm sill. Bring it down to the floor and up to the ceiling, or choose Frameless glass.`,
+      });
+    }
+  }
+  if (!isDoor && style === "bay") {
+    const projection = bayProjectionMm({ ...opening, style });
+    const front = opening.widthMm - 2 * projection;
+    if (front < BAY_MIN_FRONT_MM) {
+      issues.push({
+        code: "bay-front-too-narrow",
+        message: `a bay window ${Math.round(opening.widthMm)} mm wide that stands out ${projection} mm leaves a front light of ${Math.max(0, Math.round(front))} mm between its 45° cheeks; it needs at least ${BAY_MIN_FRONT_MM} mm. Widen the bay or bring it in.`,
       });
     }
   }

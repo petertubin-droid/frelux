@@ -2948,6 +2948,13 @@ export default function PlanStudio() {
                       document={document}
                       units={unitSystem === "imperial" ? "imperial" : "metric"}
                       onEdit={() => setSheetView("board")}
+                      onSummaryChange={(text) =>
+                        commit(
+                          (current) => ({ ...current, description: text }),
+                          "plan-summary",
+                          "edit the plan summary",
+                        )
+                      }
                     />
                   ) : null}
                   <div

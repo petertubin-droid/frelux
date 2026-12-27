@@ -132,6 +132,14 @@ describe("door and window styles", () => {
       "louvre",
       "frameless",
       "frameless_tall",
+      "awning",
+      "hopper",
+      "tilt_turn",
+      "pivot",
+      "sash",
+      "clerestory",
+      "bay",
+      "bow",
     ]);
     fireEvent.change(screen.getByLabelText(`Panes of ${id}`), {
       target: { value: "3" },
