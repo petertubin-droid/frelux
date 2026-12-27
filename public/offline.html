@@ -43,11 +43,24 @@
 (function () {
   var retry = document.getElementById("retry");
   var status = document.getElementById("status");
+  var STILL_OFFLINE = "Still no connection. Check your mobile data or Wi-Fi, then try again.";
+  // navigator.onLine only says a network is joined, not that it reaches the
+  // internet: on Wi-Fi with no signal behind it, it stays true and the reload
+  // lands back here. A note kept across that reload says so, rather than
+  // showing the first-visit text again as if nothing had been tried.
+  var RETRIED = "frelux-offline-retried";
+  try {
+    if (sessionStorage.getItem(RETRIED)) {
+      sessionStorage.removeItem(RETRIED);
+      status.textContent = STILL_OFFLINE;
+    }
+  } catch (e) {}
   retry.addEventListener("click", function () {
     if (navigator.onLine === false) {
-      status.textContent = "Still no connection. Check your mobile data or Wi-Fi, then try again.";
+      status.textContent = STILL_OFFLINE;
       return;
     }
+    try { sessionStorage.setItem(RETRIED, "1"); } catch (e) {}
     location.reload();
   });
   window.addEventListener("online", function () { location.reload(); });

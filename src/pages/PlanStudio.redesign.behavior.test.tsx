@@ -154,7 +154,9 @@ describe("Plan Studio drafting board & empty state flows", () => {
 
   it("updates undo and redo states across toolbar and board actions", () => {
     renderStudio();
-    const toolbar = screen.getByRole("toolbar", { name: "Plan Studio actions" });
+    const toolbar = screen.getByRole("toolbar", {
+      name: "Plan Studio actions",
+    });
     const undoBtn = within(toolbar).getByRole("button", { name: "Undo" });
     const redoBtn = within(toolbar).getByRole("button", { name: "Redo" });
     expect((undoBtn as HTMLButtonElement).disabled).toBe(true);
@@ -233,7 +235,9 @@ describe("Plan Studio responsive CAD workspace viewports", () => {
     expect(win.dataset.studioTheme).toBe("dark");
     const body = win.querySelector("[data-studio-body]") as HTMLElement;
     expect(body.style.gridTemplateColumns).toBe("minmax(0, 1fr)");
-    expect(body.style.gridTemplateRows).toBe("auto auto minmax(0, 1fr)");
+    expect(body.style.gridTemplateRows).toBe(
+      "auto fit-content(58%) minmax(0, 1fr)",
+    );
     expect(body.style.getPropertyValue("--studio-board-h")).toBe(
       "clamp(250px, 44dvh, 420px)",
     );

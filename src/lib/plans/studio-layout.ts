@@ -102,7 +102,12 @@ export function studioGridStyle(
   if (workspaceLayout(viewport) === "stacked") {
     return {
       gridTemplateColumns: "minmax(0, 1fr)",
-      gridTemplateRows: "auto auto minmax(0, 1fr)",
+      // Tool rail, canvas, drawer. The canvas holds more than the board (the
+      // furniture, 3D, totals and cost panels scroll inside it), so it is held
+      // to its content up to 58% of the window and scrolls past that; the
+      // drawer keeps the rest. Sized "auto", the canvas took the whole window
+      // on a phone and left the drawer no height at all.
+      gridTemplateRows: "auto fit-content(58%) minmax(0, 1fr)",
       "--studio-board-h": workspaceBoardHeight(viewport),
     };
   }

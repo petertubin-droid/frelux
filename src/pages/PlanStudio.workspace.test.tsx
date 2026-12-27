@@ -174,9 +174,7 @@ describe("inspector groups", () => {
 
 describe("landscape workspace", () => {
   const open = () =>
-    fireEvent.click(
-      screen.getByRole("button", { name: /CAD workspace/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /CAD workspace/ }));
 
   it("takes the screen with the palette, board and drawer side by side", () => {
     renderStudio();
@@ -218,7 +216,7 @@ describe("landscape workspace", () => {
     expect(win.dataset.workspaceLayout).toBe("stacked");
     const body = win.querySelector("[data-studio-body]") as HTMLElement;
     expect(body.style.gridTemplateRows).toBe(
-      "auto auto minmax(0, 1fr)",
+      "auto fit-content(58%) minmax(0, 1fr)",
     );
   });
 
@@ -310,7 +308,9 @@ describe("CAD workspace (2026-12-26)", () => {
     ).toBe(false);
     // Every drawer group is still there to edit.
     for (const id of ["walls", "plot", "rooms", "checks", "library"]) {
-      expect(win.querySelector(`[data-inspector-group="${id}"]`)).not.toBeNull();
+      expect(
+        win.querySelector(`[data-inspector-group="${id}"]`),
+      ).not.toBeNull();
     }
   });
 
@@ -323,4 +323,3 @@ describe("CAD workspace (2026-12-26)", () => {
     expect(sheet.dataset.sheetTheme).toBe("cad-light");
   });
 });
-

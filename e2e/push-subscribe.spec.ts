@@ -5,8 +5,10 @@ import { test, expect } from "@playwright/test";
  *
  * This is the step that had never worked. It asserts the three things the old
  * code got wrong, in a real browser, against the production build:
- *   1. the push worker that gets registered is /sw-push.js (the one with a push
- *      handler), not whichever worker happened to be ready;
+ *   1. the push worker that gets registered is the site's offline worker,
+ *      /app-sw.js, which carries the push handler (since 2026-12-26, cd13e3f7:
+ *      registering /sw-push.js at the same scope replaced the offline worker),
+ *      not whichever worker happened to be ready;
  *   2. the subscription is created with the VAPID key stored for the site
  *      (integration_keys_public), because the build carries no key of its own;
  *   3. the row written to push_subscriptions carries the endpoint and both keys
@@ -47,7 +49,7 @@ test.beforeEach(async ({ context }) => {
   await context.grantPermissions(["notifications"]);
 });
 
-test("Enable registers /sw-push.js and stores a usable subscription", async ({
+test("Enable registers the offline worker (/app-sw.js) and stores a usable subscription", async ({
   page,
 }) => {
   await page.addInitScript(
@@ -103,7 +105,11 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
         if (url.includes("integration_keys_public")) {
           return new Response(
             JSON.stringify([
-              { provider_id: "web-push-public", key_value: siteKey, status: "active" },
+              {
+                provider_id: "web-push-public",
+                key_value: siteKey,
+                status: "active",
+              },
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
           );
@@ -138,29 +144,37 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
         return realRegister(script, options);
       };
 
-      Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
-        configurable: true,
-        get() {
-          return {
-            getSubscription: async () => null,
-            subscribe: async (opts: { applicationServerKey: BufferSource }) => {
-              const key = new Uint8Array(opts.applicationServerKey as ArrayBuffer);
-              w.__subscribedWith = btoa(String.fromCharCode(...key));
-              return {
-                endpoint: "https://fcm.googleapis.com/fcm/send/E2E-DEVICE",
-                toJSON: () => ({
+      Object.defineProperty(
+        ServiceWorkerRegistration.prototype,
+        "pushManager",
+        {
+          configurable: true,
+          get() {
+            return {
+              getSubscription: async () => null,
+              subscribe: async (opts: {
+                applicationServerKey: BufferSource;
+              }) => {
+                const key = new Uint8Array(
+                  opts.applicationServerKey as ArrayBuffer,
+                );
+                w.__subscribedWith = btoa(String.fromCharCode(...key));
+                return {
                   endpoint: "https://fcm.googleapis.com/fcm/send/E2E-DEVICE",
-                  keys: {
-                    p256dh:
-                      "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
-                    auth: "tBHItJI5svbpez7KI4CCXg",
-                  },
-                }),
-              };
-            },
-          };
+                  toJSON: () => ({
+                    endpoint: "https://fcm.googleapis.com/fcm/send/E2E-DEVICE",
+                    keys: {
+                      p256dh:
+                        "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+                      auth: "tBHItJI5svbpez7KI4CCXg",
+                    },
+                  }),
+                };
+              },
+            };
+          },
         },
-      });
+      );
     },
     { siteKey: SITE_KEY },
   );
@@ -171,9 +185,15 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
   await enable.click();
 
   await expect
-    .poll(async () => page.evaluate(() => (window as unknown as PushProbe).__pushPosts.length), {
-      timeout: 15000,
-    })
+    .poll(
+      async () =>
+        page.evaluate(
+          () => (window as unknown as PushProbe).__pushPosts.length,
+        ),
+      {
+        timeout: 15000,
+      },
+    )
     .toBeGreaterThan(0);
 
   const state = await page.evaluate(() => ({
@@ -183,7 +203,9 @@ test("Enable registers /sw-push.js and stores a usable subscription", async ({
   }));
 
   // 1. the worker with a push handler is the one registered
-  expect(state.registered.join(",")).toContain("/sw-push.js");
+  expect(state.registered.join(",")).toContain("/app-sw.js");
+  const worker = await (await page.request.get("/app-sw.js")).text();
+  expect(worker).toContain('addEventListener("push"');
   // 2. the site's stored VAPID key is what the subscription was made with
   expect(state.subscribedWith).toBeTruthy();
   // 3. the row carries what the sender needs

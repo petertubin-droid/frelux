@@ -2451,7 +2451,9 @@ export function PresetCanvas({
                               room,
                               opening,
                               boardDirectionInRoom(room, arrow),
-                              event.shiftKey ? NUDGE_STEP_MM * 10 : NUDGE_STEP_MM,
+                              event.shiftKey
+                                ? NUDGE_STEP_MM * 10
+                                : NUDGE_STEP_MM,
                             );
                             if (place) {
                               onEditCountedOpening?.(
@@ -2463,7 +2465,8 @@ export function PresetCanvas({
                             }
                             return;
                           }
-                          if (event.key !== "Enter" && event.key !== " ") return;
+                          if (event.key !== "Enter" && event.key !== " ")
+                            return;
                           event.preventDefault();
                           event.stopPropagation();
                           onEditCountedOpening?.(room.id, opening, "select");
@@ -2865,7 +2868,10 @@ export function PresetCanvas({
   };
 
   return (
-    <div className="relative h-full w-full">
+    // A column so that, on a touch screen, the board's toolbar can take its own
+    // row above the drawing (see the toolbar below); with a mouse the drawing
+    // alone fills the column and the toolbar floats in the corner.
+    <div className="relative flex h-full w-full flex-col">
       <svg
         ref={svgRef}
         viewBox={viewBox}
@@ -2875,7 +2881,7 @@ export function PresetCanvas({
         // whole keyboard editing surface from a screen reader.
         role="group"
         aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${formatArea(measures.floorAreaM2)}`}
-        className="h-full w-full touch-none select-none"
+        className="h-full min-h-0 w-full flex-1 touch-none select-none"
         data-pinching={pinching || undefined}
         onPointerDownCapture={onPointerDownCapture}
         onPointerMove={onPointerMove}
@@ -4018,7 +4024,16 @@ export function PresetCanvas({
           </div>
         </div>
       ) : null}
-      <div className="absolute right-2.5 top-2.5 flex flex-wrap items-center justify-end gap-1.5">
+      {/* History and zoom. A mouse gets small buttons floating in the corner.
+          A touch screen gives every button a 44px target, which made the row
+          tall enough to lie over the plan's top edge on a phone's shorter
+          board, so a finger reaching for a room's top grip landed on Undo or
+          Zoom instead. There the toolbar takes its own row above the drawing
+          and never covers it. */}
+      <div
+        data-board-toolbar
+        className="absolute right-2.5 top-2.5 flex flex-wrap items-center justify-end gap-1.5 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:order-first [@media(pointer:coarse)]:shrink-0 [@media(pointer:coarse)]:px-2 [@media(pointer:coarse)]:pt-1.5"
+      >
         {overlay}
         <div
           role="group"

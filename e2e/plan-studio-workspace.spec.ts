@@ -65,7 +65,8 @@ for (const size of [
 
     // A rotated phone opens on the canvas; the inspector is one tap away.
     const toggle = page.getByRole("button", { name: /^Inspector$/ });
-    if ((await toggle.getAttribute("aria-pressed")) === "false") await toggle.click();
+    if ((await toggle.getAttribute("aria-pressed")) === "false")
+      await toggle.click();
     const rail = await box(page, "[data-studio-rail]");
     const board = await box(page, '[data-tutorial="board"]');
     const drawer = await box(page, "[data-studio-inspector]");
@@ -119,14 +120,18 @@ test("the CAD workspace opens on its own on a desktop and remembers leaving", as
   await openStudio(page, { width: 1440, height: 900 });
   const win = page.locator("[data-studio-window][data-workspace]");
   await expect(win).toBeVisible();
-  await expect(page.getByTestId("studio-save-state")).toHaveText(/Not saved yet/);
+  await expect(page.getByTestId("studio-save-state")).toHaveText(
+    /Not saved yet/,
+  );
   await page.getByRole("button", { name: /^Add room$/ }).click();
   await page.getByRole("button", { name: /^Save$/ }).click();
   await expect(page.getByTestId("studio-save-state")).toHaveText("Saved");
   await page.getByRole("button", { name: /Leave workspace/ }).click();
   await expect(win).toHaveCount(0);
   await page.reload();
-  await expect(page.locator("[data-board-size]")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("[data-board-size]")).toBeVisible({
+    timeout: 60_000,
+  });
   await expect(win).toHaveCount(0);
   await page.getByRole("button", { name: /CAD workspace/ }).click();
   await expect(win).toBeVisible();
@@ -148,7 +153,7 @@ test("hiding the inspector gives its width to the canvas", async ({ page }) => {
   await expect(page.locator("svg[data-zoom] [data-room-id]")).toHaveCount(1);
 });
 
-test("the dark drafting sheet sits inside white workspace chrome", async ({
+test("the light drafting sheet sits inside dark workspace chrome", async ({
   page,
 }) => {
   await openStudio(page, { width: 1440, height: 900 });
@@ -159,12 +164,16 @@ test("the dark drafting sheet sits inside white workspace chrome", async ({
       .evaluate((node) => getComputedStyle(node).backgroundColor);
     return (colour.match(/\d+/g) ?? []).map(Number).slice(0, 3);
   };
+  // Redesigned 2026-12-26 (a535f8e7): a white drafting sheet in dark CAD chrome.
   const sheet = await rgb(".plan-studio-sheet");
-  expect(Math.max(...sheet)).toBeLessThanOrEqual(40);
+  expect(Math.min(...sheet)).toBeGreaterThanOrEqual(240);
   const chrome = await rgb("[data-studio-titlebar]");
-  expect(Math.min(...chrome)).toBeGreaterThanOrEqual(240);
+  expect(Math.max(...chrome)).toBeLessThanOrEqual(40);
+  // The plan name on the dark title bar is written in a light ink, not the
+  // page's dark text.
   const field = await page
     .getByRole("textbox", { name: "Plan name" })
     .evaluate((node) => getComputedStyle(node).color);
-  expect(field).not.toBe("rgb(255, 255, 255)");
+  const ink = (field.match(/\d+/g) ?? []).map(Number).slice(0, 3);
+  expect(Math.min(...ink)).toBeGreaterThanOrEqual(200);
 });

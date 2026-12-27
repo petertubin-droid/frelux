@@ -95,7 +95,11 @@ export default function BottomAdSlot({
     <div
       ref={hostRef}
       data-testid="bottom-ad-slot"
-      className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] md:hidden"
+      // Until an ad is showing, the empty slot still has a box (its padding and
+      // the card's border) along the bottom of the screen. It lets touches
+      // through then, so it never takes a tap meant for what is under it.
+      data-ad-visible="false"
+      className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] data-[ad-visible=false]:pointer-events-none md:hidden"
       aria-label="Advertisement"
     >
       <div className="mx-auto w-full max-w-[520px]">
