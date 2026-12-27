@@ -11,6 +11,7 @@
 // =========================================================
 
 import { supabase } from "@/lib/supabase";
+import { isNativeApp } from "@/lib/native/platform";
 
 export const TURNSTILE_SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -61,7 +62,25 @@ export const TURNSTILE_SITE_KEY = resolveSiteKey(
   Boolean(import.meta.env.DEV),
 );
 
-export const turnstileConfigured = TURNSTILE_SITE_KEY.length > 0;
+/**
+ * The store app is served from https://localhost inside the phone's web view.
+ * Cloudflare will not issue a token for that hostname under this site key, and
+ * turnstile-verify only accepts the website's hostnames, so the widget there
+ * errored and sign-in and sign-up could never be submitted. The check is a
+ * pre-submit gate in the page, not something the auth server requires, so the
+ * app skips it; the website keeps it.
+ */
+export function shouldUseTurnstile(
+  siteKey: string,
+  nativeApp: boolean,
+): boolean {
+  return siteKey.length > 0 && !nativeApp;
+}
+
+export const turnstileConfigured = shouldUseTurnstile(
+  TURNSTILE_SITE_KEY,
+  isNativeApp(),
+);
 
 export type TurnstileApi = {
   render: (container: HTMLElement, options: Record<string, unknown>) => string;
