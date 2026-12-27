@@ -154,6 +154,18 @@ export function validateBoardHeights(heights: BoardHeights): string | null {
       }
     }
   }
+  // Compact, Standard and Tall are a ladder: a "Compact" taller than
+  // "Standard" makes the size buttons do the opposite of what they say.
+  for (const screen of screens) {
+    const where = screen === "phone" ? "a phone" : "a laptop or desktop";
+    for (let i = 1; i < BOARD_SIZE_CHOICES.length; i++) {
+      const smaller = BOARD_SIZE_CHOICES[i - 1];
+      const larger = BOARD_SIZE_CHOICES[i];
+      if (heights[smaller][screen] > heights[larger][screen]) {
+        return `On ${where}, the ${BOARD_SIZE_NAMES[smaller]} board (${heights[smaller][screen]} px) must not be taller than the ${BOARD_SIZE_NAMES[larger]} board (${heights[larger][screen]} px).`;
+      }
+    }
+  }
   return null;
 }
 

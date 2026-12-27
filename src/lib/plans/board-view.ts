@@ -92,14 +92,49 @@ export interface BoardFrameInput {
 }
 
 /**
- * The height the board takes when it is not fullscreen, by size and screen.
+ * The admin's heights for this size, or null when they are the shipped ones.
  *
- * With no `heights`, the shipped class list is used exactly as before. With
- * heights (the admin's saved values), the board is the configured number of
- * pixels: a phone keeps a floor of 90% of it so the sheet never collapses, and
- * a portrait phone still caps the desktop size at 600 px so a tall phone does
- * not stretch the sheet off the screen. A rotated phone is the whole screen by
- * design, whatever the sizes say.
+ * A size whose numbers equal the shipped numbers draws the shipped board, svh
+ * limits and all, so "Reset to shipped defaults" really gives the original
+ * board back (a phone keeps the caps that stop it outgrowing the screen).
+ */
+export function customBoardHeight(
+  boardSize: BoardSize,
+  heights?: BoardHeights | null,
+): { phone: number; desktop: number } | null {
+  const configured = heights?.[boardSize];
+  if (!configured) return null;
+  const shipped = BOARD_HEIGHTS[boardSize];
+  const phone = Math.round(configured.phone);
+  const desktop = Math.round(configured.desktop);
+  if (phone === shipped.phone && desktop === shipped.desktop) return null;
+  return { phone, desktop };
+}
+
+/** The shipped phone caps, as a share of the screen height. */
+const PHONE_MAX_SVH: Record<BoardSize, number> = {
+  compact: 42,
+  standard: 54,
+  tall: 66,
+};
+/** The shipped phone floors, as a share of each size's own height. */
+const PHONE_MIN_RATIO: Record<BoardSize, number> = {
+  compact: 240 / 270,
+  standard: 290 / 370,
+  tall: 360 / 480,
+};
+/** Desktop mode on a tall portrait phone caps the board at this height. */
+export const PORTRAIT_DESKTOP_CAP_PX = 600;
+
+/**
+ * The height the board takes when it is not fullscreen, by size and screen,
+ * as utility classes.
+ *
+ * Tailwind only generates classes it can read in the source, so a class built
+ * at runtime from a saved number (`h-[455px]`) is never generated and the
+ * board gets no height at all. The shipped sizes are therefore written out
+ * here in full, and an admin's custom height is drawn by `boardHeightStyle`
+ * as an inline style instead; for a custom height this returns "".
  */
 export function boardHeightClass(
   boardSize: BoardSize,
@@ -107,13 +142,8 @@ export function boardHeightClass(
   heights?: BoardHeights | null,
 ): string {
   if (isRotatedPhone(viewport)) return "h-[100svh] min-h-0";
-  const configured = heights?.[boardSize];
+  if (customBoardHeight(boardSize, heights)) return "";
   if (isPhone(viewport)) {
-    if (configured) {
-      const phone = Math.round(configured.phone);
-      const floor = Math.max(160, Math.round(phone * 0.9));
-      return `h-[${phone}px] max-h-[${phone}px] min-h-[${floor}px]`;
-    }
     // Keep the drawing sheet proportional on upright phones instead of stretching vertically.
     return boardSize === "compact"
       ? "h-[270px] max-h-[42svh] min-h-[240px]"
@@ -121,19 +151,67 @@ export function boardHeightClass(
         ? "h-[370px] max-h-[54svh] min-h-[290px]"
         : "h-[480px] max-h-[66svh] min-h-[360px]";
   }
-  const base = configured
-    ? `h-[${Math.round(configured.desktop)}px]`
-    : boardSize === "compact"
+  const base =
+    boardSize === "compact"
       ? "h-[380px]"
       : boardSize === "standard"
         ? "h-[520px]"
         : "h-[720px]";
   // Desktop mode on a tall portrait phone (e.g. 980x1900): cap vertical stretch.
   if (viewport.height <= viewport.width) return base;
-  const cap = configured
-    ? Math.min(Math.round(configured.desktop), 600)
-    : 600;
-  return `${base} max-h-[${cap}px]`;
+  return `${base} max-h-[600px]`;
+}
+
+export interface BoardHeightStyle {
+  height: string;
+  maxHeight?: string;
+  minHeight?: string;
+}
+
+/**
+ * The inline height for an admin's custom board size, or undefined when the
+ * shipped classes apply. Same rules as the shipped board: an upright phone
+ * keeps a floor and a cap against the screen height, desktop mode on a tall
+ * portrait phone is capped at 600 px, and a rotated phone is the whole screen.
+ */
+export function boardHeightStyle(
+  boardSize: BoardSize,
+  viewport: Viewport,
+  heights?: BoardHeights | null,
+): BoardHeightStyle | undefined {
+  if (isRotatedPhone(viewport)) return undefined;
+  const custom = customBoardHeight(boardSize, heights);
+  if (!custom) return undefined;
+  if (isPhone(viewport)) {
+    const floor = Math.max(160, Math.round(custom.phone * PHONE_MIN_RATIO[boardSize]));
+    return {
+      height: `${custom.phone}px`,
+      maxHeight: `${PHONE_MAX_SVH[boardSize]}svh`,
+      minHeight: `${floor}px`,
+    };
+  }
+  if (viewport.height <= viewport.width) return { height: `${custom.desktop}px` };
+  return {
+    height: `${custom.desktop}px`,
+    maxHeight: `${Math.min(custom.desktop, PORTRAIT_DESKTOP_CAP_PX)}px`,
+  };
+}
+
+/**
+ * The board's inline style: the custom height, only where the frame is drawn
+ * at a size. Full screen, landscape and the workspace size themselves to the
+ * screen and get nothing.
+ */
+export function boardFrameStyle({
+  viewport,
+  boardSize,
+  fullscreen,
+  landscape,
+  workspace,
+  heights,
+}: BoardFrameInput): BoardHeightStyle | undefined {
+  if (fullscreen || landscape || workspace) return undefined;
+  return boardHeightStyle(boardSize, viewport, heights);
 }
 
 /**

@@ -16,6 +16,8 @@ import {
   BOARD_SIZE_KEY,
 } from "@/components/plans/studio/studio-helpers";
 import { AUTOSAVE_STORAGE_KEY } from "@/lib/plans/studio-autosave";
+import { writeAutosaveDraft } from "@/lib/plans/studio-autosave";
+import { emptyPreset } from "@/lib/plans/preset-document";
 import { BOARD_HEIGHTS } from "@/lib/plans/board-view";
 
 /** What the settings hook answers, set per test. */
@@ -89,8 +91,10 @@ describe("Plan Studio reads the admin settings", () => {
       },
     });
     await renderStudio();
-    // The test viewport is 1024 wide, so this is the desktop board.
-    expect(board()?.className).toContain("h-[540px]");
+    // The test viewport is 1024 wide, so this is the desktop board. The
+    // height is an inline style: a class built from 540 would not exist.
+    expect(board()?.style.height).toBe("540px");
+    expect(board()?.className).not.toMatch(/(^|\s)h-\[/);
   });
 
   it("keeps the shipped board when the site never saved a height", async () => {
@@ -101,6 +105,7 @@ describe("Plan Studio reads the admin settings", () => {
     await renderStudio();
     expect(board()?.className).toContain("h-[520px]");
     expect(board()?.className).not.toContain("max-h-[520px]");
+    expect(board()?.style.height).toBe("");
   });
 
   it("opens at the board size the admin set", async () => {
@@ -151,5 +156,41 @@ describe("Plan Studio reads the admin settings", () => {
   it("offers the guided tour when the site leaves it on", async () => {
     await renderStudio();
     expect(screen.getByText(/New to Plan Studio\?/)).toBeDefined();
+  });
+
+  it("draws a saved height that equals the shipped one as the shipped board", async () => {
+    setSettings({ boardHeights: { ...BOARD_HEIGHTS } });
+    await renderStudio();
+    expect(board()?.className).toContain("h-[520px]");
+    expect(board()?.style.height).toBe("");
+  });
+
+  const writeOldDraft = () =>
+    writeAutosaveDraft({ ...emptyPreset(), name: "Old draft" }, 0);
+
+  it("brings back the last draft when autosave is on", async () => {
+    writeOldDraft();
+    await renderStudio();
+    await waitFor(() =>
+      expect(screen.getAllByText(/Restored your last drawing/).length).toBeGreaterThan(0),
+    );
+  });
+
+  it("does not bring back an old draft when the site switched autosave off", async () => {
+    writeOldDraft();
+    setSettings({ autosaveEnabled: false });
+    await renderStudio();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(/Restored your last drawing/)).toBeNull();
+  });
+
+  it("uses this device's cached autosave switch without waiting for the network", async () => {
+    // The site read has not finished (loaded: false), but the cached value
+    // says autosave is off: the old draft is not brought back.
+    writeOldDraft();
+    setSettings({ loaded: false, source: "cache", autosaveEnabled: false });
+    await renderStudio();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(/Restored your last drawing/)).toBeNull();
   });
 });

@@ -142,6 +142,7 @@ import {
 import {
   DESKTOP_NOTE,
   boardFrameClass,
+  boardFrameStyle,
   isDesktop,
   isPhone,
   showDesktopNote,
@@ -722,7 +723,12 @@ export default function PlanStudio() {
       skipInitialAutosaveRef.current = false;
       return;
     }
-    const draft = readAutosaveDraft();
+    // With autosave off nothing keeps a draft current, so bringing an old one
+    // back would silently lose every change made since it was written. This
+    // reads the value this device last had from the site (its cache) and does
+    // not wait for the network: a slow or failed read must not hold autosave
+    // back for the whole visit.
+    const draft = planStudio.autosaveEnabled ? readAutosaveDraft() : null;
     if (draft) {
       const json = serializePreset(draft.document);
       lastAutosavedRef.current = { json, floor: draft.floor };
@@ -737,7 +743,7 @@ export default function PlanStudio() {
       );
     }
     skipInitialAutosaveRef.current = false;
-  }, [loadDrawing]);
+  }, [loadDrawing, planStudio.autosaveEnabled]);
 
   // Automatically save changes to this browser as the user draws, debounced
   // during edits so dragging stays smooth, and flush immediately on exit or
@@ -2968,6 +2974,16 @@ export default function PlanStudio() {
                           ? planStudio.boardHeights
                           : null,
                       })} plan-studio-sheet`}
+                      style={boardFrameStyle({
+                        viewport: boardView.viewport,
+                        boardSize,
+                        fullscreen: boardView.fullscreen,
+                        landscape: boardView.landscape,
+                        workspace: boardView.workspace,
+                        heights: planStudio.siteBoardHeights
+                          ? planStudio.boardHeights
+                          : null,
+                      })}
                       // Light architectural drafting paper framed by the dark CAD workspace.
                       data-sheet-theme="cad-light"
                     >

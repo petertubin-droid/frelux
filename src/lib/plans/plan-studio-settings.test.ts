@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import { createFakeSiteSettings } from "@/lib/__tests__/fake-site-settings-client";
-import { BOARD_HEIGHTS, boardHeightClass } from "./board-view";
+import { BOARD_HEIGHTS, boardHeightClass, boardHeightStyle } from "./board-view";
 import {
   BOARD_HEIGHT_LIMITS,
   DEFAULT_PLAN_STUDIO_SETTINGS,
@@ -119,16 +119,26 @@ describe("plan studio settings: defaults and normalisation", () => {
         tall: { phone: 500, desktop: 800 },
       },
     });
-    expect(
-      boardHeightClass("standard", PHONE, settings.boardHeights),
-    ).toBe("h-[340px] max-h-[340px] min-h-[306px]");
-    expect(
-      boardHeightClass("standard", DESKTOP, settings.boardHeights),
-    ).toBe("h-[480px]");
+    // Custom heights are an inline style; a runtime-built class would not exist.
+    expect(boardHeightClass("standard", PHONE, settings.boardHeights)).toBe("");
+    expect(boardHeightStyle("standard", PHONE, settings.boardHeights)?.height).toBe(
+      "340px",
+    );
+    expect(boardHeightStyle("standard", DESKTOP, settings.boardHeights)).toEqual({
+      height: "480px",
+    });
     // A tall portrait phone still caps the desktop board at 600 px.
     expect(
-      boardHeightClass("tall", { width: 980, height: 1900 }, settings.boardHeights),
-    ).toBe("h-[800px] max-h-[600px]");
+      boardHeightStyle("tall", { width: 980, height: 1900 }, settings.boardHeights),
+    ).toEqual({ height: "800px", maxHeight: "600px" });
+  });
+
+  it("a row reset to the shipped heights draws the shipped board", () => {
+    const settings = normalizePlanStudioSettings({ boardHeights: BOARD_HEIGHTS });
+    expect(boardHeightClass("standard", PHONE, settings.boardHeights)).toBe(
+      boardHeightClass("standard", PHONE),
+    );
+    expect(boardHeightStyle("standard", PHONE, settings.boardHeights)).toBeUndefined();
   });
 });
 

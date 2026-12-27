@@ -69,8 +69,15 @@ export default function AdminPlanStudio() {
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
+  /**
+   * True once the form holds the site's values. Until then the loading state
+   * shows, so the shipped defaults never flash up as if they were the site's.
+   */
+  const [synced, setSynced] = useState(false);
+
   useEffect(() => {
     if (!planStudio.loaded || dirty) return;
+    setSynced(true);
     setHeights(planStudio.boardHeights);
     setDefaultBoardSize(planStudio.defaultBoardSize);
     setAutosaveEnabled(planStudio.autosaveEnabled);
@@ -131,7 +138,7 @@ export default function AdminPlanStudio() {
     setTutorialEnabled(DEFAULT_PLAN_STUDIO_SETTINGS.tutorialEnabled);
   }
 
-  if (!planStudio.loaded) {
+  if (!planStudio.loaded || !synced) {
     return (
       <div className="p-4 sm:p-6">
         <AdminHeader
@@ -175,7 +182,7 @@ export default function AdminPlanStudio() {
             How tall the drawing board is, in pixels. Compact is the strip used
             while numbers are typed, Standard is for drawing, and Tall shows a
             whole footprint. A rotated phone always gets the full screen, and a
-            tall phone still caps the laptop board at 520 px.
+            tall phone still caps the laptop board at 600 px.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {BOARD_SIZE_CHOICES.map((size) => (

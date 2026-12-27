@@ -224,3 +224,94 @@ describe("validateBoardHeights", () => {
     ).toMatch(/compact board on a phone/i);
   });
 });
+
+describe("Admin Plan Studio: what the page says and when", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetPlanStudioSettingsStore();
+  });
+  afterEach(() => setPlanStudioSettingsClientForTests(null));
+
+  it("never shows the shipped numbers before the site's own values arrive", async () => {
+    useFake({ row: { id: "row-1", plan_studio_settings: ROW } });
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => {
+      const input = document.querySelector<HTMLInputElement>(
+        'input[aria-label*="Standard board height on a phone" i]',
+      );
+      if (input) seen.push(input.value);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    render(<AdminPlanStudio />);
+    await screen.findByRole("spinbutton", {
+      name: /standard board height on a phone, in pixels/i,
+    });
+    observer.disconnect();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((value) => value === "340")).toBe(true);
+  });
+
+  it("states the 600 px cap the studio really applies", async () => {
+    useFake({ row: { id: "row-1", plan_studio_settings: ROW } });
+    render(<AdminPlanStudio />);
+    await screen.findByRole("spinbutton", {
+      name: /standard board height on a phone, in pixels/i,
+    });
+    expect(screen.getByText(/caps the laptop board at 600 px/)).toBeDefined();
+    expect(screen.queryByText(/at 520 px/)).toBeNull();
+  });
+
+  it("refuses a Compact board taller than Standard and sends nothing", async () => {
+    const db = useFake({ row: { id: "row-1", plan_studio_settings: ROW } });
+    render(<AdminPlanStudio />);
+    const field = await screen.findByRole("spinbutton", {
+      name: /compact board height on a laptop and desktop, in pixels/i,
+    });
+    fireEvent.change(field, { target: { value: "600" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /save plan studio settings/i }),
+    );
+    const error = await screen.findByTestId("plan-studio-save-error");
+    expect(error.textContent).toMatch(/laptop or desktop/);
+    expect(error.textContent).toMatch(/Compact board \(600 px\).*Standard board \(540 px\)/);
+    expect(db.updates).toHaveLength(0);
+  });
+
+  it("reset then save writes the shipped heights", async () => {
+    const db = useFake({ row: { id: "row-1", plan_studio_settings: ROW } });
+    render(<AdminPlanStudio />);
+    await screen.findByRole("spinbutton", {
+      name: /compact board height on a phone, in pixels/i,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /reset to shipped defaults/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /save plan studio settings/i }),
+    );
+    await waitFor(() => expect(db.updates).toHaveLength(1));
+    expect(
+      (db.updates[0] as { boardHeights: BoardHeights }).boardHeights,
+    ).toEqual(BOARD_HEIGHTS);
+  });
+});
+
+describe("validateBoardHeights: sizes in order", () => {
+  it("refuses Standard taller than Tall on a phone, naming both", () => {
+    expect(
+      validateBoardHeights({
+        ...BOARD_HEIGHTS,
+        standard: { phone: 500, desktop: 520 },
+      }),
+    ).toMatch(/On a phone, the Standard board \(500 px\) must not be taller than the Tall board \(480 px\)/);
+  });
+
+  it("accepts equal neighbouring sizes", () => {
+    expect(
+      validateBoardHeights({
+        ...BOARD_HEIGHTS,
+        compact: { phone: 370, desktop: 520 },
+      }),
+    ).toBeNull();
+  });
+});
