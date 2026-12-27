@@ -583,7 +583,10 @@ export default function Register() {
               <p className="mt-1 text-xs text-muted-foreground">
                 A client account needs an identity document (the 11-digit NIN
                 in Nigeria). A pro worker can register without one and add it
-                later to earn the FRELUX Verified badge.
+                later to earn the FRELUX Verified badge. Your mobile number is
+                how we reach you about a quote, a booking or a problem with the
+                account, and how it is recovered; your country sets your
+                currency and the prices you are shown.
               </p>
             </div>
 

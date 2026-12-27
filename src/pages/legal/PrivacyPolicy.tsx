@@ -18,7 +18,7 @@ export default function PrivacyPolicy() {
     <LegalLayout
       slug="privacy-policy"
       title={t("Privacy Policy")}
-      updated="2026-10-31"
+      updated="2026-12-27"
       intro={
         <p>
           This privacy policy describes how FRELUX collects, uses, and protects
@@ -97,6 +97,78 @@ export default function PrivacyPolicy() {
                   Google account permissions page
                 </a>
                 . Neither action affects estimates you already exported.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: "Details we ask for when you create an account",
+          body: (
+            <>
+              <p>
+                FRELUX is used to price work and, in Pro Connect, to put a
+                client and a professional in touch. Three details are required
+                before an account can be used, whether it was created with an
+                email address or with Google.
+              </p>
+              <p>
+                <strong>Mobile number.</strong> It is how we reach you about a
+                quote, a booking or a problem with your account, and how the
+                account is recovered if you lose access to your email. It is
+                not published on your profile or shown to other members.
+              </p>
+              <p>
+                <strong>Country.</strong> It decides your currency, the material
+                and labour prices you are shown, and which rules apply to your
+                account.
+              </p>
+              <p>
+                <strong>Government identity document.</strong> A client account
+                needs one (the 11-digit NIN in Nigeria, or a passport, driver's
+                licence or voter's card elsewhere) because FRELUX arranges
+                payments between people who have not met. A professional
+                account can be created without one and may submit it later to
+                earn the FRELUX Verified badge. The number is stored against
+                your profile and is not shown publicly; only a masked form, such
+                as the last four digits, is ever displayed.
+              </p>
+              <p>
+                <strong>Signing in with Google.</strong> Google does not share a
+                phone number or a country with us, so a Google account is asked
+                for these on a short form immediately after signing in. The
+                account cannot be used until that form is completed.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: "Deleting your account",
+          body: (
+            <>
+              <p>
+                You can delete your FRELUX account yourself, at any time and
+                without asking us first. The account and the data linked to it
+                are removed immediately, and the action cannot be undone.
+              </p>
+              <p>
+                <strong>Where.</strong> My Profile has a Delete your account
+                section, and the form a Google account completes after signing
+                in offers the same choice, so nobody has to hand over a phone
+                number, a country or an identity document in order to leave. If
+                you cannot sign in, the{" "}
+                <Link
+                  to="/data-request?type=deletion#delete-account"
+                  className="text-primary underline"
+                >
+                  account deletion page
+                </Link>{" "}
+                accepts a request without a session.
+              </p>
+              <p>
+                Deleting the account removes your profile, your saved projects,
+                estimates and templates, and your Pro Connect listing. Documents
+                you already exported or shared stay with whoever holds them,
+                because they are no longer in our systems.
               </p>
             </>
           ),

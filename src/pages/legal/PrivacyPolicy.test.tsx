@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -24,5 +24,33 @@ describe("PrivacyPolicy", () => {
   it("renders without crashing", async () => {
     const { container } = await renderPage();
     expect(container.innerHTML).not.toBe("");
+  });
+
+  it("explains the details a new account must give, and why", async () => {
+    const { container } = await renderPage();
+    // The layout shows a spinner until the published-content lookup answers.
+    await waitFor(() =>
+      expect(container.textContent ?? "").toContain(
+        "Details we ask for when you create an account",
+      ),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/Mobile number\./);
+    expect(text).toMatch(/Country\./);
+    expect(text).toMatch(/Government identity document\./);
+    // The Google gap is stated plainly: Google shares neither of the two.
+    expect(text).toMatch(/Google does not share a\s+phone number or a country/i);
+  });
+
+  it("tells people they can delete their account", async () => {
+    const { container } = await renderPage();
+    await waitFor(() =>
+      expect(container.textContent ?? "").toContain("Deleting your account"),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/delete your FRELUX account yourself, at any time/i);
+    expect(text).toMatch(/removed immediately/i);
+    // A person who cannot sign in still has a route.
+    expect(text).toMatch(/account deletion page/i);
   });
 });
