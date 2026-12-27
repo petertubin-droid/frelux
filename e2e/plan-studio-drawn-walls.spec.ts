@@ -20,6 +20,11 @@ async function openStudio(page: Page) {
       JSON.stringify({ measurementSystem: "metric" }),
     );
     localStorage.setItem("frelux_unit_system", "metric");
+    // Pin the market too. Unpinned, it is guessed, then settled a few seconds
+    // later (NG, then US in a test browser); the shell's materials follow the
+    // market, so the 3D scene was rebuilt mid-test and its canvas replaced
+    // under the screenshot.
+    localStorage.setItem("frelux_market", "NG");
   });
   await page.goto("/plan-studio");
   await expect(page.getByRole("button", { name: /^Add room$/ })).toBeVisible({

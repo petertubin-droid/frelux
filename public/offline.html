@@ -64,6 +64,17 @@
     location.reload();
   });
   window.addEventListener("online", function () { location.reload(); });
+  // The "online" event cannot be relied on either: it only fires when
+  // navigator.onLine goes from false to true, and on a network with no internet
+  // behind it that flag never went false. So ask the server itself every few
+  // seconds, and go back to the page asked for as soon as it answers. A HEAD
+  // request is not handled by the service worker, so the answer is the
+  // network's own, never a saved copy.
+  setInterval(function () {
+    fetch("/", { method: "HEAD", cache: "no-store" }).then(function (res) {
+      if (res.ok) location.reload();
+    }).catch(function () {});
+  }, 3000);
 
   // List the pages this phone already has, so a site visit with a weak
   // signal can carry on with a tool that was opened before.
