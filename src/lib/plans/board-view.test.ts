@@ -187,3 +187,46 @@ describe("board frame in the landscape workspace", () => {
     );
   });
 });
+
+describe("board heights an admin has configured", () => {
+  const heights = {
+    compact: { phone: 200, desktop: 300 },
+    standard: { phone: 360, desktop: 540 },
+    tall: { phone: 480, desktop: 780 },
+  };
+  const phone: Viewport = { width: 390, height: 844 };
+  const desktop: Viewport = { width: 1440, height: 900 };
+  const rotatedPhone: Viewport = { width: 844, height: 390 };
+
+  it("draws the configured height on a phone, with a floor so it cannot collapse", () => {
+    expect(boardHeightClass("standard", phone, heights)).toBe(
+      "h-[360px] max-h-[360px] min-h-[324px]",
+    );
+  });
+
+  it("draws the configured height on a wider screen", () => {
+    expect(boardHeightClass("tall", desktop, heights)).toBe("h-[780px]");
+  });
+
+  it("still gives a rotated phone the whole screen, whatever the sizes say", () => {
+    expect(boardHeightClass("compact", rotatedPhone, heights)).toBe(
+      "h-[100svh] min-h-0",
+    );
+  });
+
+  it("keeps the shipped class list when nothing is configured", () => {
+    expect(boardHeightClass("standard", phone, null)).toBe(
+      boardHeightClass("standard", phone),
+    );
+  });
+
+  it("frames the page with the configured height too", () => {
+    const cls = boardFrameClass({
+      viewport: desktop,
+      boardSize: "standard",
+      fullscreen: false,
+      heights,
+    });
+    expect(cls).toContain("h-[540px]");
+  });
+});

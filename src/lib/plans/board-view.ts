@@ -17,6 +17,26 @@
 
 export type BoardSize = "compact" | "standard" | "tall";
 
+/**
+ * The board's height in pixels, per size, on a phone and on a wider screen.
+ *
+ * This is the shipped default, and the shape Admin > Plan Studio saves into
+ * `site_settings.plan_studio_settings` (see plan-studio-settings.ts). Keeping the
+ * numbers here means the studio still draws the same board when the row is
+ * NULL, unreadable or not migrated yet.
+ */
+export interface BoardHeights {
+  compact: { phone: number; desktop: number };
+  standard: { phone: number; desktop: number };
+  tall: { phone: number; desktop: number };
+}
+
+export const BOARD_HEIGHTS: BoardHeights = Object.freeze({
+  compact: Object.freeze({ phone: 240, desktop: 380 }),
+  standard: Object.freeze({ phone: 320, desktop: 520 }),
+  tall: Object.freeze({ phone: 420, desktop: 720 }),
+}) as BoardHeights;
+
 export interface Viewport {
   width: number;
   height: number;
@@ -67,15 +87,33 @@ export interface BoardFrameInput {
    * the board fills that column's height instead of a fixed size.
    */
   workspace?: boolean;
+  /** The admin's board heights; absent means the shipped sizes. */
+  heights?: BoardHeights | null;
 }
 
-/** The height the board takes when it is not fullscreen, by size and screen. */
+/**
+ * The height the board takes when it is not fullscreen, by size and screen.
+ *
+ * With no `heights`, the shipped class list is used exactly as before. With
+ * heights (the admin's saved values), the board is the configured number of
+ * pixels: a phone keeps a floor of 90% of it so the sheet never collapses, and
+ * a portrait phone still caps the desktop size at 520 px so a tall phone does
+ * not stretch the sheet off the screen. A rotated phone is the whole screen by
+ * design, whatever the sizes say.
+ */
 export function boardHeightClass(
   boardSize: BoardSize,
   viewport: Viewport,
+  heights?: BoardHeights | null,
 ): string {
   if (isRotatedPhone(viewport)) return "h-[100svh] min-h-0";
+  const configured = heights?.[boardSize];
   if (isPhone(viewport)) {
+    if (configured) {
+      const phone = Math.round(configured.phone);
+      const floor = Math.max(160, Math.round(phone * 0.9));
+      return `h-[${phone}px] max-h-[${phone}px] min-h-[${floor}px]`;
+    }
     // Keep the drawing sheet proportional on upright phones instead of stretching vertically.
     return boardSize === "compact"
       ? "h-[240px] max-h-[38svh] min-h-[220px]"
@@ -83,14 +121,19 @@ export function boardHeightClass(
         ? "h-[320px] max-h-[48svh] min-h-[260px]"
         : "h-[420px] max-h-[60svh] min-h-[320px]";
   }
-  const base =
-    boardSize === "compact"
+  const base = configured
+    ? `h-[${Math.round(configured.desktop)}px]`
+    : boardSize === "compact"
       ? "h-[380px]"
       : boardSize === "standard"
         ? "h-[520px]"
         : "h-[720px]";
   // Desktop mode on a tall portrait phone (e.g. 980x1900): cap vertical stretch.
-  return viewport.height > viewport.width ? `${base} max-h-[520px]` : base;
+  if (viewport.height <= viewport.width) return base;
+  const cap = configured
+    ? Math.min(Math.round(configured.desktop), 520)
+    : 520;
+  return `${base} max-h-[${cap}px]`;
 }
 
 /**
@@ -107,6 +150,7 @@ export function boardFrameClass({
   fullscreen,
   landscape,
   workspace,
+  heights,
 }: BoardFrameInput): string {
   if (workspace && !fullscreen) return WORKSPACE_FRAME_CLASS;
   if (fullscreen) {
@@ -122,7 +166,7 @@ export function boardFrameClass({
   const height =
     landscape && !isRotatedPhone(viewport)
       ? "h-[100svh] min-h-0"
-      : boardHeightClass(boardSize, viewport);
+      : boardHeightClass(boardSize, viewport, heights);
   return `${height} ${border} ${rounded} overflow-hidden bg-white dark:bg-slate-950`;
 }
 
