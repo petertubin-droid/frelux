@@ -56,6 +56,23 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Maven Central rate-limits shared GitHub runners (HTTP 429). Google's
+      # mirror of Maven Central is tried first for every module, including the
+      # Capacitor plugins under node_modules.
+      - name: Use Google's Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories { maven { url mirror } }
+          }
+          allprojects {
+            buildscript { repositories { maven { url mirror } } }
+            repositories { maven { url mirror } }
+          }
+          GRADLE
+
       - name: Build the web app
         run: npm run build
 
@@ -78,7 +95,13 @@ jobs:
 
       - name: Build test APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon assembleDebug && exit 0
+            echo "::warning::Gradle attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
 
       - name: Build signed release bundle
         if: steps.signing.outputs.signed == 'true'
@@ -87,7 +110,13 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon bundleRelease
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew --no-daemon bundleRelease && exit 0
+            echo "::warning::Gradle attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
