@@ -8,6 +8,7 @@
  * watch-an-ad unlocks and external checkout all ask here first.
  *
  * Signals, any one of which is enough:
+ *  - the native store app (Capacitor), see src/lib/native/platform.ts.
  *  - `?source=app` on the URL: the manifest's start_url carries it, so every
  *    launch from the Play Store app or a home-screen icon starts with it.
  *  - a referrer of `android-app://...`: what a Trusted Web Activity reports
@@ -24,6 +25,8 @@
  * index.html runs the same check inline before the AdSense loader, so the
  * loader starts paused in the app; keep the two in step.
  */
+
+import { isNativeApp } from "@/lib/native/platform";
 
 export const APP_MODE_SESSION_KEY = "frelux_app_mode";
 export const APP_MODE_QUERY = "source";
@@ -94,7 +97,10 @@ let cached: boolean | null = null;
 export function isInstalledApp(win: Window | undefined = globalThis.window): boolean {
   if (!win) return false;
   if (cached !== null) return cached;
-  const inApp = win.__FRELUX_APP_MODE__ === true || isAppEnvironment(readEnvironment(win));
+  const inApp =
+    win.__FRELUX_APP_MODE__ === true ||
+    isNativeApp(win) ||
+    isAppEnvironment(readEnvironment(win));
   if (inApp) {
     try {
       win.sessionStorage.setItem(APP_MODE_SESSION_KEY, "1");

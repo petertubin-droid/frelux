@@ -23,6 +23,7 @@ installChunkReloadHandler();
 import { shouldUnregisterWorker } from "@/lib/sw-cleanup";
 import { startPwaLifecycle } from "@/lib/pwa-lifecycle";
 import "./index.css";
+import { isNativeApp } from "@/lib/native/platform";
 
 // Initialize FRELUX error monitoring, global error listeners
 initErrorMonitor();
@@ -61,7 +62,9 @@ function mount() {
 ensureLanguageLoaded(detectInitialLanguage()).finally(mount);
 
 // Register Service Worker for PWA, only in production
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+// Not in the native store app: it ships its files inside the app, and the
+// ad network's push worker must never run there.
+if ("serviceWorker" in navigator && import.meta.env.PROD && !isNativeApp()) {
   window.addEventListener("load", () => {
     // Reap service workers this app no longer uses. Browsers keep them alive
     // long after the registering code is gone, and a stale ad-network worker
