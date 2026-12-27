@@ -8,7 +8,10 @@
  * what actually unlocks the tool. The app never unlocks on the SDK's word.
  *
  * Ad unit IDs come from VITE_ADMOB_REWARDED_ANDROID / VITE_ADMOB_REWARDED_IOS.
- * Development builds without them use Google's public test units.
+ * Release builds fall back to FRELUX's own units below (public IDs, not
+ * secrets), so a plain `npm run cap:sync` ships working rewarded videos.
+ * Development builds use Google's public test units so we never click our
+ * own live ads.
  */
 import type { NativePlatform } from "@/lib/native/platform";
 import { supabase } from "@/lib/supabase";
@@ -17,6 +20,12 @@ import { supabase } from "@/lib/supabase";
 export const ADMOB_TEST_REWARDED = {
   android: "ca-app-pub-3940256099942544/5224354917",
   ios: "ca-app-pub-3940256099942544/1712485313",
+} as const;
+
+/** FRELUX's live AdMob rewarded units. The AdMob app ID lives in AndroidManifest.xml. */
+export const FRELUX_ADMOB_REWARDED = {
+  android: "ca-app-pub-4906239537212380/4812622053",
+  ios: "",
 } as const;
 
 export interface AdMobLike {
@@ -79,8 +88,8 @@ export const defaultAdMobDeps: AdMobRewardedDeps = {
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   newNonce: () => crypto.randomUUID(),
   env: {
-    android: import.meta.env.VITE_ADMOB_REWARDED_ANDROID,
-    ios: import.meta.env.VITE_ADMOB_REWARDED_IOS,
+    android: import.meta.env.VITE_ADMOB_REWARDED_ANDROID || (import.meta.env.DEV ? undefined : FRELUX_ADMOB_REWARDED.android),
+    ios: import.meta.env.VITE_ADMOB_REWARDED_IOS || (import.meta.env.DEV ? undefined : FRELUX_ADMOB_REWARDED.ios || undefined),
     dev: Boolean(import.meta.env.DEV),
   },
 };

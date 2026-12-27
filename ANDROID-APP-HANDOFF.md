@@ -84,9 +84,10 @@ production build.
 4. Build env: `CAPACITOR_APP_ID`, `VITE_ADMOB_REWARDED_ANDROID`,
    `VITE_ADMOB_REWARDED_IOS`. Release builds without ad units show
    "Rewarded videos aren't set up"; dev builds use Google test units.
-5. `npx cap add android` / `npx cap add ios` (native folders are not in the
-   repo yet), then add the AdMob **app ID** to `AndroidManifest.xml`
-   (`com.google.android.gms.ads.APPLICATION_ID`) and `Info.plist`
+5. Android: the `android/` project is now in the repo (Dec 27 2026) with the
+   AdMob app ID, AD_ID permission, FRELUX icon/splash, CI versioning and
+   optional release signing. iOS: `npx cap add ios` (not in the repo yet),
+   then add the AdMob **app ID** to `Info.plist`
    (`GADApplicationIdentifier`, `NSUserTrackingUsageDescription`,
    SKAdNetwork IDs). (The BILLING permission comes with the purchase plugin.)
 
@@ -102,6 +103,24 @@ production build.
 - Still owner-only: set the SSV callback
   `https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/verify-rewarded-ad`
   on the ad unit in AdMob and press "Verify URL"; iOS ad unit not created yet.
+
+### Building the Android app (Dec 27 2026)
+- Local: `npm run android:apk` (test APK) or `npm run android:bundle`
+  (release .aab). Needs JDK 21 + Android SDK. Release signing reads
+  `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`,
+  `keyPassword`); it and `*.jks` are git-ignored.
+- GitHub: workflow **Android app** (`.github/workflows/android-app.yml`) runs on
+  pushes touching `android/`, `capacitor.config.ts`, `src/lib/native/` or
+  packages, on `android-v*` tags, and from Actions → Run workflow. It always
+  uploads a test APK; with secrets `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` it
+  also uploads a signed .aab for Play Console. versionCode = run number.
+- Repo secret `VITE_SUPABASE_ANON_KEY` is set (public anon key) so the app
+  talks to production; URL defaults to `nfgaaohweygwydoelxnf`.
+- Package name is `com.freluxtools.app` in `android/app/build.gradle`; change
+  it there and in `capacitor.config.ts` before the first Play upload if needed.
+- After `cap add`/plugin changes run `npx cap sync android`; regenerated
+  files (web assets, plugin lists) are git-ignored by `android/.gitignore`.
 
 ### Owner actions (store consoles)
 - Play Console: create the app with the final package name, create the six

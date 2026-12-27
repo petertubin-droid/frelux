@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FRELUX</string>
+    <string name="title_activity_main">FRELUX</string>
+    <string name="package_name">com.freluxtools.app</string>
+    <string name="custom_url_scheme">com.freluxtools.app</string>
+</resources>
