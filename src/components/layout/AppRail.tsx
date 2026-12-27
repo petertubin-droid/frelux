@@ -351,7 +351,7 @@ export default function AppRail({
         "shadow-[1px_0_0_0_hsl(var(--border)/0.5),18px_0_40px_-32px_rgba(2,6,23,0.55)]",
         "dark:border-white/10 dark:from-background dark:via-background/98 dark:to-background/95 dark:shadow-[1px_0_0_0_rgba(255,255,255,0.06),18px_0_40px_-32px_rgba(0,0,0,0.8)]",
         "transition-[width] duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
-        collapsed ? "w-[4.5rem]" : "w-[19rem]",
+        collapsed ? "w-[4.5rem]" : "w-[var(--rail-open-w)]",
         className,
       )}
     >
@@ -591,7 +591,7 @@ export default function AppRail({
           // React 18 passes unknown attributes through as strings.
           {...(collapsed ? { inert: "" } : {})}
           className={classNames(
-            "absolute inset-y-0 left-[4.5rem] z-10 flex w-[14.5rem] min-w-0 flex-col",
+            "absolute inset-y-0 left-[4.5rem] z-10 flex w-[calc(var(--rail-open-w)-4.5rem)] min-w-0 flex-col",
             "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
             collapsed
               ? "pointer-events-none -translate-x-full opacity-0"
@@ -765,7 +765,10 @@ export default function AppRail({
                               strokeWidth={1.7}
                               aria-hidden="true"
                             />
-                            <span className="min-w-0 flex-1 truncate">
+                            <span
+                              title={t(workspace.label)}
+                              className="min-w-0 flex-1 break-words leading-snug"
+                            >
                               {t(workspace.label)}
                             </span>
                             {count > 0 && (
@@ -822,7 +825,7 @@ export default function AppRail({
                           open && "rotate-90",
                         )}
                       />
-                      <span className="min-w-0 truncate">
+                      <span className="min-w-0 break-words leading-snug">
                         {t(section.label)}
                       </span>
                       <span className="shrink-0 rounded-full bg-muted/70 px-1.5 py-px text-[9px] font-semibold tabular-nums text-muted-foreground dark:bg-white/[0.06]">

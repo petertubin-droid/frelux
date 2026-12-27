@@ -1168,7 +1168,11 @@
 
 @media (min-width: 1024px) {
   :root {
-    --rail-w: 19rem;
+    /* Open rail width: wider on big screens so long menu names fit, but never
+       more than a quarter of the screen (and never above 26rem), so the page
+       stays in view beside it. 19rem at 1024px keeps a 720px content column. */
+    --rail-open-w: clamp(19rem, 25vw, 26rem);
+    --rail-w: var(--rail-open-w);
   }
   html[data-rail="collapsed"] {
     --rail-w: 4.5rem;

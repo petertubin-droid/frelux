@@ -924,7 +924,7 @@ export default function Navbar() {
                                   }
                                   onClick={() => setOpenDropdown(null)}
                                   role="menuitem"
-                                  className="group flex h-10 items-center gap-3 rounded-xl px-2.5 text-[13px] font-medium text-card-foreground transition-colors hover:bg-primary/8 hover:text-brand-purple focus-visible:bg-primary/8 focus-visible:outline-none dark:text-muted-foreground dark:hover:bg-white/8 dark:hover:text-brand-purple-lighter"
+                                  className="group flex min-h-10 items-center gap-3 rounded-xl px-2.5 py-1 text-[13px] font-medium text-card-foreground transition-colors hover:bg-primary/8 hover:text-brand-purple focus-visible:bg-primary/8 focus-visible:outline-none dark:text-muted-foreground dark:hover:bg-white/8 dark:hover:text-brand-purple-lighter"
                                 >
                                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground transition-colors group-hover:bg-primary/12 group-hover:text-brand-purple dark:bg-white/5 dark:group-hover:bg-white/10 dark:group-hover:text-brand-purple-lighter">
                                     <Icon
@@ -932,7 +932,7 @@ export default function Navbar() {
                                       className="h-[18px] w-[18px]"
                                     />
                                   </span>
-                                  <span className="min-w-0 flex-1 truncate">
+                                  <span className="min-w-0 flex-1 break-words leading-snug">
                                     {t(item.label)}
                                   </span>
                                 </Link>
@@ -1028,7 +1028,7 @@ export default function Navbar() {
               // Logical anchoring: in Arabic the drawer must enter from the
               // right edge, not the left one. `start-2` follows the writing
               // direction, and the closed transform mirrors with it.
-              "surface-sheet absolute start-2 top-2 flex h-[calc(100%-1rem)] w-[332px] max-w-[88vw] flex-col overflow-hidden rounded-[26px] border border-border/50 shadow-2xl transition-transform duration-300 ease-out dark:border-white/10",
+              "surface-sheet absolute start-2 top-2 flex h-[calc(100%-1rem)] w-[min(25rem,calc(100vw-4rem))] flex-col overflow-hidden rounded-[26px] border border-border/50 shadow-2xl transition-transform duration-300 ease-out dark:border-white/10",
               "translate-x-0",
             )}
           >
@@ -1240,7 +1240,7 @@ export default function Navbar() {
                                             aria-hidden="true"
                                             className="h-3.5 w-3.5 shrink-0 opacity-70"
                                           />
-                                          <span className="truncate text-left">
+                                          <span className="min-w-0 break-words text-left leading-snug">
                                             {t(workspace.label)}
                                           </span>
                                         </div>
@@ -1323,7 +1323,7 @@ export default function Navbar() {
                                                       aria-hidden="true"
                                                       className="h-3 w-3 shrink-0 opacity-40 group-hover:opacity-80 transition-opacity"
                                                     />
-                                                    <span className="truncate">
+                                                    <span className="min-w-0 break-words leading-snug">
                                                       {getMarketNavigationLabel(
                                                         child.path,
                                                         marketCode,
@@ -1426,7 +1426,7 @@ export default function Navbar() {
                                                       aria-hidden="true"
                                                       className="h-3.5 w-3.5 shrink-0 text-brand-purple/80 dark:text-brand-purple-lighter/80"
                                                     />
-                                                    <span className="truncate">
+                                                    <span className="min-w-0 break-words leading-snug">
                                                       {t(group.section)}
                                                     </span>
                                                   </div>

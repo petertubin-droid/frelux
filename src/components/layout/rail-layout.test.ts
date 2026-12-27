@@ -36,9 +36,13 @@ const desktopBlock = (css.match(
   /@media \(min-width: 1024px\)\s*\{[\s\S]*?html\[data-rail="collapsed"\]\s*\{[^}]*\}/,
 ) ?? [""])[0];
 
+// The open width is clamp(min, vw, max); at the narrowest desktop (1024px)
+// it resolves to its minimum, which is what the geometry below checks.
 const EXPANDED_PX = remToPx(
-  // The value inside the >=1024 media query, i.e. the desktop width.
-  (desktopBlock.match(/--rail-w:\s*([\d.]+rem)/) ?? ["", "19rem"])[1],
+  (desktopBlock.match(/--rail-open-w:\s*clamp\(([\d.]+rem)/) ?? [
+    "",
+    "0rem",
+  ])[1],
 );
 const COLLAPSED_PX = remToPx(
   (collapsedBlock.match(/--rail-w:\s*([\d.]+rem)/) ?? ["", "4.5rem"])[1],
@@ -55,7 +59,8 @@ describe("desktop rail geometry", () => {
   it("pins the rail's rendered width to the same variable the content uses", () => {
     // A mismatch here is the classic bug: content padded 15.5rem while the
     // rail draws 14rem, leaving a strip of page visible underneath it.
-    expect(railSource).toContain("w-[19rem]");
+    expect(railSource).toContain("w-[var(--rail-open-w)]");
+    expect(desktopBlock).toContain("--rail-w: var(--rail-open-w)");
     expect(railSource).toContain("w-[4.5rem]");
     expect(EXPANDED_PX).toBe(19 * 16);
     expect(COLLAPSED_PX).toBe(4.5 * 16);
@@ -99,11 +104,13 @@ describe("desktop rail geometry", () => {
     // 14.5rem = 232 px: exactly the expanded offset less the icon column, so
     // the open sub menu meets the page edge with no gap and no overlap.
     expect(railSource).toContain("left-[4.5rem]");
-    expect(railSource).toContain("w-[14.5rem]");
+    expect(railSource).toContain("w-[calc(var(--rail-open-w)-4.5rem)]");
     expect(railSource).toContain("overflow-y-auto overscroll-contain");
     expect(railSource).not.toContain("createPortal");
     // Collapsed, the column slides behind the icon column and the rail clips
     // it, so the offset matches the 4.5rem the rail then draws.
-    expect(railSource).toContain('collapsed ? "w-[4.5rem]" : "w-[19rem]"');
+    expect(railSource).toContain(
+      'collapsed ? "w-[4.5rem]" : "w-[var(--rail-open-w)]"',
+    );
   });
 });
