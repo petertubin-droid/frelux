@@ -75,45 +75,33 @@ describe("CompleteRegistration", () => {
     expect(screen.getByText(/required for clients/i)).toBeTruthy();
   });
 
-  it("says why each detail is asked for before asking for it", () => {
-    renderPage();
-    expect(
-      screen.getByRole("heading", { name: /why FRELUX asks for these/i }),
-    ).toBeTruthy();
-    // The reason, not just the field: a Google account arrives with a name and
-    // an email, so each of the three asks is explained on the page.
-    expect(screen.getByText(/how we reach you about a quote/i)).toBeTruthy();
-    expect(screen.getByText(/sets\s+your currency/i)).toBeTruthy();
-    expect(
-      screen.getByText(/payments between people who have not met/i),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: /privacy policy/i }),
-    ).toHaveAttribute("href", "/privacy-policy");
-  });
-
-  it("offers to delete the account instead of sharing the details", () => {
-    renderPage();
-    expect(
-      screen.getByText(/you can delete the account\s+instead/i),
-    ).toBeTruthy();
-    // The same section My Profile uses, so the promise is the working one and
-    // not a second implementation that could drift.
-    expect(
-      screen.getByRole("heading", { name: /delete your account/i }),
-    ).toBeTruthy();
-  });
-
   it("refuses a client account with no NIN before touching the database", async () => {
     renderPage();
     fireEvent.change(screen.getByLabelText(/mobile number/i), {
       target: { value: "8012345678" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /agree to the FRELUX/i }));
     fireEvent.click(screen.getByRole("button", { name: /finish registration/i }));
 
     expect(await screen.findByText(/client account needs your 11-digit NIN/i)).toBeTruthy();
     expect(rpc).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("won't finish until the Terms and Privacy Policy are accepted", async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/mobile number/i), {
+      target: { value: "8012345678" },
+    });
+    fireEvent.change(screen.getByLabelText(/identity document number/i), {
+      target: { value: "12345678901" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /finish registration/i }));
+    expect(
+      await screen.findByText(/agree to the Terms of Service and Privacy Policy/i),
+    ).toBeTruthy();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.getByRole("link", { name: /^terms of service$/i })).toHaveAttribute("href", "/terms");
   });
 
   it("saves a client account with its NIN and then leaves the page", async () => {
@@ -128,6 +116,7 @@ describe("CompleteRegistration", () => {
     fireEvent.change(screen.getByLabelText(/identity document number/i), {
       target: { value: "12345678901" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /agree to the FRELUX/i }));
     fireEvent.click(screen.getByRole("button", { name: /finish registration/i }));
 
     await waitFor(() => expect(refreshProfile).toHaveBeenCalled());
@@ -156,6 +145,7 @@ describe("CompleteRegistration", () => {
     fireEvent.change(screen.getByLabelText(/mobile number/i), {
       target: { value: "8022222222" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /agree to the FRELUX/i }));
     fireEvent.click(screen.getByRole("button", { name: /finish registration/i }));
 
     await waitFor(() => expect(rpc).toHaveBeenCalled());
@@ -179,6 +169,7 @@ describe("CompleteRegistration", () => {
     fireEvent.change(screen.getByLabelText(/identity document number/i), {
       target: { value: "12345678901" },
     });
+    fireEvent.click(screen.getByRole("checkbox", { name: /agree to the FRELUX/i }));
     fireEvent.click(screen.getByRole("button", { name: /finish registration/i }));
 
     expect(

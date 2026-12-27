@@ -86,6 +86,7 @@ const Login = lazy(() => import("@/pages/Login"));
 const Register = lazy(() => import("@/pages/Register"));
 import ErrorBoundary from "@/components/ErrorBoundary";
 import RegistrationGate from "@/components/auth/RegistrationGate";
+import TermsAcceptanceGate from "@/components/legal/TermsAcceptanceGate";
 import { useWebVitals } from "@/lib/web-vitals";
 import { useTypography } from "@/lib/useTypography";
 
@@ -462,9 +463,7 @@ const ErrorAnalysis = lazy(() => import("@/pages/studio/ErrorAnalysis"));
 
 // Pro Connect pages, professional network
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
-const CompleteRegistration = lazy(
-  () => import("@/pages/CompleteRegistration"),
-);
+const CompleteRegistration = lazy(() => import("@/pages/CompleteRegistration"));
 const ProConnectDirectory = lazy(
   () => import("@/pages/pro-connect/ProConnectDirectory"),
 );
@@ -890,6 +889,8 @@ export default function App() {
                       {/* An account a provider created without a phone number
                       and a country can only reach the completion page. */}
                       <RegistrationGate />
+                      {/* Signed-in users accept the current Terms once per version. */}
+                      <TermsAcceptanceGate />
                       <Suspense fallback={null}>
                         <TrafficTracker />
                       </Suspense>

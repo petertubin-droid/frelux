@@ -95,6 +95,9 @@ describe("Register Component - Premium Google Form", () => {
     // Fill invalid NIN (< 11 digits)
     fireEvent.change(ninInput, { target: { value: "12345" } });
     fireEvent.click(
+      screen.getByRole("checkbox", { name: /agree to the FRELUX/i }),
+    );
+    fireEvent.click(
       screen.getByRole("button", { name: /Submit Registration/i }),
     );
 
@@ -155,6 +158,9 @@ describe("Register Component - Premium Google Form", () => {
       target: { value: "Password123!" },
     });
 
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /agree to the FRELUX/i }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /Submit Registration/i }),
     );
@@ -236,6 +242,9 @@ describe("Register Component - Premium Google Form", () => {
     });
 
     fireEvent.click(
+      screen.getByRole("checkbox", { name: /agree to the FRELUX/i }),
+    );
+    fireEvent.click(
       screen.getByRole("button", { name: /Submit Registration/i }),
     );
 
@@ -282,6 +291,9 @@ describe("Register Component - Premium Google Form", () => {
     });
 
     fireEvent.click(
+      screen.getByRole("checkbox", { name: /agree to the FRELUX/i }),
+    );
+    fireEvent.click(
       screen.getByRole("button", { name: /Submit Registration/i }),
     );
 
@@ -319,6 +331,9 @@ describe("Register Component - Premium Google Form", () => {
       target: { value: "Password123!" },
     });
 
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /agree to the FRELUX/i }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: /Submit Registration/i }),
     );

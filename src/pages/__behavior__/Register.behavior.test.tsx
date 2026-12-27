@@ -16,7 +16,9 @@ vi.mock("@/lib/auth", () => ({
 }));
 let turnstileCallbacks: {
   onToken?: (token: string) => void;
-  onUnavailable?: (reason: "load-failed" | "challenge-error" | "timeout") => void;
+  onUnavailable?: (
+    reason: "load-failed" | "challenge-error" | "timeout",
+  ) => void;
 } = {};
 vi.mock("@/components/security/TurnstileWidget", () => ({
   TurnstileWidget: (props: typeof turnstileCallbacks) => {
@@ -25,7 +27,11 @@ vi.mock("@/components/security/TurnstileWidget", () => ({
   },
 }));
 const gate = vi.fn();
-const turnstileState = { required: false, token: null as string | null, attempt: 0 };
+const turnstileState = {
+  required: false,
+  token: null as string | null,
+  attempt: 0,
+};
 const setToken = vi.fn((token: string | null) => {
   turnstileState.token = token;
 });
@@ -46,8 +52,16 @@ import Register from "@/pages/Register";
 const field = (id: string) => document.getElementById(id) as HTMLInputElement;
 const set = (id: string, value: string) =>
   fireEvent.change(field(id), { target: { value } });
-const submit = () =>
+const agree = () => {
+  const box = screen.getByRole("checkbox", {
+    name: /agree to the FRELUX/i,
+  }) as HTMLInputElement;
+  if (!box.checked) fireEvent.click(box);
+};
+const submit = () => {
+  agree();
   fireEvent.click(screen.getByRole("button", { name: /Submit Registration/i }));
+};
 
 function fillValidNigerian() {
   set("register-fullname", "Emeka Okafor");
@@ -89,6 +103,18 @@ beforeEach(() => {
 });
 
 describe("Register form: required questions", () => {
+  it("won't register until the Terms and Privacy Policy are accepted", () => {
+    const view = renderRegister();
+    fireEvent.click(
+      view.getAllByRole("button", { name: /Submit Registration/i })[0],
+    );
+    expect(
+      view.getAllByText(/agree to the Terms of Service and Privacy Policy/i)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
   it("lists every missing answer and does not create an account", async () => {
     submit();
     expect(
@@ -96,8 +122,12 @@ describe("Register form: required questions", () => {
     ).toBeTruthy();
     expect(screen.getByText("Full legal name is required.")).toBeTruthy();
     expect(screen.getByText("Email address is required.")).toBeTruthy();
-    expect(screen.getByText(/Location \(City, State \/ Region\) is a mandatory/)).toBeTruthy();
-    expect(screen.getByText(/A valid mobile phone number is required/)).toBeTruthy();
+    expect(
+      screen.getByText(/Location \(City, State \/ Region\) is a mandatory/),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/A valid mobile phone number is required/),
+    ).toBeTruthy();
     // A client account carries an identity from the start; a pro worker may
     // register without one and add it later for the badge.
     expect(
@@ -121,7 +151,9 @@ describe("Register form: invalid answers", () => {
     fillValidNigerian();
     set("register-email", "emeka@example");
     submit();
-    expect(await screen.findByText("Enter a valid email address.")).toBeTruthy();
+    expect(
+      await screen.findByText("Enter a valid email address."),
+    ).toBeTruthy();
     expect(signUp).not.toHaveBeenCalled();
   });
 
@@ -160,7 +192,9 @@ describe("Register form: invalid answers", () => {
     set("register-phone", "+1 415 555 2671");
     submit();
     expect(
-      await screen.findByText(/A client account needs a government-issued ID number/),
+      await screen.findByText(
+        /A client account needs a government-issued ID number/,
+      ),
     ).toBeTruthy();
     set("register-id-number", "P1");
     submit();
@@ -214,8 +248,11 @@ describe("Register form: submitting", () => {
     submit();
     expect(await screen.findByText("Network down")).toBeTruthy();
     expect(
-      (screen.getByRole("button", { name: /Submit Registration/i }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole("button", {
+          name: /Submit Registration/i,
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(false);
   });
 });
@@ -235,14 +272,11 @@ describe("Register form: clearing", () => {
   });
 });
 
-
 describe("Register form: configuration, verification & post-submit routing", () => {
   it("warns and disables submission when authentication is not configured", () => {
     authState.configured = false;
     const view = renderRegister();
-    expect(
-      view.getByText(/Authentication is not configured/i),
-    ).toBeTruthy();
+    expect(view.getByText(/Authentication is not configured/i)).toBeTruthy();
     const btns = view.getAllByRole("button", { name: /Submit Registration/i });
     expect((btns[btns.length - 1] as HTMLButtonElement).disabled).toBe(true);
   });
@@ -253,9 +287,13 @@ describe("Register form: configuration, verification & post-submit routing", () 
     submit();
 
     expect(
-      await screen.findByText(/Check your email \(emeka@example\.com\) to confirm/i),
+      await screen.findByText(
+        /Check your email \(emeka@example\.com\) to confirm/i,
+      ),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Go to Dashboard/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Go to Dashboard/i }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Go to Sign In/i }));
     expect(await screen.findByText("Login destination")).toBeTruthy();
   });

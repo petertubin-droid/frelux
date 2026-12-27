@@ -222,3 +222,19 @@ In an ordinary browser tab where ads are allowed, the ad network registers its
 own `/sw.js` at scope `/`. A browser keeps one worker per scope, so it and the
 offline worker `/app-sw.js` can replace each other there. The installed app
 never loads the ad worker, so the Play app is not affected.
+
+## Terms acceptance (batch 9)
+
+- Sign-up (`Register.tsx`) and Google sign-up completion (`CompleteRegistration.tsx`)
+  now require an "I agree to the Terms of Service and Privacy Policy" tick
+  (`src/components/legal/TermsConsent.tsx`).
+- `src/components/legal/TermsAcceptanceGate.tsx`: every signed-in user who has not
+  accepted the current `TERMS_VERSION` (`src/lib/legal/terms.ts`) sees a prompt they
+  must accept (or sign out). Never covers the legal pages; does not block when the
+  check itself fails. Bump `TERMS_VERSION` and `TERMS_CHANGES` when the terms change.
+- Records go to `public.terms_acceptances` (migration
+  `20261227140000_terms_acceptances.sql`, rollback included). **Apply the migration**;
+  until then acceptance is kept on the device only.
+- The prompt summary mentions NIN handling and immediate deletion: the Privacy Policy
+  text itself still needs the NIN section.
+- Tests: `TermsAcceptanceGate.test.tsx` (12), new must-agree tests on both forms.

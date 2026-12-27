@@ -1,4 +1,9 @@
 import { useState, useMemo } from "react";
+import {
+  TermsConsent,
+  TERMS_CONSENT_REQUIRED,
+} from "@/components/legal/TermsConsent";
+import { rememberPendingAcceptance } from "@/lib/legal/terms";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Building2,
@@ -73,6 +78,7 @@ export default function Register() {
   const [accountType, setAccountType] = useState<AccountType>("client");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [location, setLocation] = useState("");
   const [countryCode, setCountryCode] = useState("NG");
   const [phone, setPhone] = useState("");
@@ -202,6 +208,7 @@ export default function Register() {
       errors.confirmPassword = "Passwords do not match.";
     }
 
+    if (!agreedToTerms) errors.terms = TERMS_CONSENT_REQUIRED;
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -211,7 +218,9 @@ export default function Register() {
     setError(null);
 
     if (!configured) {
-      setError("Authentication is not configured. Registration is unavailable.");
+      setError(
+        "Authentication is not configured. Registration is unavailable.",
+      );
       return;
     }
 
@@ -266,6 +275,8 @@ export default function Register() {
         setError(result.error);
         return;
       }
+
+      rememberPendingAcceptance(email);
 
       setSubmittedData({
         email: email.trim().toLowerCase(),
@@ -581,12 +592,9 @@ export default function Register() {
                 <span className="text-destructive">*</span>
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                A client account needs an identity document (the 11-digit NIN
-                in Nigeria). A pro worker can register without one and add it
-                later to earn the FRELUX Verified badge. Your mobile number is
-                how we reach you about a quote, a booking or a problem with the
-                account, and how it is recovered; your country sets your
-                currency and the prices you are shown.
+                A client account needs an identity document (the 11-digit NIN in
+                Nigeria). A pro worker can register without one and add it later
+                to earn the FRELUX Verified badge.
               </p>
             </div>
 
@@ -1222,6 +1230,15 @@ export default function Register() {
               </div>
             </div>
           )}
+
+          <TermsConsent
+            checked={agreedToTerms}
+            onChange={(value) => {
+              setAgreedToTerms(value);
+              if (value) setFieldErrors({ ...fieldErrors, terms: "" });
+            }}
+            error={fieldErrors.terms}
+          />
 
           {/* Submit Action Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
