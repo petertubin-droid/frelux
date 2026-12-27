@@ -125,10 +125,10 @@ describe("plan studio settings: defaults and normalisation", () => {
     expect(
       boardHeightClass("standard", DESKTOP, settings.boardHeights),
     ).toBe("h-[480px]");
-    // A tall portrait phone still caps the desktop board at 520 px.
+    // A tall portrait phone still caps the desktop board at 600 px.
     expect(
       boardHeightClass("tall", { width: 980, height: 1900 }, settings.boardHeights),
-    ).toBe("h-[800px] max-h-[520px]");
+    ).toBe("h-[800px] max-h-[600px]");
   });
 });
 

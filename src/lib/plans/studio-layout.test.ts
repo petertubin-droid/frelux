@@ -203,13 +203,13 @@ describe("CAD workspace (2026-12-26)", () => {
     expect(workspaceBoardHeight(LAPTOP)).toBe(
       "min(calc(100dvh - 11.5rem), 760px)",
     );
-    expect(workspaceBoardHeight(PHONE)).toBe("clamp(250px, 44dvh, 420px)");
+    expect(workspaceBoardHeight(PHONE)).toBe("clamp(270px, 47dvh, 450px)");
     expect(
       workspaceBoardHeight({ width: 980, height: 1900, touch: true }),
-    ).toBe("clamp(250px, 44dvh, 420px)");
+    ).toBe("clamp(270px, 47dvh, 450px)");
     expect(
       workspaceBoardHeight({ width: 1080, height: 2200, touch: true }),
-    ).toBe("min(calc(100dvh - 11.5rem), 520px)");
+    ).toBe("min(calc(100dvh - 11.5rem), 600px)");
     expect(workspaceBoardHeight(ROTATED)).toBe("calc(100dvh - 4.25rem)");
     expect(studioGridStyle(ROTATED, true)["--studio-board-h"]).toBe(
       "calc(100dvh - 4.25rem)",

@@ -75,7 +75,7 @@ export function inspectorStartsOpen(viewport: Viewport): boolean {
  */
 export function workspaceBoardHeight(viewport: Viewport): string {
   if (workspaceLayout(viewport) === "stacked") {
-    return "clamp(250px, 44dvh, 420px)";
+    return "clamp(270px, 47dvh, 450px)";
   }
   if (!inspectorStartsOpen(viewport)) {
     return "calc(100dvh - 4.25rem)";
@@ -83,7 +83,7 @@ export function workspaceBoardHeight(viewport: Viewport): string {
   // Cap tall portrait screens (e.g. a phone using Desktop Mode) so the board
   // keeps clean architectural proportions instead of stretching down the screen.
   if (viewport.height > viewport.width) {
-    return "min(calc(100dvh - 11.5rem), 520px)";
+    return "min(calc(100dvh - 11.5rem), 600px)";
   }
   return "min(calc(100dvh - 11.5rem), 760px)";
 }

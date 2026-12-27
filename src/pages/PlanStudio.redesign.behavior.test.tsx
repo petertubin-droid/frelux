@@ -239,7 +239,7 @@ describe("Plan Studio responsive CAD workspace viewports", () => {
       "auto fit-content(58%) minmax(0, 1fr)",
     );
     expect(body.style.getPropertyValue("--studio-board-h")).toBe(
-      "clamp(250px, 44dvh, 420px)",
+      "clamp(270px, 47dvh, 450px)",
     );
   });
 
@@ -249,7 +249,7 @@ describe("Plan Studio responsive CAD workspace viewports", () => {
     const win = openWorkspace();
     const body = win.querySelector("[data-studio-body]") as HTMLElement;
     expect(body.style.getPropertyValue("--studio-board-h")).toBe(
-      "min(calc(100dvh - 11.5rem), 520px)",
+      "min(calc(100dvh - 11.5rem), 600px)",
     );
     const sheet = win.querySelector(".plan-studio-sheet") as HTMLElement;
     expect(sheet.dataset.sheetTheme).toBe("cad-light");

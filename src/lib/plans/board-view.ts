@@ -32,9 +32,9 @@ export interface BoardHeights {
 }
 
 export const BOARD_HEIGHTS: BoardHeights = Object.freeze({
-  compact: Object.freeze({ phone: 240, desktop: 380 }),
-  standard: Object.freeze({ phone: 320, desktop: 520 }),
-  tall: Object.freeze({ phone: 420, desktop: 720 }),
+  compact: Object.freeze({ phone: 270, desktop: 380 }),
+  standard: Object.freeze({ phone: 370, desktop: 520 }),
+  tall: Object.freeze({ phone: 480, desktop: 720 }),
 }) as BoardHeights;
 
 export interface Viewport {
@@ -97,7 +97,7 @@ export interface BoardFrameInput {
  * With no `heights`, the shipped class list is used exactly as before. With
  * heights (the admin's saved values), the board is the configured number of
  * pixels: a phone keeps a floor of 90% of it so the sheet never collapses, and
- * a portrait phone still caps the desktop size at 520 px so a tall phone does
+ * a portrait phone still caps the desktop size at 600 px so a tall phone does
  * not stretch the sheet off the screen. A rotated phone is the whole screen by
  * design, whatever the sizes say.
  */
@@ -116,10 +116,10 @@ export function boardHeightClass(
     }
     // Keep the drawing sheet proportional on upright phones instead of stretching vertically.
     return boardSize === "compact"
-      ? "h-[240px] max-h-[38svh] min-h-[220px]"
+      ? "h-[270px] max-h-[42svh] min-h-[240px]"
       : boardSize === "standard"
-        ? "h-[320px] max-h-[48svh] min-h-[260px]"
-        : "h-[420px] max-h-[60svh] min-h-[320px]";
+        ? "h-[370px] max-h-[54svh] min-h-[290px]"
+        : "h-[480px] max-h-[66svh] min-h-[360px]";
   }
   const base = configured
     ? `h-[${Math.round(configured.desktop)}px]`
@@ -131,8 +131,8 @@ export function boardHeightClass(
   // Desktop mode on a tall portrait phone (e.g. 980x1900): cap vertical stretch.
   if (viewport.height <= viewport.width) return base;
   const cap = configured
-    ? Math.min(Math.round(configured.desktop), 520)
-    : 520;
+    ? Math.min(Math.round(configured.desktop), 600)
+    : 600;
   return `${base} max-h-[${cap}px]`;
 }
 
