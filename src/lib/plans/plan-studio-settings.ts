@@ -137,6 +137,26 @@ export function normalizePlanStudioSettings(raw: unknown): PlanStudioSettings {
   };
 }
 
+/** The message for a height that cannot be drawn on, or null when all are fine. */
+export function validateBoardHeights(heights: BoardHeights): string | null {
+  const screens = ["phone", "desktop"] as const;
+  for (const size of BOARD_SIZE_CHOICES) {
+    for (const screen of screens) {
+      const value = heights?.[size]?.[screen];
+      const limits = BOARD_HEIGHT_LIMITS[screen];
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < limits.min ||
+        value > limits.max
+      ) {
+        return `${BOARD_SIZE_NAMES[size]} board on a ${screen === "phone" ? "phone" : "laptop or desktop"} must be between ${limits.min} and ${limits.max} px.`;
+      }
+    }
+  }
+  return null;
+}
+
 export function isMissingPlanStudioColumn(message: string | undefined): boolean {
   return /plan_studio_settings|PGRST204|42703|column .* does not exist/i.test(
     message ?? "",
@@ -404,6 +424,12 @@ export function usePlanStudioSettings() {
   return {
     ...snap.settings,
     source: snap.source,
+    /**
+     * True when these heights came from the site row (or the cache of one).
+     * False means the shipped defaults, and the studio keeps its original
+     * class list, so a site that never touched the setting is unchanged.
+     */
+    siteBoardHeights: snap.source !== "default",
     loaded: snap.loaded,
     columnMissing: snap.columnMissing,
     saving,

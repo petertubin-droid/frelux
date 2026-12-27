@@ -50,6 +50,8 @@ function setSettings(overrides: Record<string, unknown> = {}) {
     defaultBoardSize: "standard",
     autosaveEnabled: true,
     tutorialEnabled: true,
+    // The heights below came from a saved row, so the studio draws them.
+    siteBoardHeights: true,
     loaded: true,
     saving: false,
     saveError: null,
@@ -89,6 +91,16 @@ describe("Plan Studio reads the admin settings", () => {
     await renderStudio();
     // The test viewport is 1024 wide, so this is the desktop board.
     expect(board()?.className).toContain("h-[540px]");
+  });
+
+  it("keeps the shipped board when the site never saved a height", async () => {
+    // The shipped class list has the viewport-relative caps (38/48/60svh); the
+    // configured one is exact pixels. A site that never touched the setting must
+    // still get the shipped list, byte for byte.
+    setSettings({ siteBoardHeights: false });
+    await renderStudio();
+    expect(board()?.className).toContain("h-[520px]");
+    expect(board()?.className).not.toContain("max-h-[520px]");
   });
 
   it("opens at the board size the admin set", async () => {

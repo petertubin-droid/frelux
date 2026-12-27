@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   BarChart3,
   Globe2,
+  Ruler,
   ScanLine,
   BookOpen,
   Brain,
@@ -230,6 +231,7 @@ export const navModules: NavModule[] = [
       },
       { label: "Counter-Vision", to: "/admin/count-vision", icon: ScanLine },
       { label: "Plan Presets", to: "/admin/presets", icon: ScanLine },
+      { label: "Plan Studio", to: "/admin/plan-studio", icon: Ruler },
       {
         label: "Image Estimation",
         to: "/admin/image-estimation",

@@ -2964,7 +2964,9 @@ export default function PlanStudio() {
                         fullscreen: boardView.fullscreen,
                         landscape: boardView.landscape,
                         workspace: boardView.workspace,
-                        heights: planStudio.boardHeights,
+                        heights: planStudio.siteBoardHeights
+                          ? planStudio.boardHeights
+                          : null,
                       })} plan-studio-sheet`}
                       // Light architectural drafting paper framed by the dark CAD workspace.
                       data-sheet-theme="cad-light"

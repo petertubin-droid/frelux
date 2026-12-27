@@ -1,0 +1,56 @@
+# Plan Studio settings
+
+Admin > Plan Studio (`/admin/plan-studio`) tunes the drafting board that every
+visitor draws on. The values live in `site_settings.plan_studio_settings` and the
+studio itself reads them, so a save changes what visitors get, not just the
+admin's own browser.
+
+## What can be set
+
+| Setting | Where it lands | Effect |
+| --- | --- | --- |
+| Board height, per size (compact / standard / tall), on a phone and on a laptop | `boardHeights.<size>.phone`, `boardHeights.<size>.desktop` | The board is drawn that many pixels tall (`src/lib/plans/board-view.ts`). A phone keeps a floor of 90% of the height so the sheet cannot collapse; a tall portrait phone still caps the laptop board at 600 px. A rotated phone is the whole screen whatever the sizes say. |
+| Board size a new visitor opens at | `defaultBoardSize` | The studio opens at that size unless the visitor already chose one on their device (that choice is kept). |
+| Autosave drafts | `autosaveEnabled` | Off, the studio writes no draft to the browser and the toolbar says "Autosave off". |
+| Offer the guided tour | `tutorialEnabled` | Off, a first-time visitor is not invited to the tour. An explicit `?tutorial=1` link still opens it. |
+
+Until an admin saves, the studio keeps its original class list (the one with
+the `42/54/66svh` caps on a phone). Once a row is saved, the board is drawn at
+the exact pixel heights above, which is the point of the setting.
+
+Shipped defaults, which a NULL row (or any missing field) falls back to:
+compact 270/380, standard 370/520, tall 480/720 px (phone/laptop), opening size
+standard, autosave on, tour offered.
+
+## How a save works
+
+1. The page refuses a height outside the drawable range before sending anything
+   (`validateBoardHeights`), naming the size and the screen.
+2. `savePlanStudioSettings` reads the current row, merges the change, and writes
+   the whole object back. The module normalises and clamps it again, so a stale
+   form cannot write a board nobody can use.
+3. "Saved for every visitor" appears only after the database returned the row.
+   A refused write (RLS: only an admin may change it), a missing column and a
+   missing site row each get their own message.
+4. Every studio tab picks the value up on its next load, and the last value a
+   device read is cached in `localStorage` so the first paint is right.
+
+## Database
+
+`supabase/migrations/20261227100000_plan_studio_settings.sql` adds the column,
+a comment and a `CHECK` that the value is an object or NULL. It is read through
+the existing `site_settings_public_read` policy and written through
+`site_settings_admin_write`, so no new policy was needed.
+
+## Tests
+
+- `src/lib/plans/plan-studio-settings.test.ts` — normalisation, clamping, cache,
+  save success and every failure path (15 tests).
+- `src/lib/plans/board-view.test.ts` — the board's class list with and without
+  configured heights.
+- `src/pages/__behavior__/AdminPlanStudio.behavior.test.tsx` — the admin page
+  reading the row, saving it, refusing a bad height, RLS refusal, missing
+  migration, reset (11 tests).
+- `src/pages/PlanStudio.settings.test.tsx` — the studio obeying the saved row:
+  heights, opening size, the visitor's own size winning, no draft when autosave
+  is off and a draft when it is on, the tour offer both ways (7 tests).

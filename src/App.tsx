@@ -288,6 +288,7 @@ const AdminConversationalPacks = lazy(
 );
 const AdminFieldSync = lazy(() => import("@/pages/admin/AdminFieldSync"));
 const AdminCountVision = lazy(() => import("@/pages/admin/AdminCountVision"));
+const AdminPlanStudio = lazy(() => import("@/pages/admin/AdminPlanStudio"));
 const AdminPlanPresets = lazy(() => import("@/pages/admin/AdminPlanPresets"));
 const AdminPlanPresetEditor = lazy(
   () => import("@/pages/admin/AdminPlanPresetEditor"),
@@ -2943,6 +2944,16 @@ export default function App() {
                           <Route
                             path="count-vision"
                             element={<AdminCountVision />}
+                          />
+                          {/* The drafting board every visitor draws on: heights,
+                              opening size, autosave and the guided tour. */}
+                          <Route
+                            path="plan-studio"
+                            element={
+                              <Suspense fallback={<PageLoader />}>
+                                <AdminPlanStudio />
+                              </Suspense>
+                            }
                           />
                           {/* Plan ingestion: drawing -> extraction -> verified preset */}
                           <Route
