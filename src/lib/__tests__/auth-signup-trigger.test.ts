@@ -89,3 +89,64 @@ describe("handle_new_user trigger definition", () => {
     }
   });
 });
+
+/**
+ * A Google signup is a consent screen FRELUX does not control, so the phone
+ * number and the country cannot be collected before the account exists. These
+ * guards hold the two halves of that decision together: the profile is created
+ * unfinished, and complete_registration() is the only thing that finishes it.
+ */
+function latestFunctionDefinition(name: string) {
+  const defining = migrationFiles().filter((m) =>
+    new RegExp(`FUNCTION\\s+public\\.${name}\\s*\\(`, "i").test(m.sql),
+  );
+  expect(defining.length, `no migration defines ${name}`).toBeGreaterThan(0);
+  return defining[defining.length - 1];
+}
+
+describe("registration completeness", () => {
+  it("creates an unfinished profile for an OAuth signup instead of refusing it", () => {
+    const latest = latestTriggerDefinition();
+    expect(latest.sql).toContain("registration_is_complete := false");
+    expect(latest.sql).toContain("registration_completed");
+    // The email path still refuses outright: the form can ask for both fields.
+    expect(latest.sql).toContain("A valid mobile number is required to create an account.");
+    expect(latest.sql).toContain("A valid ISO country code is required to create an account.");
+  });
+
+  it("requires an identity document from a client and lets a worker skip it", () => {
+    const latest = latestTriggerDefinition();
+    expect(latest.sql).toContain("requested_account_type = 'client'");
+    expect(latest.sql).toContain("A client account needs the 11-digit NIN.");
+    expect(latest.sql).toContain("A client account needs a government-issued ID number.");
+    // The worker branch must not raise: no exception is tied to pro_worker.
+    expect(latest.sql).not.toContain("pro_worker' AND requested_nin");
+  });
+
+  it("accepts the passport value the registration form actually sends", () => {
+    const latest = latestTriggerDefinition();
+    expect(latest.sql).toContain("'international_passport'");
+    expect(latest.sql).toContain("'passport'");
+  });
+
+  it("finishes an unfinished account through complete_registration only", () => {
+    const latest = latestFunctionDefinition("complete_registration");
+    // Same rules as the trigger, so a Google account cannot end up weaker.
+    expect(latest.sql).toContain("registration_countries");
+    expect(latest.sql).toContain("A client account needs the 11-digit NIN.");
+    expect(latest.sql).toContain("registration_completed = true");
+    expect(latest.sql).toContain("auth.uid()");
+    expect(latest.sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.complete_registration/i);
+  });
+
+  it("leaves accounts that already exist usable", () => {
+    // A lockout would be worse than the gap: registration_completed defaults to
+    // true, so only a profile created unfinished has to finish.
+    const adding = migrationFiles().filter((m) =>
+      /ADD COLUMN IF NOT EXISTS registration_completed boolean NOT NULL DEFAULT true/i.test(
+        m.sql,
+      ),
+    );
+    expect(adding.length).toBeGreaterThan(0);
+  });
+});
