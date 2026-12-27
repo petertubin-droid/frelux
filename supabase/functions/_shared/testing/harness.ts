@@ -41,6 +41,46 @@ const rpcStubs = new Map<string, (args: any) => { data: any; error: any }>();
 
 export { state, tableFixtures, authHooks, rpcStubs };
 
+/** In-memory storage: bucket -> object paths. listBuckets/list/remove read it. */
+export const storageFixtures = new Map<string, string[]>();
+export const storageRemoved: Array<{ bucket: string; paths: string[] }> = [];
+export function givenStorage(bucket: string, paths: string[]) {
+  storageFixtures.set(bucket, [...paths]);
+}
+function fakeStorage() {
+  return {
+    listBuckets: async () => ({
+      data: [...storageFixtures.keys()].map((id) => ({ id, name: id })),
+      error: null,
+    }),
+    from: (bucket: string) => ({
+      list: async (prefix = "", opts: { limit?: number; offset?: number } = {}) => {
+        const all = storageFixtures.get(bucket) ?? [];
+        const base = prefix ? `${prefix.replace(/\/+$/, "")}/` : "";
+        const names = new Set<string>();
+        for (const p of all) {
+          if (p.startsWith(base)) names.add(p.slice(base.length).split("/")[0]);
+        }
+        const entries = [...names.keys()].sort().map((name) => {
+          const isFile = all.includes(base + name);
+          return isFile ? { name, id: `${bucket}:${base}${name}` } : { name, id: null };
+        });
+        const off = opts.offset ?? 0;
+        const lim = opts.limit ?? 100;
+        return { data: entries.slice(off, off + lim), error: null };
+      },
+      remove: async (paths: string[]) => {
+        storageRemoved.push({ bucket, paths: [...paths] });
+        storageFixtures.set(
+          bucket,
+          (storageFixtures.get(bucket) ?? []).filter((p) => !paths.includes(p)),
+        );
+        return { data: paths.map((name) => ({ name })), error: null };
+      },
+    }),
+  };
+}
+
 /** Install the Deno global shim. Must run BEFORE the dynamic import. */
 export function installDeno(env: Record<string, string>) {
   state.env = env;
@@ -83,6 +123,8 @@ export function resetCapture() {
   authHooks.updateUserById = null;
   authHooks.signOut = null;
   rpcStubs.clear();
+  storageFixtures.clear();
+  storageRemoved.length = 0;
 }
 
 /** Register fixture rows for a table. Chainable queries read these. */
@@ -347,6 +389,7 @@ export function makeMockClient() {
       return { data: null, error: null };
     },
     functions: { invoke: async () => ({ data: null, error: null }) },
+    storage: fakeStorage(),
     channel: () => ({
       on: () => ({ subscribe: () => ({}) }),
       subscribe: () => ({}) as any,

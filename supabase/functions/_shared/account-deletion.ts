@@ -17,10 +17,71 @@
 //   closed for good straight away, the email and profile details are erased,
 //   and the kept records stay with an anonymous account.
 // - Administrator accounts are refused; another administrator must remove them.
+// - Uploaded files: on a full delete, every file under the person's own folder
+//   (`<user id>/...`, the convention every user upload follows) is removed from
+//   every bucket. When records must be kept, only the profile photo folder in
+//   `avatars` is removed: other uploads there (ID documents, escrow evidence)
+//   can be part of the records the law requires us to keep. Best effort: a
+//   storage error never undoes or fails the account deletion itself.
 // =========================================================
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const CONFIRM_WORD = "DELETE";
+const PAGE = 100;
+const MAX_FILES = 5000;
+
+type StorageClient = ReturnType<typeof createClient>["storage"];
+
+/** Every object path under `<prefix>/` in one bucket (folders walked). */
+async function listUnder(
+  storage: StorageClient,
+  bucket: string,
+  prefix: string,
+  out: string[],
+): Promise<void> {
+  for (let offset = 0; out.length < MAX_FILES; offset += PAGE) {
+    const { data, error } = await storage
+      .from(bucket)
+      .list(prefix, { limit: PAGE, offset });
+    if (error || !data?.length) return;
+    for (const entry of data) {
+      const path = `${prefix}/${entry.name}`;
+      if (entry.id) out.push(path);
+      else await listUnder(storage, bucket, path, out);
+    }
+    if (data.length < PAGE) return;
+  }
+}
+
+/** Remove the person's own uploads. Returns how many files were removed. */
+export async function removeUserFiles(
+  storage: StorageClient,
+  userId: string,
+  onlyBuckets?: string[],
+): Promise<number> {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return 0;
+  let removed = 0;
+  try {
+    let buckets = onlyBuckets;
+    if (!buckets) {
+      const { data, error } = await storage.listBuckets();
+      if (error || !data) return 0;
+      buckets = data.map((b: { id: string }) => b.id);
+    }
+    for (const bucket of buckets) {
+      const paths: string[] = [];
+      await listUnder(storage, bucket, userId, paths);
+      for (let i = 0; i < paths.length; i += PAGE) {
+        const chunk = paths.slice(i, i + PAGE);
+        const { error } = await storage.from(bucket).remove(chunk);
+        if (!error) removed += chunk.length;
+      }
+    }
+  } catch (error) {
+    console.error("[account-deletion] file clean-up failed", error);
+  }
+  return removed;
+}
 
 /** Same shape the client-identity router answers with. */
 export interface DeletionResult {
@@ -83,10 +144,15 @@ export async function handleAccountDeletion(
         p_actor: userId,
         p_reason: "Deleted by the account holder",
       });
-      if (!rpcError) return { status: 200, body: { ok: true, mode: "deleted" } };
-      const { error } = await admin.auth.admin.deleteUser(userId);
-      if (!error)
+      if (!rpcError) {
+        await removeUserFiles(admin.storage, userId);
         return { status: 200, body: { ok: true, mode: "deleted" } };
+      }
+      const { error } = await admin.auth.admin.deleteUser(userId);
+      if (!error) {
+        await removeUserFiles(admin.storage, userId);
+        return { status: 200, body: { ok: true, mode: "deleted" } };
+      }
       // Something still references the account: fall through and close it.
       console.error("[account-deletion] delete failed", rpcError, error);
     }
@@ -110,6 +176,7 @@ export async function handleAccountDeletion(
       .from("profiles")
       .update({ full_name: "", avatar_url: "", phone: "" })
       .eq("id", userId);
+    await removeUserFiles(admin.storage, userId, ["avatars"]);
     await admin.auth.admin.signOut(token).catch(() => undefined);
     await admin.from("admin_account_events").insert({
       user_id: userId,

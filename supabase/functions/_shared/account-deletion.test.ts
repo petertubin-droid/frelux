@@ -2,7 +2,7 @@
 // Gates: method/auth honesty (401 without a session), the typed DELETE
 // confirmation, administrators refused, and the two outcomes the law allows —
 // a clean delete, and a close-and-strip when records must be kept.
-import { handleAccountDeletion } from "./account-deletion.ts";
+import { handleAccountDeletion, removeUserFiles } from "./account-deletion.ts";
 import {
   givenRows,
   givenUser,
@@ -10,6 +10,10 @@ import {
   req,
   resetCapture,
   authHooks,
+  givenStorage,
+  storageFixtures,
+  storageRemoved,
+  makeMockClient,
 } from "./testing/harness.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -101,5 +105,64 @@ describe("account deletion", () => {
     expect(res.body.error).toBe(
       "Your account could not be deleted. Nothing was changed; please try again.",
     );
+  });
+});
+
+describe("account deletion removes the person's uploaded files", () => {
+  const OTHER = "44444444-4444-4444-8444-444444444444";
+  const seed = () => {
+    givenStorage("avatars", [`${USER_ID}/avatar-1.png`, `${OTHER}/avatar-2.png`]);
+    givenStorage("project-evidence", [
+      `${USER_ID}/order-1/0.jpg`,
+      `${USER_ID}/order-1/1.jpg`,
+      `${OTHER}/order-9/0.jpg`,
+    ]);
+    givenStorage("media", ["site/hero.jpg"]);
+  };
+
+  it("full delete removes every file in the person's own folders, nothing else", async () => {
+    seed();
+    givenRpc("admin_account_has_history", () => ({ data: false, error: null }));
+    givenRpc("admin_delete_account", () => ({ data: { deleted: true }, error: null }));
+    const res = await call();
+    expect(res.body.mode).toBe("deleted");
+    expect(storageFixtures.get("avatars")).toEqual([`${OTHER}/avatar-2.png`]);
+    expect(storageFixtures.get("project-evidence")).toEqual([`${OTHER}/order-9/0.jpg`]);
+    expect(storageFixtures.get("media")).toEqual(["site/hero.jpg"]);
+  });
+
+  it("when records must be kept, only the profile photo goes; evidence stays", async () => {
+    seed();
+    givenRpc("admin_account_has_history", () => ({ data: true, error: null }));
+    const res = await call();
+    expect(res.body.mode).toBe("closed");
+    expect(storageFixtures.get("avatars")).toEqual([`${OTHER}/avatar-2.png`]);
+    expect(storageFixtures.get("project-evidence")).toHaveLength(3);
+    expect(storageRemoved.every((r) => r.bucket === "avatars")).toBe(true);
+  });
+
+  it("a storage failure never fails the deletion", async () => {
+    seed();
+    givenRpc("admin_account_has_history", () => ({ data: false, error: null }));
+    givenRpc("admin_delete_account", () => ({ data: { deleted: true }, error: null }));
+    const res = await handleAccountDeletion(
+      req("POST", "/", { confirm: "DELETE" }, AUTH),
+      { confirm: "DELETE" },
+    );
+    expect(res.status).toBe(200);
+    const broken = {
+      listBuckets: async () => {
+        throw new Error("storage down");
+      },
+    } as unknown as Parameters<typeof removeUserFiles>[0];
+    await expect(removeUserFiles(broken, USER_ID)).resolves.toBe(0);
+  });
+
+  it("refuses a malformed user id rather than touching a wider folder", async () => {
+    seed();
+    const storage = makeMockClient().storage;
+    expect(await removeUserFiles(storage, "")).toBe(0);
+    expect(await removeUserFiles(storage, "../")).toBe(0);
+    expect(storageRemoved).toEqual([]);
   });
 });

@@ -201,8 +201,12 @@ accounts, then:
 The person is signed out and sent to `/?account=deleted`. The deletion page
 lists the self-serve steps first; the 30-day emailed request remains only for
 people who can't sign in. **Deploy `client-identity`** (`supabase functions
-deploy client-identity`) or the button reports an error. Uploaded files in
-storage (e.g. avatars) are not removed by this handler yet.
+deploy client-identity`) or the button reports an error. Uploaded files: a full
+delete removes every file under `<user id>/` in every bucket; a close-and-keep
+removes only the `avatars/<user id>/` folder (ID documents and escrow evidence
+may be legal records). Best effort, never fails the deletion. Files saved
+outside the `<user id>/` convention (e.g. some marketplace/contractor uploads
+keyed by project or profile id) are not removed.
 
 Tests: `src/components/profile/DeleteAccountSection.test.tsx` (7),
 Tests: `src/pages/__behavior__/AccountDeletion.behavior.test.tsx` (5).
