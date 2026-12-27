@@ -47,6 +47,12 @@ billing and stays ad-free.
 - `grant-rewarded-unlock` removed (was a refusal stub); its slot is used by
   `store-purchase-verify` (project is at the 100-function limit).
 
+### Offline tests in CI
+`e2e/offline-app.spec.ts` (6 tests) now runs in CI's E2E job as its own step
+(`npm run test:offline`, service workers on). The normal E2E config skips it,
+because it switches service workers off. All 6 passed locally against a
+production build.
+
 ### Deploy status (2026-12-27, done with owner approval)
 - Migration `20261227180000_store_billing_and_admob` applied to the live
   project and recorded in migration history (provider CHECK now includes

@@ -6,7 +6,9 @@ export default defineConfig({
   // but run against REAL Supabase / the deployed site — never in CI.
   // Run them explicitly with the live config:
   //   npx playwright test --config playwright-live.config.ts
-  testIgnore: /debug-.*\.spec\.ts/,
+  // offline-app.spec.ts needs service workers, which this config switches
+  // off; it runs with playwright-offline.config.ts (its own CI step).
+  testIgnore: [/debug-.*\.spec\.ts/, /offline-app\.spec\.ts/],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
