@@ -1,5 +1,92 @@
 # Android app (Google Play) handoff
 
+> **Dec 2026 update: the store app is now a Capacitor native app** (Google
+> Play and Apple App Store), not a TWA. See "Native store app" right below;
+> it supersedes the TWA-specific notes further down (assetlinks, Digital
+> Goods API, "no ads in the app"). The website is unchanged: Paystack and
+> Flutterwave for payments, web ad networks for rewarded unlocks.
+
+## Native store app (Capacitor 9)
+
+| Area | Website | Store app |
+| --- | --- | --- |
+| Plans (Basic/Pro/Premium) | Paystack / Flutterwave | Google Play Billing (Android), Apple IAP (iOS) |
+| Enterprise | Contact sales | Contact sales (link) |
+| Project Pass, print, API, promotion | Paystack / Flutterwave | Blocked in app (website only) |
+| Physical marketplace / escrow | Unchanged | Unchanged |
+| Rewarded unlocks | Web ad providers | AdMob rewarded video |
+| Display ads | AdSense etc. | None |
+
+Detection: `src/lib/native/platform.ts` (`window.Capacitor`). Only the native
+build switches billing; a home-screen install of the website stays on web
+billing and stays ad-free.
+
+### Code map
+- `capacitor.config.ts` — bundles `dist/`; app ID from `CAPACITOR_APP_ID`
+  (placeholder `com.freluxtools.app`). Scripts: `npm run cap:sync`,
+  `cap:android`, `cap:ios`.
+- Billing: `src/lib/payments/store-catalog.ts` (product IDs
+  `frelux_{basic|pro|premium}_{monthly|yearly}`), `store-billing.ts`
+  (cordova-plugin-purchase; finishes a transaction only after the server
+  verified it), `app-store-policy.ts`, `src/pages/Pricing.tsx` (store buy +
+  Restore purchases).
+- Server: `supabase/functions/store-purchase-verify` +
+  `_shared/store-purchase*.ts`, `_shared/store-apis.ts`. Google:
+  `purchases.subscriptionsv2.get`, checks state/product/account/expiry,
+  grants through `apply_subscription_purchase` (idempotent ledger), then
+  acknowledges. Apple: App Store Server API (production, then sandbox),
+  checks bundle/product/appAccountToken/expiry/revocation.
+- AdMob: `src/lib/native/admob-rewarded.ts`,
+  `src/components/rewarded/NativeRewardedGate.tsx`. UMP consent form + iOS
+  ATT, then a rewarded ad with SSV custom data `toolKey|clientHash|nonce`.
+  The unlock is written only by `verify-rewarded-ad` (GET = AdMob SSV
+  callback, ECDSA-verified against Google's keys, replay-proof via unique
+  `transaction_id`; POST = app polls for its nonce).
+- Migration `20261227180000_store_billing_and_admob.sql`: provider CHECK adds
+  `google_play`/`app_store`; new service-role-only `admob_reward_events`.
+- `grant-rewarded-unlock` removed (was a refusal stub); its slot is used by
+  `store-purchase-verify` (project is at the 100-function limit).
+
+### Deploy steps (not done from this chat)
+1. Apply the migration.
+2. Deploy `store-purchase-verify` and `verify-rewarded-ad`
+   (`verify_jwt = false` for the latter: AdMob calls it without a JWT).
+   Delete the deployed `grant-rewarded-unlock`.
+3. Set server secrets: `ANDROID_PACKAGE_NAME`,
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, `APPLE_BUNDLE_ID`, `APPLE_IAP_ISSUER_ID`,
+   `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY`, optional `ADMOB_REWARDED_AD_UNITS`
+   (comma-separated ad unit IDs, recommended).
+4. Build env: `CAPACITOR_APP_ID`, `VITE_ADMOB_REWARDED_ANDROID`,
+   `VITE_ADMOB_REWARDED_IOS`. Release builds without ad units show
+   "Rewarded videos aren't set up"; dev builds use Google test units.
+5. `npx cap add android` / `npx cap add ios` (native folders are not in the
+   repo yet), then add the AdMob **app ID** to `AndroidManifest.xml`
+   (`com.google.android.gms.ads.APPLICATION_ID`) and `Info.plist`
+   (`GADApplicationIdentifier`, `NSUserTrackingUsageDescription`,
+   SKAdNetwork IDs). (The BILLING permission comes with the purchase plugin.)
+
+### Owner actions (store consoles)
+- Play Console: create the app with the final package name, create the six
+  subscription products with the IDs above, link a Google Cloud service
+  account with "View financial data / Manage orders" and put its JSON in
+  the secret.
+- App Store Connect: same six products in one subscription group; create an
+  In-App Purchase API key (issuer ID, key ID, .p8).
+- AdMob: create Android + iOS apps and one rewarded ad unit each; set the
+  SSV callback URL to `https://<project>.supabase.co/functions/v1/verify-rewarded-ad`.
+- Fill the Data safety / privacy labels for AdMob (advertising ID).
+
+### Known gaps / next
+- Renewals and cancellations are re-checked only when the app buys or
+  restores. Add Google RTDN (Pub/Sub) and App Store Server Notifications v2
+  to extend/expire plans without the app being opened.
+- Apple responses are trusted over the authenticated TLS API call; the JWS
+  signature chain is not verified separately.
+- `subscription_purchases` amounts use `subscription_plan_prices.price_minor`
+  (fallback 1) because store prices are set in the consoles.
+- No device test yet: needs a real Play/App Store test account.
+
+
 Goal: ship freluxtools.com to Google Play as a Trusted Web Activity (TWA),
 packaged with Bubblewrap or PWABuilder, without breaking the website.
 Source of the checklist: the "Play Store & PWA Readiness" audit (2026-12-26).
@@ -238,3 +325,4 @@ never loads the ad worker, so the Play app is not affected.
 - The prompt summary mentions NIN handling and immediate deletion: the Privacy Policy
   text itself still needs the NIN section.
 - Tests: `TermsAcceptanceGate.test.tsx` (12), new must-agree tests on both forms.
+- Dec 2026 native app: `4c929097` Capacitor shell, `5b669687` store billing, `8f388153` AdMob rewarded videos, then this handoff.
