@@ -35,7 +35,7 @@ export async function applySubscriptionPurchase(
   },
   args: {
     userId: string;
-    provider: "paystack" | "flutterwave" | "btcpay" | "nowpayments";
+    provider: "paystack" | "flutterwave" | "btcpay" | "nowpayments" | "google_play" | "app_store";
     reference: string;
     plan: string;
     billingCycle: string;

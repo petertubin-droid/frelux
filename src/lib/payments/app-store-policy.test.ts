@@ -1,6 +1,7 @@
 /**
- * In the Google Play app no digital-goods checkout may start (Play Billing
- * only); on the web every checkout is untouched. Each checkout is called the
+ * In the store app (Capacitor build on Google Play / the App Store) no web
+ * digital-goods checkout may start: plans go through store billing instead.
+ * On the web, including a home-screen install, every checkout is untouched. Each checkout is called the
  * way the app calls it, with a backend that fails the test if it is reached.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -46,14 +47,18 @@ import { initializeNowPaymentsCheckout } from "@/lib/payments/nowpayments";
 
 function inApp(on: boolean) {
   sessionStorage.clear();
-  if (on) sessionStorage.setItem(APP_MODE_SESSION_KEY, "1");
+  if (on) {
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android" };
+  } else {
+    delete window.Capacitor;
+  }
   resetAppModeForTests();
 }
 
 beforeEach(() => reached.mockClear());
 afterEach(() => inApp(false));
 
-describe("digital purchases in the Google Play app", () => {
+describe("digital purchases in the store app", () => {
   beforeEach(() => inApp(true));
 
   it("are reported as unavailable", () => {
@@ -104,5 +109,32 @@ describe("the same purchases on the web site", () => {
     await initializeApiPlanCheckout("starter").catch(() => null);
     await initializeBtcPayCheckout({ planId: "pro" as never, billingCycle: "monthly" }).catch(() => null);
     expect(reached).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("a home-screen install of the website", () => {
+  beforeEach(() => {
+    inApp(false);
+    sessionStorage.setItem(APP_MODE_SESSION_KEY, "1");
+    resetAppModeForTests();
+  });
+
+  it("is not a store app, so the web checkout stays available", async () => {
+    expect(digitalCheckoutAllowed()).toBe(true);
+    await initializeApiPlanCheckout("starter").catch(() => null);
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("store billing note", () => {
+  afterEach(() => inApp(false));
+
+  it("names Google Play on Android and the App Store on iOS, and nothing on the web", async () => {
+    const { storeBillingNote } = await import("@/lib/payments/app-store-policy");
+    expect(storeBillingNote()).toBeNull();
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android" };
+    expect(storeBillingNote()).toMatch(/billed through Google Play/);
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios" };
+    expect(storeBillingNote()).toMatch(/billed through the App Store/);
   });
 });

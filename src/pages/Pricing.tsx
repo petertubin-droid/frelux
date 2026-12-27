@@ -1,4 +1,5 @@
-import { APP_PURCHASE_UNAVAILABLE, digitalCheckoutAllowed } from "@/lib/payments/app-store-policy";
+import { digitalCheckoutAllowed, storeBillingNote } from "@/lib/payments/app-store-policy";
+import { getStoreBilling } from "@/lib/payments/store-billing";
 import BtcPayCheckoutModal from "@/components/payments/BtcPayCheckoutModal";
 import type { BtcPayInvoiceResult } from "@/lib/payments/btcpay";
 import { useState, useEffect, useMemo } from "react";
@@ -428,8 +429,54 @@ export default function Pricing() {
     }
   }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Google Play app: no outside checkout for plans (see app-store-policy).
+  // Store app (Google Play / App Store): plans go through the store's own
+  // billing, never Paystack or Flutterwave (see app-store-policy).
   const inApp = !digitalCheckoutAllowed();
+  const [storeBusy, setStoreBusy] = useState(false);
+
+  async function buyInStore(plan: PricingPlan) {
+    const billing = getStoreBilling();
+    if (!billing || !user) return;
+    setStoreBusy(true);
+    setLoadingPlan(plan.id);
+    const result = await billing.purchase(plan.id, billingCycle, user.id);
+    setLoadingPlan(null);
+    setStoreBusy(false);
+    if (result.ok) {
+      toast({
+        title: "Plan active",
+        message: result.paidUntil
+          ? `Your plan is active until ${new Date(result.paidUntil).toLocaleDateString()}.`
+          : "Your plan is active.",
+        type: "success",
+      });
+      navigate("/dashboard");
+    } else if (!result.cancelled) {
+      toast({ title: "Purchase not completed", message: result.error, type: "error" });
+    }
+  }
+
+  async function restoreStorePurchases() {
+    const billing = getStoreBilling();
+    if (!user) {
+      navigate(`/login/?redirect=/pricing`);
+      return;
+    }
+    if (!billing) return;
+    setStoreBusy(true);
+    try {
+      await billing.restore(user.id);
+      toast({
+        title: "Purchases checked",
+        message: "Any plan you own on this store account is active again.",
+        type: "info",
+      });
+    } catch {
+      toast({ title: "Couldn't reach the store", message: "Please try again.", type: "error" });
+    } finally {
+      setStoreBusy(false);
+    }
+  }
 
   /**
    * Turn Google Pay on or off. The device is asked only here, so a visitor who
@@ -462,13 +509,18 @@ export default function Pricing() {
       return;
     }
 
-    if (inApp) {
-      toast({ title: "Not available in the app", message: APP_PURCHASE_UNAVAILABLE });
+    if (!user) {
+      navigate(`/login/?redirect=/pricing`);
       return;
     }
 
-    if (!user) {
-      navigate(`/login/?redirect=/pricing`);
+    if (inApp) {
+      if (plan.id === "enterprise") {
+        navigate("/contact?subject=Enterprise%20Inquiry");
+        return;
+      }
+      if (storeBusy) return;
+      await buyInStore(plan);
       return;
     }
 
@@ -681,7 +733,15 @@ export default function Pricing() {
             data-testid="app-purchase-note"
             className="mb-6 rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground"
           >
-            {APP_PURCHASE_UNAVAILABLE}
+            {storeBillingNote()}{" "}
+            <button
+              type="button"
+              onClick={restoreStorePurchases}
+              disabled={storeBusy}
+              className="font-semibold text-brand-purple underline disabled:opacity-50"
+            >
+              Restore purchases
+            </button>
           </p>
         )}
         {/* A soft brand glow behind the hero, so the pricing page reads as a

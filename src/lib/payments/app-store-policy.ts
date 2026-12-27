@@ -1,29 +1,43 @@
 /**
- * Google Play's payments policy for the Android app.
+ * Store payment rules for the FRELUX store app.
  *
- * Inside an app installed from Google Play, digital goods (plans, ad-free,
- * Project Pass, print credits, API plans, listing promotion) may only be sold
- * through Google Play Billing. FRELUX has not integrated Play Billing, so in
- * the installed app those checkouts do not start at all: no Paystack,
- * Flutterwave, BTCPay or NOWPayments page opens. The web site is unchanged.
+ * Inside the app installed from Google Play or the Apple App Store, digital
+ * goods may only be sold through the store's own billing. So in the store
+ * app (`isNativeApp()`):
+ *  - plans (Basic, Pro, Premium) are bought through Google Play Billing /
+ *    Apple In-App Purchase (src/lib/payments/store-billing.ts);
+ *  - every other digital checkout (Project Pass, print credits, API plans,
+ *    crypto, listing promotion) does not start at all: no Paystack,
+ *    Flutterwave, BTCPay or NOWPayments page opens.
  *
- * Physical goods and real-world services (marketplace orders, escrow for
- * construction work) are outside that rule and keep their checkouts.
+ * The website, including a home-screen install of it, is not a store app and
+ * keeps Paystack and Flutterwave. Physical goods and real-world services
+ * (marketplace orders, escrow for construction work) keep their checkouts
+ * everywhere.
  *
- * The message deliberately does not point at the web site's checkout: Play
- * also forbids steering app users to an outside payment.
+ * The messages deliberately do not point at the website's checkout: both
+ * stores forbid steering app users to an outside payment.
  */
-import { isInstalledApp } from "@/lib/app-mode";
+import { getNativePlatform, storeName } from "@/lib/native/platform";
 
 export const APP_PURCHASE_UNAVAILABLE =
-  "Purchases aren't available in the FRELUX Android app. Everything you've already unlocked keeps working here.";
+  "This purchase isn't available in the FRELUX app. Everything you've already unlocked keeps working here.";
 
-/** True when a digital-goods checkout may start in this session. */
+/** True when a web (Paystack / Flutterwave / crypto) checkout may start. */
 export function digitalCheckoutAllowed(): boolean {
-  return !isInstalledApp();
+  return getNativePlatform() === null;
 }
 
-/** null when the checkout may start; otherwise the message to show. */
+/** null when the web checkout may start; otherwise the message to show. */
 export function digitalCheckoutBlock(): string | null {
   return digitalCheckoutAllowed() ? null : APP_PURCHASE_UNAVAILABLE;
+}
+
+/** Note shown on Pricing inside the store app. */
+export function storeBillingNote(): string | null {
+  const platform = getNativePlatform();
+  if (!platform) return null;
+  return `Plans in the app are billed through ${storeName(platform)}. Manage or cancel any time in your ${
+    platform === "android" ? "Google Play" : "App Store"
+  } subscriptions.`;
 }

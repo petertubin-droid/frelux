@@ -38,6 +38,14 @@ vi.mock("@/lib/payments/google-pay", async (importOriginal) => {
   };
 });
 
+const storeBilling = vi.hoisted(() => ({
+  purchase: vi.fn(),
+  restore: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/payments/store-billing", () => ({
+  getStoreBilling: () => (window.Capacitor ? storeBilling : null),
+}));
+
 vi.mock("@/lib/credits", () => ({
   getCreditWallet: vi.fn().mockResolvedValue(null),
   getActivityStreak: vi.fn().mockResolvedValue(null),
@@ -262,30 +270,63 @@ describe("Pricing, Google Pay option", () => {
   });
 });
 
-describe("Pricing inside the Google Play app", () => {
+describe("Pricing inside the store app", () => {
   beforeEach(async () => {
-    const { APP_MODE_SESSION_KEY, resetAppModeForTests } = await import("@/lib/app-mode");
-    sessionStorage.setItem(APP_MODE_SESSION_KEY, "1");
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android" };
+    const { resetAppModeForTests } = await import("@/lib/app-mode");
     resetAppModeForTests();
+    const { useAuth } = await import("@/lib/auth");
+    vi.mocked(useAuth).mockReturnValue({
+      user: { id: "u-1", email: "a@b.co" },
+      loading: false,
+    } as never);
+    storeBilling.purchase.mockReset();
+    storeBilling.restore.mockClear();
   });
   afterEach(async () => {
+    delete window.Capacitor;
     const { resetAppModeForTests } = await import("@/lib/app-mode");
     sessionStorage.clear();
     resetAppModeForTests();
+    const { useAuth } = await import("@/lib/auth");
+    vi.mocked(useAuth).mockReturnValue({ user: null, loading: false } as never);
   });
 
-  it("says purchases aren't available and offers no payment method", async () => {
+  it("says plans are billed through Google Play and offers no web payment method", async () => {
     const { getByTestId, queryByTestId } = await renderPage();
     expect(getByTestId("app-purchase-note")).toHaveTextContent(
-      "Purchases aren't available in the FRELUX Android app",
+      "Plans in the app are billed through Google Play",
     );
     expect(queryByTestId("gateway-selector")).toBeNull();
   });
 
-  it("a paid plan's button explains instead of starting a checkout", async () => {
+  it("a paid plan's button buys it through the store, not Paystack", async () => {
+    storeBilling.purchase.mockResolvedValue({ ok: true, plan: "premium", paidUntil: "2027-01-27T00:00:00Z" });
     const { getAllByRole, findByText } = await renderPage();
-    const premium = getAllByRole("button", { name: /Premium plan/ })[0];
-    fireEvent.click(premium);
-    expect(await findByText("Not available in the app")).toBeInTheDocument();
+    fireEvent.click(getAllByRole("button", { name: /Premium plan/ })[0]);
+    expect(await findByText("Plan active")).toBeInTheDocument();
+    expect(storeBilling.purchase).toHaveBeenCalledWith("premium", "monthly", "u-1");
+  });
+
+  it("a cancelled store sheet shows no error", async () => {
+    storeBilling.purchase.mockResolvedValue({ ok: false, cancelled: true, error: "Purchase cancelled." });
+    const { getAllByRole, queryByText } = await renderPage();
+    fireEvent.click(getAllByRole("button", { name: /Premium plan/ })[0]);
+    await vi.waitFor(() => expect(storeBilling.purchase).toHaveBeenCalled());
+    expect(queryByText("Purchase not completed")).toBeNull();
+  });
+
+  it("a purchase the server couldn't confirm is reported", async () => {
+    storeBilling.purchase.mockResolvedValue({ ok: false, error: "This purchase belongs to another FRELUX account." });
+    const { getAllByRole, findByText } = await renderPage();
+    fireEvent.click(getAllByRole("button", { name: /Premium plan/ })[0]);
+    expect(await findByText("This purchase belongs to another FRELUX account.")).toBeInTheDocument();
+  });
+
+  it("Restore purchases asks the store again", async () => {
+    const { getByRole, findByText } = await renderPage();
+    fireEvent.click(getByRole("button", { name: "Restore purchases" }));
+    expect(await findByText("Purchases checked")).toBeInTheDocument();
+    expect(storeBilling.restore).toHaveBeenCalledWith("u-1");
   });
 });
