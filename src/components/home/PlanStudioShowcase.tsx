@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Camera,
+  ChevronDown,
   Coins,
   DoorOpen,
   Layers,
@@ -14,7 +15,7 @@ import { useLanguage } from "@/lib/i18n";
 import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
 import { useMarket } from "@/lib/international/market-context";
-import { PLAN_STUDIO_PATH } from "@/content/plan-studio";
+import { PLAN_STUDIO_ABOUT, PLAN_STUDIO_PATH } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
 
 /**
@@ -261,6 +262,42 @@ export default function PlanStudioShowcase() {
             </dl>
           </div>
         </div>
+      </div>
+
+      {/* About this tool, from the same copy as the Plan Studio page and the
+          homepage's prerendered HTML, so what a crawler reads is what a
+          visitor can open here. Closed by default to keep the band short. */}
+      <div className="relative mx-auto mt-8 w-full max-w-6xl px-4 sm:px-6">
+        <details
+          data-testid="home-plan-studio-about"
+          className="group rounded-2xl border border-border/60 bg-card open:border-primary/40 open:bg-primary/5"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            <span>{t("About Plan Studio: what it covers and how it measures")}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 group-open:text-primary"
+            />
+          </summary>
+          <div className="space-y-3 px-5 pb-5 text-sm leading-relaxed text-muted-foreground">
+            <h3 className="text-sm font-semibold text-foreground">
+              {t("What it covers")}
+            </h3>
+            <p>{PLAN_STUDIO_ABOUT.scope}</p>
+            <h3 className="text-sm font-semibold text-foreground">
+              {PLAN_STUDIO_ABOUT.methodologyHeading}
+            </h3>
+            <p>{PLAN_STUDIO_ABOUT.methodology}</p>
+            <p>
+              <Link
+                to={`${PLAN_STUDIO_PATH}#studio-about`}
+                className="font-semibold text-primary hover:underline"
+              >
+                {t("Read the full method and assumptions")}
+              </Link>
+            </p>
+          </div>
+        </details>
       </div>
     </section>
   );

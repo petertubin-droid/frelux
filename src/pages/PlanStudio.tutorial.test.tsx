@@ -268,6 +268,10 @@ describe("the written tutorial", () => {
       desktopSteps.length,
     );
 
+    // A list, one step open at a time: open step 4, then show it.
+    fireEvent.click(
+      within(guide).getByRole("button", { name: "Tutorial step 4" }),
+    );
     fireEvent.click(
       within(guide).getByRole("button", { name: "Show step 4 on the board" }),
     );

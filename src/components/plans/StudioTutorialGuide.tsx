@@ -1,11 +1,18 @@
 /**
  * The written Plan Studio tutorial: the same steps as the guided tour, laid out
- * using the shared page section structure so it matches the FAQ accordion,
- * About This Tool and Related Tools sections. Each step can open the tour at
- * that step.
+ * as a list in the shared page section structure so it matches the FAQ
+ * accordion, About This Tool and Related Tools sections. Clicking a step opens
+ * and highlights it, one at a time, and an open step can start the tour there.
  */
-import { memo } from "react";
-import { Keyboard, Monitor, PlayCircle, Smartphone, Hand } from "lucide-react";
+import { memo, useState } from "react";
+import {
+  ChevronDown,
+  Hand,
+  Keyboard,
+  Monitor,
+  PlayCircle,
+  Smartphone,
+} from "lucide-react";
 import {
   PLAN_STUDIO_GESTURES,
   PLAN_STUDIO_SHORTCUTS,
@@ -28,6 +35,11 @@ function StudioTutorialGuide({
   onShowStep,
 }: StudioTutorialGuideProps) {
   const steps = tutorialSteps(mode);
+  // The open step. The first is open to begin with; clicking an open step
+  // closes it. Switching screens keeps the index, clamped to the new set.
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const activeIndex =
+    openIndex === null ? null : Math.min(openIndex, steps.length - 1);
   const legend =
     mode === "desktop" ? PLAN_STUDIO_SHORTCUTS : PLAN_STUDIO_GESTURES;
 
@@ -114,44 +126,103 @@ function StudioTutorialGuide({
         id="studio-tutorial-panel"
         role="tabpanel"
         aria-labelledby={`studio-tutorial-tab-${mode}`}
-        className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
+        className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]"
       >
-        <ol className="grid gap-3 sm:grid-cols-2">
-          {steps.map((step, index) => (
-            <li
-              key={step.id}
-              data-tutorial-step={step.id}
-              className="flex flex-col rounded-xl border border-border/60 bg-card p-5"
-            >
-              <div className="flex items-baseline gap-3">
-                <span aria-hidden="true" className="faq-marker shrink-0">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="text-base font-semibold leading-snug text-foreground">
-                  {step.title}
-                </h3>
-              </div>
-              <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
-                {tutorialBody(step, mode)}
-              </p>
-              {step.pro ? (
-                <p className="mt-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs leading-5">
-                  <span className="font-semibold text-primary">
-                    For architects:{" "}
-                  </span>
-                  {step.pro}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => onShowStep(index)}
-                aria-label={`Show step ${index + 1} on the board`}
-                className="mt-auto inline-flex w-fit items-center gap-1 pt-3 text-xs font-semibold text-primary hover:underline"
+        {/* A list, not a grid: one step open at a time, like the FAQ below, so
+            the section stays short. Every step's text stays in the page (the
+            closed ones are hidden), so crawlers and find-in-page still see it. */}
+        <ol className="space-y-3" aria-label="Tutorial steps">
+          {steps.map((step, index) => {
+            const open = index === activeIndex;
+            const headerId = `studio-tutorial-step-${step.id}-header`;
+            const bodyId = `studio-tutorial-step-${step.id}-body`;
+            return (
+              <li
+                key={step.id}
+                data-tutorial-step={step.id}
+                data-active={open ? "true" : undefined}
+                className={
+                  "overflow-hidden rounded-xl border transition-colors " +
+                  (open
+                    ? "border-primary/50 bg-primary/5 shadow-sm ring-1 ring-primary/20"
+                    : "border-border/60 bg-card hover:border-primary/30")
+                }
               >
-                <PlayCircle className="h-3.5 w-3.5" aria-hidden /> Show me
-              </button>
-            </li>
-          ))}
+                {/* The whole row opens the step. Its button is named by the
+                    step number, not the title: titles such as "Add rooms and
+                    spaces" would otherwise share a name with the board's own
+                    Add room button, for voice control and screen readers. */}
+                <div
+                  onClick={() => setOpenIndex(open ? null : index)}
+                  className="flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-4 text-left sm:px-5"
+                >
+                  <h3
+                    id={headerId}
+                    className="m-0 flex min-w-0 flex-1 items-baseline gap-3"
+                  >
+                    <span aria-hidden="true" className="faq-marker shrink-0">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span
+                      className={
+                        "faq-question min-w-0 break-words " +
+                        (open ? "text-primary dark:text-primary" : "")
+                      }
+                    >
+                      {step.title}
+                    </span>
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label={`Tutorial step ${index + 1}`}
+                    aria-describedby={headerId}
+                    aria-expanded={open}
+                    aria-controls={bodyId}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setOpenIndex(open ? null : index);
+                    }}
+                    className="-m-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  >
+                    <ChevronDown
+                      aria-hidden
+                      className={
+                        "h-4 w-4 transition-transform duration-200 " +
+                        (open ? "rotate-180 text-primary" : "")
+                      }
+                    />
+                  </button>
+                </div>
+                <div
+                  id={bodyId}
+                  role="region"
+                  aria-labelledby={headerId}
+                  hidden={!open}
+                  className="px-4 pb-5 sm:px-5 sm:pl-[3.35rem]"
+                >
+                  <p className="faq-answer max-w-[68ch] break-words">
+                    {tutorialBody(step, mode)}
+                  </p>
+                  {step.pro ? (
+                    <p className="mt-3 rounded-lg border border-primary/20 bg-background/60 px-3 py-2 text-xs leading-5">
+                      <span className="font-semibold text-primary">
+                        For architects:{" "}
+                      </span>
+                      {step.pro}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => onShowStep(index)}
+                    aria-label={`Show step ${index + 1} on the board`}
+                    className="mt-3 inline-flex w-fit items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" aria-hidden /> Show me
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
         <aside
