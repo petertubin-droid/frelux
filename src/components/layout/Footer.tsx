@@ -243,7 +243,7 @@ export default function Footer() {
             <div className="max-w-xl">
               <p className="text-[12.5px] leading-5 text-white/60">
                 © {new Date().getFullYear()} {siteConfig.name} · Engineered by
-                FRELUX Technologies Ltd (RC-7492815).{" "}
+                FRELUX DIGITAL TECHNOLOGIES LIMITED (RC-7492815).{" "}
                 {t("All rights reserved.")}
               </p>
               <p className="mt-1 text-[11.5px] text-white/45">

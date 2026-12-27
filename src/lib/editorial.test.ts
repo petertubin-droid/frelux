@@ -19,7 +19,7 @@ import {
 
 describe("publisher identity", () => {
   it("states the real company and its registration", () => {
-    expect(PUBLISHER.name).toBe("FRELUX Technologies Ltd");
+    expect(PUBLISHER.name).toBe("FRELUX DIGITAL TECHNOLOGIES LIMITED");
     expect(PUBLISHER.registrationNumber).toMatch(/^RC-\d{6,}$/);
     expect(PUBLISHER.addressCountry).toBe("NG");
     expect(PUBLISHER.email).toContain("@");

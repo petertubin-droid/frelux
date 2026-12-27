@@ -25,7 +25,7 @@ describe("organizationSchema", () => {
 
   it("carries the legal entity and its brand aliases", () => {
     const schema = organizationSchema();
-    expect(schema.name).toBe("FRELUX Technologies Ltd");
+    expect(schema.name).toBe("FRELUX DIGITAL TECHNOLOGIES LIMITED");
     expect(schema.alternateName).toContain("FRELUX");
     expect(schema.url).toBe(SITE_URL);
   });

@@ -18,7 +18,7 @@ export const SAMPLE_BUNGALOW_VERIFICATION = {
   verificationId: "FLX-VRF-2026-3BR-NG",
   /** SHA-256 of canonicalSampleJson(). Recomputed by the test suite. */
   sha256Hash:
-    "fe04a08caa90f406ee38897e623ad0f4e9b9a3f7a525a04273e9239aaec65ae2",
+    "80a42d3bf032eb901791680908666cc2a49459387101ff568139e8f7c091db1c",
   fingerprintScope:
     "The BOQ document serialised with sorted keys and no whitespace",
   timestamp: "2026-11-20T10:15:00Z",
@@ -57,7 +57,7 @@ export const SAMPLE_VERIFIED_BUNGALOW_BOQ: BoqStudioDocument = {
     phone: "+234 800 000 0000",
   },
   contractor: {
-    name: "FRELUX Technologies Ltd",
+    name: "FRELUX DIGITAL TECHNOLOGIES LIMITED",
     address: "74 Commercial Avenue, Yaba, Lagos",
     email: "freluxtools@gmail.com",
     phone: "+234 906 361 2439",

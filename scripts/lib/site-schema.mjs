@@ -35,6 +35,8 @@ const BRAND_ALIASES = new Set([
   "frelux paint",
   "frelux technologies ltd",
   "frelux technologies limited",
+  "frelux digital technologies limited",
+  "frelux digital technologies ltd",
   "frelux learn",
   "frelux editorial desk",
   "frelux marketplace",

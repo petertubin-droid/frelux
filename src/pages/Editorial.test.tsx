@@ -34,7 +34,7 @@ function renderPage() {
 describe("Editorial standards page", () => {
   it("names the publisher, its registration and the review process", () => {
     renderPage();
-    expect(screen.getByText("FRELUX Technologies Ltd")).toBeInTheDocument();
+    expect(screen.getByText("FRELUX DIGITAL TECHNOLOGIES LIMITED")).toBeInTheDocument();
     expect(screen.getByText("RC-7492815")).toBeInTheDocument();
     expect(
       screen.getByText(/How a page is reviewed/i),
