@@ -255,4 +255,87 @@ describe("Register Component - Premium Google Form", () => {
       );
     });
   });
+
+  it("refuses a client registration with no NIN, before the account is created", async () => {
+    renderRegister();
+
+    fireEvent.change(screen.getByLabelText(/Full Legal Name/i), {
+      target: { value: "Ada Nwosu" },
+    });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/Location \(City, State \/ Region\)/i),
+      { target: { value: "Enugu" } },
+    );
+    fireEvent.change(screen.getByLabelText(/Mobile \/ Phone Number/i), {
+      target: { value: "8033333333" },
+    });
+    // The NIN box is deliberately left empty: a client account must not exist
+    // without one, and the database refuses it as well.
+    fireEvent.change(screen.getByLabelText(/Create Password/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+      target: { value: "Password123!" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Submit Registration/i }),
+    );
+
+    expect(
+      await screen.findByText(/A client account needs your 11-digit NIN/i),
+    ).toBeInTheDocument();
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it("lets a pro worker register without a NIN, which they can add later for the badge", async () => {
+    renderRegister();
+
+    fireEvent.click(screen.getByText(/Pro Worker \/ Contractor/i));
+
+    fireEvent.change(screen.getByLabelText(/Full Legal Name/i), {
+      target: { value: "Chidi Okeke" },
+    });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), {
+      target: { value: "chidi@example.com" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/Location \(City, State \/ Region\)/i),
+      { target: { value: "Aba, Abia" } },
+    );
+    fireEvent.change(screen.getByLabelText(/Mobile \/ Phone Number/i), {
+      target: { value: "8044444444" },
+    });
+    fireEvent.change(screen.getByLabelText(/Business \/ Trade Name/i), {
+      target: { value: "Okeke Electricals" },
+    });
+    fireEvent.change(screen.getByLabelText(/Create Password/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), {
+      target: { value: "Password123!" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Submit Registration/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockSignUp).toHaveBeenCalledWith(
+        "chidi@example.com",
+        "Password123!",
+        "pro_worker",
+        expect.objectContaining({
+          full_name: "Chidi Okeke",
+          phone: "+2348044444444",
+          country_code: "NG",
+          nin_number: "",
+          business_name: "Okeke Electricals",
+        }),
+      );
+    });
+  });
 });

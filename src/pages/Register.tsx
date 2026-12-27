@@ -165,18 +165,28 @@ export default function Register() {
       errors.phone = `A valid mobile phone number is required (with country dial code +${dialCode}).`;
     }
 
+    // A client account is the account that hires and pays, so it carries an
+    // identity from the start. A pro worker may register without one and is
+    // asked for it later, when they want the FRELUX Verified badge. The
+    // database enforces the same split in handle_new_user().
+    const identityRequired = accountType === "client";
     if (isNigeria) {
       const cleanNin = ninNumber.replace(/\D/g, "");
       if (!cleanNin) {
-        errors.ninNumber = "Nigerian NIN is required.";
+        if (identityRequired) {
+          errors.ninNumber =
+            "A client account needs your 11-digit NIN. Pro workers can add it later.";
+        }
       } else if (cleanNin.length !== 11) {
         errors.ninNumber = `NIN must contain exactly 11 digits (currently ${cleanNin.length} digits).`;
       }
     } else {
       const cleanGovtId = governmentIdNumber.trim();
       if (!cleanGovtId) {
-        errors.governmentIdNumber =
-          "Government-issued ID number is required for international accounts.";
+        if (identityRequired) {
+          errors.governmentIdNumber =
+            "A client account needs a government-issued ID number. Pro workers can add it later.";
+        }
       } else if (cleanGovtId.length < 4) {
         errors.governmentIdNumber = "Enter a valid government ID number.";
       }
@@ -571,8 +581,9 @@ export default function Register() {
                 <span className="text-destructive">*</span>
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                Both Client and Pro accounts require verified identity, email
-                reachability, and geographical location.
+                A client account needs an identity document (the 11-digit NIN
+                in Nigeria). A pro worker can register without one and add it
+                later to earn the FRELUX Verified badge.
               </p>
             </div>
 
@@ -813,8 +824,9 @@ export default function Register() {
                       Federal Republic of Nigeria, NIMC Standard
                     </span>
                     <p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
-                      National Identification Number (NIN) is mandatory for all
-                      Nigerian clients and pro workers.
+                      National Identification Number (NIN) is mandatory for
+                      Nigerian client accounts. Pro workers can add it later to
+                      earn the FRELUX Verified badge.
                     </p>
                   </div>
                 </div>
@@ -826,7 +838,13 @@ export default function Register() {
                       className="block text-sm font-medium text-foreground"
                     >
                       National Identification Number (NIN){" "}
-                      <span className="text-destructive">*</span>
+                      {accountType === "client" ? (
+                        <span className="text-destructive">*</span>
+                      ) : (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          (optional for pro workers)
+                        </span>
+                      )}
                     </label>
                     <span
                       className={classNames(
@@ -847,7 +865,7 @@ export default function Register() {
                       id="register-nin"
                       type="text"
                       inputMode="numeric"
-                      required
+                      required={accountType === "client"}
                       maxLength={11}
                       value={ninNumber}
                       onChange={(e) => {
@@ -907,7 +925,14 @@ export default function Register() {
                       htmlFor="register-id-type"
                       className="block text-sm font-medium text-foreground"
                     >
-                      Document Type <span className="text-destructive">*</span>
+                      Document Type{" "}
+                      {accountType === "client" ? (
+                        <span className="text-destructive">*</span>
+                      ) : (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          (optional for pro workers)
+                        </span>
+                      )}
                     </label>
                     <select
                       id="register-id-type"
@@ -930,14 +955,20 @@ export default function Register() {
                       className="block text-sm font-medium text-foreground"
                     >
                       Document Number{" "}
-                      <span className="text-destructive">*</span>
+                      {accountType === "client" ? (
+                        <span className="text-destructive">*</span>
+                      ) : (
+                        <span className="text-xs font-normal text-muted-foreground">
+                          (optional for pro workers)
+                        </span>
+                      )}
                     </label>
                     <div className="relative">
                       <CreditCard className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <input
                         id="register-id-number"
                         type="text"
-                        required
+                        required={accountType === "client"}
                         maxLength={30}
                         value={governmentIdNumber}
                         onChange={(e) => {

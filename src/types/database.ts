@@ -19,6 +19,12 @@ export interface DbProfile {
   government_id_number?: string | null;
   avatar_url: string;
   marketplace_id: string;
+  /**
+   * False for an account an OAuth provider created without a phone number and
+   * country. The app sends those accounts to /complete-registration and
+   * nothing else; complete_registration() is the only thing that sets it true.
+   */
+  registration_completed?: boolean;
   onboarding_completed: boolean;
   onboarding_goals: string[];
   onboarding_state: string | null;

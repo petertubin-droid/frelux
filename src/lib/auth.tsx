@@ -97,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase
       .from("profiles")
       .select(
-        "id, email, role, account_type, full_name, phone, country_code, avatar_url, marketplace_id, welcome_email_sent, created_at, updated_at",
+        "id, email, role, account_type, full_name, phone, country_code, avatar_url, marketplace_id, welcome_email_sent, registration_completed, created_at, updated_at",
       )
       .eq("id", userId)
       .maybeSingle();

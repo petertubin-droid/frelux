@@ -98,7 +98,11 @@ describe("Register form: required questions", () => {
     expect(screen.getByText("Email address is required.")).toBeTruthy();
     expect(screen.getByText(/Location \(City, State \/ Region\) is a mandatory/)).toBeTruthy();
     expect(screen.getByText(/A valid mobile phone number is required/)).toBeTruthy();
-    expect(screen.getByText("Nigerian NIN is required.")).toBeTruthy();
+    // A client account carries an identity from the start; a pro worker may
+    // register without one and add it later for the badge.
+    expect(
+      screen.getByText(/A client account needs your 11-digit NIN/),
+    ).toBeTruthy();
     expect(screen.getByText("Password is required.")).toBeTruthy();
     expect(signUp).not.toHaveBeenCalled();
     expect(gate).not.toHaveBeenCalled();
@@ -156,7 +160,7 @@ describe("Register form: invalid answers", () => {
     set("register-phone", "+1 415 555 2671");
     submit();
     expect(
-      await screen.findByText(/Government-issued ID number is required/),
+      await screen.findByText(/A client account needs a government-issued ID number/),
     ).toBeTruthy();
     set("register-id-number", "P1");
     submit();
