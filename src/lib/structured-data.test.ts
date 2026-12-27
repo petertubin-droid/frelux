@@ -30,11 +30,10 @@ describe("organizationSchema", () => {
     expect(schema.url).toBe(SITE_URL);
   });
 
-  it("declares a logo and no unverified social profile", () => {
+  it("declares a logo and only verified official social profiles", () => {
     const schema = organizationSchema() as Record<string, unknown>;
     expect(String(schema.logo)).toContain("/logo-mark.png");
-    // sameAs is only ever a real profile. None is verified, so none is claimed.
-    expect(schema.sameAs).toBeUndefined();
+    expect(schema.sameAs).toEqual(["https://www.youtube.com/@freluxtools"]);
   });
 
   it("does not invent a price or a rating for the platform", () => {

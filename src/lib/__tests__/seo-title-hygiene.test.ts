@@ -122,6 +122,8 @@ describe("SEO title and metadata hygiene", () => {
     expect(faqGen).not.toContain("FRELUX SMART CALC");
     expect(faqBuilt).not.toContain("FRELUX SMART CALC");
     expect(indexHtml).toContain('"url": "https://freluxtools.com/"');
+    expect(indexHtml).toContain("https://www.youtube.com/@freluxtools");
+    expect(indexHtml).not.toContain("?si=");
     expect(seoMap).toContain('href="/plan-studio/"');
     expect(seoMap).toContain('href="/floor-plan-ocr/"');
     expect(seoMap).toContain('href="/material-prices/"');

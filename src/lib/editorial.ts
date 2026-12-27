@@ -26,6 +26,7 @@ export const PUBLISHER = {
   logo: `${SITE_URL}/logo-mark.png`,
   email: "freluxtools@gmail.com",
   telephone: "+2349063612439",
+  sameAs: ["https://www.youtube.com/@freluxtools"],
 } as const;
 
 /**
@@ -128,6 +129,7 @@ export function publisherSchema() {
       value: PUBLISHER.registrationNumber,
     },
     publishingPrinciples: EDITORIAL_URL,
+    sameAs: [...PUBLISHER.sameAs],
   };
 }
 
