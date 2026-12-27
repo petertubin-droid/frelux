@@ -90,7 +90,10 @@ describe("homepage crawler content", () => {
     // Raised to 2000 on 2026-12-15: the homepage sample estimate is generated
     // from the Build-to-Roof engine, and the audit fixes made it a few words
     // longer. It is engine output, not added copy.
-    expect(words).toBeLessThanOrEqual(2000);
+    // Raised to 2400 on 2026-12-27: the Plan Studio showcase now prints a full
+    // architectural drawing with its room tags, sizes and schedule, which the
+    // word count reads as copy. It is drawing annotation, not added prose.
+    expect(words).toBeLessThanOrEqual(2400);
   });
 
   it("explains every feature the description sells", () => {

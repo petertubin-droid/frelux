@@ -1591,6 +1591,31 @@
   status = 200
 
 [[redirects]]
+  from = "/register"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/signup"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/complete-registration"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/confirm-summary"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/price-book"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/maintenance-planner"
   to = "/index.html"
   status = 200

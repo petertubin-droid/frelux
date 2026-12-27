@@ -152,7 +152,11 @@ function StudioTutorialGuide({
                     step number, not the title: titles such as "Add rooms and
                     spaces" would otherwise share a name with the board's own
                     Add room button, for voice control and screen readers. */}
+                {/* A pointer convenience only: the step's own button below is
+                    the keyboard and screen-reader control, so the row stays
+                    out of the accessibility tree. */}
                 <div
+                  role="presentation"
                   onClick={() => setOpenIndex(open ? null : index)}
                   className="flex w-full cursor-pointer items-start justify-between gap-3 px-4 py-4 text-left sm:px-5"
                 >

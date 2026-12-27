@@ -41,6 +41,133 @@ export interface PlanDrawingOptions {
    * rooms the schedule implies.
    */
   walls?: PresetWall[];
+  /**
+   * Doors, windows and plain openings exactly where they were placed, one list
+   * per entry of `geometry.placed` (same index). A studio drawing passes this so
+   * the sheet shows the openings the user hung, at their offsets and widths,
+   * instead of the doors and windows a published plan infers from its room
+   * schedule. Absent means infer them, as the plans page always has.
+   */
+  openings?: (DrawnOpening[] | undefined)[];
+}
+
+/** One opening on one wall of a placed room, in the studio's own convention. */
+export interface DrawnOpening {
+  category: "door" | "window" | "opening";
+  /** North/south walls run west to east, east/west walls north to south. */
+  wall: "north" | "east" | "south" | "west";
+  /** Near edge, metres from the wall's start corner. */
+  offsetM: number;
+  widthM: number;
+  hinge?: "start" | "end";
+  swing?: "in" | "out";
+  style?: string;
+}
+
+type Pt = { x: number; y: number };
+
+/** The wall line an opening sits on: its start corner, its run and the way in. */
+export function drawnOpeningFrame(
+  room: Pick<PlacedRoom, "x" | "y" | "w" | "h">,
+  wall: DrawnOpening["wall"],
+): { start: Pt; along: Pt; inward: Pt } {
+  switch (wall) {
+    case "north":
+      return { start: { x: room.x, y: room.y }, along: { x: 1, y: 0 }, inward: { x: 0, y: 1 } };
+    case "south":
+      return { start: { x: room.x, y: room.y + room.h }, along: { x: 1, y: 0 }, inward: { x: 0, y: -1 } };
+    case "west":
+      return { start: { x: room.x, y: room.y }, along: { x: 0, y: 1 }, inward: { x: 1, y: 0 } };
+    case "east":
+      return { start: { x: room.x + room.w, y: room.y }, along: { x: 0, y: 1 }, inward: { x: -1, y: 0 } };
+  }
+}
+
+/**
+ * The marks for one drawn opening, in the preset drawing's own hand: the wall is
+ * cut clean through, a door gets its leaf and swing, a window its glazing lines,
+ * a plain opening a dashed threshold. Pure, so tests can check the geometry.
+ */
+export function drawnOpeningMarks(
+  room: Pick<PlacedRoom, "x" | "y" | "w" | "h">,
+  opening: DrawnOpening,
+  px: (p: Pt) => { x: number; y: number },
+  scale: number,
+  wallPx: number,
+): string[] {
+  const { start, along, inward } = drawnOpeningFrame(room, opening.wall);
+  const wallLen = opening.wall === "north" || opening.wall === "south" ? room.w : room.h;
+  const width = Math.max(0.1, Math.min(opening.widthM, wallLen));
+  const offset = Math.max(0, Math.min(opening.offsetM, wallLen - width));
+  const at = (m: number, side = 0): Pt => ({
+    x: start.x + along.x * m + inward.x * side,
+    y: start.y + along.y * m + inward.y * side,
+  });
+  const a = at(offset);
+  const b = at(offset + width);
+  const A = px(a);
+  const B = px(b);
+  const out: string[] = [
+    `<line data-drawn-opening="${opening.category}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#ffffff" stroke-width="${n(wallPx + 1.2)}" />`,
+  ];
+  const sideM = (wallPx / scale) / 4;
+  if (opening.category === "window") {
+    const frameless = opening.style === "frameless" || opening.style === "frameless-tall" || opening.style === "fixed";
+    const glassOffsets = frameless ? [-sideM / 1.5, sideM / 1.5] : [-sideM, sideM];
+    if (!frameless)
+      out.push(`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${INK}" stroke-width="1" />`);
+    for (const side of glassOffsets) {
+      const p = px(at(offset, side));
+      const q = px(at(offset + width, side));
+      out.push(`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${frameless ? INK : HAIR}" stroke-width="${frameless ? 0.8 : 0.9}" />`);
+    }
+    return out;
+  }
+  if (opening.category === "opening" || opening.style === "archway") {
+    out.push(`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${HAIR}" stroke-width="1" stroke-dasharray="3 3" />`);
+    return out;
+  }
+  const dir = opening.swing === "out" ? -1 : 1;
+  const leaf = (hingeM: number, towardM: number, leafW: number) => {
+    const h = at(hingeM);
+    const tip = at(hingeM, dir * leafW);
+    const far = at(towardM);
+    const H = px(h);
+    const T = px(tip);
+    const F = px(far);
+    // Screen y runs down, so a positive cross product is a clockwise turn.
+    const v1 = { x: T.x - H.x, y: T.y - H.y };
+    const v2 = { x: F.x - H.x, y: F.y - H.y };
+    const sweep = v1.x * v2.y - v1.y * v2.x > 0 ? 1 : 0;
+    const r = n(leafW * scale);
+    return [
+      `<line x1="${H.x}" y1="${H.y}" x2="${T.x}" y2="${T.y}" stroke="${INK}" stroke-width="1.3" />`,
+      `<path d="M ${T.x} ${T.y} A ${r} ${r} 0 0 ${sweep} ${F.x} ${F.y}" fill="none" stroke="${HAIR}" stroke-width="1" />`,
+    ];
+  };
+  if (opening.style === "sliding" || opening.style === "pocket") {
+    for (const [from, to, side] of [
+      [offset, offset + width * 0.55, -sideM / 1.5],
+      [offset + width * 0.45, offset + width, sideM / 1.5],
+    ] as const) {
+      const p = px(at(from, side));
+      const q = px(at(to, side));
+      out.push(`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${INK}" stroke-width="1.3" />`);
+    }
+    return out;
+  }
+  if (opening.style === "double" || opening.style === "bifold") {
+    const halfW = width / 2;
+    out.push(...leaf(offset, offset + halfW, halfW), ...leaf(offset + width, offset + halfW, halfW));
+    return out;
+  }
+  const hingeAtEnd = opening.hinge === "end";
+  out.push(
+    ...(hingeAtEnd
+      ? leaf(offset + width, offset, width)
+      : leaf(offset, offset + width, width)),
+  );
+  return out;
 }
 
 const FT_PER_M = 1 / 0.3048;
@@ -454,8 +581,18 @@ export function planSvg(
       );
     }
 
+    // ---- Openings exactly as they were placed (a studio drawing).
+    if (options.openings) {
+      const px = (p: Pt) => ({ x: x(p.x), y: y(p.y) });
+      for (const { room, index } of onFloor) {
+        if (isOpenSpace(room.room.spaceType)) continue;
+        for (const opening of options.openings[index] ?? [])
+          parts.push(...drawnOpeningMarks(room, opening, px, scale, t));
+      }
+    }
+
     // ---- Door openings, leaves and swings, on this floor only.
-    for (const pair of schedule) {
+    for (const pair of options.openings ? [] : schedule) {
       const a = geometry.placed[pair.a];
       const b = geometry.placed[pair.b];
       if ((a.floor ?? 0) !== floor || (b.floor ?? 0) !== floor) continue;
@@ -515,7 +652,7 @@ export function planSvg(
     }
 
     // ---- Windows on the outside walls, never where a bay already glazes.
-    for (const { room } of enclosed) {
+    for (const { room } of options.openings ? [] : enclosed) {
       const count = room.room.windows ?? 0;
       if (!count) continue;
       const edges = externalSegments(room, geometry.placed)

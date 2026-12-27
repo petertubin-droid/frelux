@@ -14,6 +14,7 @@
  * engines, where the same rooms are what the calculators price.
  */
 
+import { StudioDrawingSheet } from "@/components/plans/StudioDrawingSheet";
 import {
   startTransition,
   useCallback,
@@ -516,6 +517,8 @@ export default function PlanStudio() {
   const [furnitureGroup, setFurnitureGroup] =
     useState<FurnitureGroup>("bedroom");
   const [boardSize, setBoardSize] = useState<BoardSize>(storedBoardSize);
+  // Edit on the board, or read the plan as a printed drawing in the presets' hand.
+  const [sheetView, setSheetView] = useState<"board" | "drawing">("board");
   /**
    * Open at the size the admin set, once the site settings arrive, unless this
    * visitor has already chosen a size on this device.
@@ -2840,6 +2843,27 @@ export default function PlanStudio() {
                           </button>
                         ))}
                       </div>
+                      <div
+                        role="group"
+                        aria-label="How the plan is shown"
+                        className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-muted/70 p-0.5"
+                      >
+                        {(["board", "drawing"] as const).map((view) => (
+                          <button
+                            key={view}
+                            type="button"
+                            aria-pressed={sheetView === view}
+                            onClick={() => setSheetView(view)}
+                            className={`rounded-md px-2 py-1 text-xs font-medium transition-colors duration-150 ${
+                              sheetView === view
+                                ? "bg-background text-foreground shadow-sm ring-1 ring-border/70"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {view === "board" ? "Edit board" : "Drawing"}
+                          </button>
+                        ))}
+                      </div>
                       {/* A desktop board can take the screen; a phone can be asked
                       for landscape without turning the phone. */}
                       <div className="flex items-center gap-1">
@@ -2919,10 +2943,19 @@ export default function PlanStudio() {
                   </HeldWhileDragging>
 
                   {/* Calibrated rulers and origin square along the drafting sheet. */}
+                  {sheetView === "drawing" ? (
+                    <StudioDrawingSheet
+                      document={document}
+                      units={unitSystem === "imperial" ? "imperial" : "metric"}
+                      onEdit={() => setSheetView("board")}
+                    />
+                  ) : null}
                   <div
                     data-board-rulers
                     className={
-                      canvasFirst ? "hidden" : "relative hidden pl-4 sm:block"
+                      canvasFirst || sheetView === "drawing"
+                        ? "hidden"
+                        : "relative hidden pl-4 sm:block"
                     }
                     aria-hidden
                   >
@@ -2938,9 +2971,11 @@ export default function PlanStudio() {
                   </div>
                   <div
                     className={
-                      canvasFirst
-                        ? "relative order-first mb-2"
-                        : "relative sm:pl-4"
+                      sheetView === "drawing"
+                        ? "hidden"
+                        : canvasFirst
+                          ? "relative order-first mb-2"
+                          : "relative sm:pl-4"
                     }
                   >
                     <div
