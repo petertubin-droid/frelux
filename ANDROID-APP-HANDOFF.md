@@ -276,8 +276,9 @@ notice (maintenance/outage) takes the slot, and the release notice waits until
 it is gone. The calculator-page market caveat is now a collapsed one-line
 `<details>` ("NG estimates are preliminary. Details") instead of a
 four-line box. The cookie prompt was already held back until the first-visit
-entry screen closes. Test: `Layout.market-notice.test.tsx` (+1). Not yet
-covered by a test: release notice hidden while a site notice shows.
+entry screen closes. Tests: `Layout.market-notice.test.tsx` (+1),
+`Layout.top-notice.test.tsx` (2: release notice hidden while a site notice
+shows, shown when none is live).
 
 
 ## Offline worker v7 (batch 5)
