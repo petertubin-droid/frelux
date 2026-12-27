@@ -59,3 +59,29 @@ export function studioDrawingSvg(
     openings: studioOpenings(document),
   });
 }
+
+const FT = 3.28084;
+
+/** The four figures printed under the sheet: floor area, footprint, rooms, openings. */
+export function studioDrawingSummary(
+  document: PresetDocument,
+  units: "metric" | "imperial" = "metric",
+): { label: string; value: string }[] {
+  const geometry = documentToGeometry(document);
+  const area = geometry.placed.reduce(
+    (sum, room) => sum + (room.room.areaM2 ?? room.w * room.h),
+    0,
+  );
+  const openings = document.rooms.reduce(
+    (sum, room) => sum + roomOpenings(room).length,
+    0,
+  ) + (document.partitions ?? []).reduce((sum, wall) => sum + (wall.openings?.length ?? 0), 0);
+  const imperial = units === "imperial";
+  const len = (m: number) => (imperial ? `${(m * FT).toFixed(1)} ft` : `${m.toFixed(2)} m`);
+  return [
+    { label: "Floor area", value: imperial ? `${Math.round(area * FT * FT)} ft²` : `${area.toFixed(1)} m²` },
+    { label: "Footprint", value: `${len(geometry.lengthM)} × ${len(geometry.widthM)}` },
+    { label: "Rooms", value: String(document.rooms.length) },
+    { label: "Openings", value: String(openings) },
+  ];
+}

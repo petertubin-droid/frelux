@@ -1,7 +1,11 @@
 import { useMemo } from "react";
 
 import type { PresetDocument } from "@/lib/plans/preset-document";
-import { hasTurnedRooms, studioDrawingSvg } from "@/lib/plans/studio-drawing";
+import {
+  hasTurnedRooms,
+  studioDrawingSummary,
+  studioDrawingSvg,
+} from "@/lib/plans/studio-drawing";
 
 /**
  * The plan as a printed drawing, in the same hand as the published presets.
@@ -22,6 +26,10 @@ export function StudioDrawingSheet({
     [document, units],
   );
   const turned = hasTurnedRooms(document);
+  const summary = useMemo(
+    () => studioDrawingSummary(document, units),
+    [document, units],
+  );
   return (
     <section
       aria-label="Plan drawing"
@@ -39,6 +47,23 @@ export function StudioDrawingSheet({
           Add a room on the board to see the drawing.
         </p>
       )}
+      {svg ? (
+        <dl
+          aria-label="Plan summary"
+          className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-gray-200 bg-gray-200 text-center sm:grid-cols-4"
+        >
+          {summary.map((item) => (
+            <div key={item.label} className="bg-white px-2 py-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-500">
+                {item.label}
+              </dt>
+              <dd className="m-0 text-sm font-semibold text-gray-900">
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-gray-600">
         <span>
           {turned

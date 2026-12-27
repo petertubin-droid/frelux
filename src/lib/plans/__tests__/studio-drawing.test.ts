@@ -10,7 +10,7 @@ import {
   roomOpenings,
   type PresetDocument,
 } from "@/lib/plans/preset-document";
-import { studioDrawingSvg } from "@/lib/plans/studio-drawing";
+import { studioDrawingSummary, studioDrawingSvg } from "@/lib/plans/studio-drawing";
 
 const bungalow = () => {
   const type = BUILDING_TYPE_CATALOGUE.find((t) => t.key === "2br-bungalow");
@@ -94,5 +94,21 @@ describe("studio drawing sheet", () => {
         expect(count(svg, /data-drawn-opening=/g)).toBeGreaterThanOrEqual(Math.min(expected, 1));
       }
     }
+  });
+
+  it("prints the summary row: area, footprint, rooms and openings", () => {
+    const base = { ...emptyPreset("Sum", "NG") } as PresetDocument;
+    const rooms = [
+      { id: "a", name: "Bed", spaceType: "bedroom", x: 0, y: 0, w: 4, h: 3, ceilingM: 2.7, doors: 0, windows: 0, floor: 0,
+        openings: [{ id: "d", category: "internal_door", wall: "south", offsetMm: 300, widthMm: 900, heightMm: 2100, count: 1 }] },
+      { id: "b", name: "Bath", spaceType: "bathroom", x: 4, y: 0, w: 2, h: 3, ceilingM: 2.7, doors: 0, windows: 0, floor: 0 },
+    ];
+    const summary = studioDrawingSummary({ ...base, rooms } as never);
+    expect(summary).toEqual([
+      { label: "Floor area", value: "18.0 m²" },
+      { label: "Footprint", value: "6.00 m × 3.00 m" },
+      { label: "Rooms", value: "2" },
+      { label: "Openings", value: "1" },
+    ]);
   });
 });
