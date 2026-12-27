@@ -34,6 +34,7 @@ import {
   identityRequiredFor,
 } from "@/lib/registration/completion";
 import { IDENTITY_DOCUMENT_OPTIONS } from "@/lib/verification-policy";
+import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
 import { classNames } from "@/lib/utils";
 import { useSeo } from "@/lib/seo";
 
@@ -141,6 +142,49 @@ export default function CompleteRegistration() {
               {identityRequired
                 ? " A client account also needs an identity document."
                 : " A pro worker can add an identity document later to earn the FRELUX Verified badge."}
+            </p>
+          </div>
+
+          {/* Why the form exists. A person who signed in with Google has just
+              handed over a name and an email; asking for a phone number, a
+              country and an identity document without a reason reads as
+              friction, so the reasons come before the fields. */}
+          <div className="rounded-lg border border-border bg-muted/40 p-4 dark:border-white/10">
+            <h2 className="text-sm font-semibold text-foreground">
+              Why FRELUX asks for these
+            </h2>
+            <ul className="mt-2 space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <li>
+                <strong className="text-foreground">Mobile number.</strong> It
+                is how we reach you about a quote, a booking or a problem with
+                your account, and how you recover the account if you lose access
+                to your email. It is never shown on your profile.
+              </li>
+              <li>
+                <strong className="text-foreground">Country.</strong> It sets
+                your currency, the material and labour prices you are shown, and
+                the rules that apply to your account.
+              </li>
+              <li>
+                <strong className="text-foreground">
+                  Identity document (client accounts).
+                </strong>{" "}
+                FRELUX arranges payments between people who have not met, so a
+                client account needs a government identity on file. It is stored
+                against your profile and only a masked form is ever displayed. A
+                pro worker can skip it now and add it later to earn the FRELUX
+                Verified badge.
+              </li>
+            </ul>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+              You can read how all of this is handled in the{" "}
+              <Link
+                to="/privacy-policy"
+                className="text-brand-purple underline"
+              >
+                privacy policy
+              </Link>
+              .
             </p>
           </div>
 
@@ -310,6 +354,14 @@ export default function CompleteRegistration() {
           </p>
         </form>
       </div>
+
+      {/* Nobody is trapped here: if the details are not something they want to
+          give, the account can be deleted on the spot instead. */}
+      <p className="mt-6 text-center text-sm leading-relaxed text-muted-foreground">
+        Don&apos;t want to share these details? You can delete the account
+        instead, and the data linked to it, right here.
+      </p>
+      <DeleteAccountSection />
     </div>
   );
 }
