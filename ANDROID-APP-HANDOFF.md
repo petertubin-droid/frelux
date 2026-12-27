@@ -90,6 +90,19 @@ production build.
    (`GADApplicationIdentifier`, `NSUserTrackingUsageDescription`,
    SKAdNetwork IDs). (The BILLING permission comes with the purchase plugin.)
 
+### Android AdMob IDs (Dec 27 2026)
+- App ID: `ca-app-pub-4906239537212380~2242299038` → `AndroidManifest.xml`
+  `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4906239537212380~2242299038"/>`
+  inside `<application>` (missing it crashes the app at launch).
+- Rewarded ad unit: `ca-app-pub-4906239537212380/4812622053` →
+  build env `VITE_ADMOB_REWARDED_ANDROID` (also in `.env.example`).
+- Live Supabase: secret `ADMOB_REWARDED_AD_UNITS=4812622053` set; deployed
+  `verify-rewarded-ad` is the AdMob version (unsigned GET → 403, status POST
+  → 202 PENDING); `admob_reward_events` exists with 0 rows.
+- Still owner-only: set the SSV callback
+  `https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/verify-rewarded-ad`
+  on the ad unit in AdMob and press "Verify URL"; iOS ad unit not created yet.
+
 ### Owner actions (store consoles)
 - Play Console: create the app with the final package name, create the six
   subscription products with the IDs above, link a Google Cloud service
