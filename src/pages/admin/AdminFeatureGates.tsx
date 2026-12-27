@@ -31,6 +31,7 @@ import {
 } from "@/lib/entitlements/feature-gates";
 import {
   fetchFeatureGates,
+  type GateUnavailableReason,
   saveFeatureGate,
   saveFeatureGatePrice,
 } from "@/lib/entitlements/feature-gate-api";
@@ -74,6 +75,8 @@ export default function AdminFeatureGates() {
     null,
   );
   const [unavailable, setUnavailable] = useState(false);
+  const [unavailableReason, setUnavailableReason] =
+    useState<GateUnavailableReason | null>(null);
 
   /** The country list, flattened: the market code and the currency it quotes in. */
   const countries = useMemo(
@@ -109,6 +112,9 @@ export default function AdminFeatureGates() {
         const result = await fetchFeatureGates();
         if (seq !== loadSeq.current) return;
         setUnavailable(result.unavailable);
+        setUnavailableReason(
+          result.unavailable ? (result.reason ?? "other") : null,
+        );
         const next: Record<string, Row> = {};
         for (const feature of GATED_FEATURES) {
           next[feature.key] = {
@@ -247,9 +253,11 @@ export default function AdminFeatureGates() {
           <AdminCard>
             <p className="flex items-start gap-2 text-sm text-muted-foreground">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-              The gate tables are not on this deployment yet. Until the
-              migration runs, every feature stays free, which is the safe
-              direction.
+              {unavailableReason === "permission"
+                ? "The database is refusing this site access to the gate tables (their table grants are missing). Apply migration 20261227160000_feature_gates_grants.sql. Until then every feature stays free, which is the safe direction."
+                : unavailableReason === "missing"
+                  ? "The gate tables are not on this deployment yet. Until the migration runs, every feature stays free, which is the safe direction."
+                  : "The gate tables could not be read right now. Until they can, every feature stays free, which is the safe direction."}
             </p>
           </AdminCard>
         ) : null}

@@ -224,4 +224,61 @@ describe("AdminFeatureGates", () => {
     expect(screen.getByText(/every feature stays free/)).toBeInTheDocument();
     expect(valueOf("Pass price for Plan editor")).toBe("0");
   });
+
+  it("a permission refusal names the real cause, not missing tables", async () => {
+    fetchMock.mockResolvedValue(
+      loaded({
+        unavailable: true,
+        error: "permission denied for table feature_gates",
+        reason: "permission",
+        prices: [],
+      }),
+    );
+    render(<AdminFeatureGates />);
+    expect(await screen.findByText("Could not load")).toBeInTheDocument();
+    expect(
+      screen.getByText(/refusing this site access to the gate tables/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/20261227160000_feature_gates_grants/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not on this deployment yet/)).toBeNull();
+    // Still the safe direction: nothing is charged while the tables are shut.
+    expect(screen.getByText(/every feature stays free/)).toBeInTheDocument();
+  });
+
+  it("an unexplained failure does not claim the tables are missing", async () => {
+    fetchMock.mockResolvedValue(
+      loaded({
+        unavailable: true,
+        error: "Failed to fetch",
+        reason: "other",
+        prices: [],
+      }),
+    );
+    render(<AdminFeatureGates />);
+    expect(await screen.findByText("Could not load")).toBeInTheDocument();
+    expect(screen.getByText(/could not be read right now/)).toBeInTheDocument();
+    expect(screen.queryByText(/not on this deployment yet/)).toBeNull();
+  });
+
+  it("clears the warning once the tables load again", async () => {
+    fetchMock.mockResolvedValueOnce(
+      loaded({
+        unavailable: true,
+        error: "permission denied for table feature_gates",
+        reason: "permission",
+      }),
+    );
+    render(<AdminFeatureGates />);
+    expect(
+      await screen.findByText(/refusing this site access/),
+    ).toBeInTheDocument();
+    fetchMock.mockResolvedValue(loaded());
+    fireEvent.change(market(), { target: { value: "GH" } });
+    await waitFor(() =>
+      expect(screen.queryByText(/refusing this site access/)).toBeNull(),
+    );
+    expect(screen.queryByText("Could not load")).toBeNull();
+  });
 });

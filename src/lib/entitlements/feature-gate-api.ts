@@ -22,6 +22,37 @@ export interface GateLoadResult {
   /** True when the tables could not be read, so the caller can say so. */
   unavailable: boolean;
   error: string | null;
+  /**
+   * Why the read failed, when it did: the tables are not created yet, the
+   * database refuses the site access to them (missing grants), or anything else.
+   */
+  reason?: GateUnavailableReason | null;
+}
+
+export type GateUnavailableReason = "missing" | "permission" | "other";
+
+interface ReadError {
+  code?: string | null;
+  message?: string | null;
+}
+
+export function classifyGateError(
+  error: ReadError | null | undefined,
+): GateUnavailableReason | null {
+  if (!error) return null;
+  const code = String(error.code ?? "");
+  const message = String(error.message ?? "");
+  if (code === "42501" || /permission denied/i.test(message)) {
+    return "permission";
+  }
+  if (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    /does not exist|could not find the table/i.test(message)
+  ) {
+    return "missing";
+  }
+  return "other";
 }
 
 function defaults(): Record<string, FeatureGate> {
@@ -62,11 +93,13 @@ export async function fetchFeatureGates(): Promise<GateLoadResult> {
     .map(normalisePrice)
     .filter((price): price is FeatureGatePrice => price !== null);
 
+  const firstError = gatesResult.error ?? pricesResult.error ?? null;
   return {
     gates,
     prices,
     unavailable,
-    error: gatesResult.error?.message ?? pricesResult.error?.message ?? null,
+    error: firstError?.message ?? null,
+    reason: classifyGateError(firstError),
   };
 }
 
