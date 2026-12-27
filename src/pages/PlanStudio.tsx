@@ -40,6 +40,9 @@ import {
   GraduationCap,
   RotateCw,
   Sofa,
+  Waves,
+  Diamond,
+  ArrowLeftRight,
   Magnet,
   Grid2x2,
   Plus,
@@ -326,8 +329,14 @@ import {
   removeWall,
   rotateWallBy,
   wallIssues,
+  wallLengthMm,
   wallsOnFloor,
 } from "@/lib/plans/partition-walls";
+import {
+  reshapeWallSection,
+  shapeOf,
+  WALL_SECTION_MIN_BEND_MM,
+} from "@/lib/plans/wall-shape";
 import {
   duplicateRoom,
   nudgeRoom,
@@ -408,6 +417,10 @@ export default function PlanStudio() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   /** Draw mode: the next press and drag on the board draws a wall. */
   const [drawingWall, setDrawingWall] = useState(false);
+  /** When true alongside drawingWall, dragging creates a curved arc wall. */
+  const [drawingCurve, setDrawingCurve] = useState(false);
+  /** Signed bow depth (mm) used by curved wall draw mode. */
+  const [curveDepthMm, setCurveDepthMm] = useState(600);
   /** Reshaping a stretch of the selected hand-drawn wall. */
   const [shapeDraft, setShapeDraft] = useState<WallShapeDraft | null>(null);
   /** Tap a wall to put a door or window there. */
@@ -1409,6 +1422,36 @@ export default function PlanStudio() {
   };
 
   /**
+   * Add a room pre-angled at 45 degrees so bay wings, diagonal studies and
+   * splayed spaces start angled in a single click and undo cleanly in one step.
+   */
+  const addAngledRoomAndSelect = () => {
+    const id = nextRoomId();
+    startTransition(() => {
+      commit(
+        (current) =>
+          setRoomRotation(
+            addRoom(current, {
+              id,
+              spaceType: "living_room",
+              name: nextSpaceName(current, "Angled room"),
+              floor,
+            }),
+            id,
+            45,
+          ),
+        undefined,
+        "add angled room",
+      );
+      setSelectedId(id);
+      setSelectedOpeningId(null);
+      setStatus(
+        "Added an angled room (45°). Pick another angle or drag its round handle to turn it.",
+      );
+    });
+  };
+
+  /**
    * Add a space already named and used for what it is (a toilet & bath, a
    * walk-in wardrobe, a corridor), at its usual size and with its usual
    * doors and windows, so it never has to be added as a room and renamed.
@@ -1683,6 +1726,7 @@ export default function PlanStudio() {
         event.preventDefault();
       }
       setDrawingWall(false);
+      setDrawingCurve(false);
       setSelectedId(null);
       setSelectedFurnitureId(null);
       setSelectedOpeningId(null);
@@ -2486,6 +2530,42 @@ export default function PlanStudio() {
                       </button>
                       <button
                         type="button"
+                        data-testid="add-angled-room"
+                        onClick={addAngledRoomAndSelect}
+                        title="Add angled room (45°)"
+                        className={toolTileClass()}
+                      >
+                        <Diamond className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Angled">
+                          Angled room
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="draw-curved-wall"
+                        aria-pressed={drawingWall && drawingCurve}
+                        onClick={() => {
+                          const activating = !(drawingWall && drawingCurve);
+                          setDrawingWall(activating);
+                          setDrawingCurve(activating);
+                          setPlacingOpening(false);
+                          setShapeDraft(null);
+                          if (activating) {
+                            setStatus(
+                              "Curved wall mode: drag across the board to draw an arc wall. Choose a bow depth or Flip bow above the board.",
+                            );
+                          }
+                        }}
+                        title="Draw curved wall"
+                        className={toolTileClass(drawingWall && drawingCurve)}
+                      >
+                        <Waves className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Curve">
+                          Curved wall
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
                         onClick={addStaircaseAndSelect}
                         title="Add staircase"
                         className={toolTileClass()}
@@ -2957,6 +3037,58 @@ export default function PlanStudio() {
                       }
                     />
                   ) : null}
+                  {drawingWall && drawingCurve && sheetView !== "drawing" && (
+                    <div
+                      data-testid="curve-draw-bar"
+                      role="region"
+                      aria-label="Curved wall settings"
+                      className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-teal-600/40 bg-teal-950/30 px-2.5 py-1.5 text-xs text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1 font-semibold text-teal-300">
+                        <Waves className="h-3.5 w-3.5" aria-hidden />
+                        Curved wall
+                      </span>
+                      <span className="text-muted-foreground">Bow depth:</span>
+                      {[300, 600, 900, 1200].map((mm) => {
+                        const active = Math.abs(curveDepthMm) === mm;
+                        return (
+                          <button
+                            key={mm}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                              setCurveDepthMm((cur) => (cur < 0 ? -mm : mm))
+                            }
+                            className={`rounded border px-2 py-0.5 tabular-nums transition-colors ${
+                              active
+                                ? "border-teal-400 bg-teal-500/20 font-semibold text-teal-200"
+                                : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {lengthReadout(mm / 1000)}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setCurveDepthMm((cur) => -cur)}
+                        className="inline-flex items-center gap-1 rounded border border-border bg-background/40 px-2 py-0.5 text-muted-foreground hover:text-foreground"
+                      >
+                        <ArrowLeftRight className="h-3 w-3" aria-hidden />
+                        Flip bow
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrawingWall(false);
+                          setDrawingCurve(false);
+                        }}
+                        className="ml-auto rounded border border-border bg-background/40 px-2 py-0.5 text-muted-foreground hover:text-foreground"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  )}
                   <div
                     data-board-rulers
                     className={
@@ -3147,6 +3279,8 @@ export default function PlanStudio() {
                           }
                         }}
                         drawingWall={drawingWall}
+                        drawingCurve={drawingCurve}
+                        curveDepthMm={curveDepthMm}
                         wallPick={
                           shapeDraft?.picking
                             ? "section"
@@ -3175,17 +3309,59 @@ export default function PlanStudio() {
                           placingOpening ? (openingPick?.point ?? null) : null
                         }
                         onDrawWall={(start, end) => {
-                          const next = addWall(document, start, end, { floor });
-                          const created = (next.partitions ?? []).find(
+                          const base = addWall(document, start, end, { floor });
+                          const created = (base.partitions ?? []).find(
                             (wall) =>
                               !(document.partitions ?? []).some(
                                 (old) => old.id === wall.id,
                               ),
                           );
                           if (!created) return;
-                          commit(() => next, undefined, "draw wall");
+                          let finalDoc = base;
+                          let selectId = created.id;
+                          let label = "draw wall";
+                          if (drawingCurve) {
+                            const lenMm = wallLengthMm(created);
+                            if (lenMm >= WALL_SECTION_MIN_BEND_MM) {
+                              const maxDepth = Math.max(
+                                50,
+                                Math.floor(lenMm / 2 / 50) * 50 - 50,
+                              );
+                              const safeDepth =
+                                Math.sign(curveDepthMm || 1) *
+                                Math.min(Math.abs(curveDepthMm), maxDepth);
+                              const curved = reshapeWallSection(base, {
+                                wallId: created.id,
+                                kind: "curve",
+                                fromMm: 0,
+                                toMm: lenMm,
+                                depthMm: safeDepth,
+                              });
+                              if (curved.ok) {
+                                finalDoc = curved.document;
+                                selectId =
+                                  (curved.document.partitions ?? []).find(
+                                    (entry) =>
+                                      curved.wallIds.includes(entry.id) &&
+                                      shapeOf(entry),
+                                  )?.id ?? curved.wallIds[0] ?? created.id;
+                                label = "draw curved wall";
+                                setStatus(
+                                  "Added a curved wall. Select it anytime to straighten or adjust.",
+                                );
+                              } else {
+                                setStatus(curved.reason);
+                              }
+                            } else {
+                              setStatus(
+                                "That drag was too short to curve; placed a straight wall instead.",
+                              );
+                            }
+                          }
+                          commit(() => finalDoc, undefined, label);
                           setDrawingWall(false);
-                          setSelectedWallId(created.id);
+                          setDrawingCurve(false);
+                          setSelectedWallId(selectId);
                           setSelectedId(null);
                           setSelectedOpeningId(null);
                           setSelectedFurnitureId(null);
@@ -3441,6 +3617,7 @@ export default function PlanStudio() {
                                 setPlacingOpening((on) => !on);
                                 setOpeningPick(null);
                                 setDrawingWall(false);
+                                setDrawingCurve(false);
                                 setShapeDraft((draft) =>
                                   draft ? { ...draft, picking: false } : draft,
                                 );
@@ -4054,7 +4231,17 @@ export default function PlanStudio() {
                     unitSystem={unitSystem}
                     drawingWall={drawingWall}
                     onToggleDrawWall={() => {
-                      setDrawingWall((on) => !on);
+                      const nextOn = !(drawingWall && !drawingCurve);
+                      setDrawingWall(nextOn);
+                      setDrawingCurve(false);
+                      setPlacingOpening(false);
+                      setShapeDraft(null);
+                    }}
+                    drawingCurve={drawingCurve}
+                    onToggleDrawCurvedWall={() => {
+                      const nextOn = !(drawingWall && drawingCurve);
+                      setDrawingWall(nextOn);
+                      setDrawingCurve(nextOn);
                       setPlacingOpening(false);
                       setShapeDraft(null);
                     }}
@@ -4064,6 +4251,7 @@ export default function PlanStudio() {
                       if (draft?.picking) {
                         setPlacingOpening(false);
                         setDrawingWall(false);
+                        setDrawingCurve(false);
                       }
                     }}
                     formatLength={lengthReadout}

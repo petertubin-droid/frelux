@@ -16,6 +16,7 @@ import { useLanguage } from "@/lib/i18n";
 import { fill } from "@/lib/diaspora/display";
 import {
   AppWindow,
+  Waves,
   DoorOpen,
   Link2,
   PenLine,
@@ -33,6 +34,7 @@ import {
   type WallShapeDraft,
 } from "@/components/plans/WallShapeTool";
 import {
+  WALL_SECTION_MIN_BEND_MM,
   WALL_SHAPE_LABELS,
   reshapeWallSection,
   shapeOf,
@@ -104,6 +106,9 @@ export interface WallInspectorProps {
   /** Draw mode on the board, and the switch for it. */
   drawingWall?: boolean;
   onToggleDrawWall?: () => void;
+  /** Curved-wall draw mode on the board, and the switch for it. */
+  drawingCurve?: boolean;
+  onToggleDrawCurvedWall?: () => void;
   /** Every change goes through the page, which records it for undo. */
   commit: (
     next: (current: PresetDocument) => PresetDocument,
@@ -160,6 +165,8 @@ export function WallInspector({
   unitSystem = "metric",
   drawingWall = false,
   onToggleDrawWall,
+  drawingCurve = false,
+  onToggleDrawCurvedWall,
   commit,
   shapeDraft = null,
   onShapeDraftChange,
@@ -240,14 +247,32 @@ export function WallInspector({
             <button
               type="button"
               onClick={onToggleDrawWall}
-              aria-pressed={drawingWall}
+              aria-pressed={drawingWall && !drawingCurve}
               aria-label={t("Draw a wall on the board")}
               className={`${smallButton} shrink-0 whitespace-nowrap ${
-                drawingWall ? "border-primary bg-primary/10 text-primary" : ""
+                drawingWall && !drawingCurve
+                  ? "border-primary bg-primary/10 text-primary"
+                  : ""
               }`}
             >
               <PenLine className="h-3.5 w-3.5" aria-hidden />
-              {drawingWall ? t("Drawing…") : t("Draw wall")}
+              {drawingWall && !drawingCurve ? t("Drawing…") : t("Draw wall")}
+            </button>
+          )}
+          {onToggleDrawCurvedWall && (
+            <button
+              type="button"
+              onClick={onToggleDrawCurvedWall}
+              aria-pressed={drawingWall && drawingCurve}
+              aria-label={t("Draw a curved wall on the board")}
+              className={`${smallButton} shrink-0 whitespace-nowrap ${
+                drawingWall && drawingCurve
+                  ? "border-primary bg-primary/10 text-primary"
+                  : ""
+              }`}
+            >
+              <Waves className="h-3.5 w-3.5" aria-hidden />
+              {drawingWall && drawingCurve ? t("Curving…") : t("Draw curve")}
             </button>
           )}
           <button
@@ -475,6 +500,47 @@ export function WallInspector({
             </div>
           </div>
 
+          {!shapeOf(selected) &&
+            !selected.sagittaMm &&
+            wallLengthMm(selected) >= WALL_SECTION_MIN_BEND_MM && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  data-testid="curve-whole-wall"
+                  className={smallButton}
+                  onClick={() => {
+                    const lenMm = wallLengthMm(selected);
+                    const maxDepth = Math.max(
+                      50,
+                      Math.floor(lenMm / 2 / 50) * 50 - 50,
+                    );
+                    const depthMm = Math.min(600, maxDepth);
+                    const result = reshapeWallSection(document, {
+                      wallId: selected.id,
+                      kind: "curve",
+                      fromMm: 0,
+                      toMm: lenMm,
+                      depthMm,
+                    });
+                    if (!result.ok) {
+                      setShapeMessage(t(result.reason));
+                      return;
+                    }
+                    setShapeMessage(null);
+                    commit(() => result.document, "curve wall");
+                    const shaped =
+                      (result.document.partitions ?? []).find(
+                        (entry) =>
+                          result.wallIds.includes(entry.id) && shapeOf(entry),
+                      )?.id ?? result.wallIds[0];
+                    if (shaped) onSelectWall(shaped);
+                  }}
+                >
+                  <Waves className="h-3.5 w-3.5" aria-hidden />
+                  {t("Curve whole wall")}
+                </button>
+              </div>
+            )}
           {onShapeDraftChange && (
             <WallShapeTool
               wall={selected}

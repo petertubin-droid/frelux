@@ -352,6 +352,10 @@ export interface PresetCanvasProps {
    * the pointer went down to where it came up, over rooms and all.
    */
   drawingWall?: boolean;
+  /** When true together with drawingWall, dragging previews and draws a curved arc wall. */
+  drawingCurve?: boolean;
+  /** Signed bow depth in mm for curved wall draw mode (positive bends left of drag). */
+  curveDepthMm?: number;
   onDrawWall?: (start: Point, end: Point) => void;
   /**
    * The walls between rooms on this floor. Taking hold of one selects it, and
@@ -492,6 +496,8 @@ export function PresetCanvas({
   onMoveWallTo,
   onMoveWallEndTo,
   drawingWall = false,
+  drawingCurve = false,
+  curveDepthMm = 600,
   onDrawWall,
   roomWalls = [],
   selectedRoomWallKey = null,
@@ -1560,9 +1566,9 @@ export function PresetCanvas({
     if (drag.kind === "drawWall") {
       const from = { x: drag.start.x, y: drag.start.y };
       let to = { x: snapSigned(point.x), y: snapSigned(point.y) };
-      // Square to the axis unless Shift frees the angle: most walls run along
-      // the grid, and a hand is never quite straight.
-      if (!event.shiftKey) {
+      // Square to the axis unless Shift frees the angle (or curve mode is on,
+      // where diagonal curved walls can be dragged freely).
+      if (!event.shiftKey && !drawingCurve) {
         to =
           Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)
             ? { x: to.x, y: from.y }
@@ -3937,35 +3943,82 @@ export function PresetCanvas({
                 onPointerDown={beginWallDraw}
                 onClick={(event) => event.stopPropagation()}
               />
-              {wallDraft && (
-                <g pointerEvents="none" data-wall-draft>
-                  <line
-                    x1={wallDraft.from.x}
-                    y1={wallDraft.from.y}
-                    x2={wallDraft.to.x}
-                    y2={wallDraft.to.y}
-                    stroke="#0f766e"
-                    strokeOpacity={0.6}
-                    strokeWidth={
-                      (preset.walls?.internalThicknessMm ?? 115) / 1000
-                    }
-                  />
-                  <text
-                    x={(wallDraft.from.x + wallDraft.to.x) / 2}
-                    y={(wallDraft.from.y + wallDraft.to.y) / 2 - 0.25}
-                    fontSize={0.3}
-                    textAnchor="middle"
-                    className="fill-teal-800"
-                  >
-                    {formatLength(
-                      Math.hypot(
-                        wallDraft.to.x - wallDraft.from.x,
-                        wallDraft.to.y - wallDraft.from.y,
-                      ),
+              {wallDraft && (() => {
+                const chordM = Math.hypot(
+                  wallDraft.to.x - wallDraft.from.x,
+                  wallDraft.to.y - wallDraft.from.y,
+                );
+                const maxSagMm = Math.max(0, Math.floor((chordM * 1000) / 2) - 20);
+                const previewSagMm =
+                  drawingCurve && chordM >= 0.6
+                    ? Math.sign(curveDepthMm || 1) *
+                      Math.min(Math.abs(curveDepthMm), Math.max(50, maxSagMm))
+                    : 0;
+                const previewWall = {
+                  x1: wallDraft.from.x,
+                  y1: wallDraft.from.y,
+                  x2: wallDraft.to.x,
+                  y2: wallDraft.to.y,
+                  sagittaMm: previewSagMm,
+                };
+                const previewArc = drawingCurve ? wallArc(previewWall) : null;
+                const midX = (wallDraft.from.x + wallDraft.to.x) / 2;
+                const midY = (wallDraft.from.y + wallDraft.to.y) / 2;
+                const labelX = previewArc ? previewArc.apex.x : midX;
+                const labelY = (previewArc ? previewArc.apex.y : midY) - 0.25;
+                return (
+                  <g pointerEvents="none" data-wall-draft>
+                    {previewArc ? (
+                      <>
+                        <line
+                          x1={wallDraft.from.x}
+                          y1={wallDraft.from.y}
+                          x2={wallDraft.to.x}
+                          y2={wallDraft.to.y}
+                          stroke="#0f766e"
+                          strokeOpacity={0.35}
+                          strokeWidth={0.04}
+                          strokeDasharray="0.14 0.1"
+                        />
+                        <path
+                          data-wall-draft-arc
+                          d={wallPathD(previewWall)}
+                          fill="none"
+                          stroke="#0f766e"
+                          strokeOpacity={0.78}
+                          strokeWidth={
+                            (preset.walls?.internalThicknessMm ?? 115) / 1000
+                          }
+                          strokeLinecap="round"
+                        />
+                      </>
+                    ) : (
+                      <line
+                        x1={wallDraft.from.x}
+                        y1={wallDraft.from.y}
+                        x2={wallDraft.to.x}
+                        y2={wallDraft.to.y}
+                        stroke="#0f766e"
+                        strokeOpacity={0.6}
+                        strokeWidth={
+                          (preset.walls?.internalThicknessMm ?? 115) / 1000
+                        }
+                      />
                     )}
-                  </text>
-                </g>
-              )}
+                    <text
+                      x={labelX}
+                      y={labelY}
+                      fontSize={0.3}
+                      textAnchor="middle"
+                      className="fill-teal-800"
+                    >
+                      {previewArc
+                        ? `${formatLength(previewArc.lengthM)} arc`
+                        : formatLength(chordM)}
+                    </text>
+                  </g>
+                );
+              })()}
             </g>
           )}
         </g>

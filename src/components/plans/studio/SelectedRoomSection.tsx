@@ -369,6 +369,47 @@ export function SelectedRoomSection({
                 0°
               </button>
             </div>
+            <div
+              className="mt-1.5 flex flex-wrap gap-1"
+              role="group"
+              aria-label={t("Room angle presets")}
+            >
+              {[
+                { label: "0°", deg: 0 },
+                { label: "15°", deg: 15 },
+                { label: "30°", deg: 30 },
+                { label: "45°", deg: 45 },
+                { label: "60°", deg: 60 },
+                { label: "−45°", deg: 315 },
+              ].map((preset) => {
+                const active =
+                  Math.round(roomRotationDeg(selected)) % 360 === preset.deg;
+                return (
+                  <button
+                    key={preset.deg}
+                    type="button"
+                    aria-pressed={active}
+                    aria-label={fill(t("Set room angle to {degrees} degrees"), {
+                      degrees: preset.deg,
+                    })}
+                    onClick={() =>
+                      commit(
+                        (current) =>
+                          setRoomRotation(current, selected.id, preset.deg),
+                        `rotate ${roomLabel(selected)}`,
+                      )
+                    }
+                    className={`rounded border px-2 py-0.5 text-xs tabular-nums transition-colors ${
+                      active
+                        ? "border-primary bg-primary/10 font-semibold text-primary"
+                        : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
             {roomRotationDeg(selected) !== 0 && (
               <p className="mt-1 text-xs text-muted-foreground">
                 {fill(
