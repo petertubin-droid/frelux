@@ -13,7 +13,8 @@ Source of the checklist: the "Play Store & PWA Readiness" audit (2026-12-26).
 | Offline service worker + fallback page | **Done (batch 2).** | `public/sw-template.js`, `scripts/generate-sw.mjs`, `public/offline.html` |
 | Account & data deletion URL | **Done (batch 3).** URL for the Data safety form: `https://freluxtools.com/data-request#delete-account` | `src/pages/legal/DataRequest.tsx`, `src/pages/Profile.tsx`, `src/pages/legal/PrivacyPolicy.tsx` |
 | Google Play Billing (no Paystack/crypto checkout in the app) | **Done (batch 4)** as the "free companion" option: no digital checkout starts in the app. Play Billing itself not integrated. | `src/lib/payments/app-store-policy.ts` |
-| Digital Asset Links (`/.well-known/assetlinks.json`) | To do: needs the app's package name and signing-key SHA-256 from the owner | `public/.well-known/` |
+| Digital Asset Links (`/.well-known/assetlinks.json`) | **Generator ready.** Set `ANDROID_PACKAGE_NAME` and `ANDROID_SHA256_CERT_FINGERPRINTS` in the hosting build settings and redeploy; the build writes the file (and fails on a malformed fingerprint). Still needs the owner's values. | `scripts/generate-assetlinks.mjs`, `scripts/lib/assetlinks.mjs` |
+| Cookie notice in the app | **Done.** No ads wording or advertising toggle in the installed app; advertising is never saved as allowed there. | `src/components/ui/CookieBanner.tsx` |
 | Offline: calculators on first launch, notifications keep offline mode, cache limits, update notice | **Done (batch 5).** | see "Offline worker v7" below |
 | Manifest screenshots (phone + tablet) | **Done (batch 5).** | `public/screenshots/`, `public/manifest.json` |
 | Phone header clutter, NGN default currency | Follow-ups, not started | |
@@ -139,6 +140,11 @@ Pricing, which then explains). Hiding them in app mode is a polish item.
 1. Choose the Android package name (e.g. `com.freluxtools.app`) and create the
    upload/signing key (Play App Signing). Send the SHA-256 fingerprint(s) so
    `assetlinks.json` can be published; without it the app shows a browser URL bar.
+   Put them in the hosting build environment as `ANDROID_PACKAGE_NAME` and
+   `ANDROID_SHA256_CERT_FINGERPRINTS` (Play Console → Test and release → App
+   integrity → App signing key certificate, SHA-256; comma-separate to add the
+   upload key), redeploy, and check
+   https://freluxtools.com/.well-known/assetlinks.json opens as JSON.
 2. Play Console Data Safety form: list the deletion URL (batch 3).
 
 ## Log
@@ -209,3 +215,10 @@ covered by a test: release notice hidden while a site notice shows.
   `e2e/offline-app.spec.ts` (6 checks incl. a never-opened calculator offline).
 - Known: free-plan browser tabs that run the ad network's `/sw.js` (also scope
   `/`) lose offline mode while it is active. The installed app never runs it.
+
+## Known web-only limit
+
+In an ordinary browser tab where ads are allowed, the ad network registers its
+own `/sw.js` at scope `/`. A browser keeps one worker per scope, so it and the
+offline worker `/app-sw.js` can replace each other there. The installed app
+never loads the ad worker, so the Play app is not affected.

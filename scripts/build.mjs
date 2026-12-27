@@ -36,6 +36,8 @@ const steps = [
   ],
   ["service worker", "node", ["scripts/generate-sw.mjs"]],
   ["sitemap", "node", ["scripts/generate-sitemap.mjs"]],
+  // Google Play app: lets Chrome open the site full-screen in the Play app.
+  ["asset links", "node", ["scripts/generate-assetlinks.mjs"]],
   // AdSense marks ads.txt "Not found" when a deploy ships without it; fail the
   // build instead of publishing a site with a missing or overwritten file.
   ["ads.txt", "node", ["scripts/verify-ads-txt.mjs"]],

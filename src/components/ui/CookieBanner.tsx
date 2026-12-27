@@ -12,6 +12,7 @@ import {
 import { useCookieConsent } from "@/lib/useCookieConsent";
 import { COOKIE_CATEGORIES, type CookieCategory } from "@/lib/cookie-consent";
 import { Button } from "@/components/ui/shadcn/button";
+import { isInstalledApp } from "@/lib/app-mode";
 
 /**
  * Premium Cookie Consent Banner
@@ -32,12 +33,20 @@ export function CookieBanner() {
 
   if (!showBanner) return null;
 
+  // The installed (Google Play / home-screen) app never shows ads, so its
+  // notice must not ask about advertising cookies or promise ads: a consent
+  // prompt that describes data use the app does not do is a Play policy risk.
+  const inApp = isInstalledApp();
+  const categories = inApp
+    ? COOKIE_CATEGORIES.filter((c) => c.key !== "advertising")
+    : COOKIE_CATEGORIES;
+
   const handleCustomize = () => {
     setCustomizing(true);
   };
 
   const handleSaveChoices = () => {
-    save(choices);
+    save(inApp ? { ...choices, advertising: false } : choices);
     setCustomizing(false);
   };
 
@@ -93,9 +102,9 @@ export function CookieBanner() {
                     Cookie Preferences
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground leading-relaxed">
-                    We use cookies to power essential features, improve the site
-                    with analytics, and keep tools free with relevant ads. You
-                    choose what to allow.{" "}
+                    {inApp
+                      ? "We use cookies to power essential features and, if you allow it, analytics that help us improve the app. The app shows no ads."
+                      : "We use cookies to power essential features, improve the site with analytics, and keep tools free with relevant ads. You choose what to allow."}{" "}
                     <Link
                       to="/cookie-policy/"
                       className="font-medium text-brand-purple dark:text-brand-purple-lighter hover:text-brand-purple-dark dark:hover:text-primary-foreground underline underline-offset-2 decoration-brand-purple/30 transition-colors"
@@ -122,7 +131,7 @@ export function CookieBanner() {
               {/* Customization panel (expandable) */}
               {customizing && (
                 <div className="mb-5 space-y-2.5 animate-[slide-down_0.25s_ease-out] overflow-hidden">
-                  {COOKIE_CATEGORIES.map(
+                  {categories.map(
                     ({ key, label, description, required }) => {
                       const Icon = categoryIcons[key];
                       const enabled = choices[key];

@@ -82,6 +82,14 @@
 /app-sw.js
   Cache-Control: public, max-age=0, must-revalidate
 
+# Google Play app (Digital Asset Links). Fetched by Google's verifier, not a
+# page, so it must be plain JSON and readable cross-origin.
+/.well-known/assetlinks.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+
 # ── Locale URL noindex (i18n batch, 2026-10-23) ─────────────────────────
 # Locale-prefixed URLs (/es/..., /fr/...) now serve 200 (URL-durable,
 # see netlify.toml). They render the same underlying English content in
