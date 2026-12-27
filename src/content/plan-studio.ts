@@ -24,7 +24,7 @@ export const PLAN_STUDIO_DESCRIPTION =
   "Draw 2D & 3D floor plans free online. Add rooms, curved walls, doors, windows, furniture & roofs, check plot setbacks, export PDF & price live. Try now.";
 
 export const PLAN_STUDIO_KEYWORDS =
-  "free floor plan maker, draw floor plan online, 2D floor plan editor, 3D house plan viewer, architectural floor plan creator, house plan designer free, building plan drawing software, floor plan with dimensions, floor plan cost calculator, floor plan to BOQ, plot setback checker, curved wall floor plan editor, multi-storey duplex floor plan maker, room schedule generator, door and window schedule, floor plan PDF export, printable architectural drawing sheet, floor plan OCR photo to drawing, floor plan furniture layout, roof plan gable hip flat, masonry block count from floor plan, metric and imperial floor plan, mobile touch floor plan app, plan studio";
+  "free floor plan maker, draw floor plan online, 2D floor plan editor, 3D house plan viewer, architectural floor plan creator, house plan designer free, building plan drawing software, floor plan with dimensions, floor plan cost calculator, floor plan to BOQ, plot setback checker, curved wall floor plan editor, multi-storey duplex floor plan maker, room schedule generator, door and window schedule, floor plan PDF export, printable architectural drawing sheet, floor plan OCR photo to drawing, floor plan furniture layout, roof plan gable hip flat, masonry block count from floor plan, metric and imperial floor plan, mobile touch floor plan app, angled room floor plan, 45 degree room layout, one-click curved wall tool, bay and bow window floor plan, plan studio";
 
 export const PLAN_STUDIO_LANGUAGES = [
   "en",
@@ -46,8 +46,8 @@ export const PLAN_STUDIO_FEATURE_LIST: readonly string[] = [
   "Interactive 2D floor plan drafting board with 50 mm metric and 1 inch imperial grid snapping",
   "Start from a blank board, published building plan, OCR floor plan photo, browser library, account library or JSON import",
   "Multi-storey building editor with floor tabs, copy-from-floor-below and staircase checks",
-  "Room, staircase and outdoor space palettes (balconies, sit-outs and exterior spaces) with exact dimension entry and rotation",
-  "Editable outer, curved, bent, shifted and internal partition walls with edge-sliding, wall deletion and room joining",
+  "Room, angled room (45° one-click), staircase and outdoor space palettes (balconies, sit-outs and exterior spaces) with exact dimensions and angle presets (0°, 15°, 30°, 45°, 60°, -45°)",
+  "Direct curved wall drawing mode with live bow depth and Flip bow controls, one-click Curve whole wall, plus straight, bent, shifted and partition walls with edge-sliding and room joining",
   "Six door styles (single, double, sliding, pocket, bifold, archway) and fourteen window styles (casement, sliding, fixed, louvre, frameless glass, tall frameless glass, awning, hopper, tilt and turn, pivot, sash, clerestory, bay and bow) with configurable panes",
   "Furniture and fixture library (bedroom, living, kitchen, bathroom, office) with overlap and door-blocking checks",
   "Realistic 3D building view with procedural plaster, roof tile, timber, tile, concrete and walnut textures, lighting moods (Morning, Noon, Golden hour, Studio), foundation plinth, cutaway, 6 camera angles and PNG export",
@@ -188,6 +188,11 @@ export const PLAN_STUDIO_FAQS: PlanStudioFaq[] = [
     question: "Is my drawing saved automatically if I refresh or leave?",
     answer:
       "Yes. Plan Studio automatically saves your active drawing in this browser as you draw and flushes changes when you refresh or close the tab, then restores your work when you return. You can also click Save to keep named plans in your browser library, Export JSON to download a shareable file, or sign in to save presets to your account cloud library. Starting a blank preset or clearing the board removes the autosaved draft, and nothing is ever published publicly unless you publish it.",
+  },
+  {
+    question: "Can I draw angled rooms and curved walls?",
+    answer:
+      "Yes. Use the one-click Angled room button to place a 45 degree room or set any room to 0, 15, 30, 45, 60 or -45 degrees with the quick angle presets. For arcs, pick the Curved wall tool (or click Curve whole wall on an existing edge) and tune bow depth or tap Flip bow with a live arc preview.",
   },
 ];
 

@@ -56,7 +56,7 @@ describe("homepage title and description", () => {
     // 2026-12-03: the owner moved the lead to the brand for the rollout, so the
     // title opens with FRELUXTOOLS. What must not drift is that the searched
     // nouns survive in it and the length stays inside the result.
-    expect(HOME_SEO_TITLE).toMatch(/^FRELUXTOOLS:/);
+    expect(HOME_SEO_TITLE).toMatch(/^114\+ Free Construction Calculators/);
     expect(HOME_SEO_TITLE).toMatch(/Construction/);
     expect(HOME_SEO_TITLE).toMatch(/Calculators/);
     expect(HOME_SEO_TITLE).toMatch(/BOQ/);

@@ -15,6 +15,9 @@ Allow: /calculators
 Allow: /building-types
 Allow: /tools/
 Allow: /start-building
+Allow: /plan-studio
+Allow: /floor-plan-ocr
+Allow: /design-plans
 Allow: /paint-calculator
 Allow: /screeding-calculator
 Allow: /pop-ceiling-calculator

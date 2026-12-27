@@ -28,36 +28,6 @@ export default function MathematicalPlanElevation() {
   return (
     <ToolShell
       route="/mathematical-plan-elevation"
-      structuredDataArray={[
-        {
-          "@context": "https://schema.org",
-          "@type": "HowTo",
-          name: "How to get a material schedule from a building plan",
-          totalTime: "PT2M",
-          step: [
-            {
-              "@type": "HowToStep",
-              name: "Upload the plan",
-              text: "Add a floor plan, elevation or section as a photo or PDF. The reader lifts only the dimensions the drawing states.",
-            },
-            {
-              "@type": "HowToStep",
-              name: "Confirm the values",
-              text: "Check each extracted value and its confidence, untick anything you disagree with, and derive a footprint from the room schedule if overall sizes are missing.",
-            },
-            {
-              "@type": "HowToStep",
-              name: "Read the quantities",
-              text: "The engine recalculates height, roof area, blockwork, concrete and reinforcement from the confirmed numbers, with the arithmetic shown.",
-            },
-            {
-              "@type": "HowToStep",
-              name: "Carry the areas across",
-              text: "Send floor, ceiling, paintable and roof areas into the painting, screeding, tiling, POP and build-to-roof estimators.",
-            },
-          ],
-        },
-      ]}
       hideDisclaimer
     >
       <div className="container mx-auto px-4 py-8 max-w-6xl space-y-8">

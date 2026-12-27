@@ -55,7 +55,7 @@ export default function MarketLanding() {
   useSeo(
     bundle
       ? {
-          title: `Construction Calculator for ${bundle.masonry.countryName} | FRELUX SMART CALC`,
+          title: `Construction Calculator for ${bundle.masonry.countryName}`,
           description: marketLandingDescription({
             countryName: bundle.masonry.countryName,
             blockName: bundle.masonry.defaultUnit.name,
@@ -66,7 +66,7 @@ export default function MarketLanding() {
         }
       : {
           // An unknown code is a soft 404; keep it out of the index.
-          title: "Market not available | FRELUX SMART CALC",
+          title: "Market not available",
           description: "FRELUX has no market profile for this code.",
           noIndex: true,
         },

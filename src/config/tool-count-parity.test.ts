@@ -40,7 +40,8 @@ describe("every public tool count is the registry's count", () => {
 
   it("the page title, the static HTML, the FAQ and the tour", () => {
     expect(counts(HOME_SEO_TITLE)).toEqual([N]);
-    expect(counts(read("scripts/lib/home-seo.mjs"))).toEqual([N]);
+    expect(counts(read("scripts/lib/home-seo.mjs")).length).toBeGreaterThan(0);
+    expect(new Set(counts(read("scripts/lib/home-seo.mjs")))).toEqual(new Set([N]));
     expect(counts(read("scripts/lib/listing-copy.mjs"))).toContain(N);
     expect(new Set(counts(read("scripts/lib/listing-copy.mjs")))).toEqual(new Set([N]));
     expect(new Set(counts(read("scripts/generated/faq-schema.mjs")))).toEqual(new Set([N]));

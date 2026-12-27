@@ -279,8 +279,8 @@ export default function MaterialPriceIndex() {
   useSeo({
     title:
       paged.page > 1
-        ? `Live Material Price Index, page ${paged.page} of ${paged.pageCount} | FRELUX SMART CALC`
-        : "Live Material Price Index | FRELUX SMART CALC",
+        ? `Live Material Price Index, page ${paged.page} of ${paged.pageCount}`
+        : "Live Material Price Index",
     description: `Construction material prices in ${countryName}, with the median, the range, the sample size behind it and the last verification date. ${
       paged.page > 1 ? `Page ${paged.page} of ${paged.pageCount}. ` : ""
     }Figures are published only when at least three independent prices support them.`,

@@ -131,18 +131,6 @@ export default function FloorPlanOcr() {
           "Opens the result in an editable plan editor",
         ],
       },
-      {
-        "@context": "https://schema.org",
-        "@type": "HowTo",
-        name: "How to turn a photo of a floor plan into an editable plan",
-        totalTime: "PT2M",
-        step: FLOOR_PLAN_OCR_STEPS.map((step, index) => ({
-          "@type": "HowToStep",
-          position: index + 1,
-          name: step.name,
-          text: step.text,
-        })),
-      },
     ],
     [],
   );

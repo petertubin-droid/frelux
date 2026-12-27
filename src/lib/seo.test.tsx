@@ -44,9 +44,9 @@ describe("useSeo", () => {
   });
 
   describe("document.title", () => {
-    it("sets document.title appending the site suffix when not already present", () => {
+    it("sets document.title cleanly without appending a legacy brand suffix", () => {
       renderSeo({ title: "About Us", description: "About the company" });
-      expect(document.title).toBe("About Us: FRELUX SMART CALC");
+      expect(document.title).toBe("About Us");
     });
 
     it("does not double-append the suffix when title already contains FRELUX", () => {
@@ -56,10 +56,10 @@ describe("useSeo", () => {
 
     it("updates the title when props change", () => {
       const { rerender } = renderSeo({ title: "Page A", description: "a" });
-      expect(document.title).toBe("Page A: FRELUX SMART CALC");
+      expect(document.title).toBe("Page A");
 
       rerender({ title: "Page B", description: "b" });
-      expect(document.title).toBe("Page B: FRELUX SMART CALC");
+      expect(document.title).toBe("Page B");
     });
   });
 
@@ -166,7 +166,7 @@ describe("useSeo", () => {
         ogImage: "https://example.com/img.png",
       });
       expect(getMetaContent("property", "og:title")).toBe(
-        "My Page: FRELUX SMART CALC",
+        "My Page",
       );
       expect(getMetaContent("property", "og:description")).toBe("desc");
       expect(getMetaContent("property", "og:type")).toBe("article");
@@ -203,7 +203,7 @@ describe("useSeo", () => {
         "summary_large_image",
       );
       expect(getMetaContent("name", "twitter:title")).toBe(
-        "Hello: FRELUX SMART CALC",
+        "Hello",
       );
       expect(getMetaContent("name", "twitter:description")).toBe("world");
       expect(getMetaContent("name", "twitter:image")).toBe(

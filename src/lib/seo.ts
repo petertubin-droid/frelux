@@ -159,11 +159,7 @@ export function useSeo(meta: SeoMeta | null) {
     const pathname = window.location.pathname.replace(/(.)\/$/, "$1");
     const shared = listingCopyFor(pathname);
     const description = shared?.description ?? meta.description;
-    const fullTitle = shared
-      ? shared.title
-      : meta.title.includes("FRELUX")
-        ? meta.title
-        : `${meta.title}: FRELUX SMART CALC`;
+    const fullTitle = shared ? shared.title : meta.title;
     // Netlify pretty URLs force-redirect /path to /path/ (301), so the
     // canonical URL must use the trailing-slash form to match what is
     // actually served and indexed.

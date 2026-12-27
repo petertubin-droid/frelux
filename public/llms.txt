@@ -24,7 +24,10 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/faq/boq-generator/ - bill of quantities from measured work
 - https://freluxtools.com/faq/window-blinds/ - how window blinds are priced per window and per square metre
 
-## Core tools
+## Core tools (114+ deterministic calculators & design tools, updated 2026)
+- https://freluxtools.com/plan-studio/ - free 2D & 3D floor plan editor with angled rooms (one-click 45 degree and quick angle presets), direct curved wall drawing tool with live bow/flip bar, 14 window styles including bay and bow, realistic 3D building view, movable 2D elevations, autosave, setback checks, PDF/PNG export and live pricing
+- https://freluxtools.com/floor-plan-ocr/ - private browser-based photo to editable floor plan reader (11 drawing languages, metric and imperial) that opens directly in Plan Studio
+- https://freluxtools.com/design-plans/ - published building plans with room and opening schedules ready to open in Plan Studio
 
 - https://freluxtools.com/calculators/ - the full tool list
 - https://freluxtools.com/construction-tools - construction calculators by discipline
