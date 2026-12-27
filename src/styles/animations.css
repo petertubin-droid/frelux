@@ -576,7 +576,7 @@
 
 /* Mobile bottom nav safe area */
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--frelux-safe-bottom);
 }
 
 /* =========================================================

@@ -145,8 +145,8 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
       <main
         className="relative flex h-full w-full flex-col items-center justify-center overflow-y-auto px-6 text-center"
         style={{
-          paddingTop: "max(1.5rem, env(safe-area-inset-top))",
-          paddingBottom: "max(4.5rem, env(safe-area-inset-bottom))",
+          paddingTop: "max(1.5rem, var(--frelux-safe-top))",
+          paddingBottom: "max(4.5rem, var(--frelux-safe-bottom))",
         }}
       >
         <div className="flex flex-col items-center">
@@ -225,7 +225,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
       <footer
         className="entry-rise pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-6 pb-4 text-center"
         style={{
-          paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+          paddingBottom: "max(1rem, var(--frelux-safe-bottom))",
           animationDelay: "900ms",
         }}
       >

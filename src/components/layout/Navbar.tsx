@@ -491,6 +491,8 @@ export default function Navbar() {
             ? "nav-glass border-border/40 shadow-[0_18px_44px_-34px_rgba(16,12,40,0.8)] dark:border-white/10"
             : "border-transparent bg-transparent backdrop-blur-none",
         )}
+        // Clear of the status bar in the edge-to-edge store app.
+        style={{ paddingTop: "var(--frelux-safe-top)" }}
       >
         <nav
           ref={navRef}

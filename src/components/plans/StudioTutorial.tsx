@@ -247,7 +247,7 @@ export default function StudioTutorial({
         onKeyDown={onCardKeyDown}
         className={
           touch
-            ? "fixed inset-x-0 bottom-0 z-[100] max-h-[52svh] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl outline-none"
+            ? "fixed inset-x-0 bottom-0 z-[100] max-h-[52svh] overflow-y-auto rounded-t-2xl border-t border-border bg-card px-4 pb-[max(1rem,var(--frelux-safe-bottom))] pt-3 shadow-2xl outline-none"
             : "fixed z-[100] w-[360px] max-w-[calc(100vw-24px)] rounded-2xl border border-border bg-card p-4 shadow-2xl outline-none transition-[top,left] duration-200 motion-reduce:transition-none"
         }
         style={place ? { top: place.top, left: place.left } : undefined}

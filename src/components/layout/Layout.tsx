@@ -879,7 +879,7 @@ export default function Layout() {
       <main
         id="main-content"
         data-calculator-page={String(isCalculatorPath(location.pathname))}
-        className="w-full flex-1 min-h-[calc(100svh-4rem)] pt-16 pb-36 md:pb-0 lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-300 motion-reduce:transition-none"
+        className="w-full flex-1 min-h-[calc(100svh-4rem)] pt-[calc(4rem+var(--frelux-safe-top))] pb-36 md:pb-0 lg:pl-[var(--rail-w)] lg:transition-[padding-left] lg:duration-300 motion-reduce:transition-none"
         role="main"
       >
         {siteNotice && (

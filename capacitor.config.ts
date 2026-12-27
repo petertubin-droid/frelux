@@ -20,6 +20,15 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: false,
   },
+  plugins: {
+    SystemBars: {
+      // The page pads itself clear of the status and gesture bars
+      // (--frelux-safe-* in index.css). "css" makes Capacitor inject the
+      // --safe-area-inset-* values, which older Android WebViews (< 140)
+      // otherwise report as 0, leaving the header under the status bar.
+      insetsHandling: "css",
+    },
+  },
 };
 
 export default config;

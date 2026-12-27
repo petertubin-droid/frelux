@@ -99,7 +99,7 @@ export default function BottomAdSlot({
       // the card's border) along the bottom of the screen. It lets touches
       // through then, so it never takes a tap meant for what is under it.
       data-ad-visible="false"
-      className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))] data-[ad-visible=false]:pointer-events-none md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.375rem+var(--frelux-safe-bottom))] data-[ad-visible=false]:pointer-events-none md:hidden"
       aria-label="Advertisement"
     >
       <div className="mx-auto w-full max-w-[520px]">

@@ -1120,6 +1120,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The phone's status bar and gesture bar. The store app draws edge to edge
+   (Android 15+ and every iPhone), so the page has to keep its header and
+   bottom bar clear of them itself. Capacitor injects --safe-area-inset-* where
+   Android WebView reports wrong env() values (WebView < 140); everywhere else
+   env() answers, and a browser tab gets 0. */
+:root {
+  --frelux-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --frelux-safe-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+}
+
 /* =========================================================
    PREMIUM DESIGN SYSTEM, FRELUX
    Refined, sophisticated, high-end SaaS aesthetic
@@ -2304,7 +2317,7 @@
    measured height and the bar lifts by exactly that much. */
 .mobile-bottom-nav {
   bottom: calc(
-    0.75rem + env(safe-area-inset-bottom, 0px) + var(--frelux-bottom-ad-h, 0px)
+    0.75rem + var(--frelux-safe-bottom) + var(--frelux-bottom-ad-h, 0px)
   );
   transition: bottom 200ms ease;
 }
@@ -4097,7 +4110,10 @@ html[data-frelux-wide-view="true"]
   color-scheme: dark;
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1;
+  font-feature-settings:
+    "tnum" 1,
+    "cv02" 1,
+    "cv03" 1;
 }
 .plan-studio-window .studio-titlebar {
   background: hsl(222 33% 9% / 0.96);
@@ -4142,7 +4158,8 @@ html[data-frelux-wide-view="true"]
   background: transparent;
 }
 .plan-studio-window .studio-tool {
-  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -4151,7 +4168,12 @@ html[data-frelux-wide-view="true"]
   display: none;
 }
 /* Form fields in the dark chrome: deep slate surfaces, crisp light ink. */
-.plan-studio-window input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),
+.plan-studio-window
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  ),
 .plan-studio-window select,
 .plan-studio-window textarea {
   background-color: hsl(222 28% 13.5%);
@@ -4159,7 +4181,12 @@ html[data-frelux-wide-view="true"]
   border-color: hsl(var(--input));
   box-shadow: inset 0 1px 0 hsl(210 30% 90% / 0.03);
 }
-.plan-studio-window input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"]):focus,
+.plan-studio-window
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  ):focus,
 .plan-studio-window select:focus,
 .plan-studio-window textarea:focus {
   border-color: hsl(var(--primary));
@@ -4190,10 +4217,17 @@ html[data-frelux-wide-view="true"]
   color-scheme: light;
   background-color: #ffffff !important;
   color: #0f172a;
-  box-shadow: 0 0 0 1px hsl(220 24% 26% / 0.8),
+  box-shadow:
+    0 0 0 1px hsl(220 24% 26% / 0.8),
     0 18px 42px -18px hsl(222 60% 3% / 0.65);
 }
-.plan-studio-window .plan-studio-sheet input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"]),
+.plan-studio-window
+  .plan-studio-sheet
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  ),
 .plan-studio-window .plan-studio-sheet select,
 .plan-studio-window .plan-studio-sheet textarea {
   background-color: #ffffff;
@@ -4205,13 +4239,31 @@ html[data-frelux-wide-view="true"]
   background-color: #ffffff;
   color: #0f172a;
 }
-.plan-studio-window .studio-titlebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"])[aria-label="Plan name"] {
+.plan-studio-window
+  .studio-titlebar
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  )[aria-label="Plan name"] {
   background-color: transparent;
   border-color: transparent;
   box-shadow: none;
 }
-.plan-studio-window .studio-titlebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"])[aria-label="Plan name"]:hover,
-.plan-studio-window .studio-titlebar input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="hidden"])[aria-label="Plan name"]:focus {
+.plan-studio-window
+  .studio-titlebar
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  )[aria-label="Plan name"]:hover,
+.plan-studio-window
+  .studio-titlebar
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+    [type="file"]
+  ):not([type="color"]):not([type="submit"]):not([type="button"]):not(
+    [type="hidden"]
+  )[aria-label="Plan name"]:focus {
   background-color: hsl(222 24% 16%);
   border-color: hsl(var(--input));
 }

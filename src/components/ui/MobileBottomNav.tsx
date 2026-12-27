@@ -37,7 +37,7 @@ export default function MobileBottomNav() {
       <BottomNavSeasonal />
       <div
         className="flex items-stretch justify-around px-1 py-1"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2px)" }}
+        style={{ paddingBottom: "calc(var(--frelux-safe-bottom) + 2px)" }}
       >
         {navItems.map((item) => {
           const active =

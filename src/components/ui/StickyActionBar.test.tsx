@@ -20,7 +20,7 @@ describe("StickyActionBar", () => {
     // The mobile nav is a floating island (12px floor + ~52px tall + inset),
     // so the toolbar has to sit above 84px or it overlaps the last tab.
     expect(toolbar.className).toContain(
-      "bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]",
+      "bottom-[calc(5.25rem+var(--frelux-safe-bottom))]",
     );
     expect(toolbar.className).toContain("md:bottom-3");
     expect(toolbar.className).toContain("surface-float");
