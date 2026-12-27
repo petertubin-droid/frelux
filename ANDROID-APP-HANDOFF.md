@@ -47,7 +47,18 @@ billing and stays ad-free.
 - `grant-rewarded-unlock` removed (was a refusal stub); its slot is used by
   `store-purchase-verify` (project is at the 100-function limit).
 
-### Deploy steps (not done from this chat)
+### Deploy status (2026-12-27, done with owner approval)
+- Migration `20261227180000_store_billing_and_admob` applied to the live
+  project and recorded in migration history (provider CHECK now includes
+  `google_play`/`app_store`; `admob_reward_events` exists, RLS on, no
+  policies, no anon access).
+- `grant-rewarded-unlock` deleted; `store-purchase-verify` deployed (v1,
+  JWT on); `verify-rewarded-ad` redeployed (v45, JWT off);
+  `client-identity` redeployed (v19, JWT on). Smoke test: no-auth calls get
+  401 / "Rejected", nothing boots with an error. Project still at 100 functions.
+- Still owner-only: server secrets, store consoles, AdMob, native folders.
+
+### Deploy steps (reference)
 1. Apply the migration.
 2. Deploy `store-purchase-verify` and `verify-rewarded-ad`
    (`verify_jwt = false` for the latter: AdMob calls it without a JWT).
