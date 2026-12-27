@@ -14,6 +14,11 @@ import {
 import { useLanguage } from "@/lib/i18n";
 import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
 import { buildPlanSpecifications } from "@/lib/plans/plan-presets";
+import { planSvg } from "@/lib/plans/plan-svg";
+import {
+  formatArea,
+  getStoredUnitSystem,
+} from "@/lib/international/units-display";
 import { useMarket } from "@/lib/international/market-context";
 import { PLAN_STUDIO_ABOUT, PLAN_STUDIO_PATH } from "@/content/plan-studio";
 import { FLOOR_PLAN_OCR_PATH } from "@/content/floor-plan-ocr";
@@ -50,117 +55,56 @@ const FEATURES = [
 ] as const;
 
 /**
- * The sample plan on the board.
- *
- * This is a real plan from the site, not an illustration of one: the standard
- * two-bedroom bungalow, built by the same catalogue call the plans strip and the
- * estimator use, so the rooms, their names and the footprint are the building a
- * visitor can open and price. It is drawn from the plan's own geometry, and it
- * carries no prices, so it cannot promise a cost a market lacks.
+ * The sample plan on the board: the two-bedroom bungalow's Economy A ante-room
+ * plan, the same preset a visitor opens on the plans page and in the estimator.
+ * It is drawn by the same architectural renderer as the plans page (walls,
+ * doors, windows, room tags and dimension lines), so the homepage shows the real
+ * drawing rather than a sketch of it. It carries no prices.
  */
-function BoardIllustration({ marketCode }: { marketCode: string }) {
-  const plan = useMemo(() => {
+function useSamplePlan(marketCode: string) {
+  return useMemo(() => {
     const programme = findBuildingTypeProgramme("2br-bungalow");
     if (!programme) return null;
     const specs = buildPlanSpecifications(programme, marketCode);
     return (
+      specs.find((spec) => spec.tier === "economy" && spec.variant === "A") ??
       specs.find((spec) => spec.tier === "standard" && spec.variant === "A") ??
       specs[0] ??
       null
     );
   }, [marketCode]);
+}
 
-  if (!plan) return null;
+type SamplePlan = NonNullable<ReturnType<typeof useSamplePlan>>;
 
-  const { lengthM, widthM } = plan.footprint;
-  const pad = 12;
-  const scale = Math.min((340 - pad * 2) / lengthM, (230 - pad * 2) / widthM);
-  const ground = plan.geometry.placed.filter(
-    (entry) => (entry.floor ?? 0) === 0,
+function BoardIllustration({ plan }: { plan: SamplePlan }) {
+  const svg = useMemo(
+    () =>
+      planSvg(plan.geometry, {
+        title: plan.name,
+        subtitle: "2 Bedroom Bungalow",
+        widthM: plan.footprint.lengthM,
+        depthM: plan.footprint.widthM,
+        totalAreaM2: plan.floorAreaM2,
+        units: getStoredUnitSystem(),
+      }),
+    [plan],
   );
-
   return (
-    <svg
-      viewBox="0 0 340 230"
+    <div
       role="img"
-      aria-label={`The standard two-bedroom bungalow plan, ${plan.roomCount} rooms over ${plan.floorAreaM2.toFixed(1)} square metres, drawn on the Plan Studio board`}
-      className="h-auto w-full"
-    >
-      <defs>
-        <pattern
-          id="plan-studio-grid"
-          width="10"
-          height="10"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M10 0H0V10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="0.4"
-            className="text-primary/15"
-          />
-        </pattern>
-      </defs>
-      <rect width="340" height="230" fill="url(#plan-studio-grid)" />
-      <g
-        transform={`translate(${Math.max(pad, (340 - lengthM * scale) / 2)} ${pad})`}
-      >
-        {ground.map((entry, index) => {
-          const w = entry.w * scale;
-          const h = entry.h * scale;
-          const showLabel = w >= 40 && h >= 20;
-          return (
-            <g key={`${entry.room.name}-${index}`}>
-              <rect
-                x={entry.x * scale}
-                y={entry.y * scale}
-                width={w}
-                height={h}
-                fill="currentColor"
-                className="text-primary/[0.07]"
-                stroke="currentColor"
-                strokeWidth="1.2"
-              />
-              {showLabel && (
-                <text
-                  x={(entry.x + entry.w / 2) * scale}
-                  y={(entry.y + entry.h / 2) * scale + 3}
-                  textAnchor="middle"
-                  fontSize={w < 60 ? 7 : 8.5}
-                  className="fill-foreground/70 font-medium"
-                >
-                  {w < 60 ? entry.room.name.split(" ")[0] : entry.room.name}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        <rect
-          width={lengthM * scale}
-          height={widthM * scale}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          className="text-foreground/60"
-        />
-      </g>
-      <text
-        x="170"
-        y="222"
-        textAnchor="middle"
-        fontSize="9"
-        className="fill-muted-foreground"
-      >
-        {`Two-bedroom bungalow · ${plan.name} · ${plan.floorAreaM2.toFixed(1)} m²`}
-      </text>
-    </svg>
+      aria-label={`Two-bedroom bungalow, ${plan.name}: ${plan.roomCount} spaces over ${plan.floorAreaM2.toFixed(1)} square metres, ground floor plan`}
+      data-testid="home-plan-drawing"
+      className="[&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 
 export default function PlanStudioShowcase() {
   const { t } = useLanguage();
   const { market } = useMarket();
+  const plan = useSamplePlan(market?.marketCode ?? "NG");
 
   return (
     <section
@@ -239,13 +183,18 @@ export default function PlanStudioShowcase() {
               </span>
             </div>
             <div className="rounded-2xl border border-border/60 bg-background p-2">
-              <BoardIllustration marketCode={market?.marketCode ?? "NG"} />
+              {plan && <BoardIllustration plan={plan} />}
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[
-                [t("Rooms"), "6"],
+                [t("Spaces"), plan ? String(plan.roomCount) : "–"],
                 [t("Floors"), "1"],
-                [t("Plot fit"), t("Fits")],
+                [
+                  t("Floor area"),
+                  plan
+                    ? formatArea(plan.floorAreaM2, getStoredUnitSystem())
+                    : "–",
+                ],
               ].map(([label, value]) => (
                 <div
                   key={label}
@@ -273,7 +222,9 @@ export default function PlanStudioShowcase() {
           className="group rounded-2xl border border-border/60 bg-card open:border-primary/40 open:bg-primary/5"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
-            <span>{t("About Plan Studio: what it covers and how it measures")}</span>
+            <span>
+              {t("About Plan Studio: what it covers and how it measures")}
+            </span>
             <ChevronDown
               aria-hidden="true"
               className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 group-open:text-primary"
