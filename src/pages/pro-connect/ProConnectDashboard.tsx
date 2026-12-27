@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import IdentityBadgePrompt from "@/components/pro-connect/IdentityBadgePrompt";
 import {
   getMyProProfile,
   getProProfileServices,
@@ -625,6 +626,12 @@ export default function ProConnectDashboard() {
               </ul>
             </div>
           )}
+        </div>
+
+        {/* A worker registers without a NIN; the badge is what adding it
+            earns, so this is the one place the worker is told so. */}
+        <div id="verification">
+          <IdentityBadgePrompt profile={currentProfile} />
         </div>
 
         {/* Verification Status */}
