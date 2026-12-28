@@ -179,4 +179,23 @@ describe("Building type page behaviour", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(state.seo!.title).toBe("Building type not found | FRELUX");
   });
+
+  it("leads a house page with what it costs to build, not its room sizes", () => {
+    render(page("3br-bungalow"));
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Cost of building a 3 Bedroom Bungalow",
+      }),
+    ).toBeInTheDocument();
+    expect(state.seo!.title).toMatch(/^Cost of Building a 3 Bedroom Bungalow/);
+  });
+
+  it("keeps the plain name on a building that is not a house", () => {
+    render(page("office-suite"));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Office Suite" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /cost of building/i })).toBeNull();
+  });
 });
