@@ -3,3 +3,23 @@
 # for old links, bookmarks and search results.
 /roadmap /user-guide/ 301
 /roadmap/ /user-guide/ 301
+
+# Addresses people type or link for Nigerian building cost searches (SEO audit,
+# 2026-12-28). Each lands on the page that already answers it, so the search
+# phrase in the URL never reaches a 404 and the link credit is not split.
+/cost-of-building-2-bedroom-bungalow-nigeria /building-types/2br-bungalow/ 301
+/cost-of-building-2-bedroom-bungalow-nigeria/ /building-types/2br-bungalow/ 301
+/cost-of-building-3-bedroom-bungalow-nigeria /building-types/3br-bungalow/ 301
+/cost-of-building-3-bedroom-bungalow-nigeria/ /building-types/3br-bungalow/ 301
+/cost-of-building-4-bedroom-bungalow-nigeria /building-types/4br-bungalow/ 301
+/cost-of-building-4-bedroom-bungalow-nigeria/ /building-types/4br-bungalow/ 301
+/cost-of-building-3-bedroom-duplex-nigeria /building-types/3br-duplex/ 301
+/cost-of-building-3-bedroom-duplex-nigeria/ /building-types/3br-duplex/ 301
+/building-cost-nigeria /market/ng/ 301
+/building-cost-nigeria/ /market/ng/ 301
+/building-cost-in-nigeria /market/ng/ 301
+/building-cost-in-nigeria/ /market/ng/ 301
+/building-material-prices-nigeria /material-prices/ 301
+/building-material-prices-nigeria/ /material-prices/ 301
+/cement-price-in-nigeria-today /material-prices/ 301
+/cement-price-in-nigeria-today/ /material-prices/ 301
