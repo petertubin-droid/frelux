@@ -67,7 +67,7 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * the static HTML. src/lib/__tests__/home-seo-parity.test.ts fails on any drift.
  */
 export const HOME_SEO_TITLE =
-  "Building Cost in Nigeria & 115+ Free Construction Calculators";
+  "Building Cost in Nigeria: 115+ Free Construction Calculators";
 export const HOME_SEO_DESCRIPTION =
   "Estimate building costs in Nigeria & 30+ countries with 115+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.";
 
