@@ -1,7 +1,14 @@
 # Fast pre-push gate (~1-2 min). The full test suite + build run in GitHub CI.
 #
 # 1) Whole-project type check — cheap, catches non-compiling code instantly.
-npx tsc --noEmit -p tsconfig.app.json || {
+#    Through scripts/typecheck.mjs, which sets the heap cap: a bare `tsc` gets
+#    Node's default ~2 GB and now dies with "JavaScript heap out of memory"
+#    before it reports anything, blocking every push. Raise it when needed with
+#    TYPE_CHECK_HEAP_MB=8192 git push.
+#    The app without its test files (tsconfig.build.json) is what a push gate
+#    needs and fits the heap; the full app+tests check runs in CI and in
+#    `npm run typecheck`.
+node scripts/typecheck.mjs tsconfig.build.json || {
   echo "✗ pre-push: TypeScript check failed"
   exit 1
 }
