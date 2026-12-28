@@ -36,10 +36,15 @@ const titleOf = (html: string) =>
     .trim();
 
 test.describe("SEO keyword discovery", () => {
-  test.skip(
-    ({ browserName: _browserName }, info) => info.project.name !== "chromium",
-    "server HTML is the same for every device",
-  );
+  // A skip callback only receives fixtures, never testInfo, so the project
+  // check runs in a hook where testInfo exists.
+  // eslint-disable-next-line no-empty-pattern -- Playwright needs the destructuring
+  test.beforeEach(async ({}, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "chromium",
+      "server HTML is the same for every device",
+    );
+  });
 
   for (const p of PAGES) {
     test(`${p.path} serves its keyword title without JavaScript and keeps it after hydration`, async ({

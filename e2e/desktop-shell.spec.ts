@@ -16,7 +16,14 @@ test.skip(
   "The rail is a desktop (lg and up) surface.",
 );
 
-test.use({ viewport: { width: 1440, height: 900 } });
+const VIEWPORT = { width: 1440, height: 900 };
+test.use({ viewport: VIEWPORT });
+
+/**
+ * The open rail's width, as src/index.css sets it:
+ * --rail-open-w: clamp(19rem, 25vw, 26rem). 360px at 1440px wide.
+ */
+const OPEN_RAIL_PX = Math.min(26 * 16, Math.max(19 * 16, VIEWPORT.width * 0.25));
 
 const rail = (page: Page) =>
   page.getByRole("complementary", { name: "Primary navigation" });
@@ -62,7 +69,7 @@ test("a first visit opens expanded with no sideways jump", async ({ page }) => {
   await expect(rail(page)).toBeVisible();
   await expect(rail(page)).toHaveAttribute("data-collapsed", "false");
   const settled = await mainOffset(page);
-  expect(settled).toBe(304);
+  expect(settled).toBe(OPEN_RAIL_PX);
   expect(early).toBe(settled);
 });
 
@@ -107,7 +114,7 @@ test("one logo on screen, open or collapsed, and the choice survives a reload", 
 
   await rail(page).getByRole("button", { name: "Open navigation" }).click();
   await expect(rail(page)).toHaveAttribute("data-collapsed", "false");
-  await expect.poll(() => mainOffset(page)).toBe(304);
+  await expect.poll(() => mainOffset(page)).toBe(OPEN_RAIL_PX);
   await expect.poll(() => visibleLogos(page)).toBe(1);
 });
 
