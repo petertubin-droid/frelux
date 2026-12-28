@@ -185,6 +185,9 @@ describe("pre-paint script parity", () => {
         DISPLAY_PREFERENCE_KEY,
         JSON.stringify({ scale, compact: true, wideView: true, chosen: true }),
       );
+      // Each screen is a different phone: the short edge the script remembers
+      // from the previous one would otherwise stand in for this one's width.
+      localStorage.removeItem("frelux_device_short_edge_v1");
       document.head.innerHTML =
         '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">';
       Object.defineProperty(window, "screen", {

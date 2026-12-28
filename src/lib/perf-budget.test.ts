@@ -22,7 +22,7 @@ const gz = (relative: string) => {
 
 describe.skipIf(!built)("first visit budget", () => {
   const html = built ? readFileSync(htmlPath, "utf-8") : "";
-  const modules = [
+  const preloaded = [
     ...new Set(
       [...html.matchAll(/rel="modulepreload"[^>]*href="([^"]+)"/g)].map(
         (m) => m[1],
@@ -30,6 +30,29 @@ describe.skipIf(!built)("first visit budget", () => {
     ),
   ];
   const entry = (html.match(/type="module"[^>]*src="([^"]+)"/) ?? [])[1];
+  // index.html no longer lists the entry's imports as preloads (modulePreload
+  // in vite.config.ts), so the first screen's JavaScript is the entry plus
+  // everything it imports statically, read from the build manifest.
+  const manifestPath = join(DIST, ".vite", "manifest.json");
+  const manifest: Record<
+    string,
+    { file: string; imports?: string[]; isEntry?: boolean }
+  > = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, "utf-8"))
+    : {};
+  const staticClosure = new Set<string>();
+  const visit = (key: string) => {
+    const chunk = manifest[key];
+    if (!chunk || staticClosure.has(`/${chunk.file}`)) return;
+    staticClosure.add(`/${chunk.file}`);
+    for (const next of chunk.imports ?? []) visit(next);
+  };
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (chunk.isEntry && entry && entry.endsWith(chunk.file)) visit(key);
+  }
+  const modules = [...new Set([...preloaded, ...staticClosure])].filter(
+    (file) => file !== entry,
+  );
   const scripts = [entry, ...modules].filter(Boolean) as string[];
   const css = [...html.matchAll(/href="(\/assets\/css\/[^"]+\.css)"/g)].map(
     (m) => m[1],

@@ -155,6 +155,17 @@ interface DisplayPreferencesContextValue extends DisplayPreferences {
 const DisplayPreferencesContext =
   createContext<DisplayPreferencesContextValue | null>(null);
 
+/** Stops the index.html boot script answering resizes; the app owns them now. */
+function stopBootViewport() {
+  const w = window as Window & { __freluxStopBootViewport?: () => void };
+  try {
+    w.__freluxStopBootViewport?.();
+  } catch {
+    /* the boot script is best-effort */
+  }
+  w.__freluxStopBootViewport = undefined;
+}
+
 export function DisplayPreferencesProvider({
   children,
 }: {
@@ -174,6 +185,10 @@ export function DisplayPreferencesProvider({
   // landscape. Only re-applied when the computed viewport actually changes, so a
   // pinch-zoom (which does not alter the screen dimensions) is left alone.
   useEffect(() => {
+    // Retire the boot script's own resize listener (index.html): two writers
+    // answering the same resize with different widths rewrite the viewport back
+    // and forth, and every rewrite re-lays out the whole page.
+    stopBootViewport();
     let frame = 0;
     const current = () =>
       viewportContent({

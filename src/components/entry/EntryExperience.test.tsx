@@ -44,6 +44,24 @@ describe("EntryExperience (first-visit welcome)", () => {
     );
   });
 
+  it("paints the headline and logo straight away, so the first screen counts as loaded", () => {
+    render(<EntryExperience onComplete={() => {}} />);
+    // The logo is above the fold on the very first visit: fetch it first.
+    const logo = document.querySelector("img")!;
+    expect(logo.getAttribute("loading")).toBe("eager");
+    expect(logo.getAttribute("fetchpriority")).toBe("high");
+    // The headline and supporting line slide in but never start invisible:
+    // a faded-in headline is not counted as the page's main paint.
+    for (const text of [
+      "Smarter Construction.",
+      "Tools, intelligence and practical technology designed to help you plan, calculate and build with greater confidence.",
+    ]) {
+      const block = screen.getByText(text).closest("p")!;
+      expect(block.className).toContain("entry-rise-text");
+      expect(block.className.split(/\s+/)).not.toContain("entry-rise");
+    }
+  });
+
   it("is a proper dialog: modal, labelled, with an accessible button", () => {
     render(<EntryExperience onComplete={() => {}} />);
     const dialog = screen.getByRole("dialog");

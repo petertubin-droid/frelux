@@ -161,7 +161,8 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
               width={512}
               height={315}
               decoding="async"
-              className="h-16 w-auto object-contain sm:h-[72px]" loading="lazy" />
+              className="h-16 w-auto object-contain sm:h-[72px]" loading="eager"
+              fetchPriority="high" />
           </div>
 
           {/* Wordmark. Tracking is open to keep the hero airy, but 0.32em broke
@@ -178,7 +179,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
           {/* Presentation only. The homepage <Hero> owns the page's single h1,
               so an intro overlay that kept its own h1 gave the document two. */}
           <p
-            className="entry-rise mt-6 font-display text-[30px] font-semibold leading-[1.12] text-balance sm:mt-8 sm:text-5xl sm:leading-[1.1] lg:text-[56px]"
+            className="entry-rise-text mt-6 font-display text-[30px] font-semibold leading-[1.12] text-balance sm:mt-8 sm:text-5xl sm:leading-[1.1] lg:text-[56px]"
             style={rise(420)}
           >
             <span className="text-white">{t("Smarter Construction.")}</span>
@@ -190,7 +191,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
 
           {/* Supporting text */}
           <p
-            className="entry-rise mt-5 max-w-xl text-[15px] leading-relaxed text-slate-300/90 text-pretty sm:mt-6 sm:text-lg"
+            className="entry-rise-text mt-5 max-w-xl text-[15px] leading-relaxed text-slate-300/90 text-pretty sm:mt-6 sm:text-lg"
             style={rise(580)}
           >
             Tools, intelligence and practical technology designed to help you

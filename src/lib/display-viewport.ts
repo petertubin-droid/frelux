@@ -329,6 +329,20 @@ export function deviceCssWidth(win: Window = window): number {
   return device > 0 ? device : win.innerWidth;
 }
 
+// Loop guard. Every viewport write fires a resize; if anything ever answers
+// that resize with the other value again, the page re-lays itself out without
+// end. A rotation or a run of scale changes writes new values; a loop keeps
+// writing back values it wrote moments ago. So after six writes inside two
+// seconds, a value already written in that window is refused.
+const BURST_WINDOW_MS = 2000;
+const BURST_LIMIT = 6;
+let recentWrites: { at: number; content: string }[] = [];
+
+/** Test hook: forget the write history used by the loop guard. */
+export function resetViewportWriteGuard(): void {
+  recentWrites = [];
+}
+
 /** Writes the viewport meta, creating it if the document has none. */
 export function applyViewport(content: string, doc: Document = document): void {
   let meta = doc.querySelector<HTMLMetaElement>('meta[name="viewport"]');
@@ -337,5 +351,15 @@ export function applyViewport(content: string, doc: Document = document): void {
     meta.name = "viewport";
     doc.head.appendChild(meta);
   }
-  if (meta.content !== content) meta.content = content;
+  if (meta.content === content) return;
+  const now = Date.now();
+  recentWrites = recentWrites.filter((w) => now - w.at < BURST_WINDOW_MS);
+  if (
+    recentWrites.length >= BURST_LIMIT &&
+    recentWrites.some((w) => w.content === content)
+  ) {
+    return;
+  }
+  recentWrites.push({ at: now, content });
+  meta.content = content;
 }

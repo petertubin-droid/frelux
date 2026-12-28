@@ -73,8 +73,19 @@
           // the marker is a device guess from an older build and is ignored.
           try{var p=JSON.parse(localStorage.getItem(KEY)||'null');var valid=[50,60,70,75,80,90,100,110,125];if(p&&p.chosen===true){if(valid.indexOf(p.scale)!==-1)scale=p.scale;if(typeof p.compact==='boolean')compact=p.compact;if(typeof p.wideView==='boolean')wide=p.wideView;}}catch(e){}
           d.style.setProperty('--frelux-display-scale',String(scale/100));d.dataset.freluxScale=String(scale);d.dataset.freluxCompact=String(compact);d.dataset.freluxWideView=String(wide);
+          // Same device width as deviceCssWidth in src/lib/display-viewport.ts.
+          // The two must agree: when they differ, each rewrite of the viewport
+          // fires a resize that makes the other rewrite it back, and the page
+          // re-lays itself out hundreds of times while it loads.
           var o=(sc.orientation&&sc.orientation.type)||'';
-          var w=(o.indexOf('landscape')===0?Math.max(sw,sh):short)||window.innerWidth;
+          var land=o.indexOf('landscape')===0;
+          var w;
+          if(!land&&stored>0&&stored<=600){w=stored;}else{
+            w=land?Math.max(sw,sh):(Math.min(sw,sh)||sw);
+            if(w<=0)w=window.innerWidth;
+            if(w>600&&dpr>1&&w/dpr<=(land?1200:600))w=Math.round(w/dpr);
+            if(!(w>0))w=window.innerWidth;
+          }
           var c='width=device-width, initial-scale=1.0, viewport-fit=cover';
           if(touch&&w>0&&short<=600&&scale!==100){var lw=Math.round(Math.min(Math.max(w/(scale/100),320),1280));var is=Math.round(w/lw*10000)/10000;c='width='+lw+', initial-scale='+is+', minimum-scale='+(Math.round(Math.min(is,1)*0.5*10000)/10000)+', viewport-fit=cover';}
           if(m&&m.content!==c)m.content=c;
@@ -83,6 +94,13 @@
         window.addEventListener('pageshow',apply);
         window.addEventListener('orientationchange',apply);
         window.addEventListener('resize',apply);
+        // The app's DisplayPreferencesProvider takes over once it mounts, so
+        // only one writer answers a resize.
+        window.__freluxStopBootViewport=function(){
+          window.removeEventListener('pageshow',apply);
+          window.removeEventListener('orientationchange',apply);
+          window.removeEventListener('resize',apply);
+        };
       })();
     </script>
     <!-- Staging / Netlify preview indexing guard:

@@ -99,3 +99,45 @@ in small batches; each entry lists its commit.
 - Open: curves are drawn as straight chords (16 for a deep curve); the 3D view does not yet
   draw hand-drawn partitions, so reshaped walls show in 2D, measurements and takeoffs only.
   No real-device check yet.
+
+## Site speed: phone zoom loop and first paint (Dec 2026)
+
+Lighthouse (mobile) on the home page scored about 0.29 with 70+ s of blocked
+main thread. Cause: the boot script in `index.html` and
+`deviceCssWidth()` in `src/lib/display-viewport.ts` computed different phone
+widths whenever the screen reported landscape (any phone on its side, and
+Lighthouse's emulated phone). Each viewport write fired a resize, the other
+writer wrote its value back, and the page re-laid itself out ~280 times.
+
+Fixed:
+- Boot script uses the same width formula as `deviceCssWidth()` and stops
+  listening once `DisplayPreferencesProvider` mounts (`__freluxStopBootViewport`).
+- `applyViewport()` skips no-op writes and refuses to write back a recent value
+  after six writes in two seconds (loop guard; a run of new scale values still
+  applies).
+- Welcome overlay: logo `loading="eager"` + `fetchPriority="high"`; headline and
+  supporting line slide in without starting at opacity 0 (`.entry-rise-text`),
+  so they count as the main paint.
+- `index.html` no longer carries ~20 `modulepreload` links (vite.config
+  `modulePreload.resolveDependencies` returns `[]` for html hosts); dynamic
+  imports still preload their deps. `perf-budget.test.ts` now sizes the first
+  screen from the manifest's static import closure.
+
+Tests: `src/lib/perf/__behavior__/viewport-boot-agreement.behavior.test.ts`
+(runs the real boot script on five phone shapes; 4 of them fail on the old
+script), `EntryExperience.test.tsx` paint test, parity test now clears the
+stored short edge per simulated phone.
+
+Local Lighthouse mobile, brotli static server, home page: before 0.28–0.29
+(TBT ~70 s, LCP 16–22 s); after 0.44–0.62 (TBT 2–5 s, LCP 2.3–3.9 s). Not yet 90.
+
+Known / next:
+- `perf-budget.test.ts` stylesheet budget (50 KB gz) already failed before this
+  work: CSS is 55 KB gz.
+- Remaining blocking time is React rendering on the home page; `PlanPresetsStrip`
+  and `WorkedSamples` (plan-presets geometry) are the largest pieces, followed by
+  AdSense (~0.7 s). Candidates: render those sections when scrolled near.
+- Page-to-page navigation: per-route `<Suspense>` wrappers in `App.tsx` blank the
+  screen with the loader on every navigation; planned change is one boundary in
+  `Layout` around `<Outlet />` (React Router 7 navigations run in transitions, so
+  the old page stays up) plus a slim progress bar and preloadable lazy pages.

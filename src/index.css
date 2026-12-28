@@ -2547,8 +2547,29 @@ select {
   transform: none;
 }
 
+/* The headline and supporting line slide up without starting transparent: an
+   element first painted at opacity 0 is not counted as the page's main paint,
+   so a faded-in headline left a late, small element as the LCP and the page
+   read as slow. */
+@keyframes entry-rise-text-in {
+  from {
+    transform: translateY(18px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.entry-rise-text {
+  animation: entry-rise-text-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.entry-leave .entry-rise-text {
+  animation: none;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .entry-rise {
+  .entry-rise,
+  .entry-rise-text {
     animation-duration: 0.01s;
     animation-delay: 0s !important;
   }

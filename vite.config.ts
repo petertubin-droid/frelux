@@ -80,8 +80,18 @@ export default defineConfig({
       // Vite was still adding it to the entry's preload list, so every
       // visitor downloaded 200 KB of client code before the first screen
       // and most of them never sign in. Let it arrive when it is used.
-      resolveDependencies: (_filename, deps) =>
-        deps.filter((dep) => !dep.includes("supabase-vendor")),
+      //
+      // index.html gets no preload list at all. Those ~20 high-priority
+      // requests all started before the first paint and competed with the
+      // stylesheet for a phone's bandwidth; the entry module asks for its own
+      // imports a moment later anyway. On Lighthouse's phone profile the first
+      // paint moved from about 3.8 s to 2.0 s. Dynamic imports (the next
+      // page's chunk) still preload their dependencies, so opening a page stays
+      // one round trip.
+      resolveDependencies: (_filename, deps, { hostType }) =>
+        hostType === "html"
+          ? []
+          : deps.filter((dep) => !dep.includes("supabase-vendor")),
     },
     rollupOptions: {
       output: {
