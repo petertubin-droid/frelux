@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "أدر هذه الغرفة 15 درجة مع عقارب الساعة",
   "Rotation in degrees": "الدوران بالدرجات",
   "Square this room to the drawing": "حاذِ هذه الغرفة مع المخطط",
+  "Room angle presets": "إعدادات زاوية الغرفة المسبقة",
+  "Set room angle to {degrees} degrees": "اضبط زاوية الغرفة على {degrees} درجة",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "مُدار {degrees}°. لا تتغير المساحة ولا الجدول؛ يتبع المخطط الخارجي ومسارات الجدران والفتحات الرسم.",
   "Ceiling ({unit})": "السقف ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "كل غرفة في الطابق {n} أصبح ارتفاع سقفها {height}.",

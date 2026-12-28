@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "Putar ruangan ini 15 derajat searah jarum jam",
   "Rotation in degrees": "Rotasi dalam derajat",
   "Square this room to the drawing": "Luruskan ruangan ini dengan denah",
+  "Room angle presets": "Preset sudut ruangan",
+  "Set room angle to {degrees} degrees": "Atur sudut ruangan ke {degrees} derajat",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "Diputar {degrees}°. Luas dan daftar tidak berubah; garis luar, dinding, dan bukaan mengikuti gambar.",
   "Ceiling ({unit})": "Plafon ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "Setiap ruangan di lantai {n} kini memiliki plafon {height}.",

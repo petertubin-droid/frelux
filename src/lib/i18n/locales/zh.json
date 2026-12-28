@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "将此房间顺时针旋转15度",
   "Rotation in degrees": "旋转角度（度）",
   "Square this room to the drawing": "将此房间与图纸对正",
+  "Room angle presets": "房间角度预设",
+  "Set room angle to {degrees} degrees": "将房间角度设为 {degrees} 度",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "已旋转{degrees}°。面积和清单不变；轮廓、墙体和门窗洞口随图纸变化。",
   "Ceiling ({unit})": "层高 ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "第{n}层所有房间的层高现为{height}。",

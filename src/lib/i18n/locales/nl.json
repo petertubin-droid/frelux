@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "Deze ruimte 15 graden rechtsom draaien",
   "Rotation in degrees": "Rotatie in graden",
   "Square this room to the drawing": "Deze ruimte recht op de tekening zetten",
+  "Room angle presets": "Voorinstellingen voor de ruimtehoek",
+  "Set room angle to {degrees} degrees": "Ruimtehoek instellen op {degrees} graden",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "{degrees}° gedraaid. Oppervlakte en staat veranderen niet; omtrek, muren en openingen volgen de tekening.",
   "Ceiling ({unit})": "Plafond ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "Elke ruimte op verdieping {n} heeft nu een plafond van {height}.",

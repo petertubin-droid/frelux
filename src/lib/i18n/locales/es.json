@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "Girar esta habitación 15 grados en sentido horario",
   "Rotation in degrees": "Rotación en grados",
   "Square this room to the drawing": "Alinear esta habitación con el plano",
+  "Room angle presets": "Ángulos predefinidos de la habitación",
+  "Set room angle to {degrees} degrees": "Fijar el ángulo de la habitación en {degrees} grados",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "Girada {degrees}°. El área y la tabla no cambian; el contorno, los tramos de pared y los huecos siguen el dibujo.",
   "Ceiling ({unit})": "Techo ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "Todas las habitaciones de la planta {n} tienen ahora un techo de {height}.",

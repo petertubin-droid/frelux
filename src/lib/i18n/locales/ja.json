@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "この部屋を時計回りに15度回転",
   "Rotation in degrees": "回転角度（度）",
   "Square this room to the drawing": "この部屋を図面に合わせてまっすぐにする",
+  "Room angle presets": "部屋の角度プリセット",
+  "Set room angle to {degrees} degrees": "部屋の角度を{degrees}度に設定",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "{degrees}°回転しています。面積と明細は変わりません。外形、壁、開口部は図面に従います。",
   "Ceiling ({unit})": "天井高 ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "{n}階のすべての部屋の天井高が{height}になりました。",

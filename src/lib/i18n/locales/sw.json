@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "Zungusha chumba hiki nyuzi 15 kama saa",
   "Rotation in degrees": "Mzunguko kwa nyuzi",
   "Square this room to the drawing": "Nyoosha chumba hiki kulingana na ramani",
+  "Room angle presets": "Pembe zilizowekwa tayari za chumba",
+  "Set room angle to {degrees} degrees": "Weka pembe ya chumba kuwa nyuzi {degrees}",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "Imezungushwa {degrees}°. Eneo na orodha havibadiliki; mpaka, kuta na nafasi hufuata mchoro.",
   "Ceiling ({unit})": "Dari ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "Kila chumba kwenye ghorofa {n} sasa kina dari ya {height}.",

@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "इस कमरे को 15 डिग्री दक्षिणावर्त घुमाएँ",
   "Rotation in degrees": "डिग्री में घुमाव",
   "Square this room to the drawing": "इस कमरे को नक्शे के सीध में करें",
+  "Room angle presets": "कमरे के कोण के प्रीसेट",
+  "Set room angle to {degrees} degrees": "कमरे का कोण {degrees} डिग्री पर सेट करें",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "{degrees}° घुमाया गया। क्षेत्रफल और सूची नहीं बदलते; रूपरेखा, दीवारें और खुले हिस्से ड्रॉइंग के अनुसार चलते हैं।",
   "Ceiling ({unit})": "छत ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "मंज़िल {n} के हर कमरे की छत अब {height} है।",

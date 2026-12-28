@@ -4597,6 +4597,8 @@
   "Turn this room 15 degrees clockwise": "Повернуть помещение на 15 градусов по часовой стрелке",
   "Rotation in degrees": "Поворот в градусах",
   "Square this room to the drawing": "Выровнять помещение по чертежу",
+  "Room angle presets": "Предустановки угла помещения",
+  "Set room angle to {degrees} degrees": "Установить угол помещения {degrees} градусов",
   "Turned {degrees}°. The area and the schedule do not change; the outline, wall runs and openings follow the drawing.": "Повёрнуто на {degrees}°. Площадь и ведомость не меняются; контур, стены и проёмы следуют чертежу.",
   "Ceiling ({unit})": "Потолок ({unit})",
   "Every room on floor {n} now has a {height} ceiling.": "У всех помещений этажа {n} теперь потолок {height}.",
