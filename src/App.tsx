@@ -21,7 +21,27 @@ function LegacySiteTrackerRedirect() {
   return <Navigate to={`/diaspora-tracker/${projectId}`} replace />;
 }
 
+// The route table is static, so it is read once: every path learns which page
+// download it needs, and a link to any page can be warmed early.
+let routeLoadersRegistered = false;
+
+/**
+ * Marks a route's page. It used to be a Suspense boundary of its own, so every
+ * navigation mounted a fresh boundary and blanked the screen with the loader
+ * while the next page downloaded. Pages now suspend into a boundary that stays
+ * mounted (Layout's outlet, or the one around all routes). React Router runs
+ * navigations as transitions, so the current page stays on screen, with the
+ * top progress bar, until the next one is ready.
+ */
+function RoutePage({ children }: { children: ReactNode }) {
+  return <>{children}</>;
+}
+
 function LocaleAwareRoutes({ children }: { children: ReactNode }) {
+  if (!routeLoadersRegistered) {
+    routeLoadersRegistered = true;
+    registerRouteLoaders(collectRouteLoaders(children), stripLocaleFromPathname);
+  }
   const location = useLocation();
   const stripped = stripLocaleFromPathname(location.pathname);
   if (stripped !== location.pathname) {
@@ -39,7 +59,15 @@ function LocaleAwareRoutes({ children }: { children: ReactNode }) {
   }
   return <SentryRoutes>{children}</SentryRoutes>;
 }
-import { useEffect, useState, lazy, Suspense, type ReactNode } from "react";
+import { useEffect, useState, Suspense, type ReactNode } from "react";
+// Every page component is preloadable: the download React.lazy starts on a
+// click can start earlier, on hover, touch or focus, or once the page settles.
+import { lazyPage as lazy } from "@/lib/perf/lazy-page";
+import {
+  collectRouteLoaders,
+  registerRouteLoaders,
+} from "@/lib/perf/route-preload";
+import { NavigationProgress } from "@/components/layout/NavigationProgress";
 const PrintReturnHandler = lazy(
   () => import("@/components/documents/PrintReturnHandler"),
 );
@@ -916,6 +944,10 @@ export default function App() {
                           <CookieBanner />
                         </Suspense>
                       )}
+                      <NavigationProgress />
+                      {/* One boundary for the pages outside Layout; pages under
+                          Layout suspend into its outlet boundary instead. */}
+                      <Suspense fallback={<PageLoader />}>
                       <LocaleAwareRoutes>
                         {/* ─────────────────────────────────────────────────────── */}
                         {/* PUBLIC SITE, all public-facing pages under Layout */}
@@ -927,49 +959,49 @@ export default function App() {
                           <Route
                             path="/"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Home />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/start-building"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <StartBuilding />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/construction-tools"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ConstructionTools />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/market/:code"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MarketLanding />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/market/:code/templates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MarketTemplates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/market/:code/templates/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <TemplateDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* 5 Core Pillars Structure (Section 1.B.1 / 2.D.2) */}
@@ -984,9 +1016,9 @@ export default function App() {
                           <Route
                             path="/tools/:category"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ConstructionTools />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Pillar 1 categorized tool subroutes */}
@@ -1170,49 +1202,49 @@ export default function App() {
                           <Route
                             path="/paint-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PaintingCalculatorHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/screeding-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ScreedingCalculatorHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pop-ceiling-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PopCeilingCalculatorHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/wallpaper-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WallpaperCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/tile-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <TileCalculatorHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/finish-estimator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <FinishingCalculatorHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1274,9 +1306,9 @@ export default function App() {
                           <Route
                             path="/image-estimator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ImageEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -1291,129 +1323,129 @@ export default function App() {
                           <Route
                             path="/tools/visual-finishing-estimator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <VisualFinishingEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/smart-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SmartCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/structural-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <StructuralCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/german-floor-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <GermanFloorCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/fence-block-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <FenceBlockCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/window-blind-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WindowBlindsEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/concrete-takeoff-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ConcreteTakeoffPage />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/earthworks-cut-fill"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <EarthworksEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/roof-framing-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <RoofFramingEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/foundation-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <FoundationCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/project-timeline"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProjectTimeline />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/construction-sequence"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ConstructionSequence />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/build-to-roof-estimator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <BuildToRoofEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/mathematical-plan-elevation"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MathematicalPlanElevation />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/tv-console-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <TvConsoleCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/tall-building-structure"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <TallBuildingCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1421,50 +1453,50 @@ export default function App() {
                           <Route
                             path="/colors"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Colors />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/colors/compare"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <CompareColors />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/colors/paint/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PaintColorDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/colors/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ColorDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/ai-color-assistant"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AiColorAssistant />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/color-preview"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ColorPreview />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1472,90 +1504,90 @@ export default function App() {
                           <Route
                             path="/my-projects"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MyProjects />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/templates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Templates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/building-types"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <BuildingTypes />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/design-plans"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DesignPlans />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/plan-studio"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PlanStudio />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/floor-plan-ocr"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <FloorPlanOcr />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/building-types/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <BuildingTypeDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/templates/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <TemplateDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/my-templates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MyTemplates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/shared/:id"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SharedProject />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/quote/:token"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <QuoteShare />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1563,97 +1595,97 @@ export default function App() {
                           <Route
                             path="/dashboard"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Dashboard />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/onboarding"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Onboarding />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/complete-registration"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <CompleteRegistration />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/profile"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Profile />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pricing"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Pricing />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/confirm-summary"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ConfirmSummary />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/verify"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Verify />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/metrics"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Metrics />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/brand-studio"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <BrandStudio />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/document-studio"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DocumentStudio />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/achievements"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Achievements />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/rewards"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Rewards />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1661,124 +1693,124 @@ export default function App() {
                           <Route
                             path="/contractor"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ContractorProjects />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/wizard"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProjectWizard />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/projects/:id"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProjectDashboard />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/predictive"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PredictiveAnalytics />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/iot"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <IotTelemetry />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/logistics"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <LogisticsBoard />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contractor/compliance"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ComplianceStandards />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/clients"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ClientManagement />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/quotes"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <QuotePipeline />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/analytics"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <EstimateAnalytics />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/printables"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Printables />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/settings/preferences"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProjectSettings />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/unit-converter"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <UnitConverter />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/glossary"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Glossary />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/prices"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MaterialPrices />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1786,57 +1818,57 @@ export default function App() {
                           <Route
                             path="/learn"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Learn />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/user-guide"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <UserGuide />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/learn/category/:categorySlug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <LearnCategory />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/learn/wall-finishing/:marketCode/:articleSlug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WallFinishingArticle />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/learn/wall-finishing/:marketCode"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WallFinishingLibrary />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/learn/library"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <LearnLibrary />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/learn/:articleSlug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <LearnArticle />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1844,51 +1876,51 @@ export default function App() {
                           <Route
                             path="/feedback"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Feedback />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/contact"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Contact />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/partners"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Partners />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/engineering-standards"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <EngineeringStandards />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/editorial"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Editorial />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
                           <Route
                             path="/about"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <About />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -1896,58 +1928,58 @@ export default function App() {
                           <Route
                             path="/privacy-policy"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PrivacyPolicy />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/data-request"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DataRequest />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/terms"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Terms />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/cookie-policy"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <CookiePolicy />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/disclaimer"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Disclaimer />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/ai-disclaimer"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AiDisclaimer />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Phase 7, FRELUX AI API docs + key manager */}
                           <Route
                             path="/escrow"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DiasporaEscrow />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -1957,9 +1989,9 @@ export default function App() {
                           <Route
                             path="/developers/merchant-webhooks"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MerchantMarketplaceApi />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -1974,33 +2006,33 @@ export default function App() {
                           <Route
                             path="/compliance/data-residency"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DataResidencyCenter />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/tools/offline-sync"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <OfflineSyncHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pro-connect/liquidity"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MarketplaceSeedingHub />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/developers"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <DeveloperPortal />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -2008,9 +2040,9 @@ export default function App() {
                           <Route
                             path="/map"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ExploreMap />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -2018,33 +2050,33 @@ export default function App() {
                           <Route
                             path="/pro-connect"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProConnectDirectory />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pro-connect/register"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProConnectRegister />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pro-connect/dashboard"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProConnectDashboard />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/pro-connect/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProConnectProfile />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -2052,9 +2084,9 @@ export default function App() {
                           <Route
                             path="/marketplace"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MarketplaceLayout />
-                              </Suspense>
+                              </RoutePage>
                             }
                           >
                             <Route index element={<MarketplaceHome />} />
@@ -2122,41 +2154,41 @@ export default function App() {
                           <Route
                             path="/pro/:categorySlug/:locationSlug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProCategoryLocationPage />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/messages"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Messages />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/messages/:conversationId"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <Messages />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/worker-channels"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WorkerChannels />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/worker-channels/:channelSlug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <WorkerChannels />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Public tool/engine pages: moved under the public Layout (2026-10-04)
@@ -2176,9 +2208,9 @@ export default function App() {
                           <Route
                             path="/price-book"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PriceBook />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -2192,82 +2224,82 @@ export default function App() {
                           <Route
                             path="/boq-studio"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <BoqStudio />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/suppliers"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SupplierDirectory />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/suppliers/compare"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SupplierCompare />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/suppliers/register"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SupplierRegister />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/suppliers/workspace"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SupplierWorkspace />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Last, so the static supplier routes above win. */}
                           <Route
                             path="/suppliers/:slug"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SupplierProfilePage />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/procurement"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProcurementHome />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/procurement/new"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProcurementNew />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/intelligence"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProjectIntelligence />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/procurement/:id"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ProcurementRequestDetail />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* The roadmap carried internal release notes
@@ -2478,17 +2510,17 @@ export default function App() {
                           <Route
                             path="/mineral-stone-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <MineralStoneCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/stucco-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <StuccoCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -2578,17 +2610,17 @@ export default function App() {
                           <Route
                             path="/renovation-estimator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <RenovationEstimator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="/parapet-fascia-calculator"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <ParapetFasciaCalculator />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -2786,9 +2818,9 @@ export default function App() {
                           <Route
                             path="*"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <NotFound />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                         </Route>
@@ -2799,25 +2831,25 @@ export default function App() {
                         <Route
                           path="/admin/login"
                           element={
-                            <Suspense fallback={<PageLoader />}>
+                            <RoutePage>
                               <AdminLogin />
-                            </Suspense>
+                            </RoutePage>
                           }
                         />
                         <Route
                           path="/login"
                           element={
-                            <Suspense fallback={<PageLoader />}>
+                            <RoutePage>
                               <Login />
-                            </Suspense>
+                            </RoutePage>
                           }
                         />
                         <Route
                           path="/register"
                           element={
-                            <Suspense fallback={<PageLoader />}>
+                            <RoutePage>
                               <Register />
-                            </Suspense>
+                            </RoutePage>
                           }
                         />
                         <Route
@@ -2834,13 +2866,13 @@ export default function App() {
                         <Route
                           path="/admin"
                           element={
-                            <Suspense fallback={<PageLoader />}>
+                            <RoutePage>
                               <RequireAdmin>
                                 <ErrorBoundary boundaryName="admin">
                                   <AdminLayout />
                                 </ErrorBoundary>
                               </RequireAdmin>
-                            </Suspense>
+                            </RoutePage>
                           }
                         >
                           {/* Dashboard */}
@@ -2971,9 +3003,9 @@ export default function App() {
                           <Route
                             path="plan-studio"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminPlanStudio />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Plan ingestion: drawing -> extraction -> verified preset */}
@@ -3044,34 +3076,34 @@ export default function App() {
                           <Route
                             path="estimation-production"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminEstimationProduction />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="paint-engine-test"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminPaintEngineTest />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="tyrolene-config"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminTyroleneConfig />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Roof View imagery provider (Build-to-Roof Estimator) */}
                           <Route
                             path="roof-view"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminRoofView />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -3133,9 +3165,9 @@ export default function App() {
                           <Route
                             path="ad-manager"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdManager />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
@@ -3187,17 +3219,17 @@ export default function App() {
                           <Route
                             path="errors"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminErrors />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="system-health"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <SystemHealth />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Pro Connect */}
@@ -3229,33 +3261,33 @@ export default function App() {
                           <Route
                             path="expense-ledger"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminExpenseLedger />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="supplier-ledger"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminSupplierLedger />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="suppliers"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminSuppliers />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="intelligence"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <PlatformAnalytics />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route path="markets" element={<AdminMarkets />} />
@@ -3278,25 +3310,25 @@ export default function App() {
                           <Route
                             path="coverage-rates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminCoverageRates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="engine-config"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminEngineConfig />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="seo-location"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminSeoLocation />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route path="rewards" element={<AdminRewards />} />
@@ -3337,33 +3369,33 @@ export default function App() {
                           <Route
                             path="material-catalog"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminMaterialCatalog />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="timeline-templates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminTimelineTemplates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="quotation-settings"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminQuotationSettings />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           <Route
                             path="boq-templates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminBoqTemplates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
 
@@ -3392,9 +3424,9 @@ export default function App() {
                             <Route
                               path="error_analysis"
                               element={
-                                <Suspense fallback={<PageLoader />}>
+                                <RoutePage>
                                   <ErrorAnalysis />
-                                </Suspense>
+                                </RoutePage>
                               }
                             />
                             {/* All other tools, StudioDispatcher reads :toolSlug
@@ -3405,9 +3437,9 @@ export default function App() {
                           <Route
                             path="feature-gates"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <AdminFeatureGates />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                         </Route>
@@ -3416,9 +3448,9 @@ export default function App() {
                           <Route
                             path="/credits"
                             element={
-                              <Suspense fallback={<PageLoader />}>
+                              <RoutePage>
                                 <CreditsPage />
-                              </Suspense>
+                              </RoutePage>
                             }
                           />
                           {/* Project intelligence routes */}
@@ -3504,6 +3536,7 @@ export default function App() {
                         {/* Fallback for unmatched admin routes */}
                         <Route path="/admin/*" element={<NotFound />} />
                       </LocaleAwareRoutes>
+                      </Suspense>
                     </BrowserRouter>
                   </WorkspaceProvider>
                 </CreditsProvider>

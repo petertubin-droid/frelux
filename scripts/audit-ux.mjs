@@ -151,6 +151,7 @@ const NON_PAGE = new Set([
   "LegacySiteTrackerRedirect",
   "Outlet",
   "Suspense",
+  "RoutePage",
   "ProtectedRoute",
   "RequireAuth",
   "RequireRole",

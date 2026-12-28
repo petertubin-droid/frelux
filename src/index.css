@@ -4308,3 +4308,30 @@ html[data-app-mode] .frelux-ad-unit,
 html[data-app-mode] [data-ad-slot-key] {
   display: none !important;
 }
+
+/* Navigation progress bar (src/components/layout/NavigationProgress.tsx).
+   Transform-only animation, so it never triggers layout. */
+.frelux-nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2147483001;
+  height: 3px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #7c3aed, #f97316);
+  transform-origin: 0 50%;
+  animation: frelux-nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+@keyframes frelux-nav-progress {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frelux-nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
+}

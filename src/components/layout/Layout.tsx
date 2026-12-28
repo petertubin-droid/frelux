@@ -107,7 +107,11 @@ import {
 import { useLanguage } from "@/lib/i18n";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { lazyWithRetry } from "@/lib/lazy-retry";
-import { installRoutePrefetch } from "@/lib/perf/route-preload";
+import {
+  installRoutePrefetch,
+  scheduleIdleNavigationWarm,
+} from "@/lib/perf/route-preload";
+import BrandedLoader from "@/components/ui/BrandedLoader";
 
 // Lazy-loaded below-the-fold components, not visible on first paint
 const SupportChatWidget = lazyWithRetry(
@@ -173,7 +177,14 @@ export default function Layout() {
   // is the part of the wait that can be removed before the click.
   useEffect(() => {
     if (import.meta.env.MODE === "test") return;
-    return installRoutePrefetch();
+    const stopIntent = installRoutePrefetch();
+    // Phones have no hover, so the navigation's first few pages are also
+    // fetched once the visitor starts using the page (not on Data Saver/2G).
+    const stopIdle = scheduleIdleNavigationWarm();
+    return () => {
+      stopIntent();
+      stopIdle();
+    };
   }, []);
 
   // One shared behavior for forward-step controls across calculators and tools.
@@ -947,7 +958,13 @@ export default function Layout() {
                 <BuildingSizeBar />
               </Suspense>
             )}
-            <Outlet />
+            {/* One boundary for every page under this layout. It stays mounted
+                across navigations, so moving between pages keeps the current
+                page on screen until the next page's code has arrived instead
+                of flashing the loader. */}
+            <Suspense fallback={<BrandedLoader />}>
+              <Outlet />
+            </Suspense>
             <Suspense fallback={null}>
               <GuideMount />
             </Suspense>

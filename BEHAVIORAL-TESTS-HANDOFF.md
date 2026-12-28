@@ -137,7 +137,34 @@ Known / next:
 - Remaining blocking time is React rendering on the home page; `PlanPresetsStrip`
   and `WorkedSamples` (plan-presets geometry) are the largest pieces, followed by
   AdSense (~0.7 s). Candidates: render those sections when scrolled near.
-- Page-to-page navigation: per-route `<Suspense>` wrappers in `App.tsx` blank the
-  screen with the loader on every navigation; planned change is one boundary in
-  `Layout` around `<Outlet />` (React Router 7 navigations run in transitions, so
-  the old page stays up) plus a slim progress bar and preloadable lazy pages.
+
+### Page changes (batch 2)
+
+- `App.tsx`: the 152 per-route `<Suspense fallback={<PageLoader />}>` wrappers
+  are now `<RoutePage>` (a plain marker). Pages suspend into one boundary that
+  stays mounted: `Layout`'s `<Suspense>` around `<Outlet />`, or the one around
+  `<LocaleAwareRoutes>`. React Router 7 navigates in a transition, so the
+  current page stays on screen until the next page's code has arrived.
+- `src/lib/perf/lazy-page.ts`: `lazyPage()` = `React.lazy` + `preload()`
+  sharing one download; failures are forgotten so retries work. App.tsx imports
+  it as `lazy`.
+- `route-preload.ts`: `collectRouteLoaders()` reads the `<Route>` tree once
+  (matched by identity with react-router's `Route`, not by name);
+  `registerRouteLoaders()` makes hover/touch/focus warming work for every route,
+  including `:param` routes and language-prefixed links.
+  `scheduleIdleNavigationWarm()` warms up to 6 nav links, only after the first
+  pointer/scroll/key and 1.5 s, one per idle callback; off on Data Saver/2G.
+  (Warming at startup cost >1 s of main thread on a throttled phone.)
+- `NavigationProgress.tsx`: 3 px top bar, shown after 120 ms when the address
+  bar has moved but the rendered page has not; gone on commit; 10 s cap.
+- Test wrapper lists updated for `RoutePage`: `tool-catalogue-split.test.ts`,
+  `tool-pages-ad-slot.guard.test.ts`, `scripts/audit-ux.mjs`.
+
+Tests: `src/lib/perf/__behavior__/page-navigation.behavior.test.tsx` (11).
+Chromium check (desktop, 1.6 Mbps/150 ms, CPU 2x), old vs new: old showed the
+loader with no heading for 6–11 frames on /faq→/colors and /faq→/unit-converter;
+new showed 0 loader frames and the progress bar instead; timings the same or
+faster (/faq→/unit-converter 1.8 s → 1.2 s).
+
+Not yet done: home page render cost (`PlanPresetsStrip`, `WorkedSamples`),
+AdSense main-thread time, CSS over 50 KB budget. Lighthouse mobile still 0.43–0.62.

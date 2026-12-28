@@ -22,6 +22,7 @@ const WRAPPERS = new Set([
   "RequireAdmin",
   "ErrorBoundary",
   "PageLoader",
+  "RoutePage",
   "Navigate",
   "Layout",
 ]);

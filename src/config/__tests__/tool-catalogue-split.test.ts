@@ -26,7 +26,7 @@ function routeComponents(app: string): Map<string, string> {
     const tail = chunk.slice(0, 1600);
     const tags = [...tail.matchAll(/<([A-Z]\w+)/g)]
       .map((m) => m[1])
-      .filter((t) => !["Suspense", "PageLoader", "Fragment"].includes(t));
+      .filter((t) => !["Suspense", "PageLoader", "RoutePage", "Fragment"].includes(t));
     if (tags.length) out.set(route, tags[0]);
   }
   return out;
