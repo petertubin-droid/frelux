@@ -24,12 +24,27 @@ export const fenceBlockCalculatorGuide: CalculatorGuide = {
       { label: "Boundary perimeter (30.48 m + 15.24 m) × 2", value: "91.44 m" },
       { label: "Fence height (5 courses × 0.235 m)", value: "1.175 m" },
       { label: "Total boundary wall face area", value: "107.44 m²" },
-      { label: "Standard block face area with 10 mm joint", value: "0.10125 m²" },
+      {
+        label: "Standard block face area with 10 mm joint",
+        value: "0.10125 m²",
+      },
       { label: "Net block count (107.44 ÷ 0.10125)", value: "1,061 blocks" },
-      { label: "Breakage and cutting allowance at 8 per cent", value: "85 blocks" },
-      { label: "Total blocks to order from supplier", value: "1,146 blocks (round to 1,150)" },
-      { label: "Bedding mortar cement (1 bag per 50 blocks)", value: "23 bags (50 kg Portland cement)" },
-      { label: "Sharp plaster and bedding sand", value: "4.2 m³ (one 5 tonne tipper truck)" },
+      {
+        label: "Breakage and cutting allowance at 8 per cent",
+        value: "85 blocks",
+      },
+      {
+        label: "Total blocks to order from supplier",
+        value: "1,146 blocks (round to 1,150)",
+      },
+      {
+        label: "Bedding mortar cement (1 bag per 50 blocks)",
+        value: "23 bags (50 kg Portland cement)",
+      },
+      {
+        label: "Sharp plaster and bedding sand",
+        value: "4.2 m³ (one 5 tonne tipper truck)",
+      },
     ],
     result:
       "So a 5 course perimeter fence on a full plot requires approximately 1,150 blocks (6 inch), 23 bags of cement for mortar bedding, and one 5 tonne tipper truck of sharp sand.",
@@ -38,7 +53,13 @@ export const fenceBlockCalculatorGuide: CalculatorGuide = {
   ratioTable: {
     caption:
       "Standard sandcrete block dimensions, coverage per square metre, and bedding mortar material requirements.",
-    columns: ["Block Type", "Block Face Dimensions", "Blocks per m²", "Cement per 100 Blocks", "Sand per 100 Blocks"],
+    columns: [
+      "Block Type",
+      "Block Face Dimensions",
+      "Blocks per m²",
+      "Cement per 100 Blocks",
+      "Sand per 100 Blocks",
+    ],
     rows: [
       [
         "6 Inch Hollow Sandcrete",
@@ -82,6 +103,11 @@ export const fenceBlockCalculatorGuide: CalculatorGuide = {
       question: "How many 6 inch blocks do I need for a 1 plot fence?",
       answer:
         "A full plot measures 100 ft by 50 ft, which is 30.48 m by 15.24 m and gives a perimeter of 91.44 m. A 6 inch block and a 9 inch block have the same face, 450 mm long and 225 mm high, so both take about 9.25 to 9.88 blocks per square metre of wall once the 10 mm joint is included. At five courses high, roughly 1.18 m, the wall area is about 107 m² and you need roughly 1,060 blocks before adding 5 to 10 per cent for breakage.",
+    },
+    {
+      question: "How many blocks do I need to fence a plot at 9 or 12 courses?",
+      answer:
+        "On a full 100 ft by 50 ft plot, 91.44 m of wall, with 6 inch blocks at a 1:4 mortar and 8% breakage: 9 courses (2.12 m high) is 193 m² of wall, 1,934 blocks, 15 bags of 50 kg cement and 1.96 m³ of sharp sand; 12 courses (2.82 m) is 258 m², 2,577 blocks, 19 bags and 2.61 m³. Five courses needs 1,074 blocks, so the count roughly doubles between a low boundary and a privacy wall.",
     },
     {
       question: "How many coaches high should a fence wall be?",

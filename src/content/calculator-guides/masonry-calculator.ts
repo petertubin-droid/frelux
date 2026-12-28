@@ -38,7 +38,11 @@ export const masonryCalculatorGuide: CalculatorGuide = {
   ratioTable: {
     caption:
       "Mortar mixes the calculator offers, and the block faces the engine carries for each standard. A thin bed adhesive is a different product with a 3 mm joint and is not interchangeable with cement mortar.",
-    columns: ["Mix (cement:sand)", "Typical use", "Blocks per m² (450 × 225, 12 mm joint)"],
+    columns: [
+      "Mix (cement:sand)",
+      "Typical use",
+      "Blocks per m² (450 × 225, 12 mm joint)",
+    ],
     rows: [
       ["1:3", "Engineering and below-ground blockwork", "9.13"],
       ["1:4", "Load-bearing walls, piers and lintel bearings", "9.13"],
@@ -56,6 +60,11 @@ export const masonryCalculatorGuide: CalculatorGuide = {
       question: "Does a 6 inch wall use fewer blocks than a 9 inch wall?",
       answer:
         "No. Both are 450 mm by 225 mm on the face, so both are 9.13 blocks per square metre. The 9 inch wall uses more mortar because its bed is wider, and that is the only difference in materials.",
+    },
+    {
+      question: "How many blocks will one bag of cement lay?",
+      answer:
+        "About 69 blocks on a 225 mm wall with a 1:6 mortar, and about 55 with a 1:4 mortar. A 10 m by 3 m wall is 30 m², which is 274 blocks and 0.61 m³ of net mortar; that mortar is 4 bags of 50 kg at 1:6 or 5 bags at 1:4, after the 1.33 dry factor. The count follows the joint volume of the blocks actually laid, so a thinner joint or a different block size moves it.",
     },
     {
       question: "How much mortar does a block wall need?",

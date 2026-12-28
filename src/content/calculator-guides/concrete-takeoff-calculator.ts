@@ -22,10 +22,16 @@ export const concreteTakeoffCalculatorGuide: CalculatorGuide = {
     steps: [
       { label: "Wet volume (6 × 4 × 0.15 m)", value: "3.6 m³" },
       { label: "Dry volume (3.6 × 1.54)", value: "5.544 m³" },
-      { label: "Cement (5.544 ÷ 7, in 0.03472 m³ bags)", value: "22.8, buy 23 bags" },
+      {
+        label: "Cement (5.544 ÷ 7, in 0.03472 m³ bags)",
+        value: "22.8, buy 23 bags",
+      },
       { label: "Sand (5.544 × 2 ÷ 7)", value: "1.58 m³" },
       { label: "Coarse aggregate (5.544 × 4 ÷ 7)", value: "3.17 m³" },
-      { label: "Rebar (21 × 6 m of Y12 at 0.888 kg/m)", value: "126 m, 111.9 kg" },
+      {
+        label: "Rebar (21 × 6 m of Y12 at 0.888 kg/m)",
+        value: "126 m, 111.9 kg",
+      },
     ],
     result:
       "The slab takes 23 bags of cement, about 1.6 m³ of sharp sand, 3.2 m³ of stone and 112 kg of 12 mm bar.",
@@ -45,7 +51,7 @@ export const concreteTakeoffCalculatorGuide: CalculatorGuide = {
     {
       question: "How many bags of cement are in one cubic metre of concrete?",
       answer:
-        "About 6.3 bags of 50 kg for 1:2:4, and about 8.1 bags for 1:1.5:3. These come from the 1.54 dry volume factor and a cement density of 1,440 kg per cubic metre. Round up per pour, not per cubic metre, so you do not buy a part bag for every metre.",
+        "About 6.3 bags of 50 kg for 1:2:4, 8.1 bags for 1:1.5:3 and 4.4 bags for 1:3:6. These come from the 1.54 dry volume factor and a cement density of 1,440 kg per cubic metre: 1.54 m³ of dry material per m³ of concrete, split between the parts of the mix, divided by 50 kg. A 1:3:6 mix has ten parts, so one part of cement is 0.154 m³ or 222 kg, which is 4.4 bags. Round up per pour, not per cubic metre, so you do not buy a part bag for every metre.",
     },
     {
       question: "Why multiply by 1.54?",
