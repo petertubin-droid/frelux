@@ -2928,7 +2928,12 @@ export function PresetCanvas({
               }
             }
             onSelect(room.id);
-            if (onRotateRoom) {
+            const fine =
+              lastPressType.current === "mouse" ||
+              lastPressType.current === "pen";
+            // Touch already toggled the turn grip on the second pointerDown;
+            // only toggle here for mouse/trackpad/pen so it never toggles twice.
+            if (fine && onRotateRoom) {
               setTurnGripFor((open) => (open === room.id ? null : room.id));
             }
           }}
