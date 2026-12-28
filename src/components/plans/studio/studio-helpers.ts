@@ -162,7 +162,10 @@ const ARROW_OWNING_ROLES =
  * or another dialog owns that key.
  */
 export function routesKeyToBoard(
-  event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "target">,
+  event: Pick<
+    KeyboardEvent,
+    "key" | "ctrlKey" | "metaKey" | "altKey" | "target"
+  >,
   context: {
     board: Element | null;
     studio: Element | null;
@@ -189,4 +192,86 @@ export function routesKeyToBoard(
   const resting =
     target === ownerDocument?.body || target === ownerDocument?.documentElement;
   return context.workspace && resting;
+}
+
+/** Where the pointer is on the plan, in metres, or null off the board. */
+export type BoardCursor = { x: number; y: number } | null;
+
+/**
+ * The pointer's place on the plan, kept outside React state. The board reports
+ * every pointer step; only the status bar listens, so a moving mouse redraws
+ * one line of text and not the whole studio (2026-12-28).
+ */
+export function createCursorStore() {
+  let current: BoardCursor = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: (): BoardCursor => current,
+    set(next: BoardCursor) {
+      if (
+        next === current ||
+        (next && current && next.x === current.x && next.y === current.y)
+      )
+        return;
+      current = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+export type CursorStore = ReturnType<typeof createCursorStore>;
+
+/** The keyboard shortcuts the studio answers, for the shortcuts sheet. */
+export function studioShortcuts(mod: string): {
+  group: string;
+  items: { keys: string; does: string }[];
+}[] {
+  return [
+    {
+      group: "Move and size a chosen room",
+      items: [
+        { keys: "Arrow keys", does: "Move it one grid step" },
+        { keys: "Shift + arrows", does: "Move it ten grid steps" },
+        {
+          keys: "Alt + arrows",
+          does: "Make it wider, narrower, longer or shorter",
+        },
+        {
+          keys: "M, or double click",
+          does: "Pick it up: it follows the pointer",
+        },
+        { keys: "Click or Enter", does: "Put a picked-up room down" },
+        {
+          keys: "Esc",
+          does: "Put a picked-up room back; else let the room go",
+        },
+      ],
+    },
+    {
+      group: "Turn, copy and remove",
+      items: [
+        { keys: "R / Shift + R", does: "Turn a quarter, one way or the other" },
+        { keys: "[ and ]", does: "Turn one degree (Shift: fifteen)" },
+        { keys: `${mod} + D`, does: "Duplicate it" },
+        { keys: "Delete", does: "Remove it" },
+      ],
+    },
+    {
+      group: "The drawing",
+      items: [
+        { keys: `${mod} + Z`, does: "Undo" },
+        { keys: `${mod} + Shift + Z`, does: "Redo" },
+        { keys: "?", does: "Show or hide this list" },
+        {
+          keys: "Esc, nothing chosen",
+          does: "Leave the full-screen workspace",
+        },
+      ],
+    },
+  ];
 }

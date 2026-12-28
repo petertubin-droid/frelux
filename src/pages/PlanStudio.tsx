@@ -103,6 +103,7 @@ import {
   isTypingTarget,
   lengthReadout,
   routesKeyToBoard,
+  createCursorStore,
   MOD_KEY,
   PRESET_GRID_LABEL,
   roomLabel,
@@ -345,6 +346,8 @@ import {
 
 import { useLanguage } from "@/lib/i18n";
 import { fill } from "@/lib/diaspora/display";
+import { StudioStatusBar } from "@/components/plans/studio/StudioStatusBar";
+import { StudioShortcutsSheet } from "@/components/plans/studio/StudioShortcutsSheet";
 
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
 
@@ -420,6 +423,9 @@ export default function PlanStudio() {
   const [drawingWall, setDrawingWall] = useState(false);
   /** A room picked up on the board (double click or M), and the M request. */
   const [carryingRoomId, setCarryingRoomId] = useState<string | null>(null);
+  /** The pointer's place on the plan, for the status bar; see createCursorStore. */
+  const [cursorStore] = useState(createCursorStore);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [carryRequest, setCarryRequest] = useState<{
     roomId: string;
     nonce: number;
@@ -1920,6 +1926,35 @@ export default function PlanStudio() {
     window.document.addEventListener("keydown", onKey, true);
     return () => window.document.removeEventListener("keydown", onKey, true);
   }, []);
+  // ? opens the shortcuts sheet from anywhere in the studio, or from the page
+  // body while the workspace has the screen (the sheet closes itself).
+  const shortcutsKeyContext = useRef({ workspace: false, open: false });
+  shortcutsKeyContext.current = {
+    workspace: boardView.workspace,
+    open: shortcutsOpen,
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey)
+        return;
+      if (shortcutsKeyContext.current.open || event.defaultPrevented) return;
+      const target = event.target;
+      if (!(target instanceof Element) || isTypingTarget(target)) return;
+      const studio = studioWindowRef.current;
+      const resting =
+        target === target.ownerDocument?.body ||
+        target === target.ownerDocument?.documentElement;
+      if (
+        !studio?.contains(target) &&
+        !(shortcutsKeyContext.current.workspace && resting)
+      )
+        return;
+      event.preventDefault();
+      setShortcutsOpen(true);
+    };
+    window.document.addEventListener("keydown", onKey);
+    return () => window.document.removeEventListener("keydown", onKey);
+  }, []);
 
   /**
    * Undo and redo from the keyboard, anywhere on the page except inside a
@@ -3241,6 +3276,7 @@ export default function PlanStudio() {
                       <PresetCanvas
                         carryRequest={carryRequest}
                         onCarryChange={setCarryingRoomId}
+                        onCursor={cursorStore.set}
                         magnet={magnet}
                         measurements={roomSizes ? "full" : "clean"}
                         floor={floor}
@@ -4489,6 +4525,26 @@ export default function PlanStudio() {
                 </HeldWhileDragging>
               </aside>
             </div>
+            {boardView.workspace ? (
+              <StudioStatusBar
+                cursor={cursorStore}
+                formatLength={lengthReadout}
+                chosen={
+                  selected
+                    ? `${roomLabel(selected)} · ${lengthReadout(selected.w)} × ${lengthReadout(selected.h)} · at ${lengthReadout(selected.x)}, ${lengthReadout(selected.y)}`
+                    : null
+                }
+                magnet={magnet}
+                floorLabel={`Floor ${floor + 1} of ${floors}`}
+                onShowShortcuts={() => setShortcutsOpen(true)}
+              />
+            ) : null}
+            {shortcutsOpen ? (
+              <StudioShortcutsSheet
+                mod={MOD_KEY}
+                onClose={() => setShortcutsOpen(false)}
+              />
+            ) : null}
           </div>
         </FeatureGate>
 

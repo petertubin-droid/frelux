@@ -250,6 +250,11 @@ export interface PresetCanvasProps {
    * on a laptop). A new nonce is a new request.
    */
   carryRequest?: { roomId: string; nonce: number } | null;
+  /**
+   * Where the pointer is on the plan in metres, on every pointer step over
+   * the board, and null when it leaves (the workspace's status bar).
+   */
+  onCursor?: (point: { x: number; y: number } | null) => void;
   /** A room was picked up (its id) or put down or put back (null). */
   onCarryChange?: (roomId: string | null) => void;
   /** The floor on the board. Rooms on other floors are not drawn. */
@@ -475,6 +480,7 @@ export function PresetCanvas({
   onDragCancel,
   carryRequest,
   onCarryChange,
+  onCursor,
   floor = 0,
   onSelectOpening,
   onMoveOpening,
@@ -1420,6 +1426,13 @@ export function PresetCanvas({
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
+    if (onCursor && event.pointerType !== "touch") {
+      const point = toPlan(event.clientX, event.clientY, captureFrame());
+      onCursor({
+        x: Math.round(point.x * 100) / 100,
+        y: Math.round(point.y * 100) / 100,
+      });
+    }
     if (carryRef.current) {
       carryTo(event.clientX, event.clientY);
       return;
@@ -3055,6 +3068,7 @@ export function PresetCanvas({
         }}
         onPointerDownCapture={onPointerDownCapture}
         onPointerMove={onPointerMove}
+        onPointerLeave={onCursor ? () => onCursor(null) : undefined}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerCancel}
         onLostPointerCapture={endDrag}
