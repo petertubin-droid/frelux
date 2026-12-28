@@ -13,7 +13,9 @@ import { fill } from "@/lib/diaspora/display";
 import {
   ArrowLeftRight,
   Crosshair,
+  DoorOpen,
   Spline,
+  Trash2,
   Waves,
   CornerDownRight,
 } from "lucide-react";
@@ -25,7 +27,7 @@ import {
   shapeSideName,
   type WallShapeKind,
 } from "@/lib/plans/wall-shape";
-import { wallLengthMm, type PresetWall } from "@/lib/plans/partition-walls";
+import { wallLengthMm, type PresetWall, type WallOpeningCategory } from "@/lib/plans/partition-walls";
 import type { UnitSystem } from "@/lib/international/units-display";
 
 export interface WallShapeDraft {
@@ -116,6 +118,11 @@ export interface WallShapeToolProps {
   draft: WallShapeDraft | null;
   onDraftChange: (draft: WallShapeDraft | null) => void;
   onApply: (draft: WallShapeDraft) => void;
+  onDeleteSpan?: (draft: WallShapeDraft) => void;
+  onAddOpeningInSpan?: (
+    draft: WallShapeDraft,
+    category: WallOpeningCategory,
+  ) => void;
   unitSystem?: UnitSystem;
   formatLength?: (metres: number) => string;
 }
@@ -125,6 +132,8 @@ export function WallShapeTool({
   draft,
   onDraftChange,
   onApply,
+  onDeleteSpan,
+  onAddOpeningInSpan,
   unitSystem = "metric",
   formatLength = (m) => `${m.toFixed(2)} m`,
 }: WallShapeToolProps) {
@@ -378,6 +387,61 @@ export function WallShapeTool({
           )}
         </p>
       )}
+      {(onDeleteSpan || onAddOpeningInSpan) &&
+        active.fromMm !== null &&
+        active.toMm !== null &&
+        Math.abs(active.toMm - active.fromMm) >= 50 && (
+          <div
+            data-wall-span-actions
+            className="mt-2 flex flex-wrap gap-1 border-t border-amber-300/70 pt-2 dark:border-amber-700/70"
+          >
+            <span className="w-full text-[11px] font-medium text-muted-foreground">
+              {t("Or for the marked stretch (A to B):")}
+            </span>
+            {onDeleteSpan && (
+              <button
+                type="button"
+                data-testid="delete-wall-span"
+                className={`${smallButton} border-destructive/40 text-destructive hover:bg-destructive/10`}
+                onClick={() => onDeleteSpan(active)}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                {t("Delete stretch")}
+              </button>
+            )}
+            {onAddOpeningInSpan && (
+              <>
+                <button
+                  type="button"
+                  data-testid="span-add-door"
+                  className={smallButton}
+                  onClick={() => onAddOpeningInSpan(active, "door")}
+                >
+                  <DoorOpen className="h-3.5 w-3.5" aria-hidden />
+                  {t("Door in stretch")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="span-add-window"
+                  className={smallButton}
+                  onClick={() => onAddOpeningInSpan(active, "window")}
+                >
+                  <DoorOpen className="h-3.5 w-3.5" aria-hidden />
+                  {t("Window in stretch")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="span-add-opening"
+                  className={smallButton}
+                  onClick={() => onAddOpeningInSpan(active, "opening")}
+                >
+                  <DoorOpen className="h-3.5 w-3.5" aria-hidden />
+                  {t("Opening in stretch")}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       <div className="mt-2 flex gap-1">
         <button
           type="button"

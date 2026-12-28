@@ -19,7 +19,9 @@ import {
 } from "@/lib/plans/preset-document";
 import {
   addOpeningToRoomWall,
+  addRoomInside,
   moveRoomWall,
+  promoteRoomWallToPartition,
   removeRoomWall,
   roomWallDepth,
   roomWallLabel,
@@ -37,6 +39,7 @@ export interface RoomWallPanelProps {
   /** The room chosen on the board, which the divide buttons cut. */
   selectedRoomId: string | null;
   onSelectRoom: (roomId: string) => void;
+  onMarkWallSpan?: (wallId: string) => void;
   unitSystem?: UnitSystem;
   marketCode?: string | null;
   commit: (
@@ -57,6 +60,7 @@ export function RoomWallPanel({
   onSelectKey,
   selectedRoomId,
   onSelectRoom,
+  onMarkWallSpan,
   unitSystem = "metric",
   marketCode,
   commit,
@@ -149,6 +153,24 @@ export function RoomWallPanel({
           >
             <Columns2 className="h-3.5 w-3.5" aria-hidden />
             Down
+          </button>
+          <button
+            type="button"
+            data-testid="add-room-inside"
+            className={smallButton}
+            aria-label={`Add a room inside ${room.name}`}
+            onClick={() => {
+              const res = addRoomInside(document, room.id);
+              if (!res.newRoomId) {
+                setNotice(res.reason ?? "Could not place a room inside.");
+                return;
+              }
+              setNotice(null);
+              commit(() => res.document, "add room inside");
+              onSelectRoom(res.newRoomId);
+            }}
+          >
+            Add inside
           </button>
         </div>
       )}
@@ -249,6 +271,34 @@ export function RoomWallPanel({
                 {label}
               </button>
             ))}
+            {onMarkWallSpan && (
+              <button
+                type="button"
+                data-testid="room-wall-mark-span"
+                className={smallButton}
+                aria-label="Mark a point-to-point stretch on this shared wall to delete, reshape or add openings"
+                onClick={() => {
+                  const promoted = promoteRoomWallToPartition(
+                    document,
+                    selected.key,
+                  );
+                  if (!promoted.wallId) {
+                    setNotice(
+                      promoted.reason ?? "Could not open this wall for span editing.",
+                    );
+                    return;
+                  }
+                  setNotice(null);
+                  if (promoted.document !== document) {
+                    commit(() => promoted.document, "promote shared wall");
+                  }
+                  onSelectKey(null);
+                  onMarkWallSpan(promoted.wallId);
+                }}
+              >
+                Mark span (A to B)
+              </button>
+            )}
             <button
               type="button"
               className={`${smallButton} text-destructive`}

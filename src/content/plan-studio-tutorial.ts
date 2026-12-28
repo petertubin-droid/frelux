@@ -76,7 +76,7 @@ export const PLAN_STUDIO_TUTORIAL: TutorialStep[] = [
     id: "board",
     title: "Select, move and resize on the board",
     desktop:
-      "Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. To turn it, double-click the selected room for a turning grip, or set the angle in the room panel. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.",
+      "Click a room to select it, then drag it to move. A selected room has eight grips: drag a corner or an edge to resize, and the opposite edge stays put. Double-click a wall or opening to edit it (or a room interior for its turn grip). Triple-click a room (or press M) to anchor-hold and move it, or set its angle in the room panel. Zoom with the buttons or Ctrl + wheel (a trackpad pinch works too) and, once zoomed, drag the empty grid to pan.",
     touch:
       "Tap a room to select it and drag it with one finger to move. Drag a corner or edge grip to resize; a magnified view in the corner shows exactly where it lands. To turn a room, double-tap it for a turning grip, or set the angle in the room panel. Pinch with two fingers to zoom; a pinch never moves a room, so it is safe to look closer mid-edit.",
     pro: "Rooms snap to a 50 mm grid (1 inch in imperial), so a dimension read off the board is a buildable dimension.",

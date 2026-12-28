@@ -32,6 +32,7 @@ import {
   placeCountedOpenings,
   PRESET_GRID_M,
   PRESET_MAX_ROOM_M,
+  roomNestedPair,
   roomRotationDeg,
   roomsOverlap,
   snapSigned,
@@ -181,6 +182,81 @@ function squareRoomWalls(
       }
     }
   }
+  // When one room sits inside another and shares an edge flush with the outer
+  // room (for example an ensuite tucked into a bedroom corner), surface that
+  // merged edge as a single shared RoomWall so it can be edited, opened or
+  // marked from A to B just like an adjacent partition.
+  const seenKeys = new Set(walls.map((w) => w.key));
+  for (let i = 0; i < rooms.length; i += 1) {
+    for (let j = i + 1; j < rooms.length; j += 1) {
+      const nested = roomNestedPair(rooms[i], rooms[j]);
+      if (!nested) continue;
+      const { outer, inner } = nested;
+      const pushNested = (
+        axis: RoomWallAxis,
+        at: number,
+        from: number,
+        to: number,
+        innerFirst: boolean,
+      ) => {
+        if (to - from <= EPS) return;
+        const beforeIds = innerFirst ? [inner.id] : [outer.id];
+        const afterIds = innerFirst ? [outer.id] : [inner.id];
+        const key = `${axis === "vertical" ? "v" : "h"}:${floor}:n:${outer.id}|${inner.id}:${r3(at)}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        const ends =
+          axis === "vertical"
+            ? [
+                toFramePoint({ x: at, y: from }, -frameDeg),
+                toFramePoint({ x: at, y: to }, -frameDeg),
+              ]
+            : [
+                toFramePoint({ x: from, y: at }, -frameDeg),
+                toFramePoint({ x: to, y: at }, -frameDeg),
+              ];
+        walls.push({
+          key,
+          floor,
+          axis,
+          at: r3(at),
+          from: r3(from),
+          to: r3(to),
+          before: beforeIds,
+          after: afterIds,
+          frameDeg: r3(frameDeg),
+          x1: ends[0].x,
+          y1: ends[0].y,
+          x2: ends[1].x,
+          y2: ends[1].y,
+        });
+      };
+      // Shared flush outer walls
+      if (Math.abs(inner.x - outer.x) < EPS)
+        pushNested("vertical", outer.x, inner.y, inner.y + inner.h, false);
+      if (Math.abs(inner.x + inner.w - (outer.x + outer.w)) < EPS)
+        pushNested("vertical", outer.x + outer.w, inner.y, inner.y + inner.h, true);
+      if (Math.abs(inner.y - outer.y) < EPS)
+        pushNested("horizontal", outer.y, inner.x, inner.x + inner.w, false);
+      if (Math.abs(inner.y + inner.h - (outer.y + outer.h)) < EPS)
+        pushNested("horizontal", outer.y + outer.h, inner.x, inner.x + inner.w, true);
+      // Inner room's interior partition walls that stand strictly inside outer
+      if (inner.x > outer.x + EPS && inner.x < outer.x + outer.w - EPS)
+        pushNested("vertical", inner.x, inner.y, inner.y + inner.h, false);
+      if (
+        inner.x + inner.w > outer.x + EPS &&
+        inner.x + inner.w < outer.x + outer.w - EPS
+      )
+        pushNested("vertical", inner.x + inner.w, inner.y, inner.y + inner.h, true);
+      if (inner.y > outer.y + EPS && inner.y < outer.y + outer.h - EPS)
+        pushNested("horizontal", inner.y, inner.x, inner.x + inner.w, false);
+      if (
+        inner.y + inner.h > outer.y + EPS &&
+        inner.y + inner.h < outer.y + outer.h - EPS
+      )
+        pushNested("horizontal", inner.y + inner.h, inner.x, inner.x + inner.w, true);
+    }
+  }
   return walls;
 }
 
@@ -272,7 +348,7 @@ function moveIsSound(
     if (room.w > PRESET_MAX_ROOM_M + EPS || room.h > PRESET_MAX_ROOM_M + EPS)
       return false;
     for (const other of onFloor) {
-      if (other.id !== room.id && roomsOverlap(room, other)) return false;
+      if (other.id !== room.id && roomsOverlap(room, other) && !roomNestedPair(room, other)) return false;
     }
   }
   return true;
@@ -749,6 +825,130 @@ function removeRoomWallInFrame(
         .filter((room) => room.id !== b.id)
         .map((room) => (room.id === a.id ? fitOpeningsToRoom(merged) : room)),
     },
+    reason: null,
+  };
+}
+
+
+/**
+ * Promote a shared/merged room wall to an editable partition wall spanning the
+ * exact same endpoints, so the user can mark point A to point B along it and
+ * delete a stretch, reshape it (shift/bend/curve), or add openings inside that
+ * marked length. Reuses an existing matching partition if one already lies on
+ * those exact endpoints. Because `withPartitions` skips stretches shared with a
+ * room wall, promoting never double-counts material quantities.
+ */
+export function promoteRoomWallToPartition(
+  document: PresetDocument,
+  key: string,
+): { document: PresetDocument; wallId: string | null; reason: string | null } {
+  const wall = findRoomWall(document, key);
+  if (!wall) {
+    return { document, wallId: null, reason: "That wall is no longer there." };
+  }
+  const existing = document.partitions ?? [];
+  const samePt = (ax: number, ay: number, bx: number, by: number) =>
+    Math.hypot(ax - bx, ay - by) < 0.02;
+  const match = existing.find(
+    (part) =>
+      (part.floor ?? 0) === wall.floor &&
+      ((samePt(part.x1, part.y1, wall.x1, wall.y1) &&
+        samePt(part.x2, part.y2, wall.x2, wall.y2)) ||
+        (samePt(part.x1, part.y1, wall.x2, wall.y2) &&
+          samePt(part.x2, part.y2, wall.x1, wall.y1))),
+  );
+  if (match) {
+    return { document, wallId: match.id, reason: null };
+  }
+  const wallLen = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+  if (wallLen < 0.3) {
+    return {
+      document,
+      wallId: null,
+      reason: "That wall is too short to mark a stretch on.",
+    };
+  }
+  let seq = 1;
+  const used = new Set(existing.map((p) => p.id));
+  while (used.has(`w${seq}`)) seq += 1;
+  const id = `w${seq}`;
+  const thicknessMm = document.walls?.internalThicknessMm ?? 150;
+  const heightM = Math.max(
+    ...document.rooms
+      .filter((r) => wall.before.includes(r.id) || wall.after.includes(r.id))
+      .map((r) => r.ceilingM),
+    2.7,
+  );
+  const partition = {
+    id,
+    x1: r3(wall.x1),
+    y1: r3(wall.y1),
+    x2: r3(wall.x2),
+    y2: r3(wall.y2),
+    thicknessMm,
+    heightMm: Math.round(heightM * 1000),
+    floor: wall.floor,
+    openings: [],
+  };
+  return {
+    document: { ...document, partitions: [...existing, partition] },
+    wallId: id,
+    reason: null,
+  };
+}
+
+
+/**
+ * Place a new smaller room cleanly inside an existing outer room, flush with
+ * its top-left corner so both edges merge into shared walls immediately.
+ * Refuses when the outer room is too small to fit a usable room inside it.
+ */
+export function addRoomInside(
+  document: PresetDocument,
+  outerRoomId: string,
+  options: {
+    id?: string;
+    name?: string;
+    spaceType?: PresetRoom["spaceType"];
+  } = {},
+): { document: PresetDocument; newRoomId: string | null; reason: string | null } {
+  const outer = document.rooms.find((r) => r.id === outerRoomId);
+  if (!outer) {
+    return { document, newRoomId: null, reason: "That room is no longer there." };
+  }
+  const spaceType = options.spaceType ?? "bathroom";
+  const minInner = 1.2;
+  const maxW = Math.floor((outer.w - 0.6) / PRESET_GRID_M) * PRESET_GRID_M;
+  const maxH = Math.floor((outer.h - 0.6) / PRESET_GRID_M) * PRESET_GRID_M;
+  if (maxW < minInner - EPS || maxH < minInner - EPS) {
+    return {
+      document,
+      newRoomId: null,
+      reason: `${outer.name} is too small to place another room inside it.`,
+    };
+  }
+  const snapDown = (v: number) => Math.round(v / PRESET_GRID_M) * PRESET_GRID_M;
+  const w = r3(Math.max(minInner, Math.min(maxW, snapDown(Math.min(2.1, outer.w * 0.45)))));
+  const h = r3(Math.max(minInner, Math.min(maxH, snapDown(Math.min(2.1, outer.h * 0.45)))));
+  const id = options.id ?? nextRoomId();
+  const baseName = options.name ?? (spaceType === "bathroom" ? "Ensuite" : "Inner Room");
+  const inner: PresetRoom = {
+    id,
+    name: baseName,
+    spaceType,
+    x: outer.x,
+    y: outer.y,
+    w,
+    h,
+    ceilingM: outer.ceilingM,
+    floor: floorOf(outer),
+    rotationDeg: roomRotationDeg(outer),
+    doors: 1,
+    windows: 0,
+  };
+  return {
+    document: { ...document, rooms: [...document.rooms, inner] },
+    newRoomId: id,
     reason: null,
   };
 }

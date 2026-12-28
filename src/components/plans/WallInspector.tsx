@@ -36,6 +36,8 @@ import {
 import {
   WALL_SECTION_MIN_BEND_MM,
   WALL_SHAPE_LABELS,
+  addOpeningInWallSection,
+  deleteWallSection,
   reshapeWallSection,
   shapeOf,
   straightenShape,
@@ -570,6 +572,38 @@ export function WallInspector({
                       result.wallIds.includes(entry.id) && shapeOf(entry),
                   )?.id ?? result.wallIds[0];
                 if (shaped) onSelectWall(shaped);
+              }}
+              onDeleteSpan={(draft) => {
+                if (draft.fromMm === null || draft.toMm === null) return;
+                const result = deleteWallSection(document, {
+                  wallId: draft.wallId,
+                  fromMm: draft.fromMm,
+                  toMm: draft.toMm,
+                });
+                if (!result.ok) {
+                  setShapeMessage(t(result.reason ?? "Could not delete that stretch."));
+                  return;
+                }
+                setShapeMessage(null);
+                commit(() => result.document, "delete wall stretch");
+                onShapeDraftChange(null);
+                onSelectWall(result.wallIds[0] ?? null);
+              }}
+              onAddOpeningInSpan={(draft, category) => {
+                if (draft.fromMm === null || draft.toMm === null) return;
+                const result = addOpeningInWallSection(document, {
+                  wallId: draft.wallId,
+                  fromMm: draft.fromMm,
+                  toMm: draft.toMm,
+                  category,
+                });
+                if (!result.ok) {
+                  setShapeMessage(t(result.reason ?? "Could not add an opening there."));
+                  return;
+                }
+                setShapeMessage(null);
+                commit(() => result.document, `add ${category} in wall stretch`);
+                onShapeDraftChange(null);
               }}
             />
           )}

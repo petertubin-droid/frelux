@@ -32,13 +32,16 @@ import {
   WALL_MIN_LENGTH_M,
   WALL_OPENING_NIB_MM,
   distanceToWall,
+  addWallOpening,
   findWall,
   joinWallWithNeighbours,
+  removeWall,
   wallArc,
   wallLengthMm,
   wallRunLengthM,
   type PresetWall,
   type PresetWallOpening,
+  type WallOpeningCategory,
 } from "./partition-walls";
 
 export type WallShapeKind = "shift" | "bend" | "curve";
@@ -604,5 +607,209 @@ export function straightenShape(
     document: joined,
     wallIds: survivor ? [survivor.id] : [first.id],
     group,
+  };
+}
+
+
+export interface WallSectionSpanResult {
+  ok: boolean;
+  reason?: string;
+  document: PresetDocument;
+  wallIds: string[];
+  droppedOpenings?: number;
+}
+
+/**
+ * Delete (cut out) a marked stretch [fromMm, toMm] of a partition wall,
+ * leaving clean left/right wall segments and an open pass-through between
+ * point A and point B. When the whole wall is selected, removes the wall.
+ */
+export function deleteWallSection(
+  document: PresetDocument,
+  request: { wallId: string; fromMm: number; toMm: number },
+): WallSectionSpanResult {
+  const wall = findWall(document, request.wallId);
+  if (!wall) {
+    return {
+      ok: false,
+      reason: "That wall is no longer on the plan.",
+      document,
+      wallIds: [],
+    };
+  }
+  const lengthMm = wallLengthMm(wall);
+  const rawA = Math.min(request.fromMm, request.toMm);
+  const rawB = Math.max(request.fromMm, request.toMm);
+  const fromMm = Math.max(0, Math.min(lengthMm, Math.round(rawA)));
+  const toMm = Math.max(0, Math.min(lengthMm, Math.round(rawB)));
+  if (toMm - fromMm < 50) {
+    return {
+      ok: false,
+      reason: "Mark a stretch at least 50 mm long before deleting it.",
+      document,
+      wallIds: [wall.id],
+    };
+  }
+  const minPieceMm = Math.round(WALL_MIN_LENGTH_M * 1000);
+  const keepLeft = fromMm >= minPieceMm;
+  const keepRight = lengthMm - toMm >= minPieceMm;
+
+  // Deleting the whole wall
+  if (!keepLeft && !keepRight) {
+    return {
+      ok: true,
+      document: removeWall(document, wall.id),
+      wallIds: [],
+      droppedOpenings: (wall.openings ?? []).length,
+    };
+  }
+
+  const { ux, uy } = unit(wall);
+  const existingOpenings = wall.openings ?? [];
+  const crossesCut = existingOpenings.some((o) => {
+    const start = o.offsetMm;
+    const end = o.offsetMm + o.widthMm;
+    return (
+      (keepLeft && start < fromMm && end > fromMm) ||
+      (keepRight && start < toMm && end > toMm)
+    );
+  });
+  if (crossesCut) {
+    return {
+      ok: false,
+      reason:
+        "A door or window crosses one of your marked points. Move A or B clear of the opening first.",
+      document,
+      wallIds: [wall.id],
+    };
+  }
+
+  const partitions = document.partitions ?? [];
+  const usedIds = new Set(partitions.map((p) => p.id));
+  const nextId = () => {
+    let n = 1;
+    while (usedIds.has(`${wall.id}-s${n}`) || usedIds.has(`w${n}`)) n += 1;
+    const candidate = `${wall.id}-s${n}`;
+    usedIds.add(candidate);
+    return candidate;
+  };
+
+  const pieces: PresetWall[] = [];
+  let keptOpenings = 0;
+
+  if (keepLeft) {
+    const leftOpenings = existingOpenings.filter(
+      (o) => o.offsetMm + o.widthMm <= fromMm + 1,
+    );
+    keptOpenings += leftOpenings.length;
+    const left: PresetWall = {
+      ...wall,
+      x2: round3(wall.x1 + ux * (fromMm / 1000)),
+      y2: round3(wall.y1 + uy * (fromMm / 1000)),
+      openings: leftOpenings,
+    };
+    delete left.sagittaMm;
+    delete left.shape;
+    pieces.push(left);
+  }
+
+  if (keepRight) {
+    const rightStart = toMm / 1000;
+    const rightOpenings = existingOpenings
+      .filter((o) => o.offsetMm >= toMm - 1)
+      .map((o) => ({ ...o, offsetMm: Math.max(0, o.offsetMm - toMm) }));
+    keptOpenings += rightOpenings.length;
+    const right: PresetWall = {
+      ...wall,
+      id: keepLeft ? nextId() : wall.id,
+      x1: round3(wall.x1 + ux * rightStart),
+      y1: round3(wall.y1 + uy * rightStart),
+      openings: rightOpenings,
+    };
+    delete right.sagittaMm;
+    delete right.shape;
+    pieces.push(right);
+  }
+
+  const at = partitions.findIndex((p) => p.id === wall.id);
+  const next = [
+    ...partitions.slice(0, at),
+    ...pieces,
+    ...partitions.slice(at + 1),
+  ];
+  return {
+    ok: true,
+    document: { ...document, partitions: next },
+    wallIds: pieces.map((p) => p.id),
+    droppedOpenings: Math.max(0, existingOpenings.length - keptOpenings),
+  };
+}
+
+/**
+ * Add a door, window or open archway centered precisely inside the marked
+ * stretch [fromMm, toMm] of a partition wall.
+ */
+export function addOpeningInWallSection(
+  document: PresetDocument,
+  request: {
+    wallId: string;
+    fromMm: number;
+    toMm: number;
+    category: WallOpeningCategory;
+  },
+): WallSectionSpanResult {
+  const wall = findWall(document, request.wallId);
+  if (!wall) {
+    return {
+      ok: false,
+      reason: "That wall is no longer on the plan.",
+      document,
+      wallIds: [],
+    };
+  }
+  const lengthMm = wallLengthMm(wall);
+  const fromMm = Math.max(0, Math.min(lengthMm, Math.round(Math.min(request.fromMm, request.toMm))));
+  const toMm = Math.max(0, Math.min(lengthMm, Math.round(Math.max(request.fromMm, request.toMm))));
+  const spanMm = toMm - fromMm;
+  const minOpeningMm = 300;
+  if (spanMm < minOpeningMm) {
+    return {
+      ok: false,
+      reason: `Mark a stretch at least ${minOpeningMm} mm wide for a ${request.category}.`,
+      document,
+      wallIds: [wall.id],
+    };
+  }
+  const widthMm = Math.max(
+    minOpeningMm,
+    Math.min(
+      request.category === "window" ? 1200 : request.category === "opening" ? spanMm : 900,
+      spanMm,
+    ),
+  );
+  const offsetMm = Math.max(
+    WALL_OPENING_NIB_MM,
+    Math.min(
+      lengthMm - widthMm - WALL_OPENING_NIB_MM,
+      Math.round(fromMm + (spanMm - widthMm) / 2),
+    ),
+  );
+  const nextDoc = addWallOpening(document, wall.id, {
+    category: request.category,
+    widthMm,
+    offsetMm,
+  });
+  if (nextDoc === document) {
+    return {
+      ok: false,
+      reason: `A ${request.category} does not fit inside that marked stretch (check clear wall nibs or nearby openings).`,
+      document,
+      wallIds: [wall.id],
+    };
+  }
+  return {
+    ok: true,
+    document: nextDoc,
+    wallIds: [wall.id],
   };
 }

@@ -1022,6 +1022,7 @@ export interface PresetIssue {
   code:
     | "no-rooms"
     | "overlap"
+    | "nested-room"
     | "too-small"
     | "too-large"
     | "ceiling-out-of-range"
@@ -1270,6 +1271,54 @@ export function roomsOverlap(a: PresetRoom, b: PresetRoom): boolean {
   const dx = overlaps1D(a.x, a.x + a.w, b.x, b.x + b.w);
   const dy = overlaps1D(a.y, a.y + a.h, b.y, b.y + b.h);
   return dx > 0.001 && dy > 0.001;
+}
+
+/**
+ * True when `inner` sits wholly inside (or flush with the walls of) `outer`,
+ * with strictly smaller floor area (e.g., an ensuite inside a bedroom or a
+ * store inside a kitchen). Works for both square and rotated rooms.
+ */
+export function roomContains(
+  outer: PresetRoom,
+  inner: PresetRoom,
+  tolerance = 0.001,
+): boolean {
+  const outerArea = outer.w * outer.h;
+  const innerArea = inner.w * inner.h;
+  if (outerArea <= innerArea + tolerance) return false;
+  if (roomRotationDeg(outer) === 0 && roomRotationDeg(inner) === 0) {
+    return (
+      inner.x >= outer.x - tolerance &&
+      inner.y >= outer.y - tolerance &&
+      inner.x + inner.w <= outer.x + outer.w + tolerance &&
+      inner.y + inner.h <= outer.y + outer.h + tolerance
+    );
+  }
+  const cx = outer.x + outer.w / 2;
+  const cy = outer.y + outer.h / 2;
+  const rad = (-roomRotationDeg(outer) * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return roomCorners(inner).every((corner) => {
+    const dx = corner.x - cx;
+    const dy = corner.y - cy;
+    const lx = dx * cos - dy * sin;
+    const ly = dx * sin + dy * cos;
+    return (
+      Math.abs(lx) <= outer.w / 2 + tolerance &&
+      Math.abs(ly) <= outer.h / 2 + tolerance
+    );
+  });
+}
+
+/** Return the enclosing/nested pair when one room sits inside the other. */
+export function roomNestedPair(
+  a: PresetRoom,
+  b: PresetRoom,
+): { outer: PresetRoom; inner: PresetRoom } | null {
+  if (roomContains(a, b)) return { outer: a, inner: b };
+  if (roomContains(b, a)) return { outer: b, inner: a };
+  return null;
 }
 
 /**
@@ -1523,11 +1572,28 @@ export function internalWallRun(rooms: PresetRoom[]): number {
   const ys = [
     ...new Set(rooms.flatMap((r) => [clean(r.y), clean(r.y + r.h)])),
   ].sort((a, b) => a - b);
-  const ownerAt = (x: number, y: number) =>
-    rooms.findIndex(
-      (room) =>
-        x > room.x && x < room.x + room.w && y > room.y && y < room.y + room.h,
-    );
+  const ownerAt = (x: number, y: number) => {
+    // Pick the smallest containing room so a room placed inside another room
+    // keeps its own interior partitions counted once.
+    let best = -1;
+    let bestArea = Infinity;
+    for (let idx = 0; idx < rooms.length; idx += 1) {
+      const room = rooms[idx];
+      if (
+        x > room.x &&
+        x < room.x + room.w &&
+        y > room.y &&
+        y < room.y + room.h
+      ) {
+        const area = room.w * room.h;
+        if (area < bestArea) {
+          bestArea = area;
+          best = idx;
+        }
+      }
+    }
+    return best;
+  };
 
   let run = 0;
   for (let i = 0; i < xs.length - 1; i += 1) {
@@ -1754,12 +1820,22 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
     }
     for (let j = i + 1; j < rooms.length; j += 1) {
       if (roomsOverlap(room, rooms[j])) {
-        issues.push({
-          level: "error",
-          code: "overlap",
-          message: `${where}${room.name} and ${rooms[j].name} overlap. Two rooms cannot share floor area, or the area is counted twice.`,
-          roomIds: [room.id, rooms[j].id],
-        });
+        const nested = roomNestedPair(room, rooms[j]);
+        if (nested) {
+          issues.push({
+            level: "warning",
+            code: "nested-room",
+            message: `${where}${nested.inner.name} sits inside ${nested.outer.name}. Shared merged walls are counted once; floor area follows the outer footprint.`,
+            roomIds: [nested.outer.id, nested.inner.id],
+          });
+        } else {
+          issues.push({
+            level: "error",
+            code: "overlap",
+            message: `${where}${room.name} and ${rooms[j].name} overlap. Two rooms cannot share floor area, or the area is counted twice.`,
+            roomIds: [room.id, rooms[j].id],
+          });
+        }
       }
     }
   }

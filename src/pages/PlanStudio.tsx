@@ -66,6 +66,7 @@ import {
 } from "lucide-react";
 import {
   shapeDraftWithPoint,
+  startShapeDraft,
   shapePreview,
   type WallShapeDraft,
 } from "@/components/plans/WallShapeTool";
@@ -4364,6 +4365,18 @@ export default function PlanStudio() {
                     onSelectRoom={(roomId) => {
                       setSelectedRoomWallKey(null);
                       setSelectedId(roomId);
+                    }}
+                    onMarkWallSpan={(wallId) => {
+                      setSelectedRoomWallKey(null);
+                      setSelectedId(null);
+                      setSelectedOpeningId(null);
+                      setSelectedFurnitureId(null);
+                      setSelectedWallId(wallId);
+                      setSelectedWallOpeningId(null);
+                      setPlacingOpening(false);
+                      setDrawingWall(false);
+                      setDrawingCurve(false);
+                      setShapeDraft(startShapeDraft(wallId, "shift"));
                     }}
                     unitSystem={unitSystem}
                     marketCode={marketCode}

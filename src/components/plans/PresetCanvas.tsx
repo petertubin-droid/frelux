@@ -52,6 +52,7 @@ import {
   PRESET_GRID_M,
   roomArea,
   roomCentre,
+  roomContains,
   roomRotationDeg,
   roomOpenings,
   countedOpenings,
@@ -539,7 +540,7 @@ export function PresetCanvas({
    * angle field and the [ and ] keys still turn a room without it.
    */
   const [turnGripFor, setTurnGripFor] = useState<string | null>(null);
-  const lastRoomPress = useRef<{ roomId: string; at: number } | null>(null);
+  const lastRoomPress = useRef<{ roomId: string; at: number; count: number } | null>(null);
   useEffect(() => {
     if (turnGripFor && turnGripFor !== selectedId) setTurnGripFor(null);
   }, [selectedId, turnGripFor]);
@@ -548,7 +549,7 @@ export function PresetCanvas({
    * A room picked up and carried (2026-12-26). On a laptop a drag is a held
    * button or a held trackpad, which tires the hand over a long plan; a CAD
    * draughtsman picks a thing up, moves the pointer and clicks where it goes.
-   * A double click on a room (mouse, trackpad or pen) or M on the keyboard
+   * A triple tap/click on a room (mouse, trackpad, pen or touch) or M on the keyboard
    * picks it up: its centre follows the pointer on the grid, a click puts it
    * down as one undo step, and Escape puts it back where it was.
    */
@@ -2014,10 +2015,18 @@ export function PresetCanvas({
     Math.max(0.08, wallSpec.internalThicknessMm / 1000),
   );
   const openingCutM = exteriorM + 0.03;
-  const roomsInOrder = [
-    ...rooms.filter((room) => room.id !== selectedId),
-    ...rooms.filter((room) => room.id === selectedId),
-  ];
+  // Draw enclosing/larger rooms before nested inner rooms so a room placed
+  // inside another room stays visible and clickable even when the outer room
+  // is selected.
+  const roomsInOrder = [...rooms].sort((a, b) => {
+    if (roomContains(a, b)) return -1;
+    if (roomContains(b, a)) return 1;
+    const areaDiff = b.w * b.h - a.w * a.h;
+    if (Math.abs(areaDiff) > 0.001) return areaDiff;
+    if (a.id === selectedId && b.id !== selectedId) return 1;
+    if (b.id === selectedId && a.id !== selectedId) return -1;
+    return 0;
+  });
   /**
    * While a drag is under way, only what it moves is drawn again (Plan Studio,
    * 2026-12-24). Every pointer step re-drew every room's floor, walls, doors,
@@ -2434,6 +2443,11 @@ export function PresetCanvas({
                   onSelect(room.id);
                   onSelectOpening?.(room.id, opening.id);
                 }}
+                onDoubleClick={(event) => {
+                  event.stopPropagation();
+                  onSelect(room.id);
+                  onSelectOpening?.(room.id, opening.id);
+                }}
                 onKeyDown={(event) => {
                   const arrow = ARROW_DIRECTION[event.key];
                   if (arrow && onPlaceOpening) {
@@ -2826,23 +2840,36 @@ export function PresetCanvas({
             const now = performance.now();
             const last = lastRoomPress.current;
             lastPressType.current = event.pointerType ?? "";
-            pressMoved.current = false;
+            const withinStreak =
+              last !== null &&
+              last.roomId === room.id &&
+              now - last.at < TRIPLE_TAP_MS;
+            const count = withinStreak ? last.count + 1 : 1;
             const finePointer =
               event.pointerType === "mouse" || event.pointerType === "pen";
+            if (count >= 3 && !pressMoved.current) {
+              // Triple tap/click: anchor-hold and carry the room.
+              lastRoomPress.current = null;
+              event.stopPropagation();
+              event.preventDefault();
+              beginCarry(room.id);
+              carryTo(event.clientX, event.clientY);
+              return;
+            }
+            pressMoved.current = false;
             if (
               onRotateRoom &&
-              // A mouse or pen double click picks the room up instead (see
-              // carry); a finger's double tap still brings the turn grip.
               !finePointer &&
-              last &&
-              last.roomId === room.id &&
-              now - last.at < DOUBLE_TAP_MS &&
+              count === 2 &&
+              now - (last?.at ?? 0) < DOUBLE_TAP_MS &&
               room.id === selectedId
             ) {
-              lastRoomPress.current = null;
+              // Touch double-tap still brings the turn grip while staying open
+              // to a third tap for anchor-hold carry.
+              lastRoomPress.current = { roomId: room.id, at: now, count };
               setTurnGripFor((open) => (open === room.id ? null : room.id));
             } else {
-              lastRoomPress.current = { roomId: room.id, at: now };
+              lastRoomPress.current = { roomId: room.id, at: now, count };
             }
             beginRoomDrag(event, room);
           }}
@@ -2853,21 +2880,57 @@ export function PresetCanvas({
           aria-label={`Select ${room.name.trim() || "unnamed room"}`}
           aria-pressed={selected}
           onClick={(event) => {
-            // The pointerdown already selected it; this keeps the click
-            // from reaching the board and undoing that.
             event.stopPropagation();
+            if (event.detail >= 3 && !pressMoved.current && !carryRef.current) {
+              lastRoomPress.current = null;
+              beginCarry(room.id);
+              carryTo(event.clientX, event.clientY);
+              return;
+            }
             onSelect(room.id);
           }}
           onDoubleClick={(event) => {
-            // A trackpad's tap-and-drag also ends in a double click: a press
-            // that moved the room was a drag, not a request to pick it up.
-            const fine =
-              lastPressType.current === "mouse" ||
-              lastPressType.current === "pen";
-            if (!fine || pressMoved.current) return;
+            // Double tap/click is strictly for editing walls or openings,
+            // never for anchoring and moving the room. Triple tap/click
+            // (or pressing M) picks the room up to carry it.
             event.stopPropagation();
-            beginCarry(room.id);
-            carryTo(event.clientX, event.clientY);
+            if (pressMoved.current) return;
+            if (onSelectRoomWall && roomWalls.length > 0) {
+              const point = toPlan(event.clientX, event.clientY, captureFrame());
+              let nearest: RoomWall | null = null;
+              let bestDist = 0.45;
+              for (const rw of roomWalls) {
+                if (!rw.before.includes(room.id) && !rw.after.includes(room.id)) {
+                  continue;
+                }
+                const dx = rw.x2 - rw.x1;
+                const dy = rw.y2 - rw.y1;
+                const lenSq = dx * dx + dy * dy;
+                const t =
+                  lenSq > 0
+                    ? Math.max(
+                        0,
+                        Math.min(1, ((point.x - rw.x1) * dx + (point.y - rw.y1) * dy) / lenSq),
+                      )
+                    : 0;
+                const dist = Math.hypot(
+                  point.x - (rw.x1 + dx * t),
+                  point.y - (rw.y1 + dy * t),
+                );
+                if (dist <= bestDist) {
+                  bestDist = dist;
+                  nearest = rw;
+                }
+              }
+              if (nearest) {
+                onSelectRoomWall(nearest.key);
+                return;
+              }
+            }
+            onSelect(room.id);
+            if (onRotateRoom) {
+              setTurnGripFor((open) => (open === room.id ? null : room.id));
+            }
           }}
           onKeyDown={(event) => {
             if (
@@ -3255,7 +3318,14 @@ export function PresetCanvas({
                         onPointerDown={(event) =>
                           beginRoomWallDrag(event, wall)
                         }
-                        onClick={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectRoomWall?.(wall.key);
+                        }}
+                        onDoubleClick={(event) => {
+                          event.stopPropagation();
+                          onSelectRoomWall?.(wall.key);
+                        }}
                       />
                     ))}
                   </g>
@@ -3301,6 +3371,10 @@ export function PresetCanvas({
                         strokeWidth={Math.max(thickness, 0.22)}
                         style={{ cursor: "move" }}
                         onPointerDown={(event) => beginWallDrag(event, wall)}
+                        onDoubleClick={(event) => {
+                          event.stopPropagation();
+                          onSelectWall?.(wall.id);
+                        }}
                       />
                     ) : (
                       <line
@@ -3313,6 +3387,10 @@ export function PresetCanvas({
                         strokeLinecap="butt"
                         style={{ cursor: "move" }}
                         onPointerDown={(event) => beginWallDrag(event, wall)}
+                        onDoubleClick={(event) => {
+                          event.stopPropagation();
+                          onSelectWall?.(wall.id);
+                        }}
                       />
                     )}
                     {/* A curved piece is drawn as its true arc. */}
@@ -3388,6 +3466,11 @@ export function PresetCanvas({
                           }}
                           onClick={(event) => {
                             if (onSelectWallOpening) event.stopPropagation();
+                          }}
+                          onDoubleClick={(event) => {
+                            if (!onSelectWallOpening) return;
+                            event.stopPropagation();
+                            onSelectWallOpening(wall.id, opening.id);
                           }}
                           onKeyDown={(event) => {
                             if (!onSelectWallOpening) return;
@@ -4320,6 +4403,8 @@ export const LOUPE_ZOOM = 2.5;
 export const LOUPE_COPY_MS = 120;
 /** Two presses on a room this close together are a double tap. */
 const DOUBLE_TAP_MS = 350;
+/** Three presses on a room this close together anchor-hold and carry it. */
+const TRIPLE_TAP_MS = 550;
 
 const HANDLE_NAMES: Record<ResizeHandle, string> = {
   n: "top edge",

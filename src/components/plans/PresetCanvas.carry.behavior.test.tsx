@@ -1,11 +1,10 @@
 /**
  * Picking a room up and carrying it on a laptop (2026-12-26).
  *
- * A double click with a mouse, trackpad or pen (or M on the keyboard) picks
- * the chosen room up; its centre follows the pointer on the grid, a click puts
- * it down as one edit and Escape puts it back. A trackpad tap-and-drag, which
- * also ends in a double click, stays a plain drag, and a finger's double tap
- * still brings out the turn grip.
+ * Double click/tap edits walls, openings or the room's turn grip and never
+ * anchors the room. Triple click/tap (or M on the keyboard) picks the chosen
+ * room up; its centre follows the pointer on the grid, a click puts it down
+ * as one edit and Escape puts it back.
  */
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
@@ -134,6 +133,18 @@ function doubleClick(target: Element, at: { clientX: number; clientY: number }) 
   fireEvent.doubleClick(target, at);
 }
 
+/** A triple click/tap on the room to anchor-hold and carry it. */
+function tripleClick(
+  target: Element,
+  at: { clientX: number; clientY: number },
+  pointerType: "mouse" | "touch" = "mouse",
+) {
+  for (let press = 0; press < 3; press += 1) {
+    fireEvent.pointerDown(target, { pointerId: 1, pointerType, isPrimary: true, ...at });
+    fireEvent.pointerUp(target, { pointerId: 1, pointerType, isPrimary: true, ...at });
+  }
+}
+
 const mouse = (at: { clientX: number; clientY: number }) => ({
   pointerId: 1,
   pointerType: "mouse",
@@ -141,11 +152,11 @@ const mouse = (at: { clientX: number; clientY: number }) => ({
 });
 
 describe("carrying a room with the mouse", () => {
-  it("picks the room up on a double click, follows the pointer and puts it down on a click", () => {
+  it("picks the room up on a triple click, follows the pointer and puts it down on a click", () => {
     const s = spies();
     render(<Board spies={s} />);
     const { svg, client } = sizeBoard();
-    doubleClick(roomRect("a"), client(2, 2));
+    tripleClick(roomRect("a"), client(2, 2));
     expect(carrying()).toBe("a");
     expect(s.onCarryChange).toHaveBeenLastCalledWith("a");
     // The room's centre goes where the pointer is, on the grid.
@@ -170,7 +181,7 @@ describe("carrying a room with the mouse", () => {
     const s = spies();
     render(<Board spies={s} />);
     const { svg, client } = sizeBoard();
-    doubleClick(roomRect("a"), client(2, 2));
+    tripleClick(roomRect("a"), client(2, 2));
     fireEvent.pointerMove(svg, mouse(client(9, 9)));
     expect(roomA().x).not.toBeCloseTo(0);
     const escape = key("Escape");
@@ -186,7 +197,7 @@ describe("carrying a room with the mouse", () => {
     const s = spies();
     render(<Board spies={s} />);
     const { svg, client } = sizeBoard();
-    doubleClick(roomRect("a"), client(2, 2));
+    tripleClick(roomRect("a"), client(2, 2));
     fireEvent.pointerMove(svg, mouse(client(4, 4)));
     key("Enter");
     expect(carrying()).toBeNull();
@@ -209,11 +220,22 @@ describe("carrying a room with the mouse", () => {
     expect(carrying()).toBeNull();
   });
 
-  it("does not bring out the turn grip on a mouse double click", () => {
+  it("never carries on a mouse double click and shows the turn grip instead", () => {
     render(<Board spies={spies()} />);
     const { client } = sizeBoard();
     doubleClick(roomRect("a"), client(2, 2));
-    expect(document.querySelector('[data-rotate-handle="a"]')).toBeNull();
+    expect(carrying()).toBeNull();
+    expect(document.querySelector('[data-rotate-handle="a"]')).not.toBeNull();
+  });
+
+  it("picks the room up on a finger triple tap", () => {
+    const s = spies();
+    render(<Board spies={s} />);
+    const { svg, client } = sizeBoard();
+    tripleClick(roomRect("a"), client(2, 2), "touch");
+    expect(carrying()).toBe("a");
+    fireEvent.pointerMove(svg, { pointerId: 1, pointerType: "touch", isPrimary: true, ...client(8, 6) });
+    expect(roomA().x).toBeCloseTo(6);
   });
 
   it("still brings out the turn grip on a finger's double tap, and does not carry", () => {
