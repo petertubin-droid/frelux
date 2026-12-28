@@ -1685,7 +1685,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Enter what you want to run and the engine sizes the set: running watts, starting surge from the largest motor, kVA at your power factor and a design margin, then the standard size that covers both, with the running current at your supply. Choose that bracket and it prices the generator, ATS, battery and cable from the shared material database. Sizing only: cable, earthing and protection are a separate design.",
     seoTitle: "Generator Size Calculator: kVA from Your Load List",
     seoDescription:
-      "Work out what size generator you need from your appliances: running watts, starting surge, kVA at 0.8 power factor and a design margin, then the cost of the set, ATS, battery and cable.",
+      "Size a generator from your appliances: running watts, starting surge, kVA at 0.8 power factor and a margin, then price the set, ATS, battery and cable.",
     to: "/generator",
     navVisible: true,
   },
