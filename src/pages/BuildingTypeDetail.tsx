@@ -193,8 +193,12 @@ export default function BuildingTypeDetail() {
       />
       <PageHeader
         eyebrow={BUILDING_CATEGORY_LABELS[type.category]}
-        title={type.label}
-        subtitle={`${type.description}. Room schedule with length, width and height, and the floor and wall area the building produces.`}
+        title={type.residential ? `Cost of building a ${type.label}` : type.label}
+        subtitle={
+          type.residential
+            ? `${type.description}. Six plans priced stage by stage for your market, with the room schedule and the floor and wall area behind each price.`
+            : `${type.description}. Room schedule with length, width and height, and the floor and wall area the building produces.`
+        }
         breadcrumbs={[
           { label: "Home", path: "/" },
           { label: "Building types", path: "/building-types" },

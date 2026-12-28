@@ -96,7 +96,16 @@ export default function BuildingCostTable() {
               {table.rows.map((row) => (
                 <tr key={row.key} className="border-b border-border/60">
                   <th scope="row" className="py-3 pr-4 font-medium">
-                    {row.label}
+                    {row.pagePath ? (
+                      <Link
+                        to={row.pagePath}
+                        className="text-foreground underline-offset-2 hover:text-primary hover:underline"
+                      >
+                        {row.label}
+                      </Link>
+                    ) : (
+                      row.label
+                    )}
                     {row.floorAreaM2 > 0 && (
                       <span className="block text-xs font-normal text-muted-foreground">
                         {row.floorAreaM2} m² · {row.rooms} {t("rooms")}

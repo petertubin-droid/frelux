@@ -2,6 +2,7 @@ import {
   getBuildingPresets,
   presetDwellingUnits,
 } from "@/lib/measurement/building-presets";
+import { findBuildingTypeProgramme } from "@/lib/measurement/building-type-catalogue";
 import type { BuildingPreset } from "@/lib/measurement/building-presets";
 import { getCountryName } from "@/lib/international/countries";
 import {
@@ -48,11 +49,18 @@ interface HouseClass {
   match: RegExp;
   /** Names that belong to another class, so they are not substituted in. */
   skip?: RegExp;
+  /**
+   * The building-type page for this class: its own URL with six priced
+   * plans, so the row a searcher reads on the homepage leads to the page
+   * that answers "cost of building a …". Omitted where none exists yet.
+   */
+  buildingType?: string;
 }
 
 const CLASSES: HouseClass[] = [
   {
     key: "2br-bungalow",
+    buildingType: "2br-bungalow",
     label: "2-Bedroom Bungalow",
     bedrooms: 2,
     match: /bungalow|single storey|single-storey/i,
@@ -60,6 +68,7 @@ const CLASSES: HouseClass[] = [
   },
   {
     key: "1br-flat",
+    buildingType: "1br-apartment",
     label: "1-Bedroom Flat",
     bedrooms: 1,
     match: /flat|apartment|condo|unit|bhk/i,
@@ -67,6 +76,7 @@ const CLASSES: HouseClass[] = [
   },
   {
     key: "2br-flat",
+    buildingType: "2br-apartment",
     label: "2-Bedroom Flat",
     bedrooms: 2,
     match: /flat|apartment|condo|unit/i,
@@ -74,6 +84,7 @@ const CLASSES: HouseClass[] = [
   },
   {
     key: "3br-bungalow",
+    buildingType: "3br-bungalow",
     label: "3-Bedroom Bungalow",
     bedrooms: 3,
     match: /bungalow|single storey|single-storey|single family|detached|house/i,
@@ -81,12 +92,14 @@ const CLASSES: HouseClass[] = [
   },
   {
     key: "3br-duplex",
+    buildingType: "3br-duplex",
     label: "Duplex (3-Bedroom)",
     bedrooms: 3,
     match: /duplex/i,
   },
   {
     key: "4br-bungalow",
+    buildingType: "4br-bungalow",
     label: "4-Bedroom Bungalow",
     bedrooms: 4,
     match: /bungalow|single storey|single-storey|single family|detached|house/i,
@@ -120,6 +133,8 @@ export interface BuildingCostRow {
   excludes: string[];
   /** Why the row is empty, when it is. */
   unavailable: string | null;
+  /** The class's building-type page, e.g. /building-types/2br-bungalow/. */
+  pagePath: string | null;
 }
 
 export interface BuildingCostTable {
@@ -215,6 +230,10 @@ export function buildBuildingCostTable(
 
   for (const houseClass of CLASSES) {
     const preset = resolveHouseClassPreset(market, houseClass.key);
+    const pagePath =
+      houseClass.buildingType && findBuildingTypeProgramme(houseClass.buildingType)
+        ? `/building-types/${houseClass.buildingType}/`
+        : null;
     if (!preset) {
       missing.push(houseClass.label);
       continue;
@@ -225,6 +244,7 @@ export function buildBuildingCostTable(
         key: houseClass.key,
         label: preset.label,
         presetId: preset.id,
+        pagePath,
         ...costs,
         floorAreaM2: Math.round(costs.floorAreaM2 * 10) / 10,
         unavailable:
@@ -238,6 +258,7 @@ export function buildBuildingCostTable(
         key: houseClass.key,
         label: preset.label,
         presetId: preset.id,
+        pagePath,
         floorAreaM2: 0,
         rooms: 0,
         storeys: 1,

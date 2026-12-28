@@ -39,6 +39,8 @@ export function pageContentFingerprint(html) {
  * - Changed or never-seen content is dated today where the manifest can be
  *   committed (a local build), and left undated (null) in CI, where "today"
  *   would be repeated on every deploy.
+ *
+ * @param {{ stated?: string | null, previous?: { lastmod?: string, hash?: string, v?: number } | null, fingerprint: string, today: string, canPersist: boolean }} input
  */
 export function decideLastmod({ stated, previous, fingerprint, today, canPersist }) {
   if (stated) {

@@ -18,9 +18,9 @@ import {
 } from "../src/lib/measurement/building-type-catalogue";
 import { SITE_URL } from "./lib/site-url.mjs";
 import { buildPlanSpecifications } from "../src/lib/plans/plan-presets";
-import { buildPlanSpecifications } from "../src/lib/plans/plan-presets";
 import { planSvg } from "../src/lib/plans/plan-svg";
 import { planPrices } from "../src/lib/plans/plan-pricing";
+import { planCostRange } from "../src/lib/plans/plan-cost-range";
 
 const round = (value: number, digits = 1) =>
   Number.isFinite(value) ? value.toFixed(digits) : "0";
@@ -123,9 +123,21 @@ function plansSection(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
   return (
     `<h2>Six design plans for a ${type.label.toLowerCase()}</h2>` +
     `<p>Two economy, two standard and two luxury layouts, each a full room schedule that feeds every FRELUX calculator at once. ` +
-    `The prices are the whole building for the reference market, priced stage by stage from the same engines as the estimators.</p>` +
+    `The prices are the whole building in Nigeria, priced stage by stage from the same engines as the estimators.</p>` +
     cards
   );
+}
+
+/**
+ * What the plans cost in Nigeria, the market the page is priced for, so the
+ * answer to "cost of building a 3 bedroom bungalow in Nigeria" sits in the
+ * first paragraph rather than six plans down.
+ */
+function nigeriaCostRange(
+  type: (typeof BUILDING_TYPE_CATALOGUE)[number],
+): string {
+  const range = planCostRange(planPrices(buildPlanSpecifications(type), "NG"));
+  return range ? `<p>${range.sentence("Nigeria")}</p>` : "";
 }
 
 function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
@@ -151,7 +163,10 @@ function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
   ];
 
   return (
-    `<h1>${type.label} room sizes, floor area and wall area</h1>` +
+    (type.residential
+      ? `<h1>Cost of building a ${type.label}: plans and stage costs</h1>` +
+        nigeriaCostRange(type)
+      : `<h1>${type.label} room sizes, floor area and wall area</h1>`) +
     `<p>${type.description}. ${BUILDING_CATEGORY_LABELS[type.category]} building type with a full room schedule: length, width and height for every space, about ${Math.round(floorArea)} m² of floor and ${Math.round(wallArea)} m² of wall.</p>` +
     `<h2>Room schedule</h2>` +
     `<table><thead><tr><th>Room</th><th>Length (m)</th><th>Width (m)</th><th>Height (m)</th><th>Count</th><th>Floor (m²)</th><th>Wall (m²)</th></tr></thead><tbody>${roomRows(type)}</tbody></table>` +

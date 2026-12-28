@@ -144,7 +144,11 @@ const costTableHtml = `<h2>How much does building cost in ${escape(
 <tbody>${costTable.rows
   .map(
     (row) =>
-      `<tr><th scope="row">${escape(row.label)}${
+      `<tr><th scope="row">${
+        row.pagePath
+          ? `<a href="${escape(row.pagePath)}">${escape(row.label)}</a>`
+          : escape(row.label)
+      }${
         row.excludes.length > 0
           ? ` <small>(excludes ${escape(row.excludes.join(", ").toLowerCase())})</small>`
           : ""
