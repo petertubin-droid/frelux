@@ -15,7 +15,7 @@
  * description to 160 so neither is cut off in a result.
  */
 export const HOME_SEO_TITLE =
-  "115+ Free Construction Calculators & BOQ Engine | FRELUX";
+  "Building Cost in Nigeria & 115+ Free Construction Calculators";
 
 export const HOME_SEO_DESCRIPTION =
-  "115+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.";
+  "Estimate building costs in Nigeria & 30+ countries with 115+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.";

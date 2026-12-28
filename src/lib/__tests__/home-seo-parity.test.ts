@@ -53,14 +53,13 @@ describe("homepage title and description", () => {
   });
 
   it("lead with the brand and still carry what a visitor searches for", () => {
-    // 2026-12-03: the owner moved the lead to the brand for the rollout, so the
-    // title opens with FRELUXTOOLS. What must not drift is that the searched
-    // nouns survive in it and the length stays inside the result.
-    expect(HOME_SEO_TITLE).toMatch(/^\d+\+ Free Construction Calculators/);
-    expect(HOME_SEO_TITLE).toMatch(/Construction/);
-    expect(HOME_SEO_TITLE).toMatch(/Calculators/);
-    expect(HOME_SEO_TITLE).toMatch(/BOQ/);
+    // 2026-12-28: the owner led the title with the Nigeria building cost search
+    // and kept the calculator count. The brand was dropped to stay inside 62
+    // characters. What must not drift is that the searched nouns survive.
+    expect(HOME_SEO_TITLE).toMatch(/^Building Cost in Nigeria/);
+    expect(HOME_SEO_TITLE).toMatch(/\d+\+ Free Construction Calculators/);
     expect(HOME_SEO_DESCRIPTION).toMatch(/30\+ countries/);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/BOQs/);
   });
 
   it("carry no dashes in the copy", () => {

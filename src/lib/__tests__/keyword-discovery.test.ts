@@ -67,8 +67,8 @@ describe("missed searches land on a page that names them", () => {
 
   it("the homepage names the material calculators and free estimating software", () => {
     expect(HOME_SEO_TITLE).toMatch(/Construction Calculators/);
-    expect(HOME_SEO_DESCRIPTION).toMatch(/construction material calculators/i);
-    expect(HOME_SEO_DESCRIPTION).toMatch(/free construction estimation software/i);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/free construction calculators/i);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/building costs in Nigeria/i);
     expect(read("index.html")).toContain(`content="${HOME_SEO_DESCRIPTION}"`);
   });
 

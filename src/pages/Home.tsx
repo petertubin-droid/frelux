@@ -67,9 +67,9 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
  * the static HTML. src/lib/__tests__/home-seo-parity.test.ts fails on any drift.
  */
 export const HOME_SEO_TITLE =
-  "115+ Free Construction Calculators & BOQ Engine | FRELUX";
+  "Building Cost in Nigeria & 115+ Free Construction Calculators";
 export const HOME_SEO_DESCRIPTION =
-  "115+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.";
+  "Estimate building costs in Nigeria & 30+ countries with 115+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.";
 
 export default function Home() {
   const { t } = useLanguage();
