@@ -18,7 +18,10 @@ import { useBreadcrumbJsonLd, useSeo } from "@/lib/seo";
 import { getMarketBundle, MARKET_BUNDLES } from "@/lib/international/markets";
 // Same sentence the prerendered HTML carries, so the description a crawler
 // reads and the one the hydrated page keeps cannot drift apart.
-import { marketLandingDescription } from "../../scripts/lib/market-description.mjs";
+import {
+  marketLandingDescription,
+  marketLandingTitle,
+} from "../../scripts/lib/market-description.mjs";
 import { useMarket } from "@/lib/international/market-context";
 import AdSlot from "@/components/ui/AdSlot";
 import Container from "@/components/ui/Container";
@@ -55,7 +58,7 @@ export default function MarketLanding() {
   useSeo(
     bundle
       ? {
-          title: `Construction Calculator for ${bundle.masonry.countryName}`,
+          title: marketLandingTitle(bundle.masonry.countryName),
           description: marketLandingDescription({
             countryName: bundle.masonry.countryName,
             blockName: bundle.masonry.defaultUnit.name,
@@ -144,7 +147,16 @@ export default function MarketLanding() {
               to: "/build-to-roof-estimator",
               label: "Build-to-Roof Estimator",
             },
+            {
+              to: "/concrete-takeoff-calculator",
+              label: "Concrete Calculator",
+            },
             { to: "/boq-generator", label: "BOQ Generator" },
+            { to: "/material-prices", label: "Material Prices" },
+            {
+              to: "/external-scaffolding-calculator",
+              label: "Scaffolding Cost Calculator",
+            },
             { to: "/electrical", label: "Electrical Estimator" },
             { to: "/plumbing", label: "Plumbing Estimator" },
             { to: "/regional-cost-index", label: "Regional Cost Index" },

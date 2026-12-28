@@ -29,3 +29,17 @@ export function marketLandingDescription(m) {
   // description.
   return fitting ?? candidates[candidates.length - 1];
 }
+
+/**
+ * Title for a market hub page, shared by the prerender and MarketLanding.tsx.
+ *
+ * "Construction & Concrete Calculator Nigeria" carries both searches people type
+ * for a market ("construction calculator Nigeria", "concrete calculator
+ * Nigeria"), and the page links to the concrete calculator, so the title
+ * promises only what the page offers.
+ */
+export const MARKET_TITLE_LIMIT = 60;
+
+export function marketLandingTitle(countryName) {
+  return `Construction & Concrete Calculator ${countryName}`;
+}

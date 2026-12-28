@@ -69,7 +69,7 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
 export const HOME_SEO_TITLE =
   "114+ Free Construction Calculators & BOQ Engine | FRELUX";
 export const HOME_SEO_DESCRIPTION =
-  "114+ construction calculators calibrated to real market sizes in 30+ countries. Bills of Quantities, AI photo counting and a site budget ledger. Free.";
+  "114+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.";
 
 export default function Home() {
   const { t } = useLanguage();

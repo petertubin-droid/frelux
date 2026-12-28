@@ -754,9 +754,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Blueprint & PDF Plan Takeoff",
     lede: "Calibrate a drawing, trace linear and area quantities, count items, and export an editable takeoff schedule.",
     eyebrow: "Construction quantity tools",
-    seoTitle: "Blueprint Takeoff: Measure Areas & Lengths from PDF Plans",
+    seoTitle: "Quantity Takeoff Software: Measure PDF Construction Plans",
     seoDescription:
-      "Calibrate a construction drawing, trace linear and area quantities, count items, and export an editable takeoff schedule.",
+      "Online quantity takeoff for construction plans: calibrate a PDF or image drawing, trace lengths and areas, count items and export the takeoff schedule as CSV.",
     to: "/blueprint-takeoff",
     navVisible: true,
   },
@@ -795,7 +795,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Foundation, block walls, structural frame and roof in one estimate, with engineer-ready material schedules and a verified price book behind every rate.",
     seoTitle: "House Construction Cost Calculator: Foundation to Roof",
     seoDescription:
-      "Estimate what it costs to build a house or bungalow: blocks, concrete, steel and roofing from foundation to roof, at local rates.",
+      "Building material cost estimator for a house or bungalow: blocks, concrete, steel and roofing from foundation to roof, priced at local rates.",
     to: "/build-to-roof-estimator",
     benefit: "Foundation to roof",
     featured: true,
@@ -1341,9 +1341,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     lede: "Access scaffold takeoff for one elevation: steel tube and fitting or lashed bamboo, with the frame, the deck, the ties and the cost at your own rates.",
     benefit: "Tube · Bamboo · Ties",
     eyebrow: "Temporary Works",
-    seoTitle: "External Scaffolding Estimator: Tube or Bamboo | FRELUX",
+    seoTitle: "Scaffolding Cost Calculator: Steel Tube or Bamboo | FRELUX",
     seoDescription:
-      "Estimate external scaffold materials for an elevation: standards, ledgers, transoms, boards, couplers or bamboo poles and lashings, wall ties and netting, with cost at your rates.",
+      "Scaffolding cost calculator for one elevation: tube and fitting or bamboo quantities, ties and netting, priced from your price book or rates you enter.",
     to: "/external-scaffolding-calculator",
     navVisible: true,
   },
@@ -1574,8 +1574,8 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
   {
     slug: "reinforcement",
     seoDescription:
-      "Calculate rebar lengths, steel weight in tonnes and binding wire for structural elements, with the cost of the steel at your market's rates.",
-    seoTitle: "Rebar Calculator: Steel Tonnage & Binding Wire | FRELUX",
+      "Reinforcement bar calculator: rebar lengths, steel weight in tonnes and binding wire for structural elements, costed at your market's steel price.",
+    seoTitle: "Reinforcement Bar Calculator: Rebar Tonnage & Binding Wire",
     title: "Reinforcement / Steel",
     category: "structure",
     audience: "builders",
@@ -1623,7 +1623,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     seoTitle:
       "Electrical Wiring Calculator: Cable, Conduit & Breakers",
     seoDescription:
-      "Deterministic electrical material estimation: enter your lighting points, socket points and average cable runs and get separate cable, conduit, junction box, breaker and accessory quantities with a full calculation breakdown. Estimation only: not electrical design.",
+      "Electrical (MEP) takeoff from lighting points, sockets and cable runs: cable, conduit, boxes and breakers, as a CSV spreadsheet. Not a design check.",
     to: "/electrical",
     navVisible: true,
   },
@@ -1789,9 +1789,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "A professional BOQ document ready to share or export.",
     heading: "BOQ / Quote Generator",
     lede: "Assemble your saved FRELUX estimates into one professional, client-ready Bill of Quantities. VAT and contingency come from database-configured rates: every line stays traceable to its source.",
-    seoTitle: "BOQ Generator: Bill of Quantities & Quote Maker | FRELUX",
+    seoTitle: "Bill of Quantities Generator: Create a BOQ Online | FRELUX",
     seoDescription:
-      "Turn saved FRELUX estimates into a professional, client-ready Bill of Quantities with database-configured VAT and contingency rates.",
+      "Create a bill of quantities from your saved FRELUX estimates: a client-ready BOQ with traceable lines and database-configured VAT and contingency rates.",
     to: "/boq-generator",
     navVisible: true,
   },
@@ -2252,9 +2252,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Up-to-date prices you can use in your own budgets.",
     heading: "Material Price Tracker",
     lede: "Monitor material costs, update prices, and track changes over time.",
-    seoTitle: "Material Price Tracker: Building Prices Today | FRELUX",
+    seoTitle: "Building Material Prices Today: Cement, Blocks & Steel",
     seoDescription:
-      "Track cement, sand, blocks, paint and steel prices by market, with the date each price was verified and the source behind the number.",
+      "Building material prices by market: cement, sand, blocks, paint and steel, with the date each price was verified and the source behind the number.",
     to: "/material-prices",
     navVisible: true,
   },

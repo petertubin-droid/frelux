@@ -98,7 +98,7 @@ describe("Market landing page", () => {
     at("/market/NG");
     const pre = marketLandingRoutes.find((m: { code: string }) => m.code === "NG");
     expect(last(seo.meta)).toEqual({
-      title: "Construction Calculator for Nigeria",
+      title: "Construction & Concrete Calculator Nigeria",
       description: marketLandingDescription(pre),
       canonicalPath: "/market/ng",
     });

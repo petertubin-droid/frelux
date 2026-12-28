@@ -41,7 +41,10 @@ import {
   hasFullBook,
   loadMarketBookDepth,
 } from "./lib/market-publishing.mjs";
-import { marketLandingDescription } from "./lib/market-description.mjs";
+import {
+  marketLandingDescription,
+  marketLandingTitle,
+} from "./lib/market-description.mjs";
 import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
 import { marketHreflang } from "./lib/market-hreflang.mjs";
 import { pruneHreflang } from "./lib/hreflang-cluster.mjs";
@@ -6644,7 +6647,7 @@ for (const m of marketLandingRoutes) {
   const path = `/market/${m.code.toLowerCase()}`;
   routes.push({
     path,
-    title: `Construction Calculator for ${m.countryName}`,
+    title: marketLandingTitle(m.countryName),
     description: marketLandingDescription(m),
     priority: "0.8",
     changefreq: "monthly",

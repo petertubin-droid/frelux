@@ -1,6 +1,6 @@
-# FRELUX SMART CALC
+# FRELUXTOOLS (FRELUX SMART CALC)
 
-> FRELUX is a construction material takeoff and cost estimation engine. It turns
+> FRELUXTOOLS, also published as FRELUX and FRELUX SMART CALC, is a construction material takeoff and cost estimation engine. It turns
 > measured dimensions into material quantities, prices them in the local market,
 > and shows the arithmetic behind every figure. Quantities are deterministic: an
 > AI layer may extract measurements, but it never calculates. Where a price, a tax
@@ -8,6 +8,8 @@
 > assuming one.
 
 Public origin: https://freluxtools.com
+Names: FRELUXTOOLS, FRELUX, FRELUX SMART CALC (all the same site, published by FRELUX DIGITAL TECHNOLOGIES LIMITED, Lagos, Nigeria)
+Markets: construction calculators configured for 30+ countries, with local wall units, cement bag sizes and currencies
 Languages: English
 Free to use: most calculators are free without an account. Eleven heavier engineering tools show the inputs and working free and unlock the full result on a paid plan.
 
@@ -29,14 +31,26 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/floor-plan-ocr/ - private browser-based photo to editable floor plan reader (11 drawing languages, metric and imperial) that opens directly in Plan Studio
 - https://freluxtools.com/design-plans/ - published building plans with room and opening schedules ready to open in Plan Studio
 
-- https://freluxtools.com/calculators/ - the full tool list
-- https://freluxtools.com/construction-tools/ - construction calculators by discipline
+- https://freluxtools.com/construction-tools/ - the full tool list: every construction material calculator and estimator, by audience and build stage
 - https://freluxtools.com/window-blind-calculator/ - window blind cost per window and per job from measured openings, with waste, panel joins, minimum charge and fitting
 - https://freluxtools.com/tools/interiors/ - interior decor tools, including window blinds
 - https://freluxtools.com/material-prices/ - recorded material prices with dates and markets
 - https://freluxtools.com/prices/ - market price intelligence
 - https://freluxtools.com/unit-converter/ - metric and imperial conversion for site measurements
 - https://freluxtools.com/building-types/ - building types with room schedules, floor and wall areas
+
+## Common searches and the page that answers them
+
+- construction material calculator, free construction estimation software: https://freluxtools.com/construction-tools/
+- building material cost estimator for a house or bungalow: https://freluxtools.com/build-to-roof-estimator/
+- concrete calculator (cement bags, sand, aggregate): https://freluxtools.com/concrete-takeoff-calculator/
+- concrete calculator Nigeria, construction calculator Nigeria (50 kg cement bags, naira prices): https://freluxtools.com/market/ng/
+- reinforcement bar calculator, rebar weight and binding wire: https://freluxtools.com/reinforcement/
+- scaffolding cost calculator (steel tube or bamboo, priced from your price book or rates you enter): https://freluxtools.com/external-scaffolding-calculator/
+- quantity takeoff software for construction plans (PDF or image, CSV export): https://freluxtools.com/blueprint-takeoff/
+- how to create a bill of quantities: https://freluxtools.com/learn/how-to-build-a-bill-of-quantities-small-building/ and the generator at https://freluxtools.com/boq-generator/
+- MEP estimating: electrical takeoff with CSV spreadsheet export at https://freluxtools.com/electrical/ and plumbing takeoff at https://freluxtools.com/plumbing/
+- building material prices by market, with the verified date and source: https://freluxtools.com/material-prices/
 
 ## Reference
 
@@ -49,7 +63,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 
 ## Crawling
 
-- https://freluxtools.com/robots.txt - no crawl restrictions for search or AI crawlers
+- https://freluxtools.com/robots.txt - public pages are open to search and AI crawlers; account and admin pages are excluded
 - https://freluxtools.com/sitemap.xml - full URL inventory
 - https://freluxtools.com/ads.txt - authorized digital sellers inventory declaration (IAB Tech Lab standard)
 - [Skyscraper Structure and Foundation Calculator](https://freluxtools.com/tall-building-structure/): Deterministic high rise screening for lateral systems, ASCE 7-22 wind and seismic demand, drift, raft and piled foundations, quantities and programme.

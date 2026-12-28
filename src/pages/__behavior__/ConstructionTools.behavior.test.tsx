@@ -359,7 +359,7 @@ describe("Construction Tools — units and page details", () => {
 
   it("the plain library points search engines at /construction-tools", () => {
     renderPage("/construction-tools?q=paint");
-    expect(document.title).toMatch(/^Construction Tools/);
+    expect(document.title).toMatch(/^Construction Material Calculators/);
     const canonical = document.querySelector('link[rel="canonical"]');
     expect(canonical?.getAttribute("href")).toMatch(/\/construction-tools\/$/);
   });

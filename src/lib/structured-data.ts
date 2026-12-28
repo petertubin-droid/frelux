@@ -51,6 +51,9 @@ export function siteGraph(opts: { inLanguage?: string } = {}) {
         "@id": SCHEMA_IDS.website,
         url: `${SITE_URL}/`,
         name: SITE_NAME,
+        // Google's site name and AI answer engines resolve the brand from
+        // these: people search for "FRELUXTOOLS" as often as "FRELUX".
+        alternateName: ["FRELUXTOOLS", "FRELUX SMART CALC"],
         publisher: { "@id": SCHEMA_IDS.organization },
         inLanguage: opts.inLanguage ?? "en",
       },

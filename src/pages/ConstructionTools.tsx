@@ -194,7 +194,7 @@ export default function ConstructionTools() {
   useSeo({
     title: activeCategoryDetails
       ? `${activeCategoryDetails.label} Tools | FRELUX`
-      : "Construction Tools: Calculators & Estimators | FRELUX",
+      : "Construction Material Calculators and Estimating Tools",
     description: activeCategoryDetails
       ? `${activeCategoryDetails.blurb} Browse the FRELUX ${activeCategoryDetails.label.toLowerCase()} tool collection.`
       : "Every FRELUX construction tool on one page, grouped by who it is for (builders and contractors, home owners, civil engineers and QS) and then by build stage: paint, tiling, screeding, POP, concrete, solar, plumbing, BOQ and more. Search, compare and calculate materials and project costs with localized measurement units and verified market price books where available.",

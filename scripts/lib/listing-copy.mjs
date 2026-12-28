@@ -25,12 +25,20 @@ export const LISTING_COPY = {
   "/": {
     title: "114+ Free Construction Calculators & BOQ Engine | FRELUX",
     description:
-      "114+ construction calculators calibrated to real market sizes in 30+ countries. Bills of Quantities, AI photo counting and a site budget ledger. Free.",
+      "114+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.",
   },
   "/about": {
-    title: "About FRELUX: Construction Estimation Tools",
+    title: "About FRELUXTOOLS: Construction Calculators and Estimating",
     description:
-      "Why FRELUX exists: deterministic quantity engines, disclosed assumptions, market price books and standards from several jurisdictions, in one toolset.",
+      "FRELUXTOOLS, also called FRELUX SMART CALC: deterministic quantity engines, disclosed assumptions and market price books for construction estimates.",
+  },
+  // The directory is where "construction material calculator" and "free
+  // construction estimation software" searches land, so the title names both
+  // nouns. ConstructionTools.tsx sets the same title through useSeo.
+  "/construction-tools": {
+    title: "Construction Material Calculators and Estimating Tools",
+    description:
+      "Every FRELUX construction material calculator and cost estimator on one page, grouped for builders, home owners and engineers, then by build stage.",
   },
   "/contact": {
     title: "Contact FRELUX: Support and Feedback",

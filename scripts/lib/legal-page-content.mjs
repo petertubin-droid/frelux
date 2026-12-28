@@ -284,6 +284,7 @@ export const legalPageContent = {
     `<h1>About FRELUX</h1>` +
     `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; About</nav>` +
     `<p>FRELUX is a construction estimation platform built around one rule: the arithmetic must be deterministic, and the data must be honest about where it came from.</p>` +
+    `<p>FRELUXTOOLS, at freluxtools.com, is the same platform, also published as FRELUX SMART CALC. It is built by FRELUX DIGITAL TECHNOLOGIES LIMITED in Lagos, Nigeria, and its construction material calculators are configured for 30+ countries. Most calculators are free without an account; some heavier engineering tools show a preview and unlock the full result on a paid plan.</p>` +
     `<h2>What it does</h2>` +
     list([
       "Prices painting, tiling, screeding, POP ceilings, roofing and structural work from real measurements",
