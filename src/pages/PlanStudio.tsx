@@ -344,6 +344,7 @@ import {
 } from "@/lib/plans/room-edit";
 
 import { useLanguage } from "@/lib/i18n";
+import { fill } from "@/lib/diaspora/display";
 
 const PresetShell3D = lazy(() => import("@/components/plans/PresetShell3D"));
 
@@ -417,6 +418,12 @@ export default function PlanStudio() {
   const [selectedWallId, setSelectedWallId] = useState<string | null>(null);
   /** Draw mode: the next press and drag on the board draws a wall. */
   const [drawingWall, setDrawingWall] = useState(false);
+  /** A room picked up on the board (double click or M), and the M request. */
+  const [carryingRoomId, setCarryingRoomId] = useState<string | null>(null);
+  const [carryRequest, setCarryRequest] = useState<{
+    roomId: string;
+    nonce: number;
+  } | null>(null);
   /** When true alongside drawingWall, dragging creates a curved arc wall. */
   const [drawingCurve, setDrawingCurve] = useState(false);
   /** Signed bow depth (mm) used by curved wall draw mode. */
@@ -1845,6 +1852,13 @@ export default function PlanStudio() {
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // M picks the chosen room up: it follows the pointer until a click puts
+    // it down (Escape puts it back). See the board's carry.
+    if (event.key === "m" || event.key === "M") {
+      event.preventDefault();
+      setCarryRequest({ roomId: selected.id, nonce: Date.now() });
+      return;
+    }
     // Turning from the keyboard wherever focus is: R a quarter turn (Shift
     // the other way), [ and ] a degree (Shift fifteen). The room itself
     // answers [ and ] when it holds focus, and that press stops above.
@@ -3204,7 +3218,29 @@ export default function PlanStudio() {
                           Board + drawer
                         </button>
                       ) : null}
+                      {carryingRoomId ? (
+                        <p
+                          role="status"
+                          data-carry-hint
+                          className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-full border border-sky-500/60 bg-card/95 px-3 py-1 text-xs font-medium shadow-md"
+                        >
+                          {fill(
+                            t(
+                              "Moving {name}: click where it goes, Esc puts it back",
+                            ),
+                            {
+                              name: roomLabel(
+                                document.rooms.find(
+                                  (room) => room.id === carryingRoomId,
+                                ),
+                              ),
+                            },
+                          )}
+                        </p>
+                      ) : null}
                       <PresetCanvas
+                        carryRequest={carryRequest}
+                        onCarryChange={setCarryingRoomId}
                         magnet={magnet}
                         measurements={roomSizes ? "full" : "clean"}
                         floor={floor}

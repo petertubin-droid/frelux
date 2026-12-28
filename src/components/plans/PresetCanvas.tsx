@@ -245,6 +245,13 @@ export interface PresetCanvasProps {
    * when the drag began.
    */
   onDragCancel?: () => void;
+  /**
+   * Ask the board to pick a room up and carry it with the pointer (the M key
+   * on a laptop). A new nonce is a new request.
+   */
+  carryRequest?: { roomId: string; nonce: number } | null;
+  /** A room was picked up (its id) or put down or put back (null). */
+  onCarryChange?: (roomId: string | null) => void;
   /** The floor on the board. Rooms on other floors are not drawn. */
   floor?: number;
   /** Called when an opening mark is clicked. */
@@ -466,6 +473,8 @@ export function PresetCanvas({
   onDragStart,
   onDragEnd,
   onDragCancel,
+  carryRequest,
+  onCarryChange,
   floor = 0,
   onSelectOpening,
   onMoveOpening,
@@ -528,6 +537,26 @@ export function PresetCanvas({
   useEffect(() => {
     if (turnGripFor && turnGripFor !== selectedId) setTurnGripFor(null);
   }, [selectedId, turnGripFor]);
+
+  /**
+   * A room picked up and carried (2026-12-26). On a laptop a drag is a held
+   * button or a held trackpad, which tires the hand over a long plan; a CAD
+   * draughtsman picks a thing up, moves the pointer and clicks where it goes.
+   * A double click on a room (mouse, trackpad or pen) or M on the keyboard
+   * picks it up: its centre follows the pointer on the grid, a click puts it
+   * down as one undo step, and Escape puts it back where it was.
+   */
+  const [carry, setCarry] = useState<{
+    roomId: string;
+    start: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const carryRef = useRef(carry);
+  carryRef.current = carry;
+  /** The last room press's pointer, and whether that press moved the room. */
+  const lastPressType = useRef<string>("");
+  const pressMoved = useRef(false);
+  /** The click that follows the press which put a carried room down. */
+  const swallowClick = useRef(false);
 
   /**
    * The position loupe. A finger on a room hides the very spot it is being
@@ -1264,6 +1293,16 @@ export function PresetCanvas({
   };
 
   const onPointerDownCapture = (event: React.PointerEvent) => {
+    if (carryRef.current) {
+      // The press that puts a carried room down goes no further: it neither
+      // chooses what is under it nor starts a drag.
+      event.stopPropagation();
+      event.preventDefault();
+      carryTo(event.clientX, event.clientY);
+      swallowClick.current = true;
+      endCarry(true);
+      return;
+    }
     if (event.pointerType !== "touch") return;
     // A first finger starts the count again, so a lift the board never saw
     // cannot leave a ghost finger behind.
@@ -1381,6 +1420,10 @@ export function PresetCanvas({
   };
 
   const onPointerMove = (event: React.PointerEvent) => {
+    if (carryRef.current) {
+      carryTo(event.clientX, event.clientY);
+      return;
+    }
     if (touches.current.has(event.pointerId)) {
       touches.current.set(event.pointerId, {
         x: event.clientX,
@@ -1445,6 +1488,7 @@ export function PresetCanvas({
       const gridX = snapSigned(drag.start.x + dx);
       const gridY = snapSigned(drag.start.y + dy);
       const roomId = drag.roomId;
+      if (dx !== 0 || dy !== 0) pressMoved.current = true;
       if (!magnet) {
         setHeldGuides([]);
         sendStep(`room:${roomId}:${gridX}:${gridY}`, () =>
@@ -1822,6 +1866,91 @@ export function PresetCanvas({
     if (onDragCancel) onDragCancel();
     else onDragEnd?.();
   };
+
+  const beginCarry = (roomId: string) => {
+    const room = rooms.find((item) => item.id === roomId);
+    if (!room || carryRef.current) return;
+    setTurnGripFor(null);
+    onSelect(room.id);
+    onDragStart?.();
+    const next = { roomId, start: { x: room.x, y: room.y, w: room.w, h: room.h } };
+    carryRef.current = next;
+    setCarry(next);
+    onCarryChange?.(roomId);
+  };
+  const carryTo = (clientX: number, clientY: number) => {
+    const held = carryRef.current;
+    if (!held) return;
+    const point = toPlan(clientX, clientY, captureFrame());
+    const gridX = snapSigned(point.x - held.start.w / 2);
+    const gridY = snapSigned(point.y - held.start.h / 2);
+    if (!magnet) {
+      setHeldGuides([]);
+      sendStep(`carry:${held.roomId}:${gridX}:${gridY}`, () =>
+        onMoveRoom(held.roomId, gridX, gridY),
+      );
+      return;
+    }
+    const aligned = snapToNeighbours(
+      { x: gridX, y: gridY, w: held.start.w, h: held.start.h },
+      rooms.filter((room) => room.id !== held.roomId),
+      magnetM,
+    );
+    setHeldGuides(aligned.guides);
+    sendStep(`carry:${held.roomId}:${aligned.x}:${aligned.y}`, () =>
+      onMoveRoom(held.roomId, aligned.x, aligned.y),
+    );
+  };
+  /** Put the carried room down where it is (true) or back where it was. */
+  const endCarry = (keep: boolean) => {
+    const held = carryRef.current;
+    if (!held) return;
+    carryRef.current = null;
+    setCarry(null);
+    lastStep.current = "";
+    setHeldGuides([]);
+    if (keep) {
+      onDragEnd?.();
+    } else {
+      onMoveRoom(held.roomId, held.start.x, held.start.y);
+      if (onDragCancel) onDragCancel();
+      else onDragEnd?.();
+    }
+    onCarryChange?.(null);
+  };
+  const endCarryRef = useRef(endCarry);
+  endCarryRef.current = endCarry;
+  // Escape puts the room back, Enter puts it down; heard before anything
+  // else so Escape does not also let the room go or leave the workspace.
+  useEffect(() => {
+    if (!carry) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        endCarryRef.current(event.key === "Enter");
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [carry]);
+  // The page asks (the M key): pick the room up once per request.
+  const lastCarryNonce = useRef<number | null>(null);
+  useEffect(() => {
+    if (!carryRequest || carryRequest.nonce === lastCarryNonce.current) return;
+    lastCarryNonce.current = carryRequest.nonce;
+    beginCarry(carryRequest.roomId);
+    // beginCarry reads the rooms of this draw; only a new request runs it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carryRequest]);
+  // A room that leaves the board (another floor, deleted, undone) is let go.
+  useEffect(() => {
+    if (carry && !rooms.some((room) => room.id === carry.roomId)) {
+      carryRef.current = null;
+      setCarry(null);
+      onCarryChange?.(null);
+    }
+  }, [carry, rooms, onCarryChange]);
 
   /** A cancelled gesture: no wall is drawn and nothing that moved is kept. */
   const onPointerCancel = (event: React.PointerEvent) => {
@@ -2683,8 +2812,15 @@ export function PresetCanvas({
           onPointerDown={(event) => {
             const now = performance.now();
             const last = lastRoomPress.current;
+            lastPressType.current = event.pointerType ?? "";
+            pressMoved.current = false;
+            const finePointer =
+              event.pointerType === "mouse" || event.pointerType === "pen";
             if (
               onRotateRoom &&
+              // A mouse or pen double click picks the room up instead (see
+              // carry); a finger's double tap still brings the turn grip.
+              !finePointer &&
               last &&
               last.roomId === room.id &&
               now - last.at < DOUBLE_TAP_MS &&
@@ -2709,7 +2845,28 @@ export function PresetCanvas({
             event.stopPropagation();
             onSelect(room.id);
           }}
+          onDoubleClick={(event) => {
+            // A trackpad's tap-and-drag also ends in a double click: a press
+            // that moved the room was a drag, not a request to pick it up.
+            const fine =
+              lastPressType.current === "mouse" ||
+              lastPressType.current === "pen";
+            if (!fine || pressMoved.current) return;
+            event.stopPropagation();
+            beginCarry(room.id);
+            carryTo(event.clientX, event.clientY);
+          }}
           onKeyDown={(event) => {
+            if (
+              (event.key === "m" || event.key === "M") &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.metaKey
+            ) {
+              event.preventDefault();
+              beginCarry(room.id);
+              return;
+            }
             const turn =
               event.code === "BracketRight" ||
               event.key === "]" ||
@@ -2889,6 +3046,13 @@ export function PresetCanvas({
         aria-label={`Draft of ${preset.name}, ${measures.rooms} rooms, ${formatArea(measures.floorAreaM2)}`}
         className="h-full min-h-0 w-full flex-1 touch-none select-none"
         data-pinching={pinching || undefined}
+        data-carrying={carry ? carry.roomId : undefined}
+        style={carry ? { cursor: "move" } : undefined}
+        onClickCapture={(event) => {
+          if (!swallowClick.current) return;
+          swallowClick.current = false;
+          event.stopPropagation();
+        }}
         onPointerDownCapture={onPointerDownCapture}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}

@@ -257,3 +257,29 @@ describe("routesKeyToBoard", () => {
     studio.remove();
   });
 });
+
+describe("M picks the chosen room up, from anywhere in the studio", () => {
+  it("shows the moving hint, and Escape puts the room back without leaving the workspace", () => {
+    matching = [DESKTOP];
+    renderStudio();
+    const button = within(studioWindow()).getByRole("button", {
+      name: /^Add room$/,
+    });
+    fireEvent.click(button);
+    const startLeft = left();
+    press(button, "m");
+    expect(
+      document.querySelector('svg[role="group"]')?.getAttribute("data-carrying"),
+    ).toBeTruthy();
+    expect(document.querySelector("[data-carry-hint]")?.textContent).toMatch(
+      /Moving Room 1/,
+    );
+    press(button, "Escape");
+    expect(document.querySelector("[data-carry-hint]")).toBeNull();
+    expect(left()).toBe(startLeft);
+    // Escape was spent on the carried room: still chosen, still full screen.
+    expect(studioWindow().getAttribute("data-workspace")).toBe("true");
+    expect(screen.getByLabelText(/^Left \(/)).toBeTruthy();
+  });
+});
+
