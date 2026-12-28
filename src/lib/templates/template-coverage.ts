@@ -366,6 +366,13 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
       "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
   },
   {
+    page: "src/pages/StairCalculator.tsx",
+    name: "StairCalculator",
+    status: "planned",
+    reason:
+      "Has its own stair form on the shared specialist page. Migrate it to the shared loader so a saved building template refills the storey height and stair sizes.",
+  },
+  {
     page: "src/pages/StandaloneTakeoffPage.tsx",
     name: "StandaloneTakeoffPage",
     status: "planned",

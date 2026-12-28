@@ -1,10 +1,10 @@
 {
   "generatedFrom": "supabase/migrations",
-  "migrations": 859,
-  "tables": 626,
-  "userScopedTables": 238,
+  "migrations": 865,
+  "tables": 628,
+  "userScopedTables": 240,
   "userScopedRlsMissing": 0,
-  "userScopedDenyAll": 17,
+  "userScopedDenyAll": 18,
   "userScopedUnscopedPolicies": 2,
   "rows": [
     {
@@ -106,6 +106,17 @@
       "userScoped": false,
       "ownerColumns": [],
       "createdIn": "20260827063000_ai_admin_assistant.sql"
+    },
+    {
+      "table": "admob_reward_events",
+      "rls": true,
+      "policies": 0,
+      "scopedPolicies": 0,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261227180000_store_billing_and_admob.sql"
     },
     {
       "table": "advanced_estimates",
@@ -5650,6 +5661,17 @@
       "userScoped": false,
       "ownerColumns": [],
       "createdIn": "20261024220001_tax_rule_validations.sql"
+    },
+    {
+      "table": "terms_acceptances",
+      "rls": true,
+      "policies": 3,
+      "scopedPolicies": 3,
+      "userScoped": true,
+      "ownerColumns": [
+        "user_id"
+      ],
+      "createdIn": "20261227140000_terms_acceptances.sql"
     },
     {
       "table": "thermal_finish_factors",
