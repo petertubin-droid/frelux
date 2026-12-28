@@ -655,7 +655,18 @@ export function PresetCanvas({
     if (padRepeat.current.every) clearInterval(padRepeat.current.every);
     padRepeat.current = { delay: null, every: null };
   }, []);
-  useEffect(() => stopPadRepeat, [stopPadRepeat]);
+  useEffect(() => {
+    const stop = () => stopPadRepeat();
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("blur", stop);
+    return () => {
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("blur", stop);
+      stopPadRepeat();
+    };
+  }, [stopPadRepeat]);
   /** The wall place a dragged opening is held on, mm from the wall's corner. */
   const [openingHold, setOpeningHold] = useState<{
     roomId: string;
@@ -903,6 +914,19 @@ export function PresetCanvas({
     return () => svg.removeEventListener("wheel", onWheel);
   }, [zoomBy]);
 
+  /** Active drag pointer id, captured on the always-mounted SVG so re-rendering
+   * child joinery/handles (e.g. changing a window style or width) never drops
+   * pointer capture mid-drag. */
+  const activePointerId = useRef<number | null>(null);
+  const captureBoardPointer = (pointerId: number) => {
+    activePointerId.current = Number.isFinite(pointerId) ? pointerId : null;
+    try {
+      svgRef.current?.setPointerCapture?.(pointerId);
+    } catch {
+      // Pointer may already be released or synthetic (e.g. automated tests).
+    }
+  };
+
   const beginPan = (event: React.PointerEvent) => {
     if (zoom <= MIN_ZOOM) {
       // The board blocks the browser's own touch scrolling, so that a drag on
@@ -911,7 +935,7 @@ export function PresetCanvas({
       // board most of a phone's height tall was otherwise a dead patch the
       // page could not be scrolled past from.
       if (event.pointerType !== "touch") return;
-      (event.target as Element).setPointerCapture?.(event.pointerId);
+      captureBoardPointer(event.pointerId);
       setDrag({
         kind: "page",
         originX: event.clientX,
@@ -921,7 +945,7 @@ export function PresetCanvas({
       });
       return;
     }
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     setDrag({
       kind: "pan",
@@ -946,7 +970,7 @@ export function PresetCanvas({
     event.stopPropagation();
     event.preventDefault();
     onSelectWall?.(wall.id);
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     // The move handler measures the pointer in plan metres, so the pickup
     // point must be in plan metres too. Client pixels here threw the wall
     // hundreds of metres on the first move.
@@ -973,7 +997,7 @@ export function PresetCanvas({
     event.preventDefault();
     onSelectRoomWall?.(wall.key);
     if (!onMoveRoomWallTo) return;
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1021,7 +1045,7 @@ export function PresetCanvas({
     if (!onPickWallPoint) return;
     event.stopPropagation();
     event.preventDefault();
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     showPick(pickAt(point, frame));
@@ -1048,7 +1072,7 @@ export function PresetCanvas({
     if (!onDrawWall) return;
     event.stopPropagation();
     event.preventDefault();
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     const from = { x: snapSigned(point.x), y: snapSigned(point.y) };
@@ -1074,7 +1098,7 @@ export function PresetCanvas({
     event.stopPropagation();
     event.preventDefault();
     onSelectWall?.(wall.id);
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1106,7 +1130,7 @@ export function PresetCanvas({
     event.stopPropagation();
     event.preventDefault();
     onSelect(room.id);
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     const centre = roomCentre(room);
@@ -1131,7 +1155,7 @@ export function PresetCanvas({
   ) => {
     event.stopPropagation();
     onSelect(room.id);
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1155,7 +1179,7 @@ export function PresetCanvas({
     onSelect(room.id);
     onSelectOpening?.(room.id, opening.id);
     if (!onMoveOpening) return;
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1192,7 +1216,7 @@ export function PresetCanvas({
     }
     // Capture on the svg (which stays mounted) because promoting the counted
     // opening swaps this <g> for a placed opening node before pointermove.
-    svgRef.current?.setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     setDrag({
       kind: "opening",
       roomId: room.id,
@@ -1219,7 +1243,7 @@ export function PresetCanvas({
     event.preventDefault();
     onSelectWallOpening?.(wall.id, opening.id);
     if (!onMoveWallOpening) return;
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1242,7 +1266,7 @@ export function PresetCanvas({
     event.stopPropagation();
     onSelectFurniture?.(item.id);
     if (!onMoveFurniture) return;
-    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
     onDragStart?.();
@@ -1261,7 +1285,7 @@ export function PresetCanvas({
     segment: OutlineSegment,
   ) => {
     event.stopPropagation();
-    (event.target as Element).setPointerCapture?.(event.pointerId);
+    captureBoardPointer(event.pointerId);
     onSelectSegment?.(segment.index);
     const frame = captureFrame();
     const point = toPlan(event.clientX, event.clientY, frame);
@@ -1531,7 +1555,10 @@ export function PresetCanvas({
       onMoveWallOpening
     ) {
       const wall = walls.find((entry) => entry.id === drag.wallId);
-      if (!wall) return;
+      if (!wall) {
+        endDrag();
+        return;
+      }
       // Along the wall only, from where it was picked up, on the board grid.
       const raw = wallOpeningDragOffset(wall, drag.startOffsetMm ?? 0, {
         x: point.x - drag.originX,
@@ -1552,7 +1579,10 @@ export function PresetCanvas({
       const opening = room?.openings?.find(
         (entry) => entry.id === drag.openingId,
       );
-      if (!room || !opening) return;
+      if (!room || !opening) {
+        endDrag();
+        return;
+      }
       // Carried round a corner or across the room: once the pointer is clearly
       // nearer another wall the opening moves onto it, centred under the
       // pointer, and the slide carries on from there.
@@ -1563,11 +1593,14 @@ export function PresetCanvas({
         x: drag.originX,
         y: drag.originY,
       });
+      const roomId = drag.roomId;
+      const openingId = drag.openingId;
       if (onMoveOpeningToWall) {
         const jump = wallSwitchForDrag(room, opening, local);
         if (jump) {
+          lastStep.current = "";
           setOpeningHold(null);
-          onMoveOpeningToWall(drag.roomId, drag.openingId, jump);
+          onMoveOpeningToWall(roomId, openingId, jump);
           setDrag((current) =>
             current && current.kind === "opening"
               ? {
@@ -1594,7 +1627,10 @@ export function PresetCanvas({
       const held = Math.min(Math.max(0, offset), maxOffset);
       if (!magnet) {
         setOpeningHold(null);
-        onMoveOpening?.(drag.roomId, drag.openingId, held);
+        sendStep(
+          `opening:${roomId}:${openingId}:${opening.wall}:${held}`,
+          () => onMoveOpening?.(roomId, openingId, held),
+        );
         return;
       }
       // The same two corners and middle the inspector offers as buttons, so a
@@ -1604,20 +1640,22 @@ export function PresetCanvas({
         { wallMm, widthMm: opening.widthMm },
         magnetMm,
       );
-      const roomId = drag.roomId;
-      setOpeningHold((held) => {
-        if (snap.atMm === null) return held === null ? held : null;
+      setOpeningHold((current) => {
+        if (snap.atMm === null) return current === null ? current : null;
         if (
-          held &&
-          held.roomId === roomId &&
-          held.wall === opening.wall &&
-          held.atMm === snap.atMm
+          current &&
+          current.roomId === roomId &&
+          current.wall === opening.wall &&
+          current.atMm === snap.atMm
         ) {
-          return held;
+          return current;
         }
         return { roomId, wall: opening.wall, atMm: snap.atMm };
       });
-      onMoveOpening?.(drag.roomId, drag.openingId, snap.offsetMm);
+      sendStep(
+        `opening:${roomId}:${openingId}:${opening.wall}:${snap.offsetMm}`,
+        () => onMoveOpening?.(roomId, openingId, snap.offsetMm),
+      );
       return;
     }
 
@@ -1782,6 +1820,7 @@ export function PresetCanvas({
   const endDrag = () => {
     if (!dragging.current) return;
     dragging.current = false;
+    activePointerId.current = null;
     lastStep.current = "";
     const wasPan = drag?.kind === "pan" || drag?.kind === "page";
     if (drag?.kind === "pickWall") {
@@ -1821,6 +1860,7 @@ export function PresetCanvas({
   const cancelDrag = () => {
     if (!dragging.current || !drag) return;
     dragging.current = false;
+    activePointerId.current = null;
     lastStep.current = "";
     // Put back what the first finger had begun to move: a pinch is a look,
     // not an edit.
@@ -1880,6 +1920,41 @@ export function PresetCanvas({
     if (onDragCancel) onDragCancel();
     else onDragEnd?.();
   };
+
+  const endDragRef = useRef(endDrag);
+  endDragRef.current = endDrag;
+  const cancelDragRef = useRef(cancelDrag);
+  cancelDragRef.current = cancelDrag;
+  const onDragEndRef = useRef(onDragEnd);
+  onDragEndRef.current = onDragEnd;
+  const isDragging = drag !== null;
+  // Never leave a drag or live history edit stuck open if the browser loses
+  // focus or releases the pointer outside the SVG canvas.
+  useEffect(() => {
+    if (!isDragging) return;
+    const finish = () => endDragRef.current();
+    const abort = () => {
+      if (!pinch.current) cancelDragRef.current();
+    };
+    window.addEventListener("blur", finish);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", abort);
+    return () => {
+      window.removeEventListener("blur", finish);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", abort);
+    };
+  }, [isDragging]);
+  useEffect(
+    () => () => {
+      if (dragging.current) {
+        dragging.current = false;
+        activePointerId.current = null;
+        onDragEndRef.current?.();
+      }
+    },
+    [],
+  );
 
   const beginCarry = (roomId: string) => {
     const room = rooms.find((item) => item.id === roomId);
@@ -3115,7 +3190,7 @@ export function PresetCanvas({
     // A column so that, on a touch screen, the board's toolbar can take its own
     // row above the drawing (see the toolbar below); with a mouse the drawing
     // alone fills the column and the toolbar floats in the corner.
-    <div className="relative flex h-full w-full flex-col">
+    <div className="relative flex h-full min-h-0 w-full flex-1 flex-col">
       <svg
         ref={svgRef}
         viewBox={viewBox}
@@ -3139,7 +3214,15 @@ export function PresetCanvas({
         onPointerLeave={onCursor ? () => onCursor(null) : undefined}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerCancel}
-        onLostPointerCapture={endDrag}
+        onLostPointerCapture={(event) => {
+          if (
+            activePointerId.current !== null &&
+            event.pointerId !== activePointerId.current
+          ) {
+            return;
+          }
+          endDrag();
+        }}
         // Only the empty board clears the selection. A click that landed on a
         // room or an opening bubbles up to here after it has selected something,
         // and clearing on every click meant a room could never stay chosen: the

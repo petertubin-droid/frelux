@@ -1,6 +1,7 @@
 /**
- * Contextual architectural bar shown over the board for a chosen door,
- * window or wall. See `describeBoardSelection` for why it exists.
+ * Contextual architectural bar docked outside the drawing board for a chosen
+ * door, window or wall, so it never collides with rooms or openings on phones.
+ * See `describeBoardSelection` for why it exists.
  */
 import { Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { BoardSelection } from "@/lib/plans/board-selection";
@@ -33,9 +34,9 @@ export function BoardSelectionBar({
       role="region"
       aria-label={fill(t("Chosen: {name}"), { name })}
       data-board-selection={selection.kind}
-      className="absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-1.5 rounded-xl border border-slate-600/80 bg-slate-900/92 p-1.5 pl-3 text-xs text-slate-100 shadow-xl backdrop-blur-md"
+      className="flex w-full items-center gap-1.5 overflow-x-auto rounded-xl border border-slate-600/80 bg-slate-900/95 p-1.5 pl-3 text-xs text-slate-100 shadow-md"
     >
-      <span className="min-w-0 truncate tabular-nums">
+      <span className="min-w-0 flex-1 truncate tabular-nums">
         <span className="font-semibold text-white">{selection.title}</span>
         {selection.where ? (
           <span className="text-slate-400"> · {selection.where}</span>

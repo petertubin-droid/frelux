@@ -264,4 +264,18 @@ describe("a tapped outer wall", () => {
       "outerWall",
     );
   });
+
+  it("renders the selection bar outside the drawing board container so it never collides with dragged rooms", () => {
+    renderStudio();
+    addOneRoom();
+    tap(handles()[0]);
+    const board = document.querySelector("[data-tutorial=\"board\"]");
+    const region = bar();
+    const slot = document.querySelector("[data-board-selection-slot=\"below\"]");
+    expect(board).not.toBeNull();
+    expect(region).not.toBeNull();
+    expect(slot).not.toBeNull();
+    expect(board!.contains(region)).toBe(false);
+    expect(slot!.contains(region)).toBe(true);
+  });
 });

@@ -3197,7 +3197,12 @@ export default function PlanStudio() {
                         heights: planStudio.siteBoardHeights
                           ? planStudio.boardHeights
                           : null,
-                      })} plan-studio-sheet`}
+                      })}${
+                        boardView.fullscreen ||
+                        (boardView.landscape && !boardView.workspace)
+                          ? " flex flex-col"
+                          : ""
+                      } plan-studio-sheet`}
                       style={boardFrameStyle({
                         viewport: boardView.viewport,
                         boardSize,
@@ -3233,17 +3238,7 @@ export default function PlanStudio() {
                           Back to page
                         </button>
                       ) : null}
-                      {boardSelection ? (
-                        <BoardSelectionBar
-                          selection={boardSelection}
-                          length={lengthReadout(boardSelection.lengthM)}
-                          onEdit={editBoardSelection}
-                          onDelete={deleteBoardSelection}
-                          onClear={clearBoardSelection}
-                          onNudge={nudgeBoardSelection}
-                          step={lengthReadout(nudgeStepM)}
-                        />
-                      ) : null}
+                      {/* BoardSelectionBar renders outside the drawing canvas so it never collides with dragged rooms. */}
                       {boardView.landscape && !boardView.fullscreen ? (
                         <button
                           type="button"
@@ -3768,7 +3763,45 @@ export default function PlanStudio() {
                           </div>
                         }
                       />
+                      {boardSelection &&
+                      (boardView.fullscreen ||
+                        (boardView.landscape && !boardView.workspace)) ? (
+                        <div
+                          className="shrink-0 pt-1.5"
+                          data-board-selection-slot="overlay"
+                        >
+                          <BoardSelectionBar
+                            selection={boardSelection}
+                            length={lengthReadout(boardSelection.lengthM)}
+                            onEdit={editBoardSelection}
+                            onDelete={deleteBoardSelection}
+                            onClear={clearBoardSelection}
+                            onNudge={nudgeBoardSelection}
+                            step={lengthReadout(nudgeStepM)}
+                          />
+                        </div>
+                      ) : null}
                     </div>
+                    {boardSelection &&
+                    !(
+                      boardView.fullscreen ||
+                      (boardView.landscape && !boardView.workspace)
+                    ) ? (
+                      <div
+                        className="mt-2"
+                        data-board-selection-slot="below"
+                      >
+                        <BoardSelectionBar
+                          selection={boardSelection}
+                          length={lengthReadout(boardSelection.lengthM)}
+                          onEdit={editBoardSelection}
+                          onDelete={deleteBoardSelection}
+                          onClear={clearBoardSelection}
+                          onNudge={nudgeBoardSelection}
+                          step={lengthReadout(nudgeStepM)}
+                        />
+                      </div>
+                    ) : null}
                     {placingOpening && (
                       <div className="mt-2" data-opening-placer-slot>
                         {openingPick ? (

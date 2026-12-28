@@ -3346,49 +3346,58 @@ export function updateOpening(
   openingId: string,
   patch: Partial<Omit<PresetOpening, "id">>,
 ): PresetDocument {
-  return {
-    ...document,
-    rooms: document.rooms.map((room) => {
-      if (room.id !== roomId) return room;
-      const next = roomOpenings(room).map((opening) => {
-        if (opening.id !== openingId) return opening;
-        const merged: PresetOpening = { ...opening, ...patch };
-        // A style belongs to its category: a door turned into a window stops
-        // being a pocket door rather than carrying a style windows do not have.
-        if (merged.style && !styleFitsCategory(merged.style, merged.category)) {
-          delete merged.style;
+  let docChanged = false;
+  const rooms = document.rooms.map((room) => {
+    if (room.id !== roomId) return room;
+    let roomChanged = false;
+    const next = roomOpenings(room).map((opening) => {
+      if (opening.id !== openingId) return opening;
+      const merged: PresetOpening = { ...opening, ...patch };
+      // A style belongs to its category: a door turned into a window stops
+      // being a pocket door rather than carrying a style windows do not have.
+      if (merged.style && !styleFitsCategory(merged.style, merged.category)) {
+        delete merged.style;
+        delete merged.panes;
+      }
+      if (
+        merged.category !== "window" ||
+        !isProjectingStyle(merged.style)
+      ) {
+        delete merged.projectionMm;
+      } else if (merged.projectionMm !== undefined) {
+        merged.projectionMm = bayProjectionMm(merged);
+      }
+      if (merged.panes !== undefined) {
+        if (!Number.isFinite(merged.panes) || merged.panes < 1) {
           delete merged.panes;
+        } else {
+          merged.panes = Math.min(MAX_PANES, Math.round(merged.panes));
         }
-        if (
-          merged.category !== "window" ||
-          !isProjectingStyle(merged.style)
-        ) {
-          delete merged.projectionMm;
-        } else if (merged.projectionMm !== undefined) {
-          merged.projectionMm = bayProjectionMm(merged);
-        }
-        if (merged.panes !== undefined) {
-          if (!Number.isFinite(merged.panes) || merged.panes < 1) {
-            delete merged.panes;
-          } else {
-            merged.panes = Math.min(MAX_PANES, Math.round(merged.panes));
-          }
-        }
-        const wallMm = wallLengthM(room, merged.wall) * 1000;
-        merged.widthMm = Math.max(300, Math.round(merged.widthMm));
-        merged.heightMm = Math.max(300, Math.round(merged.heightMm));
-        merged.sillMm = Math.max(0, Math.round(merged.sillMm ?? 0));
-        merged.offsetMm = Math.round(
-          Math.min(
-            Math.max(0, merged.offsetMm),
-            Math.max(0, wallMm - merged.widthMm),
-          ),
-        );
-        return merged;
-      });
-      return withDerivedCounts({ ...room, openings: next });
-    }),
-  };
+      }
+      const wallMm = wallLengthM(room, merged.wall) * 1000;
+      merged.widthMm = Math.max(300, Math.round(merged.widthMm));
+      merged.heightMm = Math.max(300, Math.round(merged.heightMm));
+      merged.sillMm = Math.max(0, Math.round(merged.sillMm ?? 0));
+      merged.offsetMm = Math.round(
+        Math.min(
+          Math.max(0, merged.offsetMm),
+          Math.max(0, wallMm - merged.widthMm),
+        ),
+      );
+      const origKeys = Object.keys(opening) as (keyof PresetOpening)[];
+      const nextKeys = Object.keys(merged) as (keyof PresetOpening)[];
+      const same =
+        origKeys.length === nextKeys.length &&
+        nextKeys.every((key) => Object.is(opening[key], merged[key]));
+      if (same) return opening;
+      roomChanged = true;
+      return merged;
+    });
+    if (!roomChanged) return room;
+    docChanged = true;
+    return withDerivedCounts({ ...room, openings: next });
+  });
+  return docChanged ? { ...document, rooms } : document;
 }
 
 /** Remove a placed opening. */
