@@ -840,6 +840,18 @@ export default function Login() {
                       ? "An ad-blocker or content blocker is the usual cause. Disable your ad-blocker from your phone settings, then reload this page and try again."
                       : "Disable your ad-blocker from your phone settings, then reload this page and try again."}
                   </p>
+                  <button
+                    type="button"
+                    data-testid="turnstile-retry"
+                    onClick={() => {
+                      // Remounts the widget, which loads the script afresh.
+                      setVerificationBlocked(null);
+                      turnstile.reset();
+                    }}
+                    className="mt-2 font-semibold underline underline-offset-2"
+                  >
+                    Try again
+                  </button>
                 </div>
               </div>
             )}

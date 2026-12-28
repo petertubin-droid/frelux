@@ -96,7 +96,22 @@ declare global {
 
 let loader: Promise<TurnstileApi> | null = null;
 
-/** Load Cloudflare's script once per page, whatever asked first. */
+/**
+ * How long Cloudflare's script gets before the form says it could not load.
+ * A script that neither loads nor errors (a stalled connection, a blocker
+ * that swallows the request) otherwise left the submit button disabled with
+ * nothing on screen at all.
+ */
+export const TURNSTILE_LOAD_TIMEOUT_MS = 15000;
+
+/**
+ * Load Cloudflare's script once per page, whatever asked first.
+ *
+ * A failed load must not poison later attempts: the cached promise is
+ * dropped and the dead script tag removed, so "Try again" (or moving
+ * between sign-in and sign-up) fetches the script afresh instead of
+ * waiting for events a failed tag will never fire again.
+ */
 export function loadTurnstile(): Promise<TurnstileApi> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("turnstile needs a browser"));
@@ -109,33 +124,51 @@ export function loadTurnstile(): Promise<TurnstileApi> {
       "script[data-frelux-turnstile]",
     );
     const script = existing ?? document.createElement("script");
-    const done = () => {
-      if (window.turnstile) resolve(window.turnstile);
-      else reject(new Error("turnstile did not initialise"));
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
     };
-    const fail = () => {
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
       loader = null;
-      reject(new Error("turnstile script blocked"));
+      script.remove();
+      reject(new Error(message));
     };
-    if (existing) {
-      // Another component started the load; wait for it to land.
-      if (window.turnstile) resolve(window.turnstile);
-      else {
-        script.addEventListener("load", done, { once: true });
-        script.addEventListener("error", fail, { once: true });
+    const onLoad = () => {
+      if (settled) return;
+      if (window.turnstile) {
+        settled = true;
+        cleanup();
+        resolve(window.turnstile);
+      } else {
+        fail("turnstile did not initialise");
       }
-      return;
-    }
+    };
+    const onError = () => fail("turnstile script blocked");
+    const timer = setTimeout(
+      () => fail("turnstile script timed out"),
+      TURNSTILE_LOAD_TIMEOUT_MS,
+    );
+    script.addEventListener("load", onLoad);
+    script.addEventListener("error", onError);
+    if (existing) return; // Another tag is already loading; wait for it.
     script.src = TURNSTILE_SCRIPT_URL;
     script.async = true;
     script.defer = true;
     script.dataset.freluxTurnstile = "true";
-    script.addEventListener("load", done, { once: true });
-    script.addEventListener("error", fail, { once: true });
     document.head.appendChild(script);
   });
 
   return loader;
+}
+
+/** Test seam: forget any cached load between cases. */
+export function resetTurnstileLoaderForTests(): void {
+  loader = null;
 }
 
 export type TurnstileCheck = { ok: boolean; reason?: string };

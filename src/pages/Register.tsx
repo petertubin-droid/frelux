@@ -1230,6 +1230,18 @@ export default function Register() {
                   Disable your ad-blocker or content blocker, then reload this
                   page and try again.
                 </p>
+                <button
+                  type="button"
+                  data-testid="turnstile-retry"
+                  onClick={() => {
+                    // Remounts the widget, which loads the script afresh.
+                    setVerificationBlocked(null);
+                    turnstile.reset();
+                  }}
+                  className="mt-2 font-semibold underline underline-offset-2"
+                >
+                  Try again
+                </button>
               </div>
             </div>
           )}

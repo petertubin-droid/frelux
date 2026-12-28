@@ -32,6 +32,7 @@ const turnstileState = {
   token: null as string | null,
   attempt: 0,
 };
+const resetGate = vi.fn();
 const setToken = vi.fn((token: string | null) => {
   turnstileState.token = token;
 });
@@ -39,7 +40,7 @@ vi.mock("@/components/security/useTurnstileGate", () => ({
   useTurnstileGate: () => ({
     gate,
     setToken,
-    reset: vi.fn(),
+    reset: resetGate,
     token: turnstileState.token,
     attempt: turnstileState.attempt,
     required: turnstileState.required,
@@ -335,6 +336,15 @@ describe("Register form: configuration, verification & post-submit routing", () 
       ).toBeNull(),
     );
     expect(setToken).toHaveBeenCalledWith("solved-token");
+  });
+
+  it("offers Try again, which clears the alert and asks for a fresh challenge", async () => {
+    turnstileCallbacks.onUnavailable?.("load-failed");
+    fireEvent.click(await screen.findByRole("button", { name: /try again/i }));
+    expect(resetGate).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(screen.queryByText(/Verification couldn't load\./i)).toBeNull(),
+    );
   });
 
   it("disables submit when Turnstile is required without a token", () => {

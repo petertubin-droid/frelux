@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -22,17 +22,33 @@ vi.mock("@/lib/credits", () => ({
   REWARD_EVENTS: {},
 }));
 // A configured key whose script never arrives: exactly what an ad-blocker does.
+const load = vi.hoisted(() => ({ blockedFor: Infinity, calls: 0 }));
 vi.mock("@/lib/turnstile", () => ({
   turnstileConfigured: true,
   TURNSTILE_SITE_KEY: "0x4AAAAAAA_test",
   TURNSTILE_SCRIPT_URL: "https://challenges.cloudflare.com/turnstile/v0/api.js",
-  loadTurnstile: () => Promise.reject(new Error("turnstile script blocked")),
+  loadTurnstile: () => {
+    load.calls += 1;
+    if (load.calls <= load.blockedFor) {
+      return Promise.reject(new Error("turnstile script blocked"));
+    }
+    return Promise.resolve({
+      render: (_el: HTMLElement, opts: { callback: (t: string) => void }) => {
+        setTimeout(() => opts.callback("fresh-token"), 0);
+        return "w";
+      },
+      reset: () => {},
+      remove: () => {},
+    });
+  },
   verifyTurnstileToken: vi.fn(async () => ({ ok: false, reason: "missing" })),
   turnstileErrorMessage: () => "Complete the verification check to continue.",
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  load.blockedFor = Infinity;
+  load.calls = 0;
 });
 
 async function renderPage() {
@@ -66,5 +82,27 @@ describe("Login when the bot check is blocked", () => {
         /disable your ad-blocker/i,
       ),
     );
+  });
+
+  it("lets the visitor retry in place, and submits once the check loads", async () => {
+    load.blockedFor = 1; // Blocked once, e.g. a flaky connection.
+    await renderPage();
+    const retry = await screen.findByRole("button", { name: /try again/i });
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeDisabled();
+    fireEvent.click(retry);
+    // The widget remounts and loads the script again; its token clears the alert.
+    await waitFor(() => expect(load.calls).toBe(2));
+    await waitFor(() =>
+      expect(screen.queryByText(/verification couldn't load/i)).toBeNull(),
+    );
+    expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+  });
+
+  it("keeps offering a retry while the script stays blocked", async () => {
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /try again/i }));
+    await waitFor(() => expect(load.calls).toBe(2));
+    expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeDisabled();
   });
 });
