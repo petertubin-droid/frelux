@@ -41,7 +41,7 @@ describe("masonry: blocks laid by one bag of cement", () => {
       marketCode: "NG",
       wallLengthM: 10,
       wallHeightM: 3,
-      thicknessMm: 225,
+      selectedUnitId: "ng-sandcrete-9in",
       openings: [],
       mortarMixRatio: mix,
     });
