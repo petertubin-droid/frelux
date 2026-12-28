@@ -98,7 +98,7 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
   },
   "3br-duplex": {
     basis:
-      "A two storey duplex in the published Nigerian arrangement, at three bedrooms: living, dining and kitchen on the ground floor with a guest toilet and store, the bedrooms ensuite above. The catalogue publishes no four bedroom duplex, so the published four bedroom schedule settles the arrangement rather than the count.",
+      "A two storey duplex in the published Nigerian arrangement, at three bedrooms: living, dining and kitchen on the ground floor with a guest toilet and store, the bedrooms ensuite above. The published four bedroom schedule settles the arrangement; the 4br-duplex entry below carries its count.",
     sources: [
       "nextgenstructuresltd.com, 4-Bedroom Duplex Design in Nigeria: 235 m² over two floors, all bedrooms ensuite",
       "nigerianhouseplans.com Ref 4224, 4 bedroom duplex: ground floor living, dining, kitchen, store",
@@ -120,6 +120,35 @@ export const RESEARCHED_PROGRAMMES: Record<string, ResearchedProgramme> = {
       room("bedroom", "bedroom", "Bedroom 3", 3.9, 3.6, { windows: 2 }),
       room("wet", "bathroom", "Ensuite 3", 2.2, 1.8),
       room("service", "corridor", "Landing", 5.0, 2.0, { doors: 0 }),
+    ],
+  },
+  "4br-duplex": {
+    basis:
+      "A two storey four bedroom duplex in the published Nigerian arrangement: living, dining and kitchen on the ground floor with a guest toilet and store, four ensuite bedrooms above off the landing.",
+    sources: [
+      "nextgenstructuresltd.com, 4-Bedroom Duplex Design in Nigeria: 235 m² over two floors, all bedrooms ensuite",
+      "nigerianhouseplans.com Ref 4224, 4 bedroom duplex: ground floor living, dining, kitchen, store",
+    ],
+    rooms: [
+      room("living", "veranda", "Entrance Porch", 2.8, 2.0, {
+        doors: 1,
+        windows: 0,
+      }),
+      room("living", "living_room", "Living Room", 7.0, 5.6, { windows: 3 }),
+      room("living", "dining", "Dining", 4.8, 4.0, { windows: 2 }),
+      room("kitchen", "kitchen", "Kitchen", 4.4, 3.6, { windows: 2 }),
+      room("wet", "toilet", "Guest Toilet", 1.8, 1.2),
+      room("service", "store", "Store", 2.4, 1.8),
+      room("service", "staircase", "Staircase", 3.6, 1.5, { doors: 0 }),
+      room("bedroom", "bedroom", "Master Bedroom", 4.8, 4.4, { windows: 2 }),
+      room("wet", "bathroom", "Master Bath", 2.8, 2.0),
+      room("bedroom", "bedroom", "Bedroom 2", 4.0, 3.8, { windows: 2 }),
+      room("wet", "bathroom", "Ensuite 2", 2.2, 1.8),
+      room("bedroom", "bedroom", "Bedroom 3", 4.0, 3.6, { windows: 2 }),
+      room("wet", "bathroom", "Ensuite 3", 2.2, 1.8),
+      room("bedroom", "bedroom", "Bedroom 4", 3.8, 3.6, { windows: 2 }),
+      room("wet", "bathroom", "Ensuite 4", 2.2, 1.8),
+      room("service", "corridor", "Landing", 6.0, 2.0, { doors: 0 }),
     ],
   },
   "3br-apartment": {

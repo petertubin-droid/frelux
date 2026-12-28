@@ -191,6 +191,19 @@ describe("Building type page behaviour", () => {
     expect(state.seo!.title).toMatch(/^Cost of Building a 3 Bedroom Bungalow/);
   });
 
+  it("gives the 4 bedroom duplex its own cost page", () => {
+    render(page("4br-duplex"));
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Cost of building a 4 Bedroom Duplex",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Building type not found" })).toBeNull();
+    expect(state.seo!.title).toMatch(/^Cost of Building a 4 Bedroom Duplex/);
+    expect(screen.getByRole("cell", { name: "Staircase" })).toBeInTheDocument();
+  });
+
   it("keeps the plain name on a building that is not a house", () => {
     render(page("office-suite"));
     expect(

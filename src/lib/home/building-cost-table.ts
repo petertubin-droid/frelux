@@ -107,6 +107,7 @@ const CLASSES: HouseClass[] = [
   },
   {
     key: "4br-duplex",
+    buildingType: "4br-duplex",
     label: "Duplex (4-Bedroom)",
     bedrooms: 4,
     match: /duplex/i,

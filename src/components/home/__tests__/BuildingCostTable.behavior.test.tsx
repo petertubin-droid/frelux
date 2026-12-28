@@ -39,11 +39,20 @@ describe("Homepage building cost table", () => {
     ).toHaveAttribute("href", "/building-types/1br-apartment/");
   });
 
-  it("keeps a row as plain text when no page exists for that house yet", () => {
+  it("links the 4 bedroom duplex row to its own page", () => {
     renderTable();
     const table = screen.getByRole("table", { name: /building cost by house type in/i });
     const duplex4 = within(table).getByRole("rowheader", { name: /4 bedroom duplex/i });
-    expect(within(duplex4).queryByRole("link")).toBeNull();
+    expect(within(duplex4).getByRole("link")).toHaveAttribute(
+      "href",
+      "/building-types/4br-duplex/",
+    );
+  });
+
+  it("links every row in the table to a page", () => {
+    for (const row of buildBuildingCostTable("NG").rows) {
+      expect(row.pagePath, row.key).not.toBeNull();
+    }
   });
 
   it("never points a row at a page that is not in the catalogue", () => {
@@ -60,6 +69,6 @@ describe("Homepage building cost table", () => {
     for (const row of buildBuildingCostTable("NG").rows) {
       if (row.pagePath) expect(HOME_COST_TABLE_HTML).toContain(`<a href="${row.pagePath}">`);
     }
-    expect(HOME_COST_TABLE_HTML).not.toContain('href="/building-types/4br-duplex');
+    expect(HOME_COST_TABLE_HTML).toContain('<a href="/building-types/4br-duplex/">');
   });
 });

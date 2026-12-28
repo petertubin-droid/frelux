@@ -32,6 +32,7 @@ function show(key: string) {
 
 describe("the plan gallery shows every floor", () => {
   it.each([
+    ["4br-duplex", 2],
     ["5br-duplex", 2],
     ["2br-maisonette", 2],
     ["4br-terrace", 3],
