@@ -76,6 +76,9 @@ export default function NoticeBanner({
   return (
     <div
       data-testid="maintenance-ticker"
+      // Keeps a seasonal or maintenance notice out of search snippets; the
+      // strip is the first text on the page, so Google would quote it.
+      data-nosnippet=""
       data-notice-kind={config.id}
       data-notice-automatic={automatic ? "true" : undefined}
       className={`maintenance-ticker notice-banner relative w-full overflow-hidden border-y ${config.strip} ${

@@ -127,7 +127,15 @@ export function noticeHeadTags(
   return tags.join("\n");
 }
 
-/** The strip as static HTML, or an empty string when no notice is running. */
+/**
+ * The strip as static HTML, or an empty string when no notice is running.
+ *
+ * The notice is the first text on every page, so without a marker Google
+ * quotes it as the page's snippet ("MERRY CHRISTMAS FROM ALL OF US…" under
+ * the homepage). data-nosnippet keeps it out of results while visitors still
+ * see it. Google honours the attribute on span, div and section, not on
+ * aside, so it sits on the spans inside.
+ */
 export function noticeStripHtml(notice) {
   if (!notice) return "";
   const label = noticeLabel(notice);
@@ -139,8 +147,8 @@ export function noticeStripHtml(notice) {
     : "";
   return (
     `<aside class="frelux-prerender__notice" aria-label="Site notice" data-notice-kind="${escapeHtml(notice.kind)}" role="status">` +
-    `<span class="frelux-prerender__notice-label">${label}</span>` +
-    `<span class="frelux-prerender__notice-text">${title}${escapeHtml(notice.message)}</span>` +
+    `<span class="frelux-prerender__notice-label" data-nosnippet>${label}</span>` +
+    `<span class="frelux-prerender__notice-text" data-nosnippet>${title}${escapeHtml(notice.message)}</span>` +
     `${stamp}` +
     `</aside>`
   );
