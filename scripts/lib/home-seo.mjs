@@ -15,7 +15,7 @@
  * description to 160 so neither is cut off in a result.
  */
 export const HOME_SEO_TITLE =
-  "114+ Free Construction Calculators & BOQ Engine | FRELUX";
+  "115+ Free Construction Calculators & BOQ Engine | FRELUX";
 
 export const HOME_SEO_DESCRIPTION =
-  "114+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.";
+  "115+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.";

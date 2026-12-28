@@ -209,7 +209,7 @@ describe("tool shell", () => {
   it("puts the catalogue search copy on the document", () => {
     const tool = findToolByRoute("/margin-calculator")!;
     expect(tool.seoTitle).toBe(
-      "Profit Margin & Markup Calculator for Contractors | FRELUX",
+      "Markup Calculator for Contractors: Markup vs Margin",
     );
     renderAt(
       "/margin-calculator",
@@ -223,9 +223,8 @@ describe("tool shell", () => {
   });
 
   it("ends on the same listing copy the prerendered head carries", async () => {
-    const { toolSeoTitle, toolSeoDescription } = await import(
-      "../../../scripts/lib/tool-seo.mjs"
-    );
+    const { toolSeoTitle, toolSeoDescription } =
+      await import("../../../scripts/lib/tool-seo.mjs");
     const tool = findToolByRoute("/reinforcement")!;
     window.history.pushState({}, "", "/reinforcement");
     renderAt("/reinforcement", <ToolShell route="/reinforcement">x</ToolShell>);

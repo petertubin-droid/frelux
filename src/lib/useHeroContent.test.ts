@@ -4,6 +4,7 @@ import {
   DEFAULT_HERO_CONTENT,
   invalidateHeroContentCache,
 } from "./useHeroContent";
+import { TOOLS_SHIPPED } from "@/config/tool-count";
 
 describe("useHeroContent", () => {
   it("exports DEFAULT_HERO_CONTENT with correct fields", () => {
@@ -15,11 +16,11 @@ describe("useHeroContent", () => {
     expect(DEFAULT_HERO_CONTENT.headline).toContain(
       "Calculate Exact Construction Materials",
     );
-    expect(DEFAULT_HERO_CONTENT.subheadline).toContain("114+");
+    expect(DEFAULT_HERO_CONTENT.subheadline).toContain(`${TOOLS_SHIPPED}+`);
     expect(DEFAULT_HERO_CONTENT.subheadline).not.toContain("100+");
     expect(DEFAULT_HERO_CONTENT.subheadline).toContain("30+ countries");
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryLabel).toBe(
-      "Explore All 114+ Calculators",
+      `Explore All ${TOOLS_SHIPPED}+ Calculators`,
     );
     expect(DEFAULT_HERO_CONTENT.ctaPrimaryHref).toBe("/construction-tools");
     expect(DEFAULT_HERO_CONTENT.ctaSecondaryLabel).toBe(

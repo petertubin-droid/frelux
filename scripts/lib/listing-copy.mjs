@@ -23,9 +23,9 @@ export const LISTING_COPY = {
   // applies this entry after hydration, so a different string here made the
   // homepage serve crawlers one title and swap to another once it loaded.
   "/": {
-    title: "114+ Free Construction Calculators & BOQ Engine | FRELUX",
+    title: "115+ Free Construction Calculators & BOQ Engine | FRELUX",
     description:
-      "114+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.",
+      "115+ construction material calculators calibrated to real market sizes in 30+ countries. Free construction estimation software with BOQs and AI photo counting.",
   },
   "/about": {
     title: "About FRELUXTOOLS: Construction Calculators and Estimating",

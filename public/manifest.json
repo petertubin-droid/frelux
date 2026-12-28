@@ -2,25 +2,17 @@
   "id": "/",
   "name": "FRELUX SMART CALC: Construction Estimation & Project Planning",
   "short_name": "Smart Calc",
-  "description": "114+ free construction calculators, Bills of Quantities, 2D & 3D Plan Studio, Floor Plan OCR and local material price books in 30+ countries.",
+  "description": "115+ free construction calculators, Bills of Quantities, 2D & 3D Plan Studio, Floor Plan OCR and local material price books in 30+ countries.",
   "start_url": "/?source=app",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#FFFFFF",
   "theme_color": "#6D28D9",
   "orientation": "any",
   "scope": "/",
   "lang": "en",
   "dir": "ltr",
-  "categories": [
-    "business",
-    "productivity",
-    "lifestyle",
-    "utilities"
-  ],
+  "categories": ["business", "productivity", "lifestyle", "utilities"],
   "icons": [
     {
       "src": "/brand/icon-192.png",

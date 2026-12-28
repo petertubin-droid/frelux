@@ -732,6 +732,7 @@ const AirConditioningLoad = lazy(() => import("@/pages/AirConditioningLoad"));
 const SuspendedSlabStairCalculator = lazy(
   () => import("@/pages/SuspendedSlabStairCalculator"),
 );
+const StairCalculator = lazy(() => import("@/pages/StairCalculator"));
 const RoofCoveringCalculator = lazy(
   () => import("@/pages/RoofCoveringCalculator"),
 );
@@ -2744,6 +2745,10 @@ export default function App() {
                           <Route
                             path="/suspended-slab-stair-takeoff"
                             element={<SuspendedSlabStairCalculator />}
+                          />
+                          <Route
+                            path="/stair-calculator"
+                            element={<StairCalculator />}
                           />
                           <Route
                             path="/roof-covering-calculator"

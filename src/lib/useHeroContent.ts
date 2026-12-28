@@ -31,6 +31,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { TOOLS_SHIPPED } from "@/config/tool-count";
 import { isSupabaseConfigured, getSupabase } from "./supabase-lazy";
 
 export interface HeroContent {
@@ -47,9 +48,8 @@ export interface HeroContent {
 export const DEFAULT_HERO_CONTENT: HeroContent = {
   headline:
     "Calculate Exact Construction Materials, Props & Building Costs in Seconds",
-  subheadline:
-    "FRELUXTOOLS is an all-in-one construction estimation and site management platform with 114+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.",
-  ctaPrimaryLabel: "Explore All 114+ Calculators",
+  subheadline: `FRELUXTOOLS is an all-in-one construction estimation and site management platform with ${TOOLS_SHIPPED}+ engineering, structural, MEP and finishing calculators calibrated to real market sizes in 30+ countries, including Nigeria. From foundation concrete and reinforcement to steel props, scaffolding, POP ceilings and AI photo material counting, build accurate Bills of Quantities, compare live local prices, and track actual site spending. Free to use with no sign-up; the eleven heaviest design sheets unlock on Pro.`,
+  ctaPrimaryLabel: `Explore All ${TOOLS_SHIPPED}+ Calculators`,
   ctaPrimaryHref: "/construction-tools",
   ctaSecondaryLabel: "Start a Full Building BOQ",
   ctaSecondaryHref: "/boq-generator",

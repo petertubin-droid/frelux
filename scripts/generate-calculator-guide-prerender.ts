@@ -62,6 +62,7 @@ export const GUIDE_ROUTES: Record<string, string> = {
   "roof-framing-estimator": "/roof-framing-calculator",
   "screeding-calculator": "/screeding-calculator",
   "slab-prop-formwork-calculator": "/slab-prop-formwork-calculator",
+  "stair-calculator": "/stair-calculator",
   "soffit-gutter-estimator": "/rainwater-gutter-soffit-cost-estimator",
   "solar-pv-estimator": "/solar-pv-estimator",
   "steel-beam-estimator": "/structural-steel-i-beam-calculator",

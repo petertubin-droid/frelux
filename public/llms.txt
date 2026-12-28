@@ -39,6 +39,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/floor-plan-ocr/ - private browser-based photo to editable floor plan reader (11 drawing languages, metric and imperial) that opens directly in Plan Studio
 - https://freluxtools.com/design-plans/ - published building plans with room and opening schedules ready to open in Plan Studio
 
+- https://freluxtools.com/stair-calculator/ - stair calculator: risers, going, 2R + G and pitch to the market's stair code, then the concrete, cement, formwork and rebar a dog-leg staircase needs
 - https://freluxtools.com/construction-tools/ - the full tool list: every construction material calculator and estimator, by audience and build stage
 - https://freluxtools.com/window-blind-calculator/ - window blind cost per window and per job from measured openings, with waste, panel joins, minimum charge and fitting
 - https://freluxtools.com/tools/interiors/ - interior decor tools, including window blinds
@@ -71,6 +72,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - water tank stand calculator, overhead tank stand, tank tower footings: https://freluxtools.com/water-tower-staging-estimator/
 - how many blocks to fence a plot of land, fence block calculator: https://freluxtools.com/fence-block-calculator/
 - foundation cost calculator, foundation concrete, blocks and hardcore: https://freluxtools.com/foundation/
+- stair calculator, staircase calculator, how many steps for a 3 m rise, riser and going: https://freluxtools.com/stair-calculator/
 
 ## Reference
 

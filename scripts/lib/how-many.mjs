@@ -427,6 +427,10 @@ export const HOW_MANY = {
     q: "How do I measure the area of an irregular roof?",
     a: "Model the main roof in 3D from its plan size, overhang and pitch to get every plane, edge, rise and rafter, then trace each wing or porch on the scaled canvas with its own pitch to get its plan area, perimeter and sloped area.",
   },
+  "/stair-calculator": {
+    q: "How many steps does a staircase need, and how much concrete does it take?",
+    a: "Enter the floor-to-floor height and the clear width: the stair lays out to your market's stair code with the riser, going, 2R + G and pitch checked, then the concrete, cement, sand, granite, formwork, props and bars the flights and half landing need.",
+  },
   "/suspended-slab-stair-takeoff": {
     q: "How much concrete and steel does an upper floor and staircase need?",
     a: "Enter the floor size, number of suspended floors and floor-to-floor height to get the slab thickness and stair layout checked against your market's codes, then concrete and mix materials, bars by diameter in stock lengths, formwork and props.",

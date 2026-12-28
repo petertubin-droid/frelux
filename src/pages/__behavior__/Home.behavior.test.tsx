@@ -176,7 +176,7 @@ describe("Home hero", () => {
     await waitFor(() => expect(hero.className).toContain("opacity-100"));
     expect(headlineText()).toMatch(/Calculate Exact Construction Materials/);
     expect(
-      within(hero).getByRole("link", { name: /Explore All 114\+ Calculators/ }),
+      within(hero).getByRole("link", { name: /Explore All 115\+ Calculators/ }),
     ).toHaveAttribute("href", "/construction-tools");
     expect(
       within(hero).getByRole("link", { name: /Start a Full Building BOQ/ }),
@@ -194,7 +194,7 @@ describe("Home hero", () => {
     await waitFor(() => expect(hero.className).toContain("opacity-100"));
     expect(hero.className).not.toContain("opacity-0");
     expect(
-      within(hero).getByRole("link", { name: /Explore All 114\+ Calculators/ }),
+      within(hero).getByRole("link", { name: /Explore All 115\+ Calculators/ }),
     ).toBeInTheDocument();
   });
 
@@ -233,7 +233,7 @@ describe("Home hero", () => {
     const hero = heroSection();
     expect(headlineText()).toMatch(/Calculate Exact Construction Materials/);
     expect(
-      within(hero).getByRole("link", { name: /Explore All 114\+ Calculators/ }),
+      within(hero).getByRole("link", { name: /Explore All 115\+ Calculators/ }),
     ).toHaveAttribute("href", "/construction-tools");
     expect(
       within(hero).getByRole("link", { name: /Start a Full Building BOQ/ }),
@@ -419,7 +419,7 @@ describe("Home structured data", () => {
   it("sets the approved title and the FAQ schema", async () => {
     await renderHome();
     await waitFor(() =>
-      expect(document.title).toContain("114+ Free Construction Calculators"),
+      expect(document.title).toContain("115+ Free Construction Calculators"),
     );
     await waitFor(() => expect(blockOfType("FAQPage")).toBeDefined());
     const faq = blockOfType("FAQPage")!;

@@ -2169,7 +2169,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/place-of-worship",
-    "title": "Place of Worship Room Sizes & Floor Areas | FRELUX",
+    "title": "Place of Worship Room Sizes, Floor Area and Wall Area | FRELUX",
     "description": "Place of Worship design plans: six layouts, two economy, two standard and two luxury, from 136 to 257 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2216,7 +2216,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/mixed-use-block",
-    "title": "Mixed Use Block Room Sizes & Floor Areas | FRELUX",
+    "title": "Mixed Use Block Room Sizes, Floor Area and Wall Area | FRELUX",
     "description": "Mixed Use Block design plans: six layouts, two economy, two standard and two luxury, from 104 to 193 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2733,7 +2733,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/4br-semi-detached",
-    "title": "4 Bedroom Semi-Detached Cost: Plans & Stage Estimates",
+    "title": "Cost of Building a 4 Bedroom Semi-Detached: Plans & Stage Costs",
     "description": "4 Bedroom Semi-Detached design plans: six layouts, two economy, two standard and two luxury, from 150 to 239 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2780,7 +2780,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/5br-detached",
-    "title": "5 Bedroom Detached House Cost: Plans & Stage Estimates",
+    "title": "Cost of Building a 5 Bedroom Detached House: Plans & Stage Costs",
     "description": "5 Bedroom Detached House design plans: six layouts, two economy, two standard and two luxury, from 170 to 273 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -3626,7 +3626,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/hospital-ward",
-    "title": "Hospital Ward Room Sizes & Floor Areas | FRELUX",
+    "title": "Hospital Ward Block Room Sizes, Floor Area and Wall Area | FRELUX",
     "description": "Hospital Ward Block design plans: six layouts, two economy, two standard and two luxury, from 87 to 165 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",

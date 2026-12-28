@@ -44,7 +44,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: '[data-tour="hero"]',
     title: "Welcome to FRELUX! 👋",
     description:
-      "114+ construction calculators for structure, MEP and finishes, priced across 30+ markets. Let's take a quick 30-second tour.",
+      "115+ construction calculators for structure, MEP and finishes, priced across 30+ markets. Let's take a quick 30-second tour.",
     icon: "🎉",
     cta: "Start tour",
   },

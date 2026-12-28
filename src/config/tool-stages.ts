@@ -105,6 +105,7 @@ export const BUILD_STAGES: BuildStage[] = [
     tools: [
       { slug: "concrete-slab-takeoff", purpose: "calc" },
       { slug: "suspended-slab-stair", purpose: "calc" },
+      { slug: "stair-calculator", purpose: "calc" },
       { slug: "slab-prop-formwork", purpose: "calc" },
       { slug: "beam-analysis", purpose: "calc" },
       { slug: "section-properties", purpose: "calc" },
