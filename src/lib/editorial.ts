@@ -27,6 +27,18 @@ export const PUBLISHER = {
   email: "freluxtools@gmail.com",
   telephone: "+2349063612439",
   sameAs: ["https://www.youtube.com/@freluxtools"],
+  knowsAbout: [
+    "Construction cost estimation",
+    "Bill of quantities",
+    "Quantity surveying",
+    "2D and 3D floor plans",
+    "Floor plan OCR",
+    "Concrete slab and mix calculations",
+    "Masonry and blockwork takeoff",
+    "Paint and tile estimation",
+    "Roofing material estimation",
+    "Building permit guidance",
+  ],
 } as const;
 
 /**
@@ -130,6 +142,7 @@ export function publisherSchema() {
     },
     publishingPrinciples: EDITORIAL_URL,
     sameAs: [...PUBLISHER.sameAs],
+    knowsAbout: [...PUBLISHER.knowsAbout],
   };
 }
 

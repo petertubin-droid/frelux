@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadToolRegistry } from "../../../scripts/lib/tool-registry.mjs";
+import { FLOOR_PLAN_OCR_KEYWORDS } from "@/content/floor-plan-ocr";
+import { PLAN_STUDIO_KEYWORDS } from "@/content/plan-studio";
 import { listingCopyFor } from "../../../scripts/lib/listing-copy.mjs";
 
 const ROOT = join(__dirname, "..", "..", "..");
@@ -127,5 +130,49 @@ describe("SEO title and metadata hygiene", () => {
     expect(seoMap).toContain('href="/plan-studio/"');
     expect(seoMap).toContain('href="/floor-plan-ocr/"');
     expect(seoMap).toContain('href="/material-prices/"');
+  });
+
+  it("keeps Organization.knowsAbout, hub schemas and full tool descriptions clean", () => {
+    const indexHtml = read("index.html");
+    const editorial = read("src/lib/editorial.ts");
+    const prerender = read("scripts/prerender.mjs");
+    expect(indexHtml).toContain('"knowsAbout":');
+    expect(editorial).toContain("knowsAbout: [...PUBLISHER.knowsAbout]");
+    expect(prerender).toContain("photo to floor plan converter online");
+    expect(prerender).toContain(JSON.stringify(FLOOR_PLAN_OCR_KEYWORDS));
+    expect(prerender.split(JSON.stringify(PLAN_STUDIO_KEYWORDS)).length - 1).toBe(2);
+
+    for (const [hubPath, expectedType] of [
+      ["/boq-generator", '"@type": "SoftwareApplication"'],
+      ["/construction-tools", '"@type": "CollectionPage"'],
+      ["/global-markets", '"@type": "CollectionPage"'],
+      ["/material-price-index", '"@type": "CollectionPage"'],
+      ["/planning-approvals", '"@type": "CollectionPage"'],
+      ["/templates", '"@type": "CollectionPage"'],
+      ["/colors", '"@type": "CollectionPage"'],
+    ] as const) {
+      const start = prerender.indexOf(`path: "${hubPath}"`);
+      expect(start, `${hubPath} start`).toBeGreaterThan(-1);
+      const slice = prerender.slice(start, start + 2200);
+      expect(slice, `${hubPath} ${expectedType}`).toContain(expectedType);
+    }
+
+    const tools = loadToolRegistry() as Array<{
+      slug: string;
+      seoTitle?: string;
+      seoDescription?: string;
+    }>;
+    for (const t of tools) {
+      if (t.seoDescription) {
+        expect(
+          t.seoDescription.length,
+          `${t.slug} seoDescription raw length`,
+        ).toBeLessThanOrEqual(158);
+        expect(t.seoDescription, `${t.slug} dash`).not.toMatch(/[–—]/);
+      }
+      if (t.seoTitle) {
+        expect(t.seoTitle, `${t.slug} title dash`).not.toMatch(/[–—]/);
+      }
+    }
   });
 });

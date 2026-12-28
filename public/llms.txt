@@ -13,6 +13,14 @@ Markets: construction calculators configured for 30+ countries, with local wall 
 Languages: English
 Free to use: most calculators are free without an account. Eleven heavier engineering tools show the inputs and working free and unlock the full result on a paid plan.
 
+
+## High-intent entry points
+
+- https://freluxtools.com/plan-studio/ - free online 2D and 3D floor plan maker and interactive floor plan creator
+- https://freluxtools.com/floor-plan-ocr/ - photo to floor plan converter online and floor plan OCR scanner
+- https://freluxtools.com/boq-generator/ - bill of quantities calculator and automated BOQ generator (BESMM4, SMM7, NRM2)
+- https://freluxtools.com/concrete-slab-takeoff/ - concrete slab volume calculator with cement bags, sand, aggregate and rebar
+
 ## Answer pages (prerendered, FAQPage structured data)
 
 - https://freluxtools.com/faq/ - every construction question FRELUX answers, by trade (310 questions across 62 tools)

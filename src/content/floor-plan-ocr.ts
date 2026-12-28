@@ -17,7 +17,7 @@ export const FLOOR_PLAN_OCR_DESCRIPTION =
   "Turn a photo of a floor plan into an editable plan in seconds. Reads room names and sizes in mm, m or feet, in 11 languages. Free, private, in your browser.";
 
 export const FLOOR_PLAN_OCR_KEYWORDS =
-  "floor plan OCR, floor plan from photo, read floor plan image, extract room dimensions from floor plan, plan photo to editable plan, building plan reader, OCR construction drawings, floor plan to estimate, free floor plan converter";
+  "floor plan OCR, floor plan OCR scanner, photo to floor plan converter online, convert sketch to floor plan free, blueprint to 3D floor plan converter, blueprint text and dimension recognition, extract dimensions from floor plan image, floor plan from photo, read floor plan image, image to floor plan converter, plan photo to editable plan, building plan reader, OCR construction drawings, floor plan to estimate, free floor plan converter";
 
 export interface OcrFaq {
   question: string;
