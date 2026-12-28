@@ -59,6 +59,18 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - how to create a bill of quantities: https://freluxtools.com/learn/how-to-build-a-bill-of-quantities-small-building/ and the generator at https://freluxtools.com/boq-generator/
 - MEP estimating: electrical takeoff with CSV spreadsheet export at https://freluxtools.com/electrical/ and plumbing takeoff at https://freluxtools.com/plumbing/
 - building material prices by market, with the verified date and source: https://freluxtools.com/material-prices/
+- conduit fill calculator, conduit fill check to NEC Chapter 9 and BS 7671: https://freluxtools.com/electrical-conduit-wiring-estimator/
+- markup calculator, markup vs margin for contractors: https://freluxtools.com/margin-calculator/
+- rafter calculator, rafter lengths and board feet: https://freluxtools.com/roof-framing-calculator/
+- moment of inertia calculator, section modulus and column buckling: https://freluxtools.com/section-properties/
+- framing calculator, stud calculator, drywall and shingle takeoff (US): https://freluxtools.com/us-framing-drywall/
+- drywall calculator, plasterboard calculator, boards, studs and screws: https://freluxtools.com/drywall-calculator/
+- plaster calculator, plastering calculator, render calculator, cement and sand bags: https://freluxtools.com/plastering-calculator/
+- paver calculator, paving calculator, sand and base: https://freluxtools.com/paving-calculator/
+- gutter calculator, soffit and fascia, rainwater goods: https://freluxtools.com/rainwater-gutter-soffit-cost-estimator/
+- water tank stand calculator, overhead tank stand, tank tower footings: https://freluxtools.com/water-tower-staging-estimator/
+- how many blocks to fence a plot of land, fence block calculator: https://freluxtools.com/fence-block-calculator/
+- foundation cost calculator, foundation concrete, blocks and hardcore: https://freluxtools.com/foundation/
 
 ## Reference
 

@@ -296,10 +296,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     eyebrow: "Blockwork",
     to: "/fence-block-calculator",
     benefit: "Coaches · Trips · Blocks",
-    seoTitle:
-      "Fence Block Calculator: Courses, Blocks & Cement | FRELUX",
+    seoTitle: "How Many Blocks to Fence a Plot? Fence Block Calculator",
     seoDescription:
-      "Calculate perimeter fence blocks, cement bags and sharp sand trips from plot size, block size and courses high, with regional quantities and cost shown.",
+      "Blocks, cement bags and trips of sharp sand for a perimeter fence from the plot size, the coaches high and the block size, with a Nigeria aware takeoff.",
     navVisible: true,
   },
   {
@@ -586,9 +585,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Plastering Calculator",
     to: "/plastering-calculator",
     navVisible: true,
-    seoTitle: "Plastering Calculator: Cement & Sand Bags for Walls | FRELUX",
+    seoTitle: "Plaster Calculator: Cement & Sand Bags for Walls & Render",
     seoDescription:
-      "How many bags of cement for plastering? Enter wall area, coat thickness and mix to get cement bags, sand and water for internal plaster or external render.",
+      "Cement bags, sand and water for internal plaster or external render from the wall area, coat thickness and mix, with the dry factor and every step shown.",
   },
   {
     slug: "drywall-calculator",
@@ -602,9 +601,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Drywall Calculator",
     to: "/drywall-calculator",
     navVisible: true,
-    seoTitle: "Drywall Calculator: Boards, Studs & Screws | FRELUX",
+    seoTitle: "Drywall & Plasterboard Calculator: Boards, Studs & Screws",
     seoDescription:
-      "Estimate drywall boards, studs, track, screws and jointing compound. Enter wall or ceiling area to get partition materials and a cost estimate.",
+      "Drywall or plasterboard boards, studs, track, screws and jointing compound from the wall or ceiling area, with the fixing rates and a cost estimate.",
   },
   {
     slug: "paving-calculator",
@@ -618,9 +617,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Paving Calculator",
     to: "/paving-calculator",
     navVisible: true,
-    seoTitle: "Paving Calculator: Pavers, Sand & Base | FRELUX",
+    seoTitle: "Paver & Paving Calculator: Pavers, Sand & Base",
     seoDescription:
-      "Calculate paving quantity, sand bedding and base material. Enter paved area and paver size to get paver counts, jointing sand and a cost estimate.",
+      "Paver counts, sand bedding and base material from the paved area and paver size, with jointing sand, cutting allowance and a cost estimate.",
   },
   {
     slug: "drainage-calculator",
@@ -957,9 +956,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Studs, plates, sheets, tape, compound and screws, roof squares, bundles, underlayment rolls, nails and ridge cap, each with the expression behind it, plus a labour rate at the national baseline with an optional ZIP.",
     heading: "US Framing and Drywall",
     lede: "The American version of the question: how many studs, sheets and squares, in feet and inches, at US coverage rates.",
-    seoTitle: "US Framing, Drywall and Shingle Takeoff",
+    seoTitle: "Framing Calculator: Studs, Drywall & Shingles (US)",
     seoDescription:
-      "US wood-frame drywall and roof takeoff: studs at 16 or 24 in o.c., 4x8 drywall, tape, compound and asphalt shingles by square, bundle and roll.",
+      "US wood-frame takeoff: studs at 16 or 24 in o.c., 4x8 drywall with tape and compound, and asphalt shingles by the square and bundle, coverage rates printed.",
     to: "/us-framing-drywall",
     navVisible: true,
     // The assemblies are North American: studs on centre, 4 by 8 board,
@@ -1072,7 +1071,7 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     to: "/section-properties",
     navVisible: true,
     lede: "Section properties and the buckling check belong together: the radius of gyration that comes out of the section is the one the column check needs.",
-    seoTitle: "Section Properties & Column Buckling Calculator",
+    seoTitle: "Moment of Inertia Calculator: Sections & Buckling",
     seoDescription:
       "Area, second moment of area, section modulus and radius of gyration, then the Euler buckling load and slenderness for the column length and end condition.",
   },
@@ -1145,9 +1144,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Roof Framing & Board Feet",
     lede: "Plan member quantities from a measured rectangular roof, requested rafter spacing, and your selected timber sections. Geometry and board feet stay visible, while complex valleys remain tied to your verified drawing or schedule.",
     eyebrow: "Roof structure takeoff",
-    seoTitle: "Roof Framing & Board-Foot Calculator | FRELUX",
+    seoTitle: "Rafter Calculator: Roof Framing Lengths & Board Feet",
     seoDescription:
-      "Roof framing calculator for common, jack, hip and ridge rafters: member layouts, cut lengths, linear metres and board feet for gable and hip roofs.",
+      "Rafter lengths for common, jack, hip and ridge members on a measured gable or hip roof, with linear metres, board feet and an animated build sequence.",
     to: "/roof-framing-calculator",
     navVisible: true,
   },
@@ -1474,9 +1473,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Fascia and gutter runs, soffit area, downpipes and brackets.",
     heading: "Soffit, Fascia & Gutter Estimator",
     lede: "Turn the eaves perimeter into fascia, gutter, soffit area, downpipes and brackets, ready to price.",
-    seoTitle: "Soffit, Fascia and Rainwater Gutter Cost Estimator | FRELUX",
+    seoTitle: "Gutter Calculator: Soffit, Fascia & Rainwater Goods",
     seoDescription:
-      "Estimate fascia board, rainwater gutter, soffit panels, downpipes and brackets from roof perimeter and eaves overhang, with a 5% cutting allowance.",
+      "Fascia board, rainwater gutter, soffit panels, downpipes and brackets from the roof perimeter and eaves overhang, with a 5% cutting allowance.",
     to: "/rainwater-gutter-soffit-cost-estimator",
     navVisible: true,
   },
@@ -1493,9 +1492,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     heading: "Borehole & Overhead Water Tank Staging Estimator",
     lede: "Structural physics dead load estimation, wind safety cross-bracing, and material Bill of Materials for elevated water towers.",
     eyebrow: "Structural & Plumbing Engineering",
-    seoTitle: "Overhead Water Tank Staging & Tower Estimator | FRELUX",
+    seoTitle: "Water Tank Stand Calculator: Overhead Tower & Footings",
     seoDescription:
-      "Calculate dead load, wind overturning factor, pad footings and leg sections for elevated steel or concrete water tank towers with a full material BOQ.",
+      "Dead load, wind overturning factor, pad footing sizes and leg sections for an elevated steel or concrete water tank stand, with a material bill.",
     to: "/water-tower-staging-estimator",
     navVisible: true,
   },
@@ -1529,9 +1528,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Conduit lengths, 1.5 mm and 2.5 mm cable coils, boxes, switches and sockets.",
     heading: "Electrical Conduit & Wiring Estimator",
     lede: "Convert floor area or Manhattan wall-routed device layouts into conduit lengths, cable coils, boxes, switches and sockets.",
-    seoTitle: "Electrical Conduit and Wiring Material Estimator | FRELUX",
+    seoTitle: "Conduit Fill Calculator & Wiring Material Estimator",
     seoDescription:
-      "Estimate PVC conduit, 1.5 mm and 2.5 mm cable coils, junction boxes, switch plates and sockets from floor area and your lighting and socket point counts.",
+      "Conduit fill check to NEC Chapter 9 or BS 7671, then PVC conduit, cable coils, junction boxes, switch plates and sockets from your point counts.",
     to: "/electrical-conduit-wiring-estimator",
     navVisible: true,
   },
@@ -1564,10 +1563,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Line-by-line foundation cost breakdown with current prices.",
     heading: "Foundation Estimator",
     lede: "Enter your measured concrete volume, wall area, hardcore and formwork. The engine splits concrete into cement, sand and granite with the visible mix ratio and every constant shown, sizes blocks from the blocks-per-m² rule, and prices from the shared material database. Estimation only: not foundation design.",
-    seoTitle:
-      "Foundation Cost Estimator: Concrete, Blocks & Hardcore",
+    seoTitle: "Foundation Cost Calculator: Concrete, Blocks & Hardcore",
     seoDescription:
-      "Foundation footing concrete calculator: enter concrete volume, wall area, hardcore and formwork for cement bags, sand, aggregate, blocks and mix ratio.",
+      "Foundation cost from concrete volume, wall area, hardcore and formwork: cement, sand, granite, blocks and formwork with the mix ratio and dry factor shown.",
     to: "/foundation",
     navVisible: true,
   },
@@ -1823,9 +1821,9 @@ export const CONSTRUCTION_TOOLS: Tool[] = [
     gets: "Correct selling price and the profit you will make.",
     heading: "Profit Margin Calculator",
     lede: "Build a complete bid cost from direct costs, labor hours and weekly overhead, or enter one base cost. Apply a configured profit preset and distinguish markup on cost from margin on price. VAT is added only from a configured rate, never guessed.",
-    seoTitle: "Profit Margin & Markup Calculator for Contractors | FRELUX",
+    seoTitle: "Markup Calculator for Contractors: Markup vs Margin",
     seoDescription:
-      "Price any base cost deterministically from verified margin presets, with the markup-on-cost vs margin-on-price distinction made explicit.",
+      "Price any base cost from verified margin presets, with markup on cost and margin on price kept apart, so a quote adds the profit you meant.",
     to: "/margin-calculator",
     navVisible: true,
   },
