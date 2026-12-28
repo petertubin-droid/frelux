@@ -30,12 +30,15 @@ import {
   styleFitsCategory,
   isProjectingStyle,
   bayProjectionMm,
+  bayFloorAreaM2,
   isDoorStyle,
   isWindowStyle,
   MAX_PANES,
   type OpeningStyle,
 } from "./opening-styles";
 import { parseFurniture, type PresetFurniture } from "./furniture";
+import { bayAreaOutsideM2, isBayOpening } from "./bay-geometry";
+import { isOpenSpace } from "./plan-walls";
 import type { PresetWall, PresetWallOpening } from "./partition-walls";
 
 /*
@@ -1005,6 +1008,11 @@ export interface PresetMeasures {
   internalWallAreaM2: number;
   /** External and internal wall area together, before openings are deducted. */
   grossWallAreaM2: number;
+  /**
+   * Floor inside bay and bow windows, m². Already counted in `floorAreaM2`
+   * and `roomAreaM2`; given apart so the page can say where it came from.
+   */
+  bayAreaM2: number;
 }
 
 export type PresetIssueLevel = "error" | "warning";
@@ -1615,7 +1623,46 @@ export function measuresOf(document: PresetDocument): PresetMeasures {
     externalWallAreaM2: sum((entry) => entry.externalWallAreaM2),
     internalWallAreaM2: sum((entry) => entry.internalWallAreaM2),
     grossWallAreaM2: sum((entry) => entry.grossWallAreaM2),
+    bayAreaM2: sum((entry) => entry.bayAreaM2),
   };
+}
+
+/** Floor inside the bay and bow windows of these rooms, m². */
+export function bayFloorAreaOf(rooms: PresetRoom[]): number {
+  let total = 0;
+  for (const room of rooms) {
+    if (isOpenSpace(room.spaceType)) continue;
+    for (const opening of roomOpenings(room)) {
+      if (isBayOpening(opening)) total += bayFloorAreaM2(opening);
+    }
+  }
+  return clean(total);
+}
+
+/**
+ * Bay and bow floor outside the drawing's overall rectangle, m², split into
+ * the ground floor and the floors above. The build-to-roof engine prices a
+ * floor as one L × W rectangle; a bay that stands inside it (into a recess) is
+ * already in that rectangle and must not be added a second time.
+ */
+export function bayAreaBeyondExtent(document: PresetDocument): {
+  groundM2: number;
+  upperM2: number;
+} {
+  const extent = roomsExtent(document.rooms);
+  if (!extent) return { groundM2: 0, upperM2: 0 };
+  let groundM2 = 0;
+  let upperM2 = 0;
+  for (const room of document.rooms) {
+    if (isOpenSpace(room.spaceType)) continue;
+    for (const opening of roomOpenings(room)) {
+      if (!isBayOpening(opening)) continue;
+      const outside = bayAreaOutsideM2(room, opening, extent);
+      if (floorOf(room) === 0) groundM2 += outside;
+      else upperM2 += outside;
+    }
+  }
+  return { groundM2: clean(groundM2), upperM2: clean(upperM2) };
 }
 
 /** The measure of a set of rooms that all sit on one floor. */
@@ -1633,9 +1680,12 @@ function measureRooms(rooms: PresetRoom[]): PresetMeasures {
   const wallHeightM = rooms.length
     ? Math.max(...rooms.map((room) => room.ceilingM))
     : 0;
+  // A bay or bow window is floor too: it stands out past the room's wall line,
+  // so the outline of the rooms does not hold it.
+  const bayAreaM2 = bayFloorAreaOf(rooms);
   return {
-    floorAreaM2: outline.areaM2,
-    roomAreaM2,
+    floorAreaM2: clean(outline.areaM2 + bayAreaM2),
+    roomAreaM2: clean(roomAreaM2 + bayAreaM2),
     externalWallM: outline.perimeterM,
     internalWallM: internalWallRun(rooms),
     rooms: rooms.length,
@@ -1647,6 +1697,7 @@ function measureRooms(rooms: PresetRoom[]): PresetMeasures {
     grossWallAreaM2: clean(
       (outline.perimeterM + internalWallRun(rooms)) * wallHeightM,
     ),
+    bayAreaM2,
   };
 }
 

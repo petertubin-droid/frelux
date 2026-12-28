@@ -4116,7 +4116,9 @@ export default function PlanStudio() {
                     {[
                       [
                         floors > 1 ? `Floor ${floor + 1} area` : "Floor area",
-                        areaReadout(floorMeasures.floorAreaM2),
+                        floorMeasures.bayAreaM2 > 0
+                          ? `${areaReadout(floorMeasures.floorAreaM2)} (incl. ${areaReadout(floorMeasures.bayAreaM2)} of bay)`
+                          : areaReadout(floorMeasures.floorAreaM2),
                       ],
                       ...(floors > 1
                         ? ([
@@ -4171,7 +4173,10 @@ export default function PlanStudio() {
                     <strong className="tabular-nums">
                       {areaReadout(engineTotals.netWallAreaM2)}
                     </strong>{" "}
-                    of net wall, so the plan and its quantities agree.
+                    of net wall
+                    {measures.bayAreaM2 > 0
+                      ? `, room by room; the ${areaReadout(measures.bayAreaM2)} of bay floor stands outside the rooms and is priced in the cost above.`
+                      : ", so the plan and its quantities agree."}
                   </p>
                 )}
               </section>

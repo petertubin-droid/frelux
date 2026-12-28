@@ -440,7 +440,18 @@ Done:
 - Translations for all new phrases and window names in 12 locales; `StudioDrawingSheet.tsx` added to the i18n key check.
 - Tests: `src/lib/plans/__tests__/window-styles-bay.test.ts` (10), `src/pages/PlanStudio.bay-summary.test.tsx` (4).
 
+Closed (2026-12-28):
+- Shared bay geometry in `src/lib/plans/bay-geometry.ts`: glazing outline (bay: 2 cheeks + front; bow: 6 facets), wall frame incl. turned rooms, plan polygon, clipping to the building rectangle.
+- 3D shell (`preset-shell-scene.ts`, `bayShellPieces`): the wall is still cut, but the flat joinery and the under-sill wall are left out; low wall, frame posts/rails, glass and sill stand on each facet (cheeks turned via `rotY`), with floor, seat board and roof in 6 strips out from the wall. Works on turned rooms; open spaces get none.
+- Elevations (`elevation-scene.ts`, `PlanElevations2D.tsx`): face-on bays carry `bay.facets` (position, width, `facing`), drawn with a low wall, shaded cheeks, sill and roof (hipped bay, curved bow) and drawn in front of the wall (`depthOffset` minus projection). Bays on walls square to the view show end on as `bayProfiles` past the facade; the sheet widens for them.
+- Floor area: `measuresOf` / `measureRooms` add `bayAreaM2` (trapezium or circular segment) to `floorAreaM2` and `roomAreaM2`; the page's Floor area reads "(incl. … of bay)", and the takeoff-engine note no longer claims agreement when bays are drawn.
+- Pricing: `planEngineInput` passes the bay floor outside the building rectangle (`bayAreaBeyondExtent`) as `ground_floor_extra_area` / `upper_floor_extra_area`. The Build-to-Roof engine adds the ground figure to the floor inside the walls (hardcore, sand bed, DPM, ground slab) and both to `total_floor_area`; validates them ≥ 0 and converts units. `bayFloorNotes` states in the cost assumptions what was and was not counted.
+- Tests: `src/lib/plans/__tests__/bay-3d-elevation-area.test.ts` (16), `src/components/plans/PlanElevations2D.bay.behavior.test.tsx` (4), one more page test in `PlanStudio.bay-summary.test.tsx`.
+
+Limits stated in the estimate, not modelled:
+- Upper-floor bay floor is counted in total floor area only; its cantilevered floor/support is not designed or priced.
+- The bay's own low wall, roof and foundation are not priced separately; the wall it opens in is priced as a straight wall.
+
 Still open:
-- 3D shell and 2D elevations draw bay/bow windows as flat windows in the wall; the projection shows only on the board and Drawing sheet.
-- Bay floor area is not yet added to the measured floor area or pricing.
 - Playwright desktop/phone runs still need a machine where Chromium starts (sandbox lacks libglib).
+- `plan-studio-keys.test.ts` fails for `SelectedRoomSection.tsx` on `main` (untranslated phrases), part of the translation work.

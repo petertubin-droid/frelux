@@ -301,6 +301,7 @@ export function insideFloorArea(input: {
   wall_thickness: number;
   internal_wall_length: number;
   internal_wall_thickness: number;
+  ground_floor_extra_area?: number;
 }): number {
   return internalFloorArea(input);
 }
@@ -1511,6 +1512,8 @@ export function internalFloorArea(input: {
   wall_thickness: number;
   internal_wall_length: number;
   internal_wall_thickness: number;
+  /** Ground floor outside the rectangle (bay windows), m². */
+  ground_floor_extra_area?: number;
 }): number {
   const t = Math.max(0, input.wall_thickness);
   const inner =
@@ -1519,7 +1522,8 @@ export function internalFloorArea(input: {
   const partitions =
     Math.max(0, input.internal_wall_length) *
     Math.max(0, input.internal_wall_thickness);
-  return Math.max(0, inner - partitions);
+  const extra = Math.max(0, Number(input.ground_floor_extra_area) || 0);
+  return Math.max(0, inner - partitions) + extra;
 }
 
 function calcSiteAndFoundation(input: BuildToRoofInput): StageResult {
@@ -3617,6 +3621,12 @@ export function convertBuildToRoofUnits(
     converted.internal_wall_void_area =
       input.internal_wall_void_area * factor * factor;
   }
+  if (input.ground_floor_extra_area !== undefined)
+    converted.ground_floor_extra_area =
+      input.ground_floor_extra_area * factor * factor;
+  if (input.upper_floor_extra_area !== undefined)
+    converted.upper_floor_extra_area =
+      input.upper_floor_extra_area * factor * factor;
   converted.structural_members = (input.structural_members ?? []).map((m) => ({
     ...m,
     length: m.length * factor,
@@ -3709,6 +3719,10 @@ export function validateBuildToRoofInput(rawInput: BuildToRoofInput): string[] {
   nonNeg("Internal wall length", input.internal_wall_length);
   if (input.internal_wall_void_area !== undefined)
     nonNeg("Unbuilt internal wall face", input.internal_wall_void_area);
+  if (input.ground_floor_extra_area !== undefined)
+    nonNeg("Ground floor outside the rectangle", input.ground_floor_extra_area);
+  if (input.upper_floor_extra_area !== undefined)
+    nonNeg("Upper floor outside the rectangle", input.upper_floor_extra_area);
   if (input.internal_wall_length > 0)
     num("Internal wall thickness", input.internal_wall_thickness, 0.05, 0.6);
   // A zero here gives a quiet zero line, not an estimate, so it is refused.
@@ -4170,7 +4184,9 @@ export function calculateBuildToRoof(
     total_floor_area: round(
       normalized.building_length *
         normalized.building_width *
-        normalized.number_of_floors,
+        normalized.number_of_floors +
+        Math.max(0, normalized.ground_floor_extra_area ?? 0) +
+        Math.max(0, normalized.upper_floor_extra_area ?? 0),
     ),
     construction_stage:
       "SITE → FOUNDATION → GROUND FLOOR → WALLS → STRUCTURAL FRAME → ROOF → READY FOR FINISHING",

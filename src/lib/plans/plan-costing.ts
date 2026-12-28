@@ -20,6 +20,7 @@ import {
 import { defaultBuildToRoofInput } from "@/lib/ai-foundation/engines-registry";
 import type { BuildToRoofInput } from "@/types/build-to-roof";
 import {
+  bayAreaBeyondExtent,
   floorCount,
   floorOf,
   measuresOf,
@@ -139,7 +140,48 @@ export function planEngineInput(
     ...(planMarketIsPriced(marketCode) ? {} : { prices: unpricedBook() }),
     // The drawn openings, in the shared model's millimetres, are authoritative.
     openingGroups: openingSchedule(document, marketCode),
+    // Bay and bow floors stand out past the rectangle the engine prices, so
+    // the part outside it is handed over as floor of its own.
+    ...bayEngineAreas(document),
   };
+}
+
+/** Bay floor outside the engine's rectangle, as the engine's inputs. */
+function bayEngineAreas(document: PresetDocument): {
+  ground_floor_extra_area?: number;
+  upper_floor_extra_area?: number;
+} {
+  const beyond = bayAreaBeyondExtent(document);
+  return {
+    ...(beyond.groundM2 > 0
+      ? { ground_floor_extra_area: round3(beyond.groundM2) }
+      : {}),
+    ...(beyond.upperM2 > 0
+      ? { upper_floor_extra_area: round3(beyond.upperM2) }
+      : {}),
+  };
+}
+
+/** What the estimate says about the bay and bow floors it counted. */
+export function bayFloorNotes(document: PresetDocument): string[] {
+  const measures = measuresOf(document);
+  if (!(measures.bayAreaM2 > 0)) return [];
+  const beyond = bayAreaBeyondExtent(document);
+  const notes = [
+    `Bay and bow windows add ${measures.bayAreaM2.toFixed(2)} m² of floor to the measured floor area.`,
+  ];
+  if (beyond.groundM2 > 0)
+    notes.push(
+      `${beyond.groundM2.toFixed(2)} m² of ground-floor bay stands outside the building rectangle and is added to the hardcore, sand bed, DPM and ground slab.`,
+    );
+  if (beyond.upperM2 > 0)
+    notes.push(
+      `${beyond.upperM2.toFixed(2)} m² of upper-floor bay is in the total floor area only; its cantilevered floor and support are not designed or priced — get it from your engineer.`,
+    );
+  notes.push(
+    "The low wall under each bay's glass, its roof and its foundation are not priced separately; the wall it opens in is priced as a straight wall.",
+  );
+  return notes;
 }
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
@@ -425,6 +467,7 @@ export function planCost(
       assumptions: [
         ...(result.assumptions ?? []),
         ...partitionThicknessNotes(document),
+        ...bayFloorNotes(document),
       ],
     };
   } catch {

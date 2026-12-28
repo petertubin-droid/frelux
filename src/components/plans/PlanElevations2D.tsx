@@ -19,6 +19,7 @@ import {
   ELEVATION_SIDES,
   type ElevationProjection,
   type FullElevationSide,
+  type ProjectedBayProfile,
   type ProjectedOpening,
 } from "@/lib/plans/elevation-scene";
 
@@ -299,6 +300,184 @@ function OpeningGraphic({
   );
 }
 
+/** Bay and bow roofs over the glass, metres tall on the elevation. */
+const BAY_ROOF_H = 0.22;
+
+/**
+ * A bay or bow window seen face on: each facet's low wall and glass, the
+ * cheeks shaded as they turn away, one sill across, and the small roof over
+ * the head (hipped over a bay, curved over a bow).
+ */
+function BayGraphic({
+  opening,
+  X,
+  Y,
+  uid,
+}: {
+  opening: ProjectedOpening;
+  X: (v: number) => number;
+  Y: (v: number) => number;
+  uid: string;
+}) {
+  const bay = opening.bay!;
+  const head = opening.y + opening.height;
+  const sill = opening.y;
+  const left = X(opening.x);
+  const right = X(opening.x + opening.width);
+  const front =
+    bay.facets.reduce(
+      (best, facet) => (facet.facing > best.facing ? facet : best),
+      bay.facets[0] ?? { x: opening.x, width: opening.width, facing: 1 },
+    );
+  const roof =
+    bay.shape === "bow"
+      ? `M ${(left - 0.05).toFixed(3)} ${Y(head).toFixed(3)} Q ${((left + right) / 2).toFixed(3)} ${Y(head + BAY_ROOF_H * 2).toFixed(3)} ${(right + 0.05).toFixed(3)} ${Y(head).toFixed(3)} Z`
+      : `M ${(left - 0.05).toFixed(3)} ${Y(head).toFixed(3)} L ${(right + 0.05).toFixed(3)} ${Y(head).toFixed(3)} L ${X(front.x + front.width).toFixed(3)} ${Y(head + BAY_ROOF_H).toFixed(3)} L ${X(front.x).toFixed(3)} ${Y(head + BAY_ROOF_H).toFixed(3)} Z`;
+  return (
+    <g
+      data-testid={`elevation-opening-${opening.id}`}
+      data-opening-kind="window"
+      data-bay-shape={bay.shape}
+      data-bay-facets={bay.facets.length}
+      data-bay-projection={bay.projectionM.toFixed(3)}
+    >
+      {/* Shadow the bay throws on the wall behind it */}
+      <rect
+        x={left - 0.07}
+        y={Y(head + BAY_ROOF_H)}
+        width={opening.width + 0.14}
+        height={head + BAY_ROOF_H - bay.baseY}
+        fill="rgba(30,41,59,0.16)"
+      />
+      {bay.facets.map((facet, index) => {
+        const turnedAway = Math.max(0, 1 - facet.facing);
+        return (
+          <g key={index} data-bay-part="facet" data-facing={facet.facing}>
+            {sill - bay.baseY > 0.01 && (
+              <>
+                <rect
+                  data-bay-part="riser"
+                  x={X(facet.x)}
+                  y={Y(sill)}
+                  width={facet.width}
+                  height={sill - bay.baseY}
+                  fill={`url(#${uid}-wall)`}
+                  stroke="#334155"
+                  strokeWidth={0.025}
+                />
+                {turnedAway > 0.02 && (
+                  <rect
+                    x={X(facet.x)}
+                    y={Y(sill)}
+                    width={facet.width}
+                    height={sill - bay.baseY}
+                    fill={`rgba(15,23,42,${(turnedAway * 0.7).toFixed(3)})`}
+                  />
+                )}
+              </>
+            )}
+            <rect
+              data-bay-part="glass"
+              x={X(facet.x)}
+              y={Y(head)}
+              width={facet.width}
+              height={opening.height}
+              fill="#2f353d"
+              stroke="#1e293b"
+              strokeWidth={0.03}
+            />
+            <rect
+              x={X(facet.x) + 0.04}
+              y={Y(head) + 0.04}
+              width={Math.max(0.02, facet.width - 0.08)}
+              height={Math.max(0.02, opening.height - 0.08)}
+              fill={`url(#${uid}-glass)`}
+              opacity={0.5 + 0.5 * facet.facing}
+            />
+          </g>
+        );
+      })}
+      <rect
+        x={left - 0.05}
+        y={Y(sill)}
+        width={opening.width + 0.1}
+        height={0.06}
+        fill="#e2e8f0"
+        stroke="#475569"
+        strokeWidth={0.02}
+      />
+      <path
+        data-bay-part="roof"
+        d={roof}
+        fill="#64748b"
+        stroke="#1f2937"
+        strokeWidth={0.03}
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+/** A bay seen end on past the facade: low wall, glass and roof as one block. */
+function BayProfileGraphic({
+  profile,
+  X,
+  Y,
+  uid,
+}: {
+  profile: ProjectedBayProfile;
+  X: (v: number) => number;
+  Y: (v: number) => number;
+  uid: string;
+}) {
+  const x = X(profile.x);
+  const w = profile.width;
+  return (
+    <g
+      data-testid={`elevation-bay-profile-${profile.id}`}
+      data-bay-shape={profile.shape}
+    >
+      {profile.sillY - profile.baseY > 0.01 && (
+        <rect
+          x={x}
+          y={Y(profile.sillY)}
+          width={w}
+          height={profile.sillY - profile.baseY}
+          fill={`url(#${uid}-wall)`}
+          stroke="#334155"
+          strokeWidth={0.025}
+        />
+      )}
+      <rect
+        x={x}
+        y={Y(profile.headY)}
+        width={w}
+        height={profile.headY - profile.sillY}
+        fill="#2f353d"
+        stroke="#1e293b"
+        strokeWidth={0.03}
+      />
+      <rect
+        x={x + 0.03}
+        y={Y(profile.headY) + 0.04}
+        width={Math.max(0.02, w - 0.06)}
+        height={Math.max(0.02, profile.headY - profile.sillY - 0.08)}
+        fill={`url(#${uid}-glass)`}
+        opacity={0.6}
+      />
+      <rect
+        x={x - 0.03}
+        y={Y(profile.headY + BAY_ROOF_H)}
+        width={w + 0.06}
+        height={BAY_ROOF_H}
+        fill="#64748b"
+        stroke="#1f2937"
+        strokeWidth={0.03}
+      />
+    </g>
+  );
+}
+
 function ElevationSheet({
   projection,
   roof,
@@ -318,7 +497,13 @@ function ElevationSheet({
 
   const { start, length, wallTopM, highestM, levels, roofOutline, side } =
     projection;
-  const xs = [start, start + length, ...roofOutline.map((p) => p[0])];
+  const bayProfiles = projection.bayProfiles ?? [];
+  const xs = [
+    start,
+    start + length,
+    ...roofOutline.map((p) => p[0]),
+    ...bayProfiles.flatMap((p) => [p.x, p.x + p.width]),
+  ];
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
   const padX = Math.max(1.5, length * 0.16);
@@ -538,15 +723,34 @@ function ElevationSheet({
         )}
 
         {/* Projected real doors and windows */}
-        {projection.openings.map((opening) => (
-          <OpeningGraphic
-            key={opening.id}
-            opening={opening}
+        {bayProfiles.map((profile) => (
+          <BayProfileGraphic
+            key={`profile-${profile.id}`}
+            profile={profile}
             X={X}
             Y={Y}
             uid={uid}
           />
         ))}
+        {projection.openings.map((opening) =>
+          opening.bay ? (
+            <BayGraphic
+              key={opening.id}
+              opening={opening}
+              X={X}
+              Y={Y}
+              uid={uid}
+            />
+          ) : (
+            <OpeningGraphic
+              key={opening.id}
+              opening={opening}
+              X={X}
+              Y={Y}
+              uid={uid}
+            />
+          ),
+        )}
 
         {/* Roof silhouette (kept as exact polygon for gable triangle check) */}
         {hasRoof && (

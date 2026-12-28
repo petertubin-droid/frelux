@@ -94,6 +94,26 @@ describe("bay and bow windows in Plan Studio", () => {
   });
 });
 
+describe("a bay's floor counts on the page", () => {
+  const floorArea = () => {
+    const label = screen
+      .getAllByText(/^Floor area$/)
+      .find((node) => node.tagName === "DT")!;
+    return label.nextElementSibling!.textContent ?? "";
+  };
+
+  it("adds the bay's floor to the floor area and drops it when it is flat again", { timeout: 30000 }, () => {
+    const id = roomWithWindow();
+    const before = floorArea();
+    expect(before).not.toMatch(/of bay/);
+    fireEvent.change(screen.getByLabelText(`Style of ${id}`), { target: { value: "bay" } });
+    expect(floorArea()).toMatch(/incl\. .* of bay/);
+    expect(parseFloat(floorArea())).toBeGreaterThan(parseFloat(before));
+    fireEvent.change(screen.getByLabelText(`Style of ${id}`), { target: { value: "casement" } });
+    expect(floorArea()).toBe(before);
+  });
+});
+
 describe("the plan summary is the owner's own words", () => {
   it("cannot be written before anything is drawn", { timeout: 30000 }, () => {
     renderStudio();

@@ -46,6 +46,13 @@ import {
   type PresetWallOpening,
 } from "./partition-walls";
 import { openingStyleOf, panesOf, type OpeningStyle } from "./opening-styles";
+import {
+  bayFrame,
+  bayLocalOutline,
+  isBayOpening,
+  type BayLocalPoint,
+  type PlanPoint,
+} from "./bay-geometry";
 
 export type ShellBoxKind =
   | "slab"
@@ -193,6 +200,11 @@ interface Hole {
   panes: number;
   /** Which jamb a hinged leaf hangs on, along the run. */
   hinge: "start" | "end";
+  /**
+   * A bay or bow window. The wall is still cut for it, but its glass stands
+   * out on its own outline (`bayShellPieces`), not flat in the wall.
+   */
+  bay?: boolean;
 }
 
 /** What the joinery needs to know about an opening. */
@@ -525,6 +537,7 @@ function holesFor(
       sillM,
       topM,
       ...joineryFacts(opening),
+      ...(isBayOpening(opening) ? { bay: true } : {}),
     });
     byWall.set(opening.wall, list);
   }
@@ -691,6 +704,7 @@ function rotatedRoomBoxes(
         style: hole.style,
         panes: hole.panes,
         hinge: hole.hinge,
+        bay: hole.bay,
       }))
       .filter((hole) => hole.to - hole.from > 0.001)
       .sort((a, b) => a.from - b.from);
@@ -702,11 +716,11 @@ function rotatedRoomBoxes(
         place("wall", piece.x, piece.z, piece.w, piece.d, floorY, ceiling);
       }
       // Below the sill and above the head, the wall is still there.
-      if (cut.sillM > 0.001) {
+      if (cut.sillM > 0.001 && !cut.bay) {
         const piece = edge.at(cut.from, cut.to);
         place("wall", piece.x, piece.z, piece.w, piece.d, floorY, cut.sillM);
       }
-      {
+      if (!cut.bay) {
         const vertical = edge.wall === "east" || edge.wall === "west";
         joinery(
           cut,
@@ -821,6 +835,7 @@ function wallBoxes(
             style: hole.style,
             panes: hole.panes,
             hinge: hole.hinge,
+            ...(hole.bay ? { bay: true } : {}),
           });
         }
       }
@@ -864,9 +879,11 @@ function wallBoxes(
       const top = Math.min(hole.topM, height);
       if (top < height - 0.001)
         place(cut.from, cut.to, top, height - top, "lintel");
-      if (hole.sillM > 0.001)
+      // Under a bay the room runs on into the bay; its low wall stands on the
+      // bay's own outline instead.
+      if (hole.sillM > 0.001 && !hole.bay)
         place(cut.from, cut.to, 0, Math.min(hole.sillM, height), "wall");
-      joinery(
+      if (!hole.bay) joinery(
         hole,
         cut.from,
         cut.to,
@@ -1369,6 +1386,167 @@ export function partitionWallBoxes(
  * one below at its own ceiling height, so a duplex's upper floor is above the
  * ground floor rather than beside it.
  */
+/** The low wall under a bay's glass, metres thick. */
+export const BAY_RISER_M = 0.1;
+/** The bay's own roof over its glass, metres deep. */
+export const BAY_ROOF_M = 0.12;
+/** Strips a bay's floor, seat board and roof are built from, out from the wall. */
+export const BAY_STRIPS = 6;
+
+/** Where the glazing line crosses a line `n` out from the wall: its s range. */
+function bayWidthAt(
+  outline: BayLocalPoint[],
+  n: number,
+): { from: number; to: number } | null {
+  let from = Infinity;
+  let to = -Infinity;
+  for (let i = 0; i < outline.length - 1; i += 1) {
+    const a = outline[i];
+    const b = outline[i + 1];
+    const lo = Math.min(a.n, b.n);
+    const hi = Math.max(a.n, b.n);
+    if (n < lo - 1e-9 || n > hi + 1e-9) continue;
+    const s =
+      Math.abs(b.n - a.n) < 1e-9
+        ? null
+        : a.s + ((n - a.n) / (b.n - a.n)) * (b.s - a.s);
+    for (const value of s === null ? [a.s, b.s] : [s]) {
+      from = Math.min(from, value);
+      to = Math.max(to, value);
+    }
+  }
+  return to - from > 0.001 ? { from, to } : null;
+}
+
+/**
+ * A bay or bow window standing out from its room, as the shell's boxes and
+ * fills: the floor under it, the low wall under the glass, a frame post at
+ * every facet joint with rails and glass between them, a sill and a seat board,
+ * and a small roof over the head. The wall it stands in is cut by `holesFor`
+ * as for any window; only the joinery moves out onto the bay's outline.
+ */
+export function bayShellPieces(
+  room: PresetRoom,
+  floorY: number,
+): { boxes: ShellBox[]; fills: ShellFill[] } {
+  const boxes: ShellBox[] = [];
+  const fills: ShellFill[] = [];
+  if (isOpenSpace(room.spaceType)) return { boxes, fills };
+  for (const opening of room.openings ?? []) {
+    if (!isBayOpening(opening)) continue;
+    const outline = bayLocalOutline(opening);
+    if (outline.length < 3) continue;
+    const { toPlan, alongDeg } = bayFrame(room, opening);
+    const ceiling = room.ceilingM;
+    const sill = Math.min(Math.max(0, opening.sillMm ?? 0) / 1000, ceiling);
+    const top = Math.min(
+      sill + Math.max(300, opening.heightMm) / 1000,
+      ceiling,
+    );
+    if (top - sill <= 0.05) continue;
+
+    /** A box centred on a plan point, `length` along a heading, `depth` across. */
+    const piece = (
+      centre: PlanPoint,
+      length: number,
+      depth: number,
+      deg: number,
+    ) => {
+      const turn = ((deg % 180) + 180) % 180;
+      if (turn < 0.01 || turn > 179.99)
+        return { x: mm(centre.x - length / 2), z: mm(centre.y - depth / 2), w: mm(length), d: mm(depth) };
+      if (Math.abs(turn - 90) < 0.01)
+        return { x: mm(centre.x - depth / 2), z: mm(centre.y - length / 2), w: mm(depth), d: mm(length) };
+      return {
+        x: mm(centre.x - length / 2),
+        z: mm(centre.y - depth / 2),
+        w: mm(length),
+        d: mm(depth),
+        rotY: mm(deg),
+      };
+    };
+    const fill = (
+      kind: ShellFillKind,
+      centre: PlanPoint,
+      length: number,
+      depth: number,
+      deg: number,
+      y: number,
+      h: number,
+    ) => {
+      if (length <= 0.001 || h <= 0.001) return;
+      fills.push({
+        kind,
+        category: "window",
+        ...piece(centre, length, depth, deg),
+        y: mm(floorY + y),
+        h: mm(h),
+      });
+    };
+    const box = (
+      kind: ShellBoxKind,
+      centre: PlanPoint,
+      length: number,
+      depth: number,
+      deg: number,
+      y: number,
+      h: number,
+    ) => {
+      if (length <= 0.001 || h <= 0.001) return;
+      boxes.push({
+        kind,
+        ...piece(centre, length, depth, deg),
+        y: mm(y),
+        h: mm(h),
+      });
+    };
+
+    // Facets: the low wall, rails, glass and the sill under it.
+    for (let i = 0; i < outline.length - 1; i += 1) {
+      const a = toPlan(outline[i]);
+      const b = toPlan(outline[i + 1]);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length <= 0.001) continue;
+      const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (sill > 0.001) box("wall", mid, length, BAY_RISER_M, deg, floorY, sill);
+      fill("sill", mid, length, BAY_RISER_M + 0.06, deg, Math.max(0, sill - 0.03), 0.03);
+      fill("frame", mid, length, FRAME_M, deg, sill, FRAME_M);
+      fill("frame", mid, length, FRAME_M, deg, top - FRAME_M, FRAME_M);
+      fill(
+        "glass",
+        mid,
+        Math.max(0.001, length - FRAME_M),
+        PANE_M,
+        deg,
+        sill + FRAME_M,
+        top - sill - 2 * FRAME_M,
+      );
+    }
+    // A post at every joint, the two ends against the wall included.
+    for (const point of outline) {
+      fill("frame", toPlan(point), FRAME_M, FRAME_M, alongDeg, sill, top - sill);
+    }
+
+    // Floor, seat board and roof, in strips out from the wall.
+    const depth = Math.max(...outline.map((point) => point.n));
+    const step = depth / BAY_STRIPS;
+    for (let k = 0; k < BAY_STRIPS; k += 1) {
+      const n = (k + 0.5) * step;
+      const span = bayWidthAt(outline, n);
+      if (!span) continue;
+      const centre = toPlan({ s: (span.from + span.to) / 2, n });
+      const width = span.to - span.from;
+      box("slab", centre, width, step, alongDeg, floorY - SLAB_M, SLAB_M);
+      boxes[boxes.length - 1].spaceType = room.spaceType;
+      if (sill > 0.05)
+        fill("sill", centre, width, step, alongDeg, sill, 0.025);
+      box("lintel", centre, width + 0.04, step, alongDeg, floorY + top, BAY_ROOF_M);
+    }
+  }
+  return { boxes, fills };
+}
+
 export function buildPresetShell(
   document: PresetDocument,
   marketCode?: string | null,
@@ -1434,6 +1612,11 @@ export function buildPresetShell(
       });
     }
     boxes.push(...wallBoxes(square, base, walls, fills));
+    for (const room of onFloor) {
+      const bay = bayShellPieces(room, base);
+      boxes.push(...bay.boxes);
+      fills.push(...bay.fills);
+    }
     const solids = square.filter((room) => !isOpenSpace(room.spaceType));
     for (const room of square) {
       if (isOpenSpace(room.spaceType)) {

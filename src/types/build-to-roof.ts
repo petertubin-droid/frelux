@@ -139,6 +139,19 @@ export interface BuildToRoofInput {
    * and footings under it, are unchanged.
    */
   internal_wall_void_area?: number;
+  /**
+   * Ground-floor area outside the L × W rectangle, such as the floor of a bay
+   * or bow window that stands out past the wall line. Area in the measurement
+   * unit squared. Added to the floor inside the walls, so the hardcore, sand
+   * bed, DPM and ground slab cover it.
+   */
+  ground_floor_extra_area?: number;
+  /**
+   * Floor area on the upper floors outside the L × W rectangle (an oriel or a
+   * first-floor bay), in the measurement unit squared. Reported in the total
+   * floor area only: the engine designs no cantilevered slab for it.
+   */
+  upper_floor_extra_area?: number;
 
   // Openings (doors/windows), used for wall deductions only
   openings: OpeningInput[];
