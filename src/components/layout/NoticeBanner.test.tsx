@@ -26,6 +26,14 @@ function mockReducedMotion(reduce: boolean) {
 describe("NoticeBanner", () => {
   beforeEach(() => mockReducedMotion(false));
 
+  it("keeps the notice out of search result snippets while still showing it", () => {
+    render(<NoticeBanner kind="christmas" message="Merry Christmas from FRELUX" />);
+    const strip = screen.getByTestId("maintenance-ticker");
+    expect(strip).toHaveAttribute("data-nosnippet");
+    expect(strip.tagName).toBe("DIV");
+    expect(strip).toHaveTextContent("Merry Christmas from FRELUX");
+  });
+
   it("renders nothing without a message, whatever the kind", () => {
     const { container } = render(<NoticeBanner kind="christmas" message="   " />);
     expect(container).toBeEmptyDOMElement();

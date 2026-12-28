@@ -79,15 +79,9 @@ test("the notice carries metadata a crawler can read", async () => {
   assert.match(head, /<meta name="site-notice:summary" content="Cement up 4%/);
   assert.match(head, /<meta name="site-notice:updated" content="2026-12-04T08:00:00.000Z">/);
   assert.match(head, /<meta name="site-notice:expires" content="2026-12-06T08:00:00.000Z">/);
-  const json = head.match(
-    /<script type="application\/ld\+json" id="site-notice-structured-data">([\s\S]*?)<\/script>/,
-  )[1];
-  const sd = JSON.parse(json);
-  assert.equal(sd["@type"], "SpecialAnnouncement");
-  assert.equal(sd.text, notice.message);
-  assert.equal(sd.datePosted, notice.updatedAt);
-  assert.equal(sd.expires, notice.expiresAt);
-  assert.equal(sd.url, "https://freluxtools.com/");
+  // SpecialAnnouncement was retired by Google; a promotional strip is not
+  // one, so the head carries meta tags only (see noticeHeadTags).
+  assert.doesNotMatch(head, /application\/ld\+json|SpecialAnnouncement/);
   assert.equal(noticeHeadTags(null), "");
 });
 
@@ -117,4 +111,22 @@ test("no invented dates: a notice without one states none", async () => {
   assert.doesNotMatch(head, /datePosted/);
   assert.doesNotMatch(head, /site-notice:updated/);
   assert.doesNotMatch(head, /expires/);
+});
+
+test("the notice is visible but never quoted as the page's search snippet", async () => {
+  const { noticeStripHtml } = await import("./notice-strip.mjs");
+  const html = noticeStripHtml({
+    kind: "christmas",
+    title: "Season's greetings",
+    message: "Merry Christmas from all of us at FRELUX.",
+    updatedAt: "2026-12-20T08:00:00.000Z",
+    expiresAt: null,
+  });
+  // Google honours data-nosnippet on span, div and section, not on aside,
+  // so every text-bearing span carries it.
+  const spans = html.match(/<span class="frelux-prerender__notice-[a-z]+"[^>]*>/g);
+  assert.equal(spans.length, 2);
+  for (const span of spans) assert.match(span, /\sdata-nosnippet(\s|>)/);
+  assert.doesNotMatch(html, /<aside[^>]*data-nosnippet/);
+  assert.match(html, /Merry Christmas from all of us at FRELUX\./);
 });
