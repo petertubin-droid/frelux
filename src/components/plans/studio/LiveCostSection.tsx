@@ -99,6 +99,40 @@ export function LiveCostSection({
               : ""}
             Openings deduct {areaReadout(cost.openingsAreaM2)} from gross wall.
           </p>
+          {cost.bayWorks && (
+            <div
+              className="mt-2.5 rounded-md border border-border/80 bg-background px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground"
+              data-testid="studio-cost-bay-works"
+            >
+              <p className="font-medium text-foreground">
+                Bay and bow windows ({cost.bayWorks.bays})
+                {cost.priced
+                  ? ` · ${formatMoney(cost.bayWorks.grandTotal, market?.currencyCode ?? "NGN", { decimals: 0 })} in the total`
+                  : " · measured, not priced"}
+              </p>
+              {cost.priced && (
+                <ul className="mt-1 space-y-0.5 tabular-nums">
+                  {(
+                    [
+                      ["low_wall", "Low wall under the glass"],
+                      ["foundation", "Foundation under the low wall"],
+                      ["roof", "Bay roof"],
+                      ["cantilever", "Cantilevered upper floor (engineer to design)"],
+                    ] as const
+                  )
+                    .filter(([key]) => cost.bayWorks!.byElement[key] > 0)
+                    .map(([key, label]) => (
+                      <li key={key} className="flex justify-between gap-2">
+                        <span>{label}</span>
+                        <span>
+                          {formatMoney(cost.bayWorks!.byElement[key], market?.currencyCode ?? "NGN", { decimals: 0 })}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          )}
           {!cost.priced && (
             <Link
               to="/build-to-roof-estimator"

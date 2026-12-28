@@ -79,6 +79,15 @@ function bagKg(input: BuildToRoofInput): number {
   return bagKgForMarket(input.market_code);
 }
 
+/**
+ * The cement bag size the engine prices this input in. Exported so a
+ * quantity priced beside the engine (a bay's own works) buys cement in the
+ * same bag.
+ */
+export function cementBagKgFor(input: BuildToRoofInput): number {
+  return bagKg(input);
+}
+
 function bagKgForMarket(market: string | undefined): number {
   if (!market) {
     throw new RangeError(
@@ -1204,7 +1213,7 @@ interface RebarAggregate {
 // Fallback only: the market's own stock length is resolved per run.
 const REBAR_STANDARD_LENGTH = 12;
 
-function getRebarPriceForDiameter(
+export function getRebarPriceForDiameter(
   diameter_mm: number,
   prices: PriceConfig,
   stockLengthM: number = REBAR_STANDARD_LENGTH,
@@ -3885,6 +3894,33 @@ export class PricingUnavailableError extends Error {
 
 // ── Main calculation ──
 
+/**
+ * The wastage, prices and labour rates the engine prices an input with, after
+ * its defaults. Outside Nigeria a missing price or rate is zero, never a naira
+ * default. Exported so work priced beside the engine (a bay's own works) uses
+ * exactly the books the engine used.
+ */
+export function resolvedRateBooks(input: BuildToRoofInput): {
+  wastage: WastageConfig;
+  prices: PriceConfig;
+  labour: LabourConfig;
+} {
+  const marketCode = (input.market_code ?? "NG").trim().toUpperCase();
+  return {
+    wastage: { ...DEFAULT_WASTAGE, ...(input.wastage ?? {}) },
+    prices:
+      marketCode === "NG"
+        ? { ...DEFAULT_PRICES, ...(input.prices ?? {}) }
+        : { ...ZERO_PRICES, ...(input.prices ?? {}) },
+    labour:
+      marketCode === "NG"
+        ? { ...DEFAULT_LABOUR, ...(input.labour ?? {}) }
+        : input.labour
+          ? { ...ZERO_LABOUR, ...input.labour }
+          : ZERO_LABOUR,
+  };
+}
+
 export function calculateBuildToRoof(
   input: BuildToRoofInput,
 ): BuildToRoofResult {
@@ -3917,12 +3953,8 @@ export function calculateBuildToRoof(
   // Labour is the same trap, but its absence does not make the quantities
   // wrong, so it is zeroed and disclosed rather than refused.
   // Outside Nigeria a missing rate is zero, never a naira default.
-  const labourRates =
-    marketCode === "NG"
-      ? { ...DEFAULT_LABOUR, ...(input_m.labour ?? {}) }
-      : input_m.labour
-        ? { ...ZERO_LABOUR, ...input_m.labour }
-        : ZERO_LABOUR;
+  const books = resolvedRateBooks(input_m);
+  const labourRates = books.labour;
   if (marketCode !== "NG" && !input_m.labour) {
     appliedDefaults.push(
       `labour withheld: no ${marketCode} labour rates supplied`,
@@ -3935,13 +3967,10 @@ export function calculateBuildToRoof(
     // second time and rejected a perfectly good imperial estimate.
     measurement_unit: "m",
     market_code: marketCode,
-    wastage: { ...DEFAULT_WASTAGE, ...(input_m.wastage ?? {}) },
+    wastage: books.wastage,
     // Outside Nigeria a price the book does not carry is zero (and shown as
     // unpriced), never the Nigerian reference figure.
-    prices:
-      marketCode === "NG"
-        ? { ...DEFAULT_PRICES, ...(input_m.prices ?? {}) }
-        : { ...ZERO_PRICES, ...(input_m.prices ?? {}) },
+    prices: books.prices,
     labour: labourRates,
   };
 

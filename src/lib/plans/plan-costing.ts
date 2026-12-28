@@ -29,6 +29,7 @@ import {
   wallsOf,
   type PresetDocument,
 } from "./preset-document";
+import { bayWorks, type BayWorks } from "./bay-costing";
 
 export interface PlanCost {
   /**
@@ -61,6 +62,12 @@ export interface PlanCost {
   /** The same wall area after those openings are taken out. */
   netWallAreaM2: number;
   storeys: number;
+  /**
+   * The bays' and bows' own works (low wall, foundation, roof, cantilevered
+   * floor), priced from the engine input's rates and already in the totals.
+   * Null when the drawing has none.
+   */
+  bayWorks: BayWorks | null;
   /** Every default the engine had to apply, so nothing is silently assumed. */
   assumptions: string[];
 }
@@ -176,11 +183,8 @@ export function bayFloorNotes(document: PresetDocument): string[] {
     );
   if (beyond.upperM2 > 0)
     notes.push(
-      `${beyond.upperM2.toFixed(2)} m² of upper-floor bay is in the total floor area only; its cantilevered floor and support are not designed or priced — get it from your engineer.`,
+      `${beyond.upperM2.toFixed(2)} m² of upper-floor bay is priced as a cantilevered floor slab under the bay works below.`,
     );
-  notes.push(
-    "The low wall under each bay's glass, its roof and its foundation are not priced separately; the wall it opens in is priced as a straight wall.",
-  );
   return notes;
 }
 
@@ -443,13 +447,25 @@ export function planCost(
       ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
       : null;
     const priced = planMarketIsPriced(marketCode);
+    const bay = bayWorks(document, input);
+    const bayShown = bay.bays > 0 ? bay : null;
     return {
       priced,
-      grandTotal: priced ? result.grand_total + adjustment.grandTotal : null,
-      materialsTotal: priced
-        ? result.materials_total + adjustment.materialsTotal
+      grandTotal: priced
+        ? result.grand_total + adjustment.grandTotal + bay.grandTotal
         : null,
-      labourTotal: priced ? result.labour_total + adjustment.labourTotal : null,
+      materialsTotal: priced
+        ? result.materials_total + adjustment.materialsTotal + bay.materialsTotal
+        : null,
+      // The contractor's percentage on the bay works is labour paid on top,
+      // as the engine reports its own fee under labour.
+      labourTotal: priced
+        ? result.labour_total +
+          adjustment.labourTotal +
+          bay.labourTotal +
+          bay.feeTotal
+        : null,
+      bayWorks: bayShown,
       blocks,
       blockLines,
       floorAreaM2: measures.floorAreaM2,
@@ -468,6 +484,7 @@ export function planCost(
         ...(result.assumptions ?? []),
         ...partitionThicknessNotes(document),
         ...bayFloorNotes(document),
+        ...bay.notes,
       ],
     };
   } catch {

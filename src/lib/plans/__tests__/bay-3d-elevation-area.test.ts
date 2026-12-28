@@ -123,7 +123,7 @@ describe("bay floor is priced", () => {
     const notes = cost!.assumptions.join("\n");
     expect(notes).toMatch(/Bay and bow windows add 0\.90 m²/);
     expect(notes).toMatch(/added to the hardcore, sand bed, DPM and ground slab/);
-    expect(notes).toMatch(/not priced separately/);
+    expect(notes).toMatch(/low wall under each bay's glass is priced/);
     const flatNotes = planCost(flat, "NG")!.assumptions.join("\n");
     expect(flatNotes).not.toMatch(/Bay and bow/);
   });
