@@ -37,7 +37,7 @@ const titleOf = (html: string) =>
 
 test.describe("SEO keyword discovery", () => {
   test.skip(
-    (_fixtures, info) => info.project.name !== "chromium",
+    ({ browserName: _browserName }, info) => info.project.name !== "chromium",
     "server HTML is the same for every device",
   );
 
