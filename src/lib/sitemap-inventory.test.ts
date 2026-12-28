@@ -12,6 +12,11 @@
  * shell, and 150 locale clone URLs.
  */
 import { describe, it, expect } from "vitest";
+import {
+  matchingRule,
+  noindexHeaderPatterns,
+  redirectRules,
+} from "../../scripts/lib/sitemap-exclusions.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOCALE_PREFIXES } from "../../scripts/lib/locale-paths.mjs";
@@ -117,6 +122,21 @@ describe("build sitemap", () => {
           (code) => p === `/${code}` || p.startsWith(`/${code}/`),
         )
       ) {
+        excluded.add(p);
+      }
+    }
+    // The host's own 301s and X-Robots-Tag noindex headers (netlify.toml,
+    // public/_redirects, public/_headers) are the third kind.
+    const hostRedirects = redirectRules(
+      readFileSync(join(root, "netlify.toml"), "utf8"),
+      readFileSync(join(root, "public/_redirects"), "utf8"),
+    );
+    const hostNoindex = noindexHeaderPatterns(
+      readFileSync(join(root, "netlify.toml"), "utf8"),
+      readFileSync(join(root, "public/_headers"), "utf8"),
+    );
+    for (const p of paths) {
+      if (matchingRule(hostRedirects, p) || matchingRule(hostNoindex, p)) {
         excluded.add(p);
       }
     }

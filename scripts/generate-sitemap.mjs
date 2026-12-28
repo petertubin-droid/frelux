@@ -23,7 +23,13 @@ import { marketPathsFromSitemap } from "./lib/sitemap-market-fallback.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
-import { isLocalePrefixed } from "./lib/locale-paths.mjs";
+import { isLocalePrefixed, LOCALE_PREFIXES } from "./lib/locale-paths.mjs";
+import {
+  noindexHeaderPatterns,
+  partitionSitemapPaths,
+  redirectRules,
+} from "./lib/sitemap-exclusions.mjs";
+import { decideLastmod, pageContentFingerprint } from "./lib/sitemap-lastmod.mjs";
 
 /**
  * Every tool and calculator the app itself renders.
@@ -152,35 +158,30 @@ function contentFingerprint(routePath) {
   } catch {
     return null;
   }
-  // Strip hashed asset names wherever they appear (src, href, preload, inline
-  // module imports, og:image): a new bundle hash rewrites every page's markup
-  // without changing a word of it, and lastmod must not claim that as a change.
-  const normalized = html
-    .replace(/(?:src|href)="[^"]*\/assets\/[^"]*"/g, 'src=""')
-    .replace(
-      /-[A-Za-z0-9_]{8}\.(?:js|mjs|css|woff2?|ttf|otf|png|jpe?g|webp|avif|svg)/g,
-      "-HASH",
-    )
-    .replace(/\s+/g, " ")
-    .trim();
-  return createHash("sha1").update(normalized).digest("hex").slice(0, 16);
+  return pageContentFingerprint(html);
 }
 
 const nextLastmod = {};
 
+// Netlify and CI builds cannot write the manifest back to the repo, so a page
+// whose content differs from the committed record would be stamped "today" on
+// every deploy until someone commits the manifest. Production on 2026-12-28
+// carried one lastmod for all 3,192 URLs, which teaches Google to ignore the
+// field. An unknown date is omitted instead of guessed.
+const CAN_PERSIST_LASTMOD = !(process.env.NETLIFY || process.env.CI);
+
 function resolveLastmod(routePath, stated) {
   const previous = previousLastmod[routePath];
   const fingerprint = contentFingerprint(routePath);
-  let lastmod;
-  if (stated) lastmod = String(stated).slice(0, 10);
-  else if (!fingerprint) lastmod = previous?.lastmod ?? today;
-  else if (previous?.hash === fingerprint) lastmod = previous.lastmod;
-  else lastmod = today;
-  nextLastmod[routePath] = {
-    lastmod,
-    hash: fingerprint ?? previous?.hash ?? null,
-  };
-  return lastmod;
+  const decision = decideLastmod({
+    stated,
+    previous,
+    fingerprint,
+    today,
+    canPersist: CAN_PERSIST_LASTMOD,
+  });
+  nextLastmod[routePath] = decision.record;
+  return decision.lastmod;
 }
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "";
@@ -1064,29 +1065,12 @@ const manifestCanonicalElsewhere = manifestData.canonicalElsewhere;
  * indexable ones are real pages with hreflang and a self-canonical, and they
  * belong in the sitemap. A noindex page never does.
  */
-const fallbackLocales = (() => {
-  const sitemapUrl = new URL("../public/sitemap.xml", import.meta.url);
-  if (!existsSync(sitemapUrl)) return new Set();
-  try {
-    const xml = readFileSync(sitemapUrl, "utf8");
-    const urls = xml.match(/<url>[\s\S]*?<\/url>/g) ?? [];
-    const set = new Set();
-    for (const u of urls) {
-      const locMatch = /<loc>https:\/\/freluxtools\.com([^<]+)<\/loc>/.exec(u);
-      if (!locMatch) continue;
-      const path = locMatch[1].replace(/\/$/, "");
-      if (isLocalePrefixed(path)) set.add(path);
-    }
-    return set;
-  } catch {
-    return new Set();
-  }
-})();
-
-const translatedLocalePaths = new Set([
-  ...manifest.filter((p) => isLocalePrefixed(p) && !manifestNoindex.has(p)),
-  ...fallbackLocales,
-]);
+// The committed public/sitemap.xml used to seed this set, so a locale URL
+// listed once was re-listed by every later build whatever the manifest said.
+// A sitemap must never be its own source of truth.
+const translatedLocalePaths = new Set(
+  manifest.filter((p) => isLocalePrefixed(p) && !manifestNoindex.has(p)),
+);
 
 // The manifest is written by prerender.mjs from the files it actually emitted,
 // so a page that exists but is missing from the curated lists above still gets
@@ -1248,8 +1232,7 @@ ${(opts.alternates ?? [])
   )
   .join(
     "\n",
-  )}${(opts.alternates ?? []).length ? "\n" : ""}    <lastmod>${opts.lastmod ?? today}</lastmod>
-    <changefreq>${opts.changefreq ?? "monthly"}</changefreq>
+  )}${(opts.alternates ?? []).length ? "\n" : ""}${opts.lastmod === null ? "" : `    <lastmod>${opts.lastmod ?? today}</lastmod>\n`}    <changefreq>${opts.changefreq ?? "monthly"}</changefreq>
     <priority>${opts.priority ?? "0.6"}</priority>
   </url>`;
 const localizedEntries = [];
@@ -1277,6 +1260,55 @@ try {
   }
 } catch {
   // No paginated pages in this build: the index fits on one page.
+}
+
+// ── Host-level exclusions ───────────────────────────────────────────
+// The host answers some URLs with a 301 (netlify.toml, public/_redirects) or
+// an X-Robots-Tag noindex header (netlify.toml [[headers]], public/_headers),
+// and an unlaunched locale prefix is noindexed at the edge. None of those may
+// be submitted: Search Console reports each one as an error.
+const readText = (p) => {
+  try {
+    return readFileSync(p, "utf8");
+  } catch {
+    return "";
+  }
+};
+const hostRedirects = redirectRules(
+  readText("netlify.toml"),
+  readText("public/_redirects"),
+);
+const hostNoindex = noindexHeaderPatterns(
+  readText("netlify.toml"),
+  readText("public/_headers"),
+);
+{
+  const { keep, dropped } = partitionSitemapPaths(
+    indexableRoutes.map((r) => r.path),
+    {
+      redirects: hostRedirects,
+      noindex: hostNoindex,
+      localePrefixes: LOCALE_PREFIXES,
+      indexableLocales: INDEXABLE_LOCALE_CODES,
+    },
+  );
+  const kept = new Set(keep);
+  for (let i = indexableRoutes.length - 1; i >= 0; i--) {
+    if (!kept.has(indexableRoutes[i].path)) indexableRoutes.splice(i, 1);
+  }
+  const listed = new Set(
+    indexableRoutes.map((r) => `${SITE_URL}${canonical(r.path)}`),
+  );
+  for (const r of indexableRoutes) {
+    if (!r.alternates) continue;
+    r.alternates = r.alternates.filter((a) => listed.has(a.href));
+    if (r.alternates.length < 2) delete r.alternates;
+  }
+  for (const d of dropped) {
+    console.log(
+      `  ℹ️  sitemap dropped ${d.path} (${d.reason}${d.rule ? `: ${d.rule}` : ""})`,
+    );
+  }
 }
 
 for (const r of indexableRoutes) {
