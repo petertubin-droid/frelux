@@ -43,6 +43,10 @@ beforeEach(() => window.localStorage.clear());
 
 describe("typing a room name", () => {
   it("shows every letter, names the room on the board, and undoes in one step", () => {
+    // Letters join one undo step when they land within COMMIT_COALESCE_MS of
+    // each other on the clock. Hold the clock still while typing, so a busy
+    // machine drawing slowly between letters does not split "Study" in two.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     renderStudio();
     addRoom();
     let typed = "";
@@ -52,6 +56,7 @@ describe("typing a room name", () => {
       expect(nameBox().value).toBe(typed);
     }
     expect(onBoard("Study")).not.toBeNull();
+    clock.mockRestore();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(nameBox().value).toBe("Room 1");
     expect(onBoard("Room 1")).not.toBeNull();

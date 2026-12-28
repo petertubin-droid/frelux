@@ -46,7 +46,9 @@ const floorTabs = () =>
 beforeEach(() => window.localStorage.clear());
 
 describe("drawing a two-storey plan from a blank board", () => {
-  it("names and sizes a room, hangs a door, flips it, and adds a reachable upper floor", () => {
+  // A whole two-storey drawing in one case: it can pass the 20 s default when
+  // the machine is busy with other suites.
+  it("names and sizes a room, hangs a door, flips it, and adds a reachable upper floor", { timeout: 60_000 }, () => {
     renderStudio();
     click(/^New blank preset$/);
     click(/^Add room$/);

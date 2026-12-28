@@ -1,7 +1,7 @@
 /**
  * The studio's Drawing view: the plan on the board printed in the presets' hand.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PlanStudio from "./PlanStudio";
@@ -22,6 +22,11 @@ const renderStudio = (url: string) =>
       </BuildingSizeProvider>
     </MemoryRouter>,
   );
+
+// Each case starts from an empty browser. The studio autosaves on a timer, so on
+// a slow run the first case's preset was still in storage when the second case
+// opened /plan-studio, and the "nothing drawn" prompt never showed.
+beforeEach(() => window.localStorage.clear());
 
 describe("Plan Studio drawing sheet", () => {
   it("prints the loaded preset as an architectural sheet and returns to the board", { timeout: 30000 }, async () => {
