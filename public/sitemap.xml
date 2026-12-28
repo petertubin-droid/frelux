@@ -2379,18 +2379,6 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://freluxtools.com/document-studio/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://freluxtools.com/compliance/data-residency/</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>yearly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
     <loc>https://freluxtools.com/air-conditioning-load-calculator/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>

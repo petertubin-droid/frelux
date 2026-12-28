@@ -1478,7 +1478,7 @@ const routes = [
     path: "/gallery",
     title: "Project Gallery: Real FRELUX Estimates",
     description:
-      "Browse real painting, tiling, screeding, and POP ceiling projects with photos and verified cost estimates.",
+      "Browse real painting, tiling, screeding and POP ceiling projects with site photos, surface areas, material quantities and verified cost breakdowns.",
     priority: "0.7",
     changefreq: "daily",
     structuredData: [
@@ -3046,7 +3046,7 @@ const routes = [
     path: "/marketplace/category/cement-aggregates",
     title: "Cement, Sand & Aggregates Suppliers | FRELUX",
     description:
-      "Compare Portland cement, sharp sand, granite, and gravel rates with direct depot offloading and site haulage.",
+      "Compare Portland cement, sharp sand, granite and gravel prices from listed depots, with pack sizes, haulage options, markets and listing dates.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3086,7 +3086,7 @@ const routes = [
     path: "/marketplace/category/iron-steel",
     title: "Structural Steel & Iron Rods Suppliers | FRELUX",
     description:
-      "High-tensile rebar, BRC wire mesh, structural steel H-beams, and binding wire from mills and distributors.",
+      "Compare high-tensile rebar, BRC mesh, structural H-beams and binding wire prices from mills and distributors, with bar sizes and delivery areas.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3168,7 +3168,7 @@ const routes = [
     path: "/marketplace/category/painting-materials",
     title: "Paints, Primers & Wall Finish Suppliers | FRELUX",
     description:
-      "Premium emulsion, satin, gloss, screeding putty, and exterior textured finishes from top paint brands.",
+      "Browse emulsion, satin, gloss, screeding putty and textured exterior paint suppliers, compare bucket prices and coverage, and contact sellers directly.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3250,7 +3250,7 @@ const routes = [
     path: "/marketplace/category/flooring",
     title: "Tiles, Marble & Flooring Suppliers | FRELUX",
     description:
-      "Vitrified porcelain floor tiles, ceramic wall tiles, granite slabs, tile adhesive, and epoxy grouts.",
+      "Compare porcelain floor tiles, ceramic wall tiles, granite slabs, adhesives and epoxy grouts by size, unit price, coverage and delivery market.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3373,7 +3373,7 @@ const routes = [
     path: "/marketplace/category/electrical",
     title: "Electrical, Cables & Solar Suppliers | FRELUX",
     description:
-      "Pure copper building wiring cables, conduit pipes, distribution boards, inverters, and solar panels.",
+      "Find copper wiring cables, conduit pipes, breakers, distribution boards, inverters and solar panels from verified suppliers, with unit rates shown.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3414,7 +3414,7 @@ const routes = [
     path: "/marketplace/category/doors-windows",
     title: "Doors, Windows & Glass Suppliers | FRELUX",
     description:
-      "Armoured security steel doors, hardwood interior doors, aluminium casement windows, and architectural glass.",
+      "Compare security steel doors, hardwood doors, aluminium casement windows and architectural glazing by size, frame finish, unit price and market.",
     priority: "0.8",
     changefreq: "daily",
     structuredData: [
@@ -3701,7 +3701,7 @@ const routes = [
     path: "/tools/structure",
     title: "Building Structure Calculators | FRELUX",
     description:
-      "Browse FRELUX tools for building structure, concrete, foundations, reinforcement, and build-to-roof planning.",
+      "Browse deterministic calculators for building structure, concrete slabs, footings, reinforcement rebar, blockwork, roofing and build-to-roof planning.",
     priority: "0.8",
     changefreq: "monthly",
   },
@@ -3733,7 +3733,7 @@ const routes = [
     path: "/tools/project",
     title: "Project Planning & Cost Calculators | FRELUX",
     description:
-      "Browse FRELUX project and cost tools for budgets, bills of quantities, labour, timelines, and cost planning.",
+      "Browse project and cost tools for budgets, bills of quantities, labour schedules, cash flow timelines, quote checks and material price tracking.",
     priority: "0.8",
     changefreq: "monthly",
   },
@@ -4416,7 +4416,7 @@ const routes = [
     path: "/partners",
     title: "Partner with FRELUX: Suppliers & Platforms",
     description:
-      "Partner with FRELUX to bring construction intelligence to your audience, products, or professional network.",
+      "Partner with FRELUX as a material supplier, manufacturer, trade body or platform to integrate construction calculators, price books and quote tools.",
   },
   {
     path: "/rewards",

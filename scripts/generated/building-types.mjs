@@ -2,8 +2,8 @@
 export const buildingTypeRoutes = [
   {
     "path": "/building-types",
-    "title": "Building Types: Room Schedules, Floor and Wall Areas | FRELUX",
-    "description": "Every building type the FRELUX construction calculators understand, from studio flats and bungalows to supermarkets, hospitals and warehouses. Each type lists its room schedule with length, width, height and the floor and wall area it produces.",
+    "title": "Building Types: Room Schedules & Floor Areas | FRELUX",
+    "description": "Explore every building type supported by FRELUX calculators, from bungalows to hospitals, with room schedules, dimensions, floor areas and wall areas.",
     "priority": "0.9",
     "changefreq": "monthly",
     "content": "<h1>Building types</h1><p>44 building types with full room schedules for residential, commercial, hospitality, institutional and industrial buildings. Each type carries length, width and height for every room, so the calculators measure walls and floors the way the building is laid out. Sizes scale to the market you select. Every type carries six design plans, two economy, two standard and two luxury, each with its own floor plan drawing and a whole-building price.</p><h2>Commercial</h2><h3><a href=\"/building-types/office-suite\">Office Suite</a></h3><p>Open plan office with meeting rooms. 6 room types, about 102 m² of floor.</p><h2>Commercial</h2><h3><a href=\"/building-types/shop-unit\">Shop Unit</a></h3><p>Retail floor with store and toilet. 4 room types, about 34 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/school-block\">School Block</a></h3><p>Four classrooms with staff room. 4 room types, about 288 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/clinic\">Clinic</a></h3><p>Consulting rooms, treatment and waiting area. 6 room types, about 85 m² of floor.</p><h2>Industrial & agricultural</h2><h3><a href=\"/building-types/warehouse\">Warehouse</a></h3><p>Storage floor with office and loading bay. 4 room types, about 217 m² of floor.</p><h2>Hospitality & leisure</h2><h3><a href=\"/building-types/guest-house\">Guest House</a></h3><p>Ten letting rooms with lobby and kitchen. 6 room types, about 208 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/place-of-worship\">Place of Worship</a></h3><p>Auditorium with vestibule and offices. 5 room types, about 268 m² of floor.</p><h2>Commercial</h2><h3><a href=\"/building-types/mixed-use-block\">Mixed Use Block</a></h3><p>Shops below, two bedroom flat above. 7 room types, about 116 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/1br-bungalow\">1 Bedroom Bungalow</a></h3><p>Single bedroom starter bungalow. 7 room types, about 47 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/2br-bungalow\">2 Bedroom Bungalow</a></h3><p>Compact two bedroom bungalow. 11 room types, about 84 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/3br-bungalow\">3 Bedroom Bungalow</a></h3><p>Three bedroom bungalow with a family dining. 10 room types, about 99 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/4br-bungalow\">4 Bedroom Bungalow</a></h3><p>Wide four bedroom family bungalow. 10 room types, about 129 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/2br-duplex\">2 Bedroom Duplex</a></h3><p>Two bedroom home over two floors. 9 room types, about 79 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/3br-duplex\">3 Bedroom Duplex</a></h3><p>Three bedroom duplex with family lounge. 10 room types, about 117 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/5br-duplex\">5 Bedroom Duplex</a></h3><p>Large five bedroom duplex. 11 room types, about 167 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/2br-terrace\">2 Bedroom Terrace</a></h3><p>Narrow frontage terrace home. 9 room types, about 65 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/3br-terrace\">3 Bedroom Terrace</a></h3><p>Three bedroom terrace with study. 9 room types, about 87 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/4br-terrace\">4 Bedroom Terrace</a></h3><p>Four bedroom terrace over three floors. 9 room types, about 107 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/4br-semi-detached\">4 Bedroom Semi-Detached</a></h3><p>Semi-detached family house with garage. 11 room types, about 157 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/5br-detached\">5 Bedroom Detached House</a></h3><p>Detached five bedroom house with study. 11 room types, about 185 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/6br-mansion\">6 Bedroom Mansion</a></h3><p>Large detached home with guest wing. 12 room types, about 267 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/3br-penthouse\">3 Bedroom Penthouse</a></h3><p>Top floor apartment with terrace. 10 room types, about 127 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/2br-maisonette\">2 Bedroom Maisonette</a></h3><p>Two bedroom home with rooms on both floors. 8 room types, about 66 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/1br-apartment\">1 Bedroom Apartment</a></h3><p>One bedroom flat in a block. 7 room types, about 44 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/2br-apartment\">2 Bedroom Apartment</a></h3><p>Two bedroom flat with balcony. 9 room types, about 68 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/3br-apartment\">3 Bedroom Apartment</a></h3><p>Three bedroom flat with two baths. 10 room types, about 96 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/4br-townhouse\">4 Bedroom Townhouse</a></h3><p>Four bedroom townhouse on three floors. 10 room types, about 122 m² of floor.</p><h2>Residential</h2><h3><a href=\"/building-types/studio\">Studio Apartment</a></h3><p>Single room living with kitchenette. 6 room types, about 34 m² of floor.</p><h2>Hospitality & leisure</h2><h3><a href=\"/building-types/restaurant\">Restaurant</a></h3><p>Dining floor with commercial kitchen. 5 room types, about 109 m² of floor.</p><h2>Commercial</h2><h3><a href=\"/building-types/supermarket\">Supermarket</a></h3><p>Retail floor with tills and cold store. 5 room types, about 261 m² of floor.</p><h2>Commercial</h2><h3><a href=\"/building-types/showroom\">Showroom</a></h3><p>Display floor with sales office. 4 room types, about 118 m² of floor.</p><h2>Commercial</h2><h3><a href=\"/building-types/pharmacy\">Pharmacy</a></h3><p>Dispensary with counselling room. 4 room types, about 43 m² of floor.</p><h2>Hospitality & leisure</h2><h3><a href=\"/building-types/hotel\">Hotel</a></h3><p>Thirty room hotel with lobby and kitchen. 7 room types, about 715 m² of floor.</p><h2>Hospitality & leisure</h2><h3><a href=\"/building-types/bar-lounge\">Bar and Lounge</a></h3><p>Bar floor with outdoor terrace. 5 room types, about 117 m² of floor.</p><h2>Hospitality & leisure</h2><h3><a href=\"/building-types/event-hall\">Event Hall</a></h3><p>Banquet hall with stage and service rooms. 5 room types, about 428 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/laboratory\">Laboratory</a></h3><p>Science laboratory with prep room. 4 room types, about 98 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/library\">Library</a></h3><p>Reading floor with stacks and office. 4 room types, about 177 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/hospital-ward\">Hospital Ward Block</a></h3><p>Twenty bed ward with nurses station. 6 room types, about 408 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/hostel-block\">Hostel Block</a></h3><p>Ten bunk rooms with shared facilities. 6 room types, about 289 m² of floor.</p><h2>Institutional</h2><h3><a href=\"/building-types/community-hall\">Community Hall</a></h3><p>Open hall with kitchenette and offices. 5 room types, about 218 m² of floor.</p><h2>Industrial & agricultural</h2><h3><a href=\"/building-types/workshop\">Workshop</a></h3><p>Work bay with tool store and office. 4 room types, about 117 m² of floor.</p><h2>Industrial & agricultural</h2><h3><a href=\"/building-types/factory-shed\">Factory Shed</a></h3><p>Production floor with stores and offices. 5 room types, about 664 m² of floor.</p><h2>Industrial & agricultural</h2><h3><a href=\"/building-types/cold-store\">Cold Store</a></h3><p>Insulated cold room with ante room. 4 room types, about 65 m² of floor.</p><h2>Industrial & agricultural</h2><h3><a href=\"/building-types/poultry-pen\">Poultry Pen</a></h3><p>Deep litter pen with feed store. 4 room types, about 230 m² of floor.</p>",
@@ -284,8 +284,8 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/design-plans",
-    "title": "Building design plans: six layouts for every building type | FRELUX",
-    "description": "Six design plans for every building type, two economy, two standard and two luxury, each with its floor plan, room schedule, door and window schedule and a whole-building price.",
+    "title": "Building Design Plans: 6 Layouts per Type | FRELUX",
+    "description": "Six design plans per building type (economy, standard and luxury) with floor plans, room and opening schedules, and whole-building cost estimates.",
     "priority": "0.9",
     "changefreq": "monthly",
     "keywords": "building design plans, floor plan presets, economy standard luxury house plans, room schedule, door and window schedule, building plan cost",
@@ -2169,7 +2169,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/place-of-worship",
-    "title": "Place of Worship Room Sizes, Floor Area and Wall Area | FRELUX",
+    "title": "Place of Worship Room Sizes & Floor Areas | FRELUX",
     "description": "Place of Worship design plans: six layouts, two economy, two standard and two luxury, from 136 to 257 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2216,7 +2216,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/mixed-use-block",
-    "title": "Mixed Use Block Room Sizes, Floor Area and Wall Area | FRELUX",
+    "title": "Mixed Use Block Room Sizes & Floor Areas | FRELUX",
     "description": "Mixed Use Block design plans: six layouts, two economy, two standard and two luxury, from 104 to 193 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2733,7 +2733,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/4br-semi-detached",
-    "title": "Cost of Building a 4 Bedroom Semi-Detached: Plans & Stage Costs",
+    "title": "4 Bedroom Semi-Detached Cost: Plans & Stage Estimates",
     "description": "4 Bedroom Semi-Detached design plans: six layouts, two economy, two standard and two luxury, from 150 to 239 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -2780,7 +2780,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/5br-detached",
-    "title": "Cost of Building a 5 Bedroom Detached House: Plans & Stage Costs",
+    "title": "5 Bedroom Detached House Cost: Plans & Stage Estimates",
     "description": "5 Bedroom Detached House design plans: six layouts, two economy, two standard and two luxury, from 170 to 273 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",
@@ -3626,7 +3626,7 @@ export const buildingTypeRoutes = [
   },
   {
     "path": "/building-types/hospital-ward",
-    "title": "Hospital Ward Block Room Sizes, Floor Area and Wall Area | FRELUX",
+    "title": "Hospital Ward Room Sizes & Floor Areas | FRELUX",
     "description": "Hospital Ward Block design plans: six layouts, two economy, two standard and two luxury, from 87 to 165 m², each priced stage by stage.",
     "priority": "0.8",
     "changefreq": "monthly",

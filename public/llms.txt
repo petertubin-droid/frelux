@@ -30,22 +30,22 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/design-plans/ - published building plans with room and opening schedules ready to open in Plan Studio
 
 - https://freluxtools.com/calculators/ - the full tool list
-- https://freluxtools.com/construction-tools - construction calculators by discipline
-- https://freluxtools.com/window-blind-calculator - window blind cost per window and per job from measured openings, with waste, panel joins, minimum charge and fitting
-- https://freluxtools.com/tools/interiors - interior decor tools, including window blinds
-- https://freluxtools.com/material-prices - recorded material prices with dates and markets
-- https://freluxtools.com/prices - market price intelligence
-- https://freluxtools.com/unit-converter - metric and imperial conversion for site measurements
+- https://freluxtools.com/construction-tools/ - construction calculators by discipline
+- https://freluxtools.com/window-blind-calculator/ - window blind cost per window and per job from measured openings, with waste, panel joins, minimum charge and fitting
+- https://freluxtools.com/tools/interiors/ - interior decor tools, including window blinds
+- https://freluxtools.com/material-prices/ - recorded material prices with dates and markets
+- https://freluxtools.com/prices/ - market price intelligence
+- https://freluxtools.com/unit-converter/ - metric and imperial conversion for site measurements
 - https://freluxtools.com/building-types/ - building types with room schedules, floor and wall areas
 
 ## Reference
 
-- https://freluxtools.com/learn - guides and building knowledge
-- https://freluxtools.com/glossary - construction and material terms
-- https://freluxtools.com/about - what FRELUX is and who builds it
-- https://freluxtools.com/editorial - who writes and reviews FRELUX content, and how corrections are handled
-- https://freluxtools.com/ai-disclaimer - what the AI features do and do not do
-- https://freluxtools.com/disclaimer - estimates are not professional or engineering advice
+- https://freluxtools.com/learn/ - guides and building knowledge
+- https://freluxtools.com/glossary/ - construction and material terms
+- https://freluxtools.com/about/ - what FRELUX is and who builds it
+- https://freluxtools.com/editorial/ - who writes and reviews FRELUX content, and how corrections are handled
+- https://freluxtools.com/ai-disclaimer/ - what the AI features do and do not do
+- https://freluxtools.com/disclaimer/ - estimates are not professional or engineering advice
 
 ## Crawling
 

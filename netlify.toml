@@ -1565,10 +1565,6 @@
   to = "/index.html"
   status = 200
 
-[[redirects]]
-  from = "/learn/glossary"
-  to = "/index.html"
-  status = 200
 
 [[redirects]]
   from = "/learn/library"
@@ -2801,10 +2797,6 @@
   to = "/index.html"
   status = 200
 
-[[redirects]]
-  from = "/learn/glossary"
-  to = "/index.html"
-  status = 200
 
 [[redirects]]
   from = "/my-projects"

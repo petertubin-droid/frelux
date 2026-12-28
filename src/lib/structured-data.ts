@@ -49,7 +49,7 @@ export function siteGraph(opts: { inLanguage?: string } = {}) {
       {
         "@type": "WebSite",
         "@id": SCHEMA_IDS.website,
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
         name: SITE_NAME,
         publisher: { "@id": SCHEMA_IDS.organization },
         inLanguage: opts.inLanguage ?? "en",
@@ -58,7 +58,7 @@ export function siteGraph(opts: { inLanguage?: string } = {}) {
         "@type": "SoftwareApplication",
         "@id": SCHEMA_IDS.app,
         name: SITE_NAME,
-        url: SITE_URL,
+        url: `${SITE_URL}/`,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         description:

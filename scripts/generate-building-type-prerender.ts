@@ -172,9 +172,9 @@ function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
 export const buildingTypeRoutes = [
   {
     path: "/building-types",
-    title: "Building Types: Room Schedules, Floor and Wall Areas | FRELUX",
+    title: "Building Types: Room Schedules & Floor Areas | FRELUX",
     description:
-      "Every building type the FRELUX construction calculators understand, from studio flats and bungalows to supermarkets, hospitals and warehouses. Each type lists its room schedule with length, width, height and the floor and wall area it produces.",
+      "Explore every building type supported by FRELUX calculators, from bungalows to hospitals, with room schedules, dimensions, floor areas and wall areas.",
     priority: "0.9",
     changefreq: "monthly",
     content:
@@ -206,9 +206,9 @@ export const buildingTypeRoutes = [
   {
     path: "/design-plans",
     title:
-      "Building design plans: six layouts for every building type | FRELUX",
+      "Building Design Plans: 6 Layouts per Type | FRELUX",
     description:
-      "Six design plans for every building type, two economy, two standard and two luxury, each with its floor plan, room schedule, door and window schedule and a whole-building price.",
+      "Six design plans per building type (economy, standard and luxury) with floor plans, room and opening schedules, and whole-building cost estimates.",
     priority: "0.9",
     changefreq: "monthly",
     keywords:

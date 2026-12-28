@@ -80,12 +80,22 @@ export function faqSeoFor(target: FaqSeoTarget, article: FaqArticle): FaqSeo {
     TITLE_OVERRIDES[target.slug] ??
     TITLE_OVERRIDES[`engine:${target.slug}`] ??
     null;
-  const title = trimTo(override ?? target.name, MAX_TITLE);
+  const baseTitle = override ?? target.name;
+  const withFaq =
+    /\bfaq\b|questions|answered/i.test(baseTitle)
+      ? baseTitle
+      : baseTitle.includes(":")
+        ? `${baseTitle} FAQ`
+        : `${baseTitle} FAQ: Questions & Answers`;
+  const title = trimTo(
+    withFaq.length <= MAX_TITLE ? withFaq : `${baseTitle} FAQ`,
+    MAX_TITLE,
+  );
 
   const opening = firstSentence(article.description);
   const fallback = `${article.summary} ${opening}`;
   const description = trimTo(
-    opening.length >= 90 ? opening : fallback,
+    opening.length >= 120 ? opening : fallback,
     MAX_DESCRIPTION,
   );
 
