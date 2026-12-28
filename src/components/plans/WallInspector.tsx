@@ -227,7 +227,7 @@ export function WallInspector({
     const created = (next.partitions ?? []).filter(
       (wall) => !(document.partitions ?? []).some((old) => old.id === wall.id),
     );
-    commit(() => next, "add wall");
+    commit(() => next, undefined, "add wall");
     const wall = created[created.length - 1];
     if (wall) onSelectWall(wall.id);
   };

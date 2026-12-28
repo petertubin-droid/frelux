@@ -67,7 +67,9 @@ export function LiveCostSection({
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             {cost.priced
-              ? "Estimated total, foundation to roof, updated as you draw."
+              ? cost.floorAreaM2 === 0 && cost.grossWallAreaM2 > 0
+                ? "Estimated standalone wall works, updated as you draw."
+                : "Estimated total, foundation to roof, updated as you draw."
               : "Reference prices cover Nigeria only, so no other country prices are shown in your currency. Enter local prices in the estimator to cost the measured quantities."}
           </p>
           <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border/80 bg-border/80 text-xs">

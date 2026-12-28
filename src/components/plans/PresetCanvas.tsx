@@ -3459,6 +3459,10 @@ export function PresetCanvas({
                         strokeWidth={Math.max(thickness, 0.22)}
                         style={{ cursor: "move" }}
                         onPointerDown={(event) => beginWallDrag(event, wall)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectWall?.(wall.id);
+                        }}
                         onDoubleClick={(event) => {
                           event.stopPropagation();
                           onSelectWall?.(wall.id);
@@ -3475,6 +3479,10 @@ export function PresetCanvas({
                         strokeLinecap="butt"
                         style={{ cursor: "move" }}
                         onPointerDown={(event) => beginWallDrag(event, wall)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onSelectWall?.(wall.id);
+                        }}
                         onDoubleClick={(event) => {
                           event.stopPropagation();
                           onSelectWall?.(wall.id);
@@ -3496,20 +3504,35 @@ export function PresetCanvas({
                     {!curved &&
                       (chosen
                         ? ([[0, length]] as [number, number][])
-                        : ownSpans
+                        : ownSpans.length > 0
+                          ? ownSpans
+                          : ([[0, length]] as [number, number][])
                       ).map(([lo, hi]) => {
                         const a = at(lo);
                         const b = at(hi);
+                        const sharedOnly = !chosen && ownSpans.length === 0;
                         return (
                           <line
                             key={`${lo}-${hi}`}
-                            data-wall-run
+                            data-wall-run={sharedOnly ? "shared" : true}
                             x1={a.x}
                             y1={a.y}
                             x2={b.x}
                             y2={b.y}
-                            stroke={chosen ? "#0f766e" : "#334155"}
-                            strokeWidth={thickness}
+                            stroke={
+                              chosen
+                                ? "#0f766e"
+                                : sharedOnly
+                                  ? "#475569"
+                                  : "#334155"
+                            }
+                            strokeOpacity={sharedOnly ? 0.6 : undefined}
+                            strokeDasharray={sharedOnly ? "0.18 0.1" : undefined}
+                            strokeWidth={
+                              sharedOnly
+                                ? Math.max(0.04, thickness * 0.55)
+                                : thickness
+                            }
                             strokeLinecap="butt"
                           />
                         );

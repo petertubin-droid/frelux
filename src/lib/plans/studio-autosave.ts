@@ -22,6 +22,8 @@ export interface AutosaveDraft {
   savedAt: string;
   floor: number;
   document: PresetDocument;
+  /** True when an empty board was explicitly auto-saved (e.g. after deleting all items). */
+  allowEmpty?: boolean;
 }
 
 /**
@@ -56,7 +58,9 @@ export function readAutosaveDraft(): AutosaveDraft | null {
       return null;
     }
     const document = parsePreset(JSON.stringify(envelope.document));
-    if (!document || !isMeaningfulDraft(document)) return null;
+    if (!document) return null;
+    const allowEmpty = envelope.allowEmpty === true;
+    if (!isMeaningfulDraft(document) && !allowEmpty) return null;
     const maxFloor = Math.max(
       0,
       ...(document.rooms ?? []).map((r) =>
@@ -80,6 +84,7 @@ export function readAutosaveDraft(): AutosaveDraft | null {
       savedAt,
       floor,
       document,
+      ...(allowEmpty ? { allowEmpty: true } : {}),
     };
   } catch {
     return null;
@@ -99,14 +104,17 @@ export function writeAutosaveDraft(
   document: PresetDocument,
   floor: number,
   now: Date = new Date(),
+  options: { allowEmpty?: boolean } = {},
 ): AutosaveWriteResult {
   const savedAt = now.toISOString();
   if (typeof window === "undefined") return { ok: false, savedAt };
+  const allowEmpty = options.allowEmpty === true || !isMeaningfulDraft(document);
   try {
     const payload = JSON.stringify({
       version: 1,
       savedAt,
       floor: Math.max(0, Math.trunc(floor || 0)),
+      ...(allowEmpty ? { allowEmpty: true } : {}),
       // Go through serializePreset so stripped/normalized fields match imports.
       document: JSON.parse(serializePreset(document)),
     });

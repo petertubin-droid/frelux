@@ -483,6 +483,8 @@ export default function PlanStudio() {
   const skipInitialAutosaveRef = useRef(true);
   const autosaveTimerRef = useRef<number | null>(null);
   const lastAutosavedRef = useRef<{ json: string; floor: number } | null>(null);
+  const hasEditedDraftRef = useRef(false);
+  const awaitingRestoreRef = useRef<string | null>(null);
   const latestDraftRef = useRef<{ document: PresetDocument; floor: number }>({
     document,
     floor: 0,
@@ -762,14 +764,21 @@ export default function PlanStudio() {
     if (draft) {
       const json = serializePreset(draft.document);
       lastAutosavedRef.current = { json, floor: draft.floor };
+      awaitingRestoreRef.current = json;
+      hasEditedDraftRef.current = true;
       loadDrawing(draft.document, "restore draft");
       if (draft.floor > 0) setFloor(draft.floor);
       setAutosaveState({ kind: "saved", savedAt: draft.savedAt });
       const when = formatAutosaveTime(draft.savedAt);
+      const isEmpty = !isMeaningfulDraft(draft.document);
       setStatus(
-        when
-          ? `Restored your last drawing from ${when}.`
-          : "Restored your last drawing from this browser.",
+        isEmpty
+          ? when
+            ? `Restored your empty board from ${when}.`
+            : "Restored your empty board from this browser."
+          : when
+            ? `Restored your last drawing from ${when}.`
+            : "Restored your last drawing from this browser.",
       );
     }
     skipInitialAutosaveRef.current = false;
@@ -781,9 +790,19 @@ export default function PlanStudio() {
   useEffect(() => {
     if (!planStudio.autosaveEnabled) return;
     if (skipInitialAutosaveRef.current) return;
-    const meaningful = isMeaningfulDraft(document);
-    if (!meaningful) return;
     const json = serializePreset(document);
+    if (awaitingRestoreRef.current !== null) {
+      if (json === awaitingRestoreRef.current) {
+        awaitingRestoreRef.current = null;
+      }
+      return;
+    }
+    const meaningful = isMeaningfulDraft(document);
+    if (meaningful) {
+      hasEditedDraftRef.current = true;
+    } else if (!hasEditedDraftRef.current && lastAutosavedRef.current === null) {
+      return;
+    }
     const prev = lastAutosavedRef.current;
     if (prev && prev.json === json && prev.floor === floor) return;
     setAutosaveState((current) =>
@@ -794,7 +813,9 @@ export default function PlanStudio() {
     }
     autosaveTimerRef.current = window.setTimeout(() => {
       autosaveTimerRef.current = null;
-      const res = writeAutosaveDraft(document, floor);
+      const res = writeAutosaveDraft(document, floor, undefined, {
+        allowEmpty: !meaningful,
+      });
       if (res.ok) {
         lastAutosavedRef.current = { json, floor };
         setAutosaveState({ kind: "saved", savedAt: res.savedAt });
@@ -818,11 +839,19 @@ export default function PlanStudio() {
         autosaveTimerRef.current = null;
       }
       const latest = latestDraftRef.current;
-      if (!isMeaningfulDraft(latest.document)) return;
+      if (awaitingRestoreRef.current !== null) return;
+      const meaningful = isMeaningfulDraft(latest.document);
+      if (meaningful) {
+        hasEditedDraftRef.current = true;
+      } else if (!hasEditedDraftRef.current && lastAutosavedRef.current === null) {
+        return;
+      }
       const json = serializePreset(latest.document);
       const prev = lastAutosavedRef.current;
       if (prev && prev.json === json && prev.floor === latest.floor) return;
-      const res = writeAutosaveDraft(latest.document, latest.floor);
+      const res = writeAutosaveDraft(latest.document, latest.floor, undefined, {
+        allowEmpty: !meaningful,
+      });
       if (res.ok) {
         lastAutosavedRef.current = { json, floor: latest.floor };
       }
@@ -2630,6 +2659,8 @@ export default function PlanStudio() {
                         onClick={() => {
                           clearAutosaveDraft();
                           lastAutosavedRef.current = null;
+                          hasEditedDraftRef.current = false;
+                          awaitingRestoreRef.current = null;
                           setAutosaveState({ kind: "idle", savedAt: "" });
                           commit(
                             emptyPreset("Untitled plan", marketCode),
@@ -3429,6 +3460,8 @@ export default function PlanStudio() {
                           commit(() => finalDoc, undefined, label);
                           setDrawingWall(false);
                           setDrawingCurve(false);
+                          setSelectedSegmentIndex(null);
+                          setSelectedRoomWallKey(null);
                           setSelectedWallId(selectId);
                           setSelectedId(null);
                           setSelectedOpeningId(null);
@@ -4551,6 +4584,8 @@ export default function PlanStudio() {
                       onClick={() => {
                         clearAutosaveDraft();
                         lastAutosavedRef.current = null;
+                        hasEditedDraftRef.current = false;
+                          awaitingRestoreRef.current = null;
                         setAutosaveState({ kind: "idle", savedAt: "" });
                         commit(
                           emptyPreset("Untitled plan", marketCode),

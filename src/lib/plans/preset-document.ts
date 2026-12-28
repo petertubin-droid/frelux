@@ -1528,11 +1528,23 @@ function edgeInsideOtherRooms(rooms: PresetRoom[]): number {
       for (let n = 0; n < steps; n += 1) {
         const t = (n + 0.5) / steps;
         const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-        const others = rings.filter((_, j) => j !== i && overlapping[j]);
-        if (others.some((other) => strictlyInside(p, other, 0.0005))) {
-          total += piece;
+        const otherIndexes = rings
+          .map((_, j) => j)
+          .filter((j) => j !== i && overlapping[j]);
+        const containerIdx = otherIndexes.find((j) =>
+          strictlyInside(p, rings[j], 0.0005),
+        );
+        if (containerIdx !== undefined) {
+          // If this room is nested inside the containing room, this interior
+          // edge is a real single internal wall rather than a phantom overlap:
+          // subtract piece so (own - perimeter - inside) / 2 counts it once.
+          const isNestedInContainer =
+            roomNestedPair(rooms[i], rooms[containerIdx])?.inner.id ===
+            rooms[i].id;
+          total += isNestedInContainer ? -piece : piece;
           continue;
         }
+        const others = otherIndexes.map((j) => rings[j]);
         // An edge lying along another room's edge with both floors on the
         // same side is an overlap, not a shared wall. Both rooms list it and
         // the outline once, so each room takes out half.
@@ -1632,6 +1644,8 @@ export function measuresOfFloor(
  * internal run the engines price, at its own height where one was set and at
  * the floor's ceiling otherwise.
  */
+const DEFAULT_STANDALONE_WALL_HEIGHT_M = 3;
+
 function withPartitions(
   measures: PresetMeasures,
   rooms: PresetRoom[],
@@ -1640,7 +1654,7 @@ function withPartitions(
   if (partitions.length === 0) return measures;
   const ceiling = rooms.length
     ? Math.max(...rooms.map((room) => room.ceilingM))
-    : 0;
+    : DEFAULT_STANDALONE_WALL_HEIGHT_M;
   let run = 0;
   let area = 0;
   // A stretch drawn along a room wall or an earlier hand-drawn wall is that
@@ -1654,8 +1668,18 @@ function withPartitions(
     run += length;
     area += length * height;
   }
+  let widthM = measures.widthM;
+  let depthM = measures.depthM;
+  if (rooms.length === 0) {
+    const xs = partitions.flatMap((w) => [w.x1, w.x2]);
+    const ys = partitions.flatMap((w) => [w.y1, w.y2]);
+    widthM = clean(Math.max(...xs) - Math.min(...xs));
+    depthM = clean(Math.max(...ys) - Math.min(...ys));
+  }
   return {
     ...measures,
+    widthM,
+    depthM,
     internalWallM: clean(measures.internalWallM + run),
     internalWallAreaM2: clean(measures.internalWallAreaM2 + area),
     grossWallAreaM2: clean(measures.grossWallAreaM2 + area),
@@ -1902,6 +1926,16 @@ export function validatePreset(document: PresetDocument): PresetIssue[] {
   const issues: PresetIssue[] = [];
 
   if (document.rooms.length === 0) {
+    if ((document.partitions?.length ?? 0) > 0) {
+      return [
+        {
+          level: "warning",
+          code: "no-rooms",
+          message:
+            "Standalone walls are drawn without rooms. They are measured and priced as wall runs.",
+        },
+      ];
+    }
     return [
       {
         level: "error",

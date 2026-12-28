@@ -432,12 +432,98 @@ export function planCost(
   document: PresetDocument,
   marketCode: string,
 ): PlanCost | null {
-  if (document.rooms.length === 0) return null;
   const measures = measuresOf(document);
-  if (!(measures.floorAreaM2 > 0)) return null;
+  const standaloneOnly =
+    document.rooms.length === 0 &&
+    (document.partitions?.length ?? 0) > 0 &&
+    measures.internalWallM > 0;
+  if (!standaloneOnly && (document.rooms.length === 0 || !(measures.floorAreaM2 > 0))) {
+    return null;
+  }
 
   try {
     const input = planEngineInput(document, marketCode);
+    const priced = planMarketIsPriced(marketCode);
+    if (standaloneOnly) {
+      // Price standalone walls through the same Build-to-Roof engine by taking
+      // the delta between the wall run and zero internal walls, so roof, slab
+      // and site overheads cancel to zero.
+      const shellLength = Math.max(1, measures.widthM);
+      const shellWidth = Math.max(1, measures.depthM);
+      const withWallsInput: BuildToRoofInput = {
+        ...input,
+        building_length: shellLength,
+        building_width: shellWidth,
+      };
+      const withoutWallsInput: BuildToRoofInput = {
+        ...withWallsInput,
+        internal_wall_length: 0,
+        internal_wall_void_area: 0,
+        openingGroups: [],
+      };
+      const withWalls = calculateBuildToRoof(withWallsInput);
+      const withoutWalls = calculateBuildToRoof(withoutWallsInput);
+      const adjustment = thicknessAdjustment(document, marketCode, withWallsInput);
+      const openingsAreaM2 = round3(withWalls.openings_schedule?.totalAreaM2 ?? 0);
+      const plain = plainOpeningDeduction(document);
+      const withLines = blockLinesFrom(withWalls.shopping_list ?? []);
+      const baseMap = new Map(
+        blockLinesFrom(withoutWalls.shopping_list ?? []).map((line) => [
+          line.label,
+          line.quantity,
+        ]),
+      );
+      const blockLines = withLines
+        .map((line) => ({
+          label: line.label,
+          quantity: Math.max(0, round3(line.quantity - (baseMap.get(line.label) ?? 0))),
+        }))
+        .filter((line) => line.quantity > 0);
+      const blocks = blockLines.length
+        ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
+        : null;
+      return {
+        priced,
+        grandTotal: priced
+          ? Math.max(
+              0,
+              withWalls.grand_total - withoutWalls.grand_total + adjustment.grandTotal,
+            )
+          : null,
+        materialsTotal: priced
+          ? Math.max(
+              0,
+              withWalls.materials_total -
+                withoutWalls.materials_total +
+                adjustment.materialsTotal,
+            )
+          : null,
+        labourTotal: priced
+          ? Math.max(
+              0,
+              withWalls.labour_total -
+                withoutWalls.labour_total +
+                adjustment.labourTotal,
+            )
+          : null,
+        bayWorks: null,
+        blocks,
+        blockLines,
+        floorAreaM2: 0,
+        grossWallAreaM2: measures.grossWallAreaM2,
+        openingsAreaM2,
+        plainOpeningAreaM2: plain.areaM2,
+        netWallAreaM2: Math.max(
+          0,
+          round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
+        ),
+        storeys: floorCount(document),
+        assumptions: [
+          "Standalone wall estimate: roof, floor slab and external perimeter are excluded.",
+          ...partitionThicknessNotes(document),
+        ],
+      };
+    }
     const result = calculateBuildToRoof(input);
     const adjustment = thicknessAdjustment(document, marketCode, input);
     const openingsAreaM2 = round3(result.openings_schedule?.totalAreaM2 ?? 0);
@@ -446,7 +532,6 @@ export function planCost(
     const blocks = blockLines.length
       ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
       : null;
-    const priced = planMarketIsPriced(marketCode);
     const bay = bayWorks(document, input);
     const bayShown = bay.bays > 0 ? bay : null;
     return {

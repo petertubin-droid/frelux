@@ -200,6 +200,17 @@ function squareRoomWalls(
         innerFirst: boolean,
       ) => {
         if (to - from <= EPS) return;
+        // Never duplicate a merged wall segment that already exists on this
+        // same line (for example when a nested toilet sits flush against a
+        // wall shared with an adjacent room).
+        const alreadyCovered = walls.some(
+          (existing) =>
+            existing.axis === axis &&
+            Math.abs(existing.at - at) < EPS &&
+            existing.from <= from + EPS &&
+            existing.to >= to - EPS,
+        );
+        if (alreadyCovered) return;
         const beforeIds = innerFirst ? [inner.id] : [outer.id];
         const afterIds = innerFirst ? [outer.id] : [inner.id];
         const key = `${axis === "vertical" ? "v" : "h"}:${floor}:n:${outer.id}|${inner.id}:${r3(at)}`;
