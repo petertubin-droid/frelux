@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isSeasonalNoticeInSeason,
   NOTICE_CHAR_LIMIT,
   NOTICE_KINDS,
   NOTICE_WORD_LIMIT,
@@ -128,6 +129,7 @@ describe("selectNotice", () => {
         message: "Thank you for building with us this year.",
       },
       nothing,
+      new Date(2026, 11, 20, 9),
     );
     expect(notice).toEqual({
       kind: "christmas",
@@ -290,5 +292,78 @@ describe("the price announcement window", () => {
     );
     expect(notice?.kind).toBe("maintenance");
     expect(notice?.automatic).toBe(false);
+  });
+});
+
+describe("a Christmas greeting left on without an end date", () => {
+  const nothing = { enabled: false, message: null };
+  const greeting = {
+    enabled: true,
+    kind: "christmas",
+    title: "Merry Christmas",
+    message: "Thank you for building with us this year.",
+  };
+
+  it("shows through December and up to 6 January", () => {
+    for (const day of [
+      new Date(2026, 11, 1, 0, 1),
+      new Date(2026, 11, 25, 12),
+      new Date(2026, 11, 31, 23, 59),
+      new Date(2027, 0, 6, 23, 59),
+    ]) {
+      expect(selectNotice(greeting, nothing, day)?.kind, day.toString()).toBe(
+        "christmas",
+      );
+    }
+  });
+
+  it("takes itself down after 6 January so crawlers stop reading it", () => {
+    for (const day of [
+      new Date(2027, 0, 7, 0, 1),
+      new Date(2027, 2, 15, 9),
+      new Date(2027, 10, 30, 23, 59),
+    ]) {
+      expect(selectNotice(greeting, nothing, day), day.toString()).toBeNull();
+    }
+  });
+
+  it("hands the strip to a fresh price line once the season is over", () => {
+    const now = new Date(2027, 0, 10, 9);
+    const notice = selectNotice(
+      greeting,
+      {
+        enabled: true,
+        message: "Material price update: 3 prices refreshed.",
+        at: new Date(2027, 0, 10, 8).toISOString(),
+      },
+      now,
+    );
+    expect(notice?.kind).toBe("price");
+  });
+
+  it("still obeys an explicit end date the operator chose, even out of season", () => {
+    const now = new Date(2027, 1, 1, 9);
+    const notice = selectNotice(
+      { ...greeting, expiresAt: new Date(2027, 1, 2).toISOString() },
+      nothing,
+      now,
+    );
+    expect(notice?.kind).toBe("christmas");
+  });
+
+  it("never hides other notices for being out of season", () => {
+    const now = new Date(2027, 5, 1, 9);
+    for (const kind of ["maintenance", "update", "info", "holiday"]) {
+      expect(
+        selectNotice({ ...greeting, kind }, nothing, now)?.kind,
+        kind,
+      ).toBe(kind);
+    }
+  });
+
+  it("answers the season check directly", () => {
+    expect(isSeasonalNoticeInSeason("christmas", new Date(2026, 11, 28))).toBe(true);
+    expect(isSeasonalNoticeInSeason("christmas", new Date(2027, 0, 7))).toBe(false);
+    expect(isSeasonalNoticeInSeason("maintenance", new Date(2027, 6, 1))).toBe(true);
   });
 });

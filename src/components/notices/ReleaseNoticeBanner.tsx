@@ -108,6 +108,8 @@ export function ReleaseNoticeBanner() {
 
   return (
     <div
+      // A release note is not what the page is about; keep it out of snippets.
+      data-nosnippet=""
       role="status"
       aria-live="polite"
       className="relative z-40 border-b border-border/60 bg-gradient-to-r from-brand-purple/10 via-brand-purple/5 to-transparent backdrop-blur-sm"

@@ -114,6 +114,12 @@ describe("homepage crawler content", () => {
 
   it("links only to routes the app serves", () => {
     const app = readFileSync(join(ROOT, "src/App.tsx"), "utf8");
+    const dynamicRoutes = [...app.matchAll(/path="([^"]*:[^"]*)"/g)].map(
+      (m) =>
+        new RegExp(
+          `^${m[1].replace(/:[A-Za-z]+/g, "[^/]+").replace(/\*/g, ".*")}$`,
+        ),
+    );
     const links = [
       ...new Set(
         [...home.matchAll(/href="([^"?#]+)/g)].map((m) =>
@@ -128,7 +134,10 @@ describe("homepage crawler content", () => {
       // A static file is served from public/, not routed by the app.
       if (/\.(pdf|png|jpe?g|svg|webp|zip|xml|txt)$/i.test(link)) return false;
       if (link.startsWith("/templates/")) return false;
-      return !app.includes(`path="${link}"`);
+      if (app.includes(`path="${link}"`)) return false;
+      // A page under a dynamic route such as /building-types/:slug resolves
+      // through that route, so the link is served even though no path names it.
+      return !dynamicRoutes.some((route) => route.test(link));
     });
     expect(unresolved).toEqual([]);
   });

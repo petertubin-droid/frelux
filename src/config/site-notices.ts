@@ -177,6 +177,22 @@ export interface StoredPriceNotice {
 }
 
 /**
+ * A Christmas greeting published without an end date stops on its own after
+ * 6 January and does not return before 1 December. Search engines read the
+ * strip, so a greeting left on in March would sit in every crawl of the site.
+ * An explicit expiry date still wins, inside or outside the season.
+ */
+export function isSeasonalNoticeInSeason(
+  kind: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (noticeKindConfig(kind).id !== "christmas") return true;
+  const month = now.getMonth();
+  const day = now.getDate();
+  return month === 11 || (month === 0 && day <= 6);
+}
+
+/**
  * Which notice the strip shows.
  *
  * An operator's own notice always wins while it is published and unexpired: a
@@ -197,7 +213,11 @@ export function selectNotice(
     !Number.isNaN(new Date(stored.expiresAt).getTime()) &&
     new Date(stored.expiresAt).getTime() <= now.getTime();
 
-  if (stored.enabled && message && !expired) {
+  const outOfSeason =
+    (stored.expiresAt == null || stored.expiresAt === "") &&
+    !isSeasonalNoticeInSeason(stored.kind, now);
+
+  if (stored.enabled && message && !expired && !outOfSeason) {
     return {
       kind: noticeKindConfig(stored.kind).id,
       title: (stored.title ?? "").trim() || null,
