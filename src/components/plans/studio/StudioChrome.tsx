@@ -7,6 +7,10 @@ import { memo, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { rulerTicks } from "@/lib/plans/studio-layout";
+import {
+  computeRulerTicks,
+  type RulerUnit,
+} from "@/lib/plans/board-grid-ruler";
 
 /** Crisp geometric architectural mark for the Plan Studio title bar. */
 export function StudioBrandMark({ compact = false }: { compact?: boolean }) {
@@ -154,27 +158,157 @@ export function InspectorGroup({
   );
 }
 
+export interface BoardRulerViewport {
+  /** World coordinate (metres) at the start edge (left or top) of the SVG canvas. */
+  visibleStartM: number;
+  /** World coordinate (metres) at the end edge (right or bottom) of the SVG canvas. */
+  visibleEndM: number;
+  /** Exact SVG canvas span in CSS pixels along this ruler's axis. */
+  pxSpan: number;
+  /** Active display unit for ruler numbers. */
+  unit: RulerUnit;
+  /** Optional offset in CSS px from the outer container edge to the SVG canvas edge. */
+  offsetPx?: number;
+}
+
+const RULER_THICKNESS_PX = 22;
+
 /** Calibrated drafting ruler along the top or left edge of the board. */
 export const BoardRuler = memo(function BoardRuler({
   orientation,
-  length,
+  length = 1200,
+  viewport,
 }: {
   orientation: "horizontal" | "vertical";
-  length: number;
+  length?: number;
+  viewport?: BoardRulerViewport | null;
 }) {
-  const ticks = rulerTicks(length, 10);
   const horizontal = orientation === "horizontal";
+
+  if (
+    viewport &&
+    viewport.pxSpan > 0 &&
+    viewport.visibleEndM > viewport.visibleStartM
+  ) {
+    const tickSet = computeRulerTicks(
+      viewport.visibleStartM,
+      viewport.visibleEndM,
+      viewport.pxSpan,
+      viewport.unit,
+    );
+    const span = viewport.pxSpan;
+    const offsetPx = Math.max(0, viewport.offsetPx ?? 0);
+
+    return (
+      <svg
+        aria-hidden
+        data-board-ruler={orientation}
+        data-ruler-unit={viewport.unit}
+        data-ruler-major-step={tickSet.majorStepM}
+        data-ruler-minor-step={tickSet.minorStepM}
+        className="pointer-events-none block text-slate-600 dark:text-slate-300"
+        style={
+          horizontal
+            ? {
+                width: `${span}px`,
+                height: `${RULER_THICKNESS_PX}px`,
+                marginLeft: offsetPx ? `${offsetPx}px` : undefined,
+              }
+            : {
+                width: `${RULER_THICKNESS_PX}px`,
+                height: `${span}px`,
+                marginTop: offsetPx ? `${offsetPx}px` : undefined,
+              }
+        }
+        viewBox={
+          horizontal
+            ? `0 0 ${span} ${RULER_THICKNESS_PX}`
+            : `0 0 ${RULER_THICKNESS_PX} ${span}`
+        }
+      >
+        {tickSet.ticks.map((tick) => {
+          const showLabel =
+            tick.major &&
+            tick.label !== undefined &&
+            tick.px >= 2 &&
+            tick.px <= span - 6;
+          if (horizontal) {
+            return (
+              <g key={tick.worldM} data-ruler-tick={tick.major ? "major" : "minor"} data-world-m={tick.worldM}>
+                <line
+                  x1={tick.px}
+                  x2={tick.px}
+                  y1={tick.major ? 4 : RULER_THICKNESS_PX - 7}
+                  y2={RULER_THICKNESS_PX}
+                  stroke="currentColor"
+                  strokeWidth={tick.major ? 1 : 0.7}
+                  opacity={tick.major ? 0.85 : 0.42}
+                />
+                {showLabel && (
+                  <text
+                    x={tick.px + 2.5}
+                    y={10.5}
+                    fontSize={8.5}
+                    fontWeight={600}
+                    fill="currentColor"
+                    opacity={0.92}
+                    className="tabular-nums"
+                  >
+                    {tick.label}
+                  </text>
+                )}
+              </g>
+            );
+          }
+          return (
+            <g key={tick.worldM} data-ruler-tick={tick.major ? "major" : "minor"} data-world-m={tick.worldM}>
+              <line
+                y1={tick.px}
+                y2={tick.px}
+                x1={tick.major ? 4 : RULER_THICKNESS_PX - 7}
+                x2={RULER_THICKNESS_PX}
+                stroke="currentColor"
+                strokeWidth={tick.major ? 1 : 0.7}
+                opacity={tick.major ? 0.85 : 0.42}
+              />
+              {showLabel && (
+                <text
+                  x={10.5}
+                  y={tick.px + 3}
+                  fontSize={8.5}
+                  fontWeight={600}
+                  fill="currentColor"
+                  opacity={0.92}
+                  textAnchor="end"
+                  transform={`rotate(-90 10.5 ${tick.px + 3})`}
+                  className="tabular-nums"
+                >
+                  {tick.label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    );
+  }
+
+  const ticks = rulerTicks(length, 10);
   return (
     <svg
       aria-hidden
       data-board-ruler={orientation}
       className={
         horizontal
-          ? "pointer-events-none block h-4 w-full text-slate-400"
-          : "pointer-events-none block h-full w-4 text-slate-400"
+          ? "pointer-events-none block h-[22px] w-full text-slate-400"
+          : "pointer-events-none block h-full w-[22px] text-slate-400"
       }
       preserveAspectRatio="none"
-      viewBox={horizontal ? `0 0 ${length} 16` : `0 0 16 ${length}`}
+      viewBox={
+        horizontal
+          ? `0 0 ${length} ${RULER_THICKNESS_PX}`
+          : `0 0 ${RULER_THICKNESS_PX} ${length}`
+      }
     >
       {ticks.map((tick) =>
         horizontal ? (
@@ -182,8 +316,8 @@ export const BoardRuler = memo(function BoardRuler({
             key={tick.at}
             x1={tick.at}
             x2={tick.at}
-            y1={tick.major ? 3 : tick.at % 50 === 0 ? 7 : 11}
-            y2={16}
+            y1={tick.major ? 4 : tick.at % 50 === 0 ? 10 : 15}
+            y2={RULER_THICKNESS_PX}
             stroke="currentColor"
             strokeWidth={tick.major ? 1 : 0.6}
             opacity={tick.major ? 0.72 : 0.36}
@@ -193,8 +327,8 @@ export const BoardRuler = memo(function BoardRuler({
             key={tick.at}
             y1={tick.at}
             y2={tick.at}
-            x1={tick.major ? 3 : tick.at % 50 === 0 ? 7 : 11}
-            x2={16}
+            x1={tick.major ? 4 : tick.at % 50 === 0 ? 10 : 15}
+            x2={RULER_THICKNESS_PX}
             stroke="currentColor"
             strokeWidth={tick.major ? 1 : 0.6}
             opacity={tick.major ? 0.72 : 0.36}

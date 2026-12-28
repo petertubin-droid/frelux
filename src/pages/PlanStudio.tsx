@@ -155,6 +155,11 @@ import {
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
 import {
+  nextRulerUnit,
+  type BoardViewportInfo,
+  type RulerUnit,
+} from "@/lib/plans/board-grid-ruler";
+import {
   QUICK_SPACES,
   nextSpaceName,
   openingToolTarget,
@@ -1151,6 +1156,15 @@ export default function PlanStudio() {
   );
   const unitSystem = getStoredUnitSystem();
   const unitLabel = inputUnitLabel(unitSystem);
+  const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() =>
+    unitSystem === "imperial" ? "ft" : "m",
+  );
+  const [boardViewport, setBoardViewport] = useState<BoardViewportInfo | null>(
+    null,
+  );
+  const handleViewportChange = useCallback((next: BoardViewportInfo) => {
+    setBoardViewport(next);
+  }, []);
 
   /** Choose a plot: a named size, a custom one, or none. */
   const choosePlot = (key: string) => {
@@ -3175,18 +3189,43 @@ export default function PlanStudio() {
                     className={
                       canvasFirst || sheetView === "drawing"
                         ? "hidden"
-                        : "relative hidden pl-4 sm:block"
+                        : "relative hidden pl-[22px] sm:block"
                     }
-                    aria-hidden
                   >
-                    <span
-                      aria-hidden
-                      className="absolute bottom-0 left-0 top-0 flex w-4 items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-muted-foreground"
+                    <button
+                      type="button"
+                      data-testid="ruler-unit-toggle"
+                      onClick={() => setRulerUnit((current) => nextRulerUnit(current))}
+                      title={`Ruler unit: ${rulerUnit} (click to switch between m, cm, mm, and ft)`}
+                      aria-label={`Ruler unit ${rulerUnit}. Switch ruler unit`}
+                      className="absolute bottom-0 left-0 top-0 flex w-[22px] cursor-pointer items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-foreground/80 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
-                      {unitSystem === "imperial" ? "ft" : "m"}
-                    </span>
-                    <div className="flex h-4 items-end overflow-hidden rounded-tr-md border-b border-border/80 bg-muted/70">
-                      <BoardRuler orientation="horizontal" length={1200} />
+                      {rulerUnit}
+                    </button>
+                    <div className="flex h-[22px] items-end overflow-hidden rounded-tr-md border-b border-border/80 bg-muted/70">
+                      <BoardRuler
+                        orientation="horizontal"
+                        length={1200}
+                        viewport={
+                          boardViewport && boardViewport.boardWidth > 0
+                            ? {
+                                visibleStartM: boardViewport.visibleRect.x,
+                                visibleEndM:
+                                  boardViewport.visibleRect.x +
+                                  boardViewport.visibleRect.w,
+                                pxSpan: boardViewport.boardWidth,
+                                unit: rulerUnit,
+                                offsetPx:
+                                  boardViewport.svgOffsetLeft +
+                                  (isPhone(boardView.viewport) ||
+                                  boardView.fullscreen ||
+                                  boardView.landscape
+                                    ? 0
+                                    : 1),
+                              }
+                            : null
+                        }
+                      />
                     </div>
                   </div>
                   <div
@@ -3195,7 +3234,7 @@ export default function PlanStudio() {
                         ? "hidden"
                         : canvasFirst
                           ? "relative order-first mb-2"
-                          : "relative sm:pl-4"
+                          : "relative sm:pl-[22px]"
                     }
                   >
                     <div
@@ -3203,10 +3242,32 @@ export default function PlanStudio() {
                       className={
                         canvasFirst
                           ? "hidden"
-                          : "absolute bottom-0 left-0 top-0 hidden w-4 overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
+                          : "absolute bottom-0 left-0 top-0 hidden w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
                       }
                     >
-                      <BoardRuler orientation="vertical" length={1200} />
+                      <BoardRuler
+                        orientation="vertical"
+                        length={1200}
+                        viewport={
+                          boardViewport && boardViewport.boardHeight > 0
+                            ? {
+                                visibleStartM: boardViewport.visibleRect.y,
+                                visibleEndM:
+                                  boardViewport.visibleRect.y +
+                                  boardViewport.visibleRect.h,
+                                pxSpan: boardViewport.boardHeight,
+                                unit: rulerUnit,
+                                offsetPx:
+                                  boardViewport.svgOffsetTop +
+                                  (isPhone(boardView.viewport) ||
+                                  boardView.fullscreen ||
+                                  boardView.landscape
+                                    ? 0
+                                    : 1),
+                              }
+                            : null
+                        }
+                      />
                     </div>
                     <div
                       ref={setBoardNode}
@@ -3304,6 +3365,8 @@ export default function PlanStudio() {
                         carryRequest={carryRequest}
                         onCarryChange={setCarryingRoomId}
                         onCursor={cursorStore.set}
+                        rulerUnit={rulerUnit}
+                        onViewportChange={handleViewportChange}
                         magnet={magnet}
                         measurements={roomSizes ? "full" : "clean"}
                         floor={floor}

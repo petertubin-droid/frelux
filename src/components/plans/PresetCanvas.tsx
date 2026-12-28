@@ -44,6 +44,15 @@ import {
 } from "react";
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import {
+  computeDrawingBounds,
+  computePinnedView,
+  computeVisibleWorldRect,
+  graphGridForUnit,
+  sameBoardViewport,
+  type BoardViewportInfo,
+  type RulerUnit,
+} from "@/lib/plans/board-grid-ruler";
+import {
   floorOf,
   wallsOf,
   minSideForRoom,
@@ -212,6 +221,8 @@ interface DragState {
 interface BoardFrame {
   width: number;
   depth: number;
+  originX: number;
+  originY: number;
   /** The visible part of the drawing, in plan metres. */
   view: { x: number; y: number; w: number; h: number };
   /** The board's box on screen, captured at the start of the drag. */
@@ -414,6 +425,10 @@ export interface PresetCanvasProps {
   } | null;
   /** Where a door or window is about to go, marked until it is placed. */
   openingTarget?: Point | null;
+  /** Active ruler measurement unit; aligns the SVG graph grid lines cleanly. */
+  rulerUnit?: RulerUnit;
+  /** Reports the live visible world rect and SVG screen size for synced rulers. */
+  onViewportChange?: (viewport: BoardViewportInfo) => void;
 }
 
 /** Wall ink: walls are drawn solid, as a drawing office draws them. */
@@ -527,6 +542,8 @@ export function PresetCanvas({
   onRotateFurniture,
   onRemoveFurniture,
   marketCode,
+  rulerUnit = "m",
+  onViewportChange,
 }: PresetCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -712,8 +729,15 @@ export function PresetCanvas({
   };
   const hideFocus = () => setFocusRing(null);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  /** The board's width on screen, kept current without a layout read per render. */
-  const [boardWidth, setBoardWidth] = useState(0);
+  /** The board's screen box and offset inside its container, kept current on rescale. */
+  const [boardMetrics, setBoardMetrics] = useState({
+    width: 0,
+    height: 0,
+    offsetTop: 0,
+    offsetLeft: 0,
+  });
+  const boardWidth = boardMetrics.width;
+  const boardHeight = boardMetrics.height;
   const [takesTouch] = useState(() =>
     typeof window === "undefined" ? false : deviceTakesTouch(),
   );
@@ -721,14 +745,33 @@ export function PresetCanvas({
     const svg = svgRef.current;
     if (!svg) return;
     const measure = () => {
-      const next = svg.getBoundingClientRect().width;
-      setBoardWidth((current) => (current === next ? current : next));
+      const rect = svg.getBoundingClientRect();
+      const parentRect = svg.parentElement?.getBoundingClientRect();
+      const next = {
+        width: rect.width,
+        height: rect.height,
+        offsetTop: parentRect ? Math.max(0, Math.round(rect.top - parentRect.top)) : 0,
+        offsetLeft: parentRect ? Math.max(0, Math.round(rect.left - parentRect.left)) : 0,
+      };
+      setBoardMetrics((current) =>
+        current.width === next.width &&
+        current.height === next.height &&
+        current.offsetTop === next.offsetTop &&
+        current.offsetLeft === next.offsetLeft
+          ? current
+          : next,
+      );
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
-    return () => observer.disconnect();
+    if (svg.parentElement) observer.observe(svg.parentElement);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   // The board draws one floor. A duplex is two drawings, not one drawing with a
@@ -788,32 +831,91 @@ export function PresetCanvas({
 
   // A margin wide enough for the dimension lines on every side.
   const margin = 2.4;
-  const liveWidth = Math.max(measures.widthM, 6);
-  const liveDepth = Math.max(measures.depthM, 6);
+  const drawingBounds = useMemo(
+    () => computeDrawingBounds(rooms, walls, furniture),
+    [rooms, walls, furniture],
+  );
+  const pinnedLive = useMemo(
+    () =>
+      computePinnedView({
+        bounds: drawingBounds,
+        margin,
+        zoom,
+        pan,
+        minSpan: 6,
+      }),
+    [drawingBounds, zoom, pan],
+  );
+  const liveWidth = pinnedLive.width;
+  const liveDepth = pinnedLive.depth;
+  const liveOriginX = pinnedLive.originX;
+  const liveOriginY = pinnedLive.originY;
   // While a drag is under way the board keeps the size it had when the drag
   // began; it settles to the new drawing when the pointer is released.
   const frozen = drag !== null && drag.kind !== "pan" && drag.kind !== "page";
   const width = frozen ? drag.frame.width : liveWidth;
   const depth = frozen ? drag.frame.depth : liveDepth;
-  const liveView = useMemo(() => {
-    const fullW = width + margin * 2;
-    const fullH = depth + margin * 2;
-    const w = fullW / zoom;
-    const h = fullH / zoom;
-    // The pan is held inside the drawing, so zooming never loses the plan.
-    const maxX = (fullW - w) / 2;
-    const maxY = (fullH - h) / 2;
-    const px = Math.min(maxX, Math.max(-maxX, pan.x));
-    const py = Math.min(maxY, Math.max(-maxY, pan.y));
-    return {
-      x: -margin + (fullW - w) / 2 + px,
-      y: -margin + (fullH - h) / 2 + py,
-      w,
-      h,
-    };
-  }, [width, depth, zoom, pan]);
+  const originX = frozen ? drag.frame.originX : liveOriginX;
+  const originY = frozen ? drag.frame.originY : liveOriginY;
+  const liveView = useMemo(
+    () =>
+      computePinnedView({
+        bounds: {
+          minX: originX,
+          minY: originY,
+          maxX: originX + width,
+          maxY: originY + depth,
+        },
+        margin,
+        zoom,
+        pan,
+        minSpan: 6,
+      }).view,
+    [originX, originY, width, depth, zoom, pan],
+  );
   const view = frozen ? drag.frame.view : liveView;
   const viewBox = `${view.x} ${view.y} ${view.w} ${view.h}`;
+  // Exact world rectangle visible inside the SVG box (xMidYMid meet). The graph
+  // grid and hit overlays expand across this entire white sheet with a small
+  // bleed so no plain white strips ever appear around the board edges.
+  const visibleRect = useMemo(
+    () => computeVisibleWorldRect(view, boardWidth, boardHeight),
+    [view, boardWidth, boardHeight],
+  );
+  const gridBleed = Math.max(1, Math.max(visibleRect.w, visibleRect.h) * 0.05);
+  const gridRect = useMemo(
+    () => ({
+      x: visibleRect.x - gridBleed,
+      y: visibleRect.y - gridBleed,
+      w: visibleRect.w + gridBleed * 2,
+      h: visibleRect.h + gridBleed * 2,
+    }),
+    [visibleRect, gridBleed],
+  );
+  const gridPattern = useMemo(() => graphGridForUnit(rulerUnit), [rulerUnit]);
+  const lastReportedViewport = useRef<BoardViewportInfo | null>(null);
+  useEffect(() => {
+    if (!onViewportChange) return;
+    const next: BoardViewportInfo = {
+      view,
+      visibleRect,
+      boardWidth,
+      boardHeight,
+      svgOffsetTop: boardMetrics.offsetTop,
+      svgOffsetLeft: boardMetrics.offsetLeft,
+    };
+    if (sameBoardViewport(lastReportedViewport.current, next)) return;
+    lastReportedViewport.current = next;
+    onViewportChange(next);
+  }, [
+    onViewportChange,
+    view,
+    visibleRect,
+    boardWidth,
+    boardHeight,
+    boardMetrics.offsetTop,
+    boardMetrics.offsetLeft,
+  ]);
   /**
    * Plan metres per screen pixel, roughly. Grips are sized from this so they
    * stay a finger's width on screen however large the plan or deep the zoom.
@@ -851,6 +953,8 @@ export function PresetCanvas({
     return {
       width: liveWidth,
       depth: liveDepth,
+      originX: liveOriginX,
+      originY: liveOriginY,
       view: liveView,
       rect: rect
         ? {
@@ -1398,8 +1502,8 @@ export function PresetCanvas({
       next <= MIN_ZOOM
         ? { x: 0, y: 0 }
         : {
-            x: viewX + margin - (fullW - w) / 2,
-            y: viewY + margin - (fullH - h) / 2,
+            x: viewX - start.frame.originX + margin - (fullW - w) / 2,
+            y: viewY - start.frame.originY + margin - (fullH - h) / 2,
           },
     );
   };
@@ -1493,9 +1597,15 @@ export function PresetCanvas({
       const scale = rect.width
         ? Math.max(box.w / rect.width, box.h / (rect.height || 1))
         : 0;
+      const fullW = drag.frame.width + margin * 2;
+      const fullH = drag.frame.depth + margin * 2;
+      const maxX = Math.max(0, (fullW - box.w) / 2);
+      const maxY = Math.max(0, (fullH - box.h) / 2);
+      const nextX = drag.panStart.x - (event.clientX - drag.originX) * scale;
+      const nextY = drag.panStart.y - (event.clientY - drag.originY) * scale;
       setPan({
-        x: drag.panStart.x - (event.clientX - drag.originX) * scale,
-        y: drag.panStart.y - (event.clientY - drag.originY) * scale,
+        x: Math.min(maxX, Math.max(-maxX, nextX)),
+        y: Math.min(maxY, Math.max(-maxY, nextY)),
       });
       return;
     }
@@ -3194,7 +3304,10 @@ export function PresetCanvas({
       <svg
         ref={svgRef}
         viewBox={viewBox}
+        preserveAspectRatio="xMidYMid meet"
         data-zoom={zoom}
+        data-grid-minor-step={gridPattern.minorStepM}
+        data-grid-major-step={gridPattern.majorStepM}
         // role="group", not "img": the board holds focusable rooms and grips,
         // and an img role makes every descendant presentational, which hid the
         // whole keyboard editing surface from a screen reader.
@@ -3234,12 +3347,12 @@ export function PresetCanvas({
         <defs>
           <pattern
             id="preset-grid"
-            width="0.5"
-            height="0.5"
+            width={gridPattern.minorStepM}
+            height={gridPattern.minorStepM}
             patternUnits="userSpaceOnUse"
           >
             <path
-              d="M 0.5 0 L 0.5 0.5 L 0 0.5"
+              d={`M ${gridPattern.minorStepM} 0 L ${gridPattern.minorStepM} ${gridPattern.minorStepM} L 0 ${gridPattern.minorStepM}`}
               fill="none"
               stroke="currentColor"
               strokeOpacity="0.2"
@@ -3248,13 +3361,17 @@ export function PresetCanvas({
           </pattern>
           <pattern
             id="preset-grid-major"
-            width="2"
-            height="2"
+            width={gridPattern.majorStepM}
+            height={gridPattern.majorStepM}
             patternUnits="userSpaceOnUse"
           >
-            <rect width="2" height="2" fill="url(#preset-grid)" />
+            <rect
+              width={gridPattern.majorStepM}
+              height={gridPattern.majorStepM}
+              fill="url(#preset-grid)"
+            />
             <path
-              d="M 2 0 L 2 2 L 0 2"
+              d={`M ${gridPattern.majorStepM} 0 L ${gridPattern.majorStepM} ${gridPattern.majorStepM} L 0 ${gridPattern.majorStepM}`}
               fill="none"
               stroke="currentColor"
               strokeOpacity="0.34"
@@ -3265,10 +3382,11 @@ export function PresetCanvas({
 
         <g id={boardContentId}>
           <rect
-            x={-margin}
-            y={-margin}
-            width={width + margin * 2}
-            height={depth + margin * 2}
+            x={gridRect.x}
+            y={gridRect.y}
+            width={gridRect.w}
+            height={gridRect.h}
+            data-board-graph="full"
             fill="url(#preset-grid-major)"
             className={
               zoom > MIN_ZOOM ? "cursor-grab text-slate-500" : "text-slate-500"
@@ -4089,51 +4207,61 @@ export function PresetCanvas({
 
           {/* Overall dimensions: none on an empty floor, where every line
             would read 0. */}
-          {rooms.length > 0 && (
-            <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
-              <line
-                x1={0}
-                y1={-1.1}
-                x2={measures.widthM}
-                y2={-1.1}
-                stroke="currentColor"
-                strokeWidth={0.03}
-                className="text-slate-500"
-                markerStart="url(#dim-tick)"
-                markerEnd="url(#dim-tick)"
-              />
-              <text x={measures.widthM / 2} y={-1.4} textAnchor="middle">
-                {formatLength(measures.widthM)}
-              </text>
-              <line
-                x1={-1.1}
-                y1={0}
-                x2={-1.1}
-                y2={measures.depthM}
-                stroke="currentColor"
-                strokeWidth={0.03}
-                className="text-slate-500"
-              />
-              <text
-                x={-1.5}
-                y={measures.depthM / 2}
-                textAnchor="middle"
-                transform={`rotate(-90 -1.5 ${measures.depthM / 2})`}
-              >
-                {formatLength(measures.depthM)}
-              </text>
-              <text
-                x={0}
-                y={measures.depthM + 1.2}
-                fontSize={0.3}
-                className="fill-slate-500"
-              >
-                {formatArea(measures.floorAreaM2)} floor ·{" "}
-                {formatLength(measures.externalWallM)} external wall ·{" "}
-                {formatLength(measures.internalWallM)} partitions
-              </text>
-            </g>
-          )}
+          {rooms.length > 0 && (() => {
+            const roomBox = computeDrawingBounds(rooms) ?? {
+              minX: 0,
+              minY: 0,
+              maxX: measures.widthM,
+              maxY: measures.depthM,
+            };
+            const dimMidX = (roomBox.minX + roomBox.maxX) / 2;
+            const dimMidY = (roomBox.minY + roomBox.maxY) / 2;
+            return (
+              <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
+                <line
+                  x1={roomBox.minX}
+                  y1={roomBox.minY - 1.1}
+                  x2={roomBox.maxX}
+                  y2={roomBox.minY - 1.1}
+                  stroke="currentColor"
+                  strokeWidth={0.03}
+                  className="text-slate-500"
+                  markerStart="url(#dim-tick)"
+                  markerEnd="url(#dim-tick)"
+                />
+                <text x={dimMidX} y={roomBox.minY - 1.4} textAnchor="middle">
+                  {formatLength(measures.widthM)}
+                </text>
+                <line
+                  x1={roomBox.minX - 1.1}
+                  y1={roomBox.minY}
+                  x2={roomBox.minX - 1.1}
+                  y2={roomBox.maxY}
+                  stroke="currentColor"
+                  strokeWidth={0.03}
+                  className="text-slate-500"
+                />
+                <text
+                  x={roomBox.minX - 1.5}
+                  y={dimMidY}
+                  textAnchor="middle"
+                  transform={`rotate(-90 ${roomBox.minX - 1.5} ${dimMidY})`}
+                >
+                  {formatLength(measures.depthM)}
+                </text>
+                <text
+                  x={roomBox.minX}
+                  y={roomBox.maxY + 1.2}
+                  fontSize={0.3}
+                  className="fill-slate-500"
+                >
+                  {formatArea(measures.floorAreaM2)} floor ·{" "}
+                  {formatLength(measures.externalWallM)} external wall ·{" "}
+                  {formatLength(measures.internalWallM)} partitions
+                </text>
+              </g>
+            );
+          })()}
           {/* The stretch being reshaped: its cut points, the stretch between
             them, and the walls it will become, dashed, before anything
             changes. */}
@@ -4241,10 +4369,10 @@ export function PresetCanvas({
             <g data-wall-pick-layer={wallPick}>
               <rect
                 data-testid="wall-pick-surface"
-                x={-margin}
-                y={-margin}
-                width={width + margin * 2}
-                height={depth + margin * 2}
+                x={gridRect.x}
+                y={gridRect.y}
+                width={gridRect.w}
+                height={gridRect.h}
                 fill="transparent"
                 style={{ cursor: "crosshair", touchAction: "none" }}
                 onPointerDown={beginWallPick}
@@ -4306,10 +4434,10 @@ export function PresetCanvas({
             <g data-wall-draw-layer>
               <rect
                 data-testid="wall-draw-surface"
-                x={-margin}
-                y={-margin}
-                width={width + margin * 2}
-                height={depth + margin * 2}
+                x={gridRect.x}
+                y={gridRect.y}
+                width={gridRect.w}
+                height={gridRect.h}
                 fill="transparent"
                 style={{ cursor: "crosshair" }}
                 onPointerDown={beginWallDraw}
