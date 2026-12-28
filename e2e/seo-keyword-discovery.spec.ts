@@ -6,7 +6,17 @@ import { expect, test } from "@playwright/test";
  * titles must match, and each page must carry the search it answers. Runs
  * against the prerendered build served by `npm run preview`.
  */
-const PAGES: Array<{ path: string; title: RegExp; body?: RegExp[] }> = [
+const PAGES: Array<{
+  path: string;
+  title: RegExp;
+  body?: RegExp[];
+  /**
+   * The route sits behind RequireSession (cb4ee29: uploads are parsed only
+   * for a signed-in person). A logged-out browser is sent to the login page
+   * after hydration, so only the served HTML carries the keyword title.
+   */
+  signInRequired?: boolean;
+}> = [
   {
     path: "/market/ng/",
     title: /^Construction & Concrete Calculator Nigeria$/,
@@ -27,7 +37,11 @@ const PAGES: Array<{ path: string; title: RegExp; body?: RegExp[] }> = [
   },
   { path: "/reinforcement/", title: /Reinforcement Bar Calculator/i },
   { path: "/external-scaffolding-calculator/", title: /Scaffolding Cost Calculator/i },
-  { path: "/blueprint-takeoff/", title: /Quantity Takeoff Software/i },
+  {
+    path: "/blueprint-takeoff/",
+    title: /Quantity Takeoff Software/i,
+    signInRequired: true,
+  },
 ];
 
 const titleOf = (html: string) =>
@@ -59,6 +73,17 @@ test.describe("SEO keyword discovery", () => {
       for (const re of p.body ?? []) expect(html).toMatch(re);
 
       await page.goto(p.path);
+      if (p.signInRequired) {
+        // Logged out: the app sends the visitor to sign in and brings them
+        // back to this page afterwards.
+        await expect(page).toHaveURL(
+          (url) =>
+            url.pathname.replace(/\/$/, "") === "/login" &&
+            url.searchParams.get("redirect") === p.path,
+          { timeout: 15_000 },
+        );
+        return;
+      }
       await expect.poll(async () => page.title(), { timeout: 15_000 }).toBe(served);
     });
   }
