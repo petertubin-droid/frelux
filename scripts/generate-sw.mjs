@@ -72,7 +72,10 @@ function calculatorRoutes() {
     lazyFiles.set(m[1], m[2]);
   }
   const routes = new Map();
-  for (const block of app.split("<Route").slice(1)) {
+  // Split on the <Route> element only: "<Route" alone also cuts at the
+  // <RoutePage> wrapper inside a route, which hid the page component and
+  // dropped every wrapped calculator (paint, tiles, ...) from the bundle.
+  for (const block of app.split(/<Route(?=\s)/).slice(1)) {
     const path = block.match(/^\s*path="(\/[^"]*)"/)?.[1];
     if (!path || !OFFLINE_ROUTE.test(path) || /[:*]/.test(path)) continue;
     const component = [...block.matchAll(/<([A-Z]\w*)[\s/>]/g)].map((m) => m[1]).find((name) => lazyFiles.has(name));
