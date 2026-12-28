@@ -60,6 +60,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - how to create a bill of quantities: https://freluxtools.com/learn/how-to-build-a-bill-of-quantities-small-building/ and the generator at https://freluxtools.com/boq-generator/
 - MEP estimating: electrical takeoff with CSV spreadsheet export at https://freluxtools.com/electrical/ and plumbing takeoff at https://freluxtools.com/plumbing/
 - building material prices by market, with the verified date and source: https://freluxtools.com/material-prices/
+- generator size calculator, what kVA generator you need from your appliance list: https://freluxtools.com/generator/
 - conduit fill calculator, conduit fill check to NEC Chapter 9 and BS 7671: https://freluxtools.com/electrical-conduit-wiring-estimator/
 - markup calculator, markup vs margin for contractors: https://freluxtools.com/margin-calculator/
 - rafter calculator, rafter lengths and board feet: https://freluxtools.com/roof-framing-calculator/

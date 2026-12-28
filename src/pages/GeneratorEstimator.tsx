@@ -4,10 +4,11 @@
  * Deterministic backup power MATERIAL estimation: the user's
  * chosen generator bracket and measured cable run → generator
  * units, ATS, battery and cable quantities, with waste visible
- * and the engine's honesty front and centre: it NEVER sizes
- * the generator - sizing must come from a proper load
- * assessment. Prices from the shared material database (never
- * invented), labour separate.
+ * and the engine's honesty front and centre: it sizes the set
+ * from the visitor's own appliance list (running watts, the
+ * largest motor's starting surge, power factor and margin) and
+ * states every rule it used. Prices from the shared material
+ * database (never invented), labour separate.
  *
  * This is ESTIMATION, not a load calculation or installation
  * design.
@@ -52,6 +53,10 @@ import { shareableFromQuote } from "@/lib/estimate-share-adapter";
 import { QuoteShareButton } from "@/components/calculators/QuoteShareButton";
 import { useLanguage } from "@/lib/i18n";
 import {
+  bracketForKva,
+  calculateGeneratorSizing,
+} from "@/lib/estimation/generator-sizing-engine";
+import {
   calculateGenerator,
   parseGeneratorRules,
   type GeneratorInput,
@@ -64,6 +69,26 @@ import type {
 } from "@/types/estimation";
 
 type GenSize = "10kva" | "20kva" | "30kva" | "50kva";
+
+/** One row of the load list, as typed. */
+interface LoadRow {
+  name: string;
+  watts: string;
+  quantity: string;
+  startFactor: string;
+}
+
+/**
+ * A starting list for a Nigerian home, every figure editable. Resistive loads
+ * start at 1; anything with a motor starts at about 3.
+ */
+const DEFAULT_LOADS: LoadRow[] = [
+  { name: "Light bulbs", watts: "20", quantity: "20", startFactor: "1" },
+  { name: "Ceiling fans", watts: "70", quantity: "4", startFactor: "1" },
+  { name: "Refrigerator", watts: "200", quantity: "1", startFactor: "3" },
+  { name: "Television", watts: "120", quantity: "2", startFactor: "1" },
+  { name: "Pumping machine", watts: "750", quantity: "1", startFactor: "3" },
+];
 
 const GEN_SIZES: { value: GenSize; label: string }[] = [
   { value: "10kva", label: "10 kVA" },
@@ -97,6 +122,9 @@ export default function GeneratorEstimator() {
   const currencyCode = market?.currencyCode || "USD";
 
   const [size, setSize] = useState<GenSize>("20kva");
+  const [loads, setLoads] = useState<LoadRow[]>(DEFAULT_LOADS);
+  const [powerFactor, setPowerFactor] = useState("0.8");
+  const [marginPercent, setMarginPercent] = useState("20");
   const [units, setUnits] = useState("1");
   const [cableRun, setCableRun] = useState("");
   const [includeAts, setIncludeAts] = useState(true);
@@ -354,6 +382,25 @@ export default function GeneratorEstimator() {
     </label>
   );
 
+  // The recommendation is live: every keystroke in the load list re-sizes it,
+  // so the bracket below can be set from a figure the visitor can see.
+  const sizing = useMemo(
+    () =>
+      calculateGeneratorSizing({
+        loads: loads.map((l) => ({
+          name: l.name,
+          watts: Number(l.watts),
+          quantity: Number(l.quantity),
+          startFactor: Number(l.startFactor) || 1,
+        })),
+        powerFactor: Number(powerFactor) || 0.8,
+        marginPercent: Number(marginPercent) || 0,
+        voltage: 230,
+        phases: 1,
+      }),
+    [loads, powerFactor, marginPercent],
+  );
+
   const { fieldsRef, resultsRef, missing, handleCalculate } =
     useCalculatorFeedback<HTMLDivElement>();
 
@@ -373,13 +420,225 @@ export default function GeneratorEstimator() {
             {t("Your load decision, your measurements")}
           </h3>
           <p className="mb-2 text-xs text-muted-foreground">
-            This engine NEVER sizes the generator. Choose the bracket from your
-            own load assessment (add up your loads and allow for starting
-            current), then measure the cable run from the generator position to
-            the changeover panel. Leave the cable blank and the estimate is
-            marked incomplete rather than assuming a length; enter 0 only if the
-            set truly mounts at the panel.
+            Size the set from your load list above, or choose the bracket
+            yourself if you already know it, then measure the cable run from the
+            generator position to the changeover panel. Leave the cable blank
+            and the estimate is marked incomplete rather than assuming a length;
+            enter 0 only if the set truly mounts at the panel.
           </p>
+          <div
+            className="mb-5 rounded-lg border border-border/60 bg-muted/20 p-4"
+            data-testid="load-list"
+          >
+            <h4 className="font-semibold">
+              {t("Size it from your load list")}
+            </h4>
+            <p className="mb-3 text-xs text-muted-foreground">
+              {t(
+                "Enter what you want to run and how many of each. Anything with a motor (pump, fridge, air conditioner, compressor) draws about three times its running watts for a moment, so its start factor is 3.",
+              )}
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-muted-foreground">
+                    <th className="py-1">{t("Appliance")}</th>
+                    <th className="py-1">{t("Watts each")}</th>
+                    <th className="py-1">{t("How many")}</th>
+                    <th className="py-1">{t("Start factor")}</th>
+                    <th className="py-1" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {loads.map((row, i) => (
+                    <tr key={i} className="border-t border-border/40">
+                      <td className="py-1 pr-2">
+                        <input
+                          aria-label={`Appliance ${i + 1} name`}
+                          value={row.name}
+                          onChange={(e) =>
+                            setLoads((prev) =>
+                              prev.map((r, j) =>
+                                j === i ? { ...r, name: e.target.value } : r,
+                              ),
+                            )
+                          }
+                          className="w-32 rounded border border-input bg-background px-2 py-1"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          aria-label={`Appliance ${i + 1} watts`}
+                          inputMode="decimal"
+                          value={row.watts}
+                          onChange={(e) =>
+                            setLoads((prev) =>
+                              prev.map((r, j) =>
+                                j === i ? { ...r, watts: e.target.value } : r,
+                              ),
+                            )
+                          }
+                          className="w-20 rounded border border-input bg-background px-2 py-1"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          aria-label={`Appliance ${i + 1} quantity`}
+                          inputMode="numeric"
+                          value={row.quantity}
+                          onChange={(e) =>
+                            setLoads((prev) =>
+                              prev.map((r, j) =>
+                                j === i
+                                  ? { ...r, quantity: e.target.value }
+                                  : r,
+                              ),
+                            )
+                          }
+                          className="w-16 rounded border border-input bg-background px-2 py-1"
+                        />
+                      </td>
+                      <td className="py-1 pr-2">
+                        <input
+                          aria-label={`Appliance ${i + 1} start factor`}
+                          inputMode="decimal"
+                          value={row.startFactor}
+                          onChange={(e) =>
+                            setLoads((prev) =>
+                              prev.map((r, j) =>
+                                j === i
+                                  ? { ...r, startFactor: e.target.value }
+                                  : r,
+                              ),
+                            )
+                          }
+                          className="w-16 rounded border border-input bg-background px-2 py-1"
+                        />
+                      </td>
+                      <td className="py-1">
+                        <button
+                          type="button"
+                          aria-label={`Remove appliance ${i + 1}`}
+                          onClick={() =>
+                            setLoads((prev) => prev.filter((_, j) => j !== i))
+                          }
+                          className="text-muted-foreground underline"
+                        >
+                          {t("Remove")}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setLoads((prev) => [
+                  ...prev,
+                  { name: "", watts: "", quantity: "1", startFactor: "1" },
+                ])
+              }
+              className="mt-2 text-xs font-medium underline"
+            >
+              {t("Add an appliance")}
+            </button>
+
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="block text-xs">
+                <span className="mb-1 block font-medium">
+                  {t("Power factor")}
+                </span>
+                <input
+                  aria-label="Power factor"
+                  inputMode="decimal"
+                  value={powerFactor}
+                  onChange={(e) => setPowerFactor(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2"
+                />
+              </label>
+              <label className="block text-xs">
+                <span className="mb-1 block font-medium">
+                  {t("Design margin")} (%)
+                </span>
+                <input
+                  aria-label="Design margin"
+                  inputMode="decimal"
+                  value={marginPercent}
+                  onChange={(e) => setMarginPercent(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2"
+                />
+              </label>
+            </div>
+
+            {sizing.errors.length > 0 ? (
+              <p role="alert" className="mt-3 text-xs text-destructive">
+                {sizing.errors[0]}
+              </p>
+            ) : (
+              <div className="mt-3" data-testid="sizing-result">
+                <dl className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("Running load")}
+                    </dt>
+                    <dd className="font-semibold">
+                      {sizing.runningKw} kW · {sizing.runningKva} kVA
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("Starting surge")}
+                    </dt>
+                    <dd className="font-semibold">{sizing.surgeKva} kVA</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("Recommended set")}
+                    </dt>
+                    <dd className="font-semibold">
+                      {sizing.recommendedKva} kVA
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">
+                      {t("Running current at 230 V")}
+                    </dt>
+                    <dd className="font-semibold">{sizing.amps} A</dd>
+                  </div>
+                </dl>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {t("Continuous duty asked for")}: {sizing.requiredKva} kVA ·{" "}
+                  {t("at start")}: {sizing.requiredSurgeKva} kVA
+                </p>
+                {sizing.warnings.map((w) => (
+                  <p
+                    key={w}
+                    className="mt-1 text-xs text-amber-700 dark:text-amber-400"
+                  >
+                    {w}
+                  </p>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSize(
+                      `${bracketForKva(sizing.recommendedKva)}kva` as GenSize,
+                    )
+                  }
+                  className="mt-3 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
+                >
+                  {t("Use this size")}
+                </button>
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {t("Sets the bracket below to")}{" "}
+                  {bracketForKva(sizing.recommendedKva)} kVA
+                </span>
+              </div>
+            )}
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block text-sm">
               <span className="mb-1 block font-medium">

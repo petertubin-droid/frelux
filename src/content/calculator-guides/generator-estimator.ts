@@ -108,10 +108,9 @@ export const generatorEstimatorGuide: CalculatorGuide = {
   },
   faqs: [
     {
-      question:
-        "Why does the estimator not calculate generator sizing automatically?",
+      question: "What size generator do I need?",
       answer:
-        "Generator sizing depends on simultaneous appliance diversity and electric motor inrush currents, which can be three times the running wattage. Sizing without an on-site clamp meter audit risks severe undersizing or wasteful generator fuel wet-stacking.",
+        "Work it out from the appliances, not from the house. Add the running watts of everything you want on at once, then add the extra draw of the largest motor as it starts, which is about three times its running watts for a moment. Divide by the power factor, 0.8 for mixed domestic load, add your design margin, and buy the standard set that covers both figures. The starting list here is 1,870 W running with a 750 W pump, so 3,370 W at start: 2.81 kVA running and 5.06 kVA at start with a 20% margin, which a 3.5 kVA set carries. A clamp meter audit on site is still the better evidence, and the list above is where those measurements go.",
     },
     {
       question:
@@ -139,5 +138,5 @@ export const generatorEstimatorGuide: CalculatorGuide = {
     },
   ],
   limits:
-    "This calculator provides equipment and material takeoff for installation planning only. The power capacity bracket is chosen by the user and does not replace a physical electrical load audit, harmonic distortion study, or local municipal emissions permit.",
+    "The size is calculated from the appliance list you enter: running watts, the largest motor's starting surge, your power factor and your design margin. It does not measure the load, apply diversity between appliances that never run together, study harmonic distortion or emissions, and it does not design the cable, earthing or protection. A clamp meter audit and an electrical engineer's design still govern a large installation.",
 };
