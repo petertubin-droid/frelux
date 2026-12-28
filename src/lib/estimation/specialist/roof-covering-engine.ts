@@ -44,11 +44,7 @@ import {
 
 export type CoveringRoofType = "gable" | "hip" | "mono_pitch" | "flat";
 export type CoveringMaterial =
-  | "long_span_aluminium"
-  | "stone_coated"
-  | "gi_sheet"
-  | "shingle"
-  | "custom";
+  "long_span_aluminium" | "stone_coated" | "gi_sheet" | "shingle" | "custom";
 
 export const COVERING_MATERIAL_LABELS: Record<CoveringMaterial, string> = {
   long_span_aluminium: "Long-span aluminium (cut to slope)",
@@ -62,7 +58,12 @@ export interface RoofCoveringInput {
   lengthM: number;
   widthM: number;
   overhangM: number;
-  pitchDeg: number;
+  /** The pitch in degrees, or leave it out and give the rise and run. */
+  pitchDeg?: number;
+  /** Vertical rise of the roof over the run, metres. */
+  pitchRiseM?: number;
+  /** Horizontal run the rise is measured over, metres. */
+  pitchRunM?: number;
   roofType: CoveringRoofType;
   material: CoveringMaterial;
   /** Cover area of one piece, m², for "custom" only. */
@@ -71,7 +72,25 @@ export interface RoofCoveringInput {
   sheetWastePercent?: number;
 }
 
+/** A pitch stated the three ways a site uses it. */
+export interface PitchReadout {
+  deg: number;
+  /** Rise to run as 1 : n, the way a drawing or a string line states it. */
+  ratio: string;
+  /** Rise per 12 horizontal, the way a US drawing states it. */
+  xIn12: number;
+  /** Gradient in percent. */
+  percent: number;
+}
+
+export interface PitchReadoutResult {
+  pitch: PitchReadout;
+  /** Where the pitch came from, for the page to print. */
+  source: "degrees" | "rise and run";
+}
+
 export interface RoofCoveringResult extends SpecialistResult {
+  pitch: PitchReadout;
   planes: RoofPlane[];
   roofAreaM2: number;
   sheets: number;
@@ -86,8 +105,66 @@ export interface RoofCoveringResult extends SpecialistResult {
 const FIXING_WASTE_PERCENT = 5;
 const FASCIA_WASTE_PERCENT = 5;
 
-const ceilWaste = (qty: number, pct: number) => Math.ceil(qty * (1 + pct / 100));
+const ceilWaste = (qty: number, pct: number) =>
+  Math.ceil(qty * (1 + pct / 100));
 const withWaste = (qty: number, pct: number) => qty * (1 + pct / 100);
+
+/**
+ * A pitch read from the degrees a drawing gives.
+ */
+export function pitchFromDegrees(deg: number): PitchReadout {
+  const d = requireInRange(deg, "Roof pitch", 1, 75);
+  const rad = (d * Math.PI) / 180;
+  const risePerRun = Math.tan(rad);
+  return {
+    deg: round(d, 1),
+    ratio: `1 : ${round(1 / risePerRun, 2)}`,
+    xIn12: round(risePerRun * 12, 2),
+    percent: round(risePerRun * 100, 1),
+  };
+}
+
+/**
+ * A pitch measured on site: the vertical rise over a horizontal run. This is
+ * how a roof is actually checked, with a level and a tape, and how the same
+ * roof is described in the US as rise per 12.
+ */
+export function pitchFromRiseRun(riseM: number, runM: number): PitchReadout {
+  const rise = requirePositive(riseM, "Rise");
+  const run = requirePositive(runM, "Run");
+  if (rise / run > 4)
+    throw new SpecialistInputError(
+      "A rise more than four times the run is not a roof pitch; check the two measurements.",
+    );
+  return pitchFromDegrees((Math.atan(rise / run) * 180) / Math.PI);
+}
+
+/**
+ * The pitch to design with, whichever way it was given. Degrees win when both
+ * are present, because a typed angle is the deliberate figure.
+ */
+export function resolvePitch(input: {
+  pitchDeg?: number;
+  pitchRiseM?: number;
+  pitchRunM?: number;
+}): PitchReadoutResult {
+  const finite = (v: unknown): v is number =>
+    typeof v === "number" && Number.isFinite(v);
+  if (finite(input.pitchDeg))
+    return { pitch: pitchFromDegrees(input.pitchDeg), source: "degrees" };
+  if (finite(input.pitchRiseM) && finite(input.pitchRunM))
+    return {
+      pitch: pitchFromRiseRun(input.pitchRiseM, input.pitchRunM),
+      source: "rise and run",
+    };
+  if (finite(input.pitchRiseM) || finite(input.pitchRunM))
+    throw new SpecialistInputError(
+      "Enter both the rise and the run to work the pitch out, or type the pitch in degrees.",
+    );
+  throw new SpecialistInputError(
+    "Enter the roof pitch in degrees, or the rise and run it was measured over.",
+  );
+}
 
 export function calculateRoofCovering(
   input: RoofCoveringInput,
@@ -98,9 +175,18 @@ export function calculateRoofCovering(
   if (oh > 3)
     throw new SpecialistInputError("Eave overhang must be 3 m or less.");
   const flat = input.roofType === "flat";
-  const pitch = flat
-    ? 0
-    : requireInRange(input.pitchDeg, "Roof pitch", 1, 75);
+  const resolved = flat
+    ? {
+        pitch: {
+          deg: 0,
+          ratio: "flat",
+          xIn12: 0,
+          percent: 0,
+        } as PitchReadout,
+        source: "degrees" as const,
+      }
+    : resolvePitch(input);
+  const pitch = flat ? 0 : resolved.pitch.deg;
   const waste = requireInRange(
     input.sheetWastePercent ?? 5,
     "Sheet waste",
@@ -112,9 +198,7 @@ export function calculateRoofCovering(
 
   const material = normalizeRoofingMaterial(input.material);
   const planes = decomposeRoofPlanes(L, W, pitch, oh, input.roofType);
-  const roofArea = round(
-    planes.reduce((sum, p) => sum + p.sloped_area_m2, 0),
-  );
+  const roofArea = round(planes.reduce((sum, p) => sum + p.sloped_area_m2, 0));
   const pitchRad = (pitch * Math.PI) / 180;
   const Le = L + 2 * oh;
   const We = W + 2 * oh;
@@ -262,12 +346,13 @@ export function calculateRoofCovering(
     `Rectangular ${round(L)} × ${round(W)} m footprint with one uniform ${round(oh)} m eave overhang on all four sides.`,
     flat
       ? "Flat roof: one plane at 0°, sloped area equals plan area."
-      : `All planes share one ${round(pitch)}° pitch; sloped area = plan area ÷ cos(pitch), summed plane by plane.`,
+      : `All planes share one ${resolved.pitch.deg}° pitch (${resolved.pitch.ratio} rise to run, ${resolved.pitch.xIn12} in 12), ${resolved.source === "rise and run" ? "worked out from the rise and run you entered" : "as you entered it"}; sloped area = plan area ÷ cos(pitch), summed plane by plane.`,
     `Sheet waste ${waste}% on the measured area; ridge and hip trims carry ${TRIM_WASTAGE_PERCENT}%; screws and fascia 5%.`,
     "Timber rafters and purlins are counted in the Roof Framing calculator, not here.",
   );
 
   return {
+    pitch: resolved.pitch,
     planes,
     roofAreaM2: roofArea,
     sheets,
@@ -297,6 +382,10 @@ export function calculateRoofCovering(
       ...(hip > 0 ? [{ label: "Hips", value: round(hip), unit: "m" }] : []),
       { label: "Roofing screws", value: screws, unit: "pcs" },
       { label: "Fascia", value: round(fascia), unit: "m" },
+      // Last, so the quantities keep their order and the pitch still prints.
+      ...(flat
+        ? []
+        : [{ label: "Roof pitch", value: resolved.pitch.deg, unit: "°" }]),
     ],
   };
 }

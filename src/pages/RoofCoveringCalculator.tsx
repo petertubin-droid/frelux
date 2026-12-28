@@ -40,7 +40,9 @@ function PlaneTable({ result }: { result: RoofCoveringResult }) {
           {result.planes.map((p) => (
             <tr key={p.id} className="border-t border-border/40">
               <td className="py-1">{p.label}</td>
-              <td className="py-1 text-right">{p.projected_area_m2.toFixed(2)}</td>
+              <td className="py-1 text-right">
+                {p.projected_area_m2.toFixed(2)}
+              </td>
               <td className="py-1 text-right">{p.sloped_area_m2.toFixed(2)}</td>
             </tr>
           ))}
@@ -51,6 +53,35 @@ function PlaneTable({ result }: { result: RoofCoveringResult }) {
           </tr>
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/**
+ * The pitch, the three ways a site states it. A roofer measures rise and run
+ * with a level and a tape; a drawing gives degrees; a US drawing gives rise per
+ * 12. All three are the same angle, so the page prints the one you did not
+ * enter.
+ */
+function PitchReadoutTable({ result }: { result: RoofCoveringResult }) {
+  const p = result.pitch;
+  const rows: [string, string][] = [
+    ["Pitch", `${p.deg}°`],
+    ["Rise to run", p.ratio],
+    ["Rise per 12 horizontal", `${p.xIn12} in 12`],
+    ["Gradient", `${p.percent}%`],
+  ];
+  return (
+    <div className="mt-3 rounded-2xl border border-border/60 bg-card p-5">
+      <h3 className="text-sm font-bold text-foreground">Roof pitch</h3>
+      <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-muted-foreground">{k}</dt>
+            <dd className="font-medium text-foreground">{v}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -82,8 +113,33 @@ export const ROOF_COVERING_CONFIG: SpecialistToolConfig<RoofCoveringResult> = {
         { key: "lengthM", label: "Building length", unit: "m" },
         { key: "widthM", label: "Building width", unit: "m" },
         { key: "overhangM", label: "Eave overhang", unit: "m" },
-        { key: "pitchDeg", label: "Roof pitch", unit: "°", when: notFlat },
-        { key: "roofType", label: "Roof type", kind: "select", options: ROOF_TYPES },
+        {
+          key: "pitchDeg",
+          label: "Roof pitch",
+          unit: "°",
+          when: notFlat,
+          help: "Type the pitch, or leave it blank and enter the rise and run you measured.",
+        },
+        {
+          key: "pitchRiseM",
+          label: "Rise",
+          unit: "m",
+          when: notFlat,
+          help: "Vertical height the roof climbs over the run. Only needed when the pitch above is blank.",
+        },
+        {
+          key: "pitchRunM",
+          label: "Run",
+          unit: "m",
+          when: notFlat,
+          help: "Horizontal distance the rise is measured over, eave to ridge on a mono-pitch or half the span on a gable.",
+        },
+        {
+          key: "roofType",
+          label: "Roof type",
+          kind: "select",
+          options: ROOF_TYPES,
+        },
       ],
     },
     {
@@ -94,9 +150,9 @@ export const ROOF_COVERING_CONFIG: SpecialistToolConfig<RoofCoveringResult> = {
           key: "material",
           label: "Roofing material",
           kind: "select",
-          options: (Object.keys(COVERING_MATERIAL_LABELS) as CoveringMaterial[]).map(
-            (value) => ({ value, label: COVERING_MATERIAL_LABELS[value] }),
-          ),
+          options: (
+            Object.keys(COVERING_MATERIAL_LABELS) as CoveringMaterial[]
+          ).map((value) => ({ value, label: COVERING_MATERIAL_LABELS[value] })),
         },
         {
           key: "customCoverM2",
@@ -115,7 +171,9 @@ export const ROOF_COVERING_CONFIG: SpecialistToolConfig<RoofCoveringResult> = {
       lengthM: req(s.lengthM),
       widthM: req(s.widthM),
       overhangM: req(s.overhangM),
-      pitchDeg: req(s.pitchDeg),
+      pitchDeg: num(s.pitchDeg),
+      pitchRiseM: num(s.pitchRiseM),
+      pitchRunM: num(s.pitchRunM),
       roofType: s.roofType as CoveringRoofType,
       material: s.material as CoveringMaterial,
       customCoverM2: num(s.customCoverM2),
@@ -125,20 +183,27 @@ export const ROOF_COVERING_CONFIG: SpecialistToolConfig<RoofCoveringResult> = {
   renderVisual: (v, result) =>
     result ? (
       <div className="rounded-2xl border border-border/60 bg-card p-4">
-        <Suspense fallback={<div className="h-72 rounded-xl bg-muted sm:h-96" />}>
+        <Suspense
+          fallback={<div className="h-72 rounded-xl bg-muted sm:h-96" />}
+        >
           <RoofModel3D
             input={{
               lengthM: Number(v.scalars.lengthM),
               widthM: Number(v.scalars.widthM),
               overhangM: Number(v.scalars.overhangM),
-              pitchDeg: Number(v.scalars.pitchDeg),
+              pitchDeg: Number(v.scalars.pitchDeg) || 0,
               roofType: v.scalars.roofType as CoveringRoofType,
             }}
           />
         </Suspense>
       </div>
     ) : null,
-  renderDetail: (result) => <PlaneTable result={result} />,
+  renderDetail: (result) => (
+    <>
+      <PlaneTable result={result} />
+      <PitchReadoutTable result={result} />
+    </>
+  ),
   disclaimer:
     "Preliminary roof covering takeoff. Sheet lengths, laps and fixing patterns follow the manufacturer's installation guide and your roofer's setting out.",
   method:

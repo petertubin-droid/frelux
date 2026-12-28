@@ -287,6 +287,14 @@ export const COOLING_LOAD_CONFIG: SpecialistToolConfig<CoolingResult> = {
               </td>
             ))}
           </tr>
+          <tr className="border-t border-border/50">
+            <td className="py-1">Unit to buy, as shops label it</td>
+            {result.rooms.map((r) => (
+              <td key={r.label}>
+                {r.unitBtu?.toLocaleString("en-US")} BTU/h · {r.hp} HP
+              </td>
+            ))}
+          </tr>
         </tbody>
       </table>
     </div>

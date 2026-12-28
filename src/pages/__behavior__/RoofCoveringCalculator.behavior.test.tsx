@@ -136,12 +136,41 @@ describe("Roof Covering Calculator, worked by hand", () => {
     expect(summary(1)).toHaveTextContent("86");
 
     set(/Roofing material/, "shingle");
-    expect(screen.queryByLabelText(/Cover area per piece/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Cover area per piece/),
+    ).not.toBeInTheDocument();
     set(/Roof pitch/, "15");
     // 147.84 ÷ cos 15° = 153.05 m²; × 1.05 ÷ 0.93 = 172.8 → 173.
     expect(summary(0)).toHaveTextContent("153.1");
     expect(summary(1)).toHaveTextContent("173");
-    expect(screen.getByText(/at least a 4:12 \(18\.4°\) pitch/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/at least a 4:12 \(18\.4°\) pitch/),
+    ).toBeInTheDocument();
+  });
+
+  it("takes a roof measured as rise and run and states the pitch three ways", () => {
+    renderPage();
+    // A roofer measured 1.5 m of rise over 4 m of run: atan(0.375) = 20.56°,
+    // 1 : 2.67, 4.5 in 12. Plan area 2 × 13.2 × 5.6 = 147.84 m² ÷ cos 20.56°
+    // = 157.9 m², which is this roof at this pitch rather than the 25° default.
+    set(/Roof pitch/, "");
+    set(/^Rise/, "1.5");
+    set(/^Run/, "4");
+    expect(summary(0)).toHaveTextContent("157.9");
+    expect(screen.getByText("20.6°")).toBeInTheDocument();
+    expect(screen.getByText("1 : 2.67")).toBeInTheDocument();
+    expect(screen.getByText("4.5 in 12")).toBeInTheDocument();
+    expect(screen.getByText("37.5%")).toBeInTheDocument();
+  });
+
+  it("asks for the run when only the rise is given, instead of guessing", () => {
+    renderPage();
+    set(/Roof pitch/, "");
+    set(/^Rise/, "1.5");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /both the rise and the run/,
+    );
+    expect(screen.queryByTestId("summary-0")).not.toBeInTheDocument();
   });
 
   it("names the box to fix, and Reset brings back the default roof", () => {

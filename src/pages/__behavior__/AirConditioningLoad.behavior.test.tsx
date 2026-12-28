@@ -74,6 +74,18 @@ describe("Air Conditioning Load, worked by hand", () => {
     expect(qty("Refrigerant pipe and drain sets")).toHaveTextContent("2");
   });
 
+  it("says which unit to buy in the horsepower the shop labels it", () => {
+    renderPage();
+    fillClimate();
+    // Living room 24,000 BTU/h ÷ 9,000 = 2.5 HP; bedroom 12,000 = 1.5 HP.
+    expect(screen.getByText("24,000 BTU/h · 2.5 HP")).toBeInTheDocument();
+    expect(screen.getByText("12,000 BTU/h · 1.5 HP")).toBeInTheDocument();
+    // And the take-off line prints the division that produced it.
+    expect(
+      screen.getByText(/24,000 BTU\/h ÷ 9,000 BTU\/h per HP = 2.5 HP/),
+    ).toBeInTheDocument();
+  });
+
   it("drops the bedroom's load when the visitor removes it", () => {
     renderPage();
     fillClimate();
@@ -102,15 +114,23 @@ describe("Air Conditioning Load, worked by hand", () => {
   it("refuses a window bigger than its wall and an outdoor temperature below the setpoint", () => {
     renderPage();
     fillClimate();
-    fireEvent.change(within(room("Living room")).getByLabelText(/^Window area/), {
-      target: { value: "31" },
-    });
+    fireEvent.change(
+      within(room("Living room")).getByLabelText(/^Window area/),
+      {
+        target: { value: "31" },
+      },
+    );
     expect(
-      screen.getByText(/Living room: the window area is larger than the exposed wall/),
+      screen.getByText(
+        /Living room: the window area is larger than the exposed wall/,
+      ),
     ).toBeInTheDocument();
-    fireEvent.change(within(room("Living room")).getByLabelText(/^Window area/), {
-      target: { value: "4" },
-    });
+    fireEvent.change(
+      within(room("Living room")).getByLabelText(/^Window area/),
+      {
+        target: { value: "4" },
+      },
+    );
     set(/^Outdoor design temperature/, "22");
     expect(
       screen.getByText(/must be above the indoor setpoint/),

@@ -91,6 +91,8 @@ export interface CoolingRoomResult {
   btuPerHour: number;
   wPerM2: number;
   unitBtu: number | null;
+  /** The same capacity in horsepower, as shops label it. */
+  hp: number;
   units: number;
   breakdown: Record<string, number>;
 }
@@ -104,6 +106,24 @@ export interface CoolingResult extends SpecialistResult {
 }
 
 export const W_TO_BTU = 3.412142;
+
+/**
+ * BTU/h in one horsepower of cooling, the way split units are sold in Nigeria
+ * and across West Africa: a 9,000 BTU/h split is a "1 HP", a 12,000 BTU/h one
+ * is a "1.5 HP". It is a retail convention, not a definition of mechanical
+ * horsepower, so every page that prints it also prints the division that made
+ * it. A US ton (12,000 BTU/h) is the other convention and is reported too.
+ */
+export const BTU_PER_HP = 9000;
+
+/**
+ * The horsepower a cooling capacity is sold as: the ratio to 9,000 BTU/h in
+ * half-horsepower steps, because that is the only step shops stock.
+ */
+export function horsepowerForBtu(btuPerHour: number): number {
+  const hp = btuPerHour / BTU_PER_HP;
+  return Math.round(hp * 2) / 2;
+}
 export const DEFAULT_UNIT_SIZES_BTU = [
   9000, 12000, 18000, 24000, 30000, 36000, 48000, 60000,
 ];
@@ -248,6 +268,7 @@ export function calculateCoolingLoad(input: CoolingInput): CoolingResult {
       btuPerHour: round(btu, 0),
       wPerM2: round(wPerM2, 0),
       unitBtu: unit ?? largest,
+      hp: horsepowerForBtu(unit ?? largest),
       units,
       breakdown: Object.fromEntries(
         Object.entries(b).map(([k, v]) => [k, round(v, 0)]),
@@ -259,7 +280,7 @@ export function calculateCoolingLoad(input: CoolingInput): CoolingResult {
       quantity: units,
       unit: "nr",
       category: "Air conditioning",
-      basis: `${round(total, 0)} W (${round(btu, 0)} BTU/h) with ${round(safety * 100, 0)}% margin, rounded up to the next unit size on sale`,
+      basis: `${round(total, 0)} W (${round(btu, 0)} BTU/h) with ${round(safety * 100, 0)}% margin, rounded up to the next unit size on sale; ${(unit ?? largest).toLocaleString("en-US")} BTU/h ÷ ${BTU_PER_HP.toLocaleString("en-US")} BTU/h per HP = ${horsepowerForBtu(unit ?? largest)} HP`,
     });
     const shr = sensible / (sensible + latent);
     checks.push({
