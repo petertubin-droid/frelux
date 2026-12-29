@@ -155,8 +155,8 @@ import {
 } from "@/lib/plans/board-view";
 import { useBoardView } from "@/lib/plans/use-board-view";
 import {
+  createBoardViewportStore,
   nextRulerUnit,
-  type BoardViewportInfo,
   type RulerUnit,
 } from "@/lib/plans/board-grid-ruler";
 import {
@@ -186,7 +186,7 @@ import {
   type InspectorOpenState,
 } from "@/lib/plans/studio-layout";
 import {
-  BoardRuler,
+  StudioBoardRuler,
   InspectorGroup,
   ToolGroup,
   ToolLabel,
@@ -1207,12 +1207,11 @@ export default function PlanStudio() {
   const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() =>
     unitSystem === "imperial" ? "ft" : "m",
   );
-  const [boardViewport, setBoardViewport] = useState<BoardViewportInfo | null>(
-    null,
-  );
-  const handleViewportChange = useCallback((next: BoardViewportInfo) => {
-    setBoardViewport(next);
-  }, []);
+  // The board reports its viewport after every pan, zoom or re-fit. Only the
+  // two rulers read it, so it lives in a small store they subscribe to; held
+  // in studio state it redrew the whole studio a second time on every add.
+  const [boardViewportStore] = useState(createBoardViewportStore);
+  const handleViewportChange = boardViewportStore.set;
 
   /** Choose a plot: a named size, a custom one, or none. */
   const choosePlot = (key: string) => {
@@ -3253,27 +3252,16 @@ export default function PlanStudio() {
                       {rulerUnit}
                     </button>
                     <div className="flex h-[22px] items-end overflow-hidden rounded-tr-md border-b border-border/80 bg-muted/70">
-                      <BoardRuler
+                      <StudioBoardRuler
+                        store={boardViewportStore}
                         orientation="horizontal"
-                        length={1200}
-                        viewport={
-                          boardViewport && boardViewport.boardWidth > 0
-                            ? {
-                                visibleStartM: boardViewport.visibleRect.x,
-                                visibleEndM:
-                                  boardViewport.visibleRect.x +
-                                  boardViewport.visibleRect.w,
-                                pxSpan: boardViewport.boardWidth,
-                                unit: rulerUnit,
-                                offsetPx:
-                                  boardViewport.svgOffsetLeft +
-                                  (isPhone(boardView.viewport) ||
-                                  boardView.fullscreen ||
-                                  boardView.landscape
-                                    ? 0
-                                    : 1),
-                              }
-                            : null
+                        unit={rulerUnit}
+                        edgePx={
+                          isPhone(boardView.viewport) ||
+                          boardView.fullscreen ||
+                          boardView.landscape
+                            ? 0
+                            : 1
                         }
                       />
                     </div>
@@ -3295,27 +3283,16 @@ export default function PlanStudio() {
                           : "absolute bottom-0 left-0 top-0 hidden w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
                       }
                     >
-                      <BoardRuler
+                      <StudioBoardRuler
+                        store={boardViewportStore}
                         orientation="vertical"
-                        length={1200}
-                        viewport={
-                          boardViewport && boardViewport.boardHeight > 0
-                            ? {
-                                visibleStartM: boardViewport.visibleRect.y,
-                                visibleEndM:
-                                  boardViewport.visibleRect.y +
-                                  boardViewport.visibleRect.h,
-                                pxSpan: boardViewport.boardHeight,
-                                unit: rulerUnit,
-                                offsetPx:
-                                  boardViewport.svgOffsetTop +
-                                  (isPhone(boardView.viewport) ||
-                                  boardView.fullscreen ||
-                                  boardView.landscape
-                                    ? 0
-                                    : 1),
-                              }
-                            : null
+                        unit={rulerUnit}
+                        edgePx={
+                          isPhone(boardView.viewport) ||
+                          boardView.fullscreen ||
+                          boardView.landscape
+                            ? 0
+                            : 1
                         }
                       />
                     </div>

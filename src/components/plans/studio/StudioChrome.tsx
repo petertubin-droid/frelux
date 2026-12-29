@@ -3,12 +3,14 @@
  * the tool palette groups and tiles, the inspector collapsible sections and
  * the calibrated board rulers. Presentation only; every action stays in PlanStudio.
  */
-import { memo, type ReactNode } from "react";
+import { memo, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { rulerTicks } from "@/lib/plans/studio-layout";
 import {
   computeRulerTicks,
+  rulerSpanForViewport,
+  type BoardViewportStore,
   type RulerUnit,
 } from "@/lib/plans/board-grid-ruler";
 
@@ -234,7 +236,11 @@ export const BoardRuler = memo(function BoardRuler({
             tick.px <= span - 6;
           if (horizontal) {
             return (
-              <g key={tick.worldM} data-ruler-tick={tick.major ? "major" : "minor"} data-world-m={tick.worldM}>
+              <g
+                key={tick.worldM}
+                data-ruler-tick={tick.major ? "major" : "minor"}
+                data-world-m={tick.worldM}
+              >
                 <line
                   x1={tick.px}
                   x2={tick.px}
@@ -261,7 +267,11 @@ export const BoardRuler = memo(function BoardRuler({
             );
           }
           return (
-            <g key={tick.worldM} data-ruler-tick={tick.major ? "major" : "minor"} data-world-m={tick.worldM}>
+            <g
+              key={tick.worldM}
+              data-ruler-tick={tick.major ? "major" : "minor"}
+              data-world-m={tick.worldM}
+            >
               <line
                 y1={tick.px}
                 y2={tick.px}
@@ -338,3 +348,23 @@ export const BoardRuler = memo(function BoardRuler({
     </svg>
   );
 });
+
+/**
+ * A board ruler that follows the board's viewport store by itself, so a pan,
+ * zoom or re-fit redraws the ruler without redrawing the studio around it.
+ */
+export function StudioBoardRuler({
+  store,
+  orientation,
+  unit,
+  edgePx,
+}: {
+  store: BoardViewportStore;
+  orientation: "horizontal" | "vertical";
+  unit: RulerUnit;
+  edgePx: number;
+}) {
+  const info = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const span = rulerSpanForViewport(info, orientation, unit, edgePx);
+  return <BoardRuler orientation={orientation} length={1200} viewport={span} />;
+}

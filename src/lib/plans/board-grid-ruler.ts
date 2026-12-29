@@ -480,3 +480,65 @@ export function sameBoardViewport(
     close(a.visibleRect.h, b.visibleRect.h)
   );
 }
+
+/**
+ * Holds the board's latest viewport for the rulers. The board writes to it
+ * after every pan, zoom or re-fit and only the rulers subscribe, so a change
+ * of view redraws two rulers rather than the whole studio.
+ */
+export interface BoardViewportStore {
+  get: () => BoardViewportInfo | null;
+  set: (next: BoardViewportInfo) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+export function createBoardViewportStore(): BoardViewportStore {
+  let current: BoardViewportInfo | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set: (next) => {
+      if (sameBoardViewport(current, next)) return;
+      current = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+/**
+ * What one ruler draws for a board viewport: the visible span along its axis,
+ * the board's pixel span and where the board starts. `edgePx` is the frame
+ * border the ruler sits beside. Null until the board has been measured.
+ */
+export function rulerSpanForViewport(
+  info: BoardViewportInfo | null,
+  orientation: "horizontal" | "vertical",
+  unit: RulerUnit,
+  edgePx: number,
+): {
+  visibleStartM: number;
+  visibleEndM: number;
+  pxSpan: number;
+  unit: RulerUnit;
+  offsetPx: number;
+} | null {
+  if (!info) return null;
+  const horizontal = orientation === "horizontal";
+  const pxSpan = horizontal ? info.boardWidth : info.boardHeight;
+  if (!(pxSpan > 0)) return null;
+  const start = horizontal ? info.visibleRect.x : info.visibleRect.y;
+  const size = horizontal ? info.visibleRect.w : info.visibleRect.h;
+  return {
+    visibleStartM: start,
+    visibleEndM: start + size,
+    pxSpan,
+    unit,
+    offsetPx: (horizontal ? info.svgOffsetLeft : info.svgOffsetTop) + edgePx,
+  };
+}
