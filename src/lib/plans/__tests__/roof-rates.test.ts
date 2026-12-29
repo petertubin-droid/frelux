@@ -1,0 +1,99 @@
+/**
+ * The rates adapter, with the price book mocked: the point is that a rate is
+ * used only when the market's own book holds it.
+ */
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+const fetchEstimationMaterials = vi.fn();
+const fetchMarketPriceBook = vi.fn();
+
+vi.mock("@/lib/estimation/queries", () => ({
+  fetchEstimationMaterials: (...args: unknown[]) =>
+    fetchEstimationMaterials(...args),
+  fetchMarketPriceBook: (...args: unknown[]) => fetchMarketPriceBook(...args),
+}));
+
+const { resolveRoofTakeoffRates } = await import("../roof-rates");
+
+const materials = (slugs: string[]) => ({
+  data: slugs.map((slug, index) => ({ slug, id: `id-${index}` })),
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("roof rates from the price book", () => {
+  it("reads a rate per take-off key from the market's own prices", async () => {
+    fetchEstimationMaterials.mockResolvedValue(
+      materials([
+        "roofing-sheet-per-piece",
+        "timber-per-m",
+        "fascia-per-meter",
+      ]),
+    );
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([
+        ["id-0", 6500],
+        ["id-1", 1200],
+        ["id-2", 2800],
+      ]),
+      fromReference: new Set<string>(),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+
+    const result = await resolveRoofTakeoffRates("NG");
+    expect(result.rates.covering).toBe(6500);
+    expect(result.rates.rafters).toBe(1200);
+    expect(result.rates.purlins).toBe(1200);
+    expect(result.rates.fascia).toBe(2800);
+    // A line the book has no material for at all is not "missing" here: it is
+    // simply never priced by the book, and the take-off says so.
+    expect(result.missing).toContain("screws");
+    expect(result.missing).not.toContain("covering");
+    expect(result.missing).not.toContain("valley-gutter");
+  });
+
+  it("reports a reference-book price as missing rather than using it", async () => {
+    fetchEstimationMaterials.mockResolvedValue(
+      materials(["roofing-sheet-per-piece"]),
+    );
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([["id-0", 6500]]),
+      fromReference: new Set(["id-0"]),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+
+    const result = await resolveRoofTakeoffRates("KE");
+    expect(result.rates.covering).toBeUndefined();
+    expect(result.missing).toContain("covering");
+    expect(result.borrowed).toContain("id-0");
+  });
+
+  it("treats a zero price as no price", async () => {
+    fetchEstimationMaterials.mockResolvedValue(materials(["timber-per-m"]));
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([["id-0", 0]]),
+      fromReference: new Set<string>(),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+    const result = await resolveRoofTakeoffRates("NG");
+    expect(result.rates.rafters).toBeUndefined();
+    expect(result.missing).toContain("rafters");
+  });
+
+  it("asks the book for the market it was given, defaulting to NG", async () => {
+    fetchEstimationMaterials.mockResolvedValue(materials([]));
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map(),
+      fromReference: new Set<string>(),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+    await resolveRoofTakeoffRates("");
+    expect(fetchMarketPriceBook).toHaveBeenCalledWith("NG");
+  });
+});

@@ -271,8 +271,8 @@ describe("a plan the engine cannot roof says so", () => {
 describe("stage 4: covering the roof", () => {
   it("counts sheets with waste from the true sloped area", () => {
     const coverage = roofCoverage(69.79, "longspan-045", 10);
-    // 69.79 × 1.1 = 76.77 m², at 0.55 m² a sheet is 140 sheets.
-    expect(coverage.units).toBe(140);
+    // 69.79 × 1.1 = 76.77 m², at 2.74 m² of cover a sheet is 29 sheets.
+    expect(coverage.units).toBe(29);
     expect(coverage.detail).toMatch(/76\.77 m²/);
   });
 

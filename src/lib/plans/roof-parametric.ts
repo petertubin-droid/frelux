@@ -91,20 +91,27 @@ export const ROOF_STYLE_OPTIONS: readonly {
 export const ROOF_MATERIAL_OPTIONS: readonly {
   key: RoofMaterialKey;
   label: string;
-  /** Coverage per sheet or tile in square metres, or null for a slab. */
+  /**
+   * Effective coverage of one sheet or tile in square metres, the overlap
+   * already taken off: a 0.9 m sheet covers 0.762 m over 3.6 m.
+   */
   coverageM2: number | null;
 }[] = [
   {
     key: "longspan-045",
     label: "Longspan aluminium 0.45 mm",
-    coverageM2: 0.55,
+    coverageM2: 2.74,
   },
   {
     key: "longspan-055",
     label: "Longspan aluminium 0.55 mm",
-    coverageM2: 0.55,
+    coverageM2: 2.74,
   },
-  { key: "stone-coated", label: "Stone-coated steel tiles", coverageM2: 0.44 },
+  {
+    key: "stone-coated",
+    label: "Stone-coated steel tiles",
+    coverageM2: 0.44,
+  },
   { key: "concrete-slab", label: "Concrete slab", coverageM2: null },
 ];
 
@@ -142,10 +149,12 @@ export interface RoofEave {
 }
 
 export interface RoofInfill {
-  /** Vertical wall under the roof along a gable end or a mono high side. */
+  /** The line along the eave this face stands on, as a closed plan ring. */
   plan: Ring;
-  /** Height above the eaves at each corner, matching `plan`. */
+  /** Height above the eaves at each point of `plan`, matching it. */
   heights: number[];
+  /** The face's own area, m²: its length times its height profile. */
+  areaM2: number;
   kind: "gable" | "mono-high";
 }
 
@@ -171,6 +180,8 @@ export interface ParametricRoof {
   hipLengthM: number;
   valleyLengthM: number;
   eavesPerimeterM: number;
+  /** The outer wall line under the roof, before the overhang, m. */
+  wallPerimeterM: number;
   /** Floors the roof sits on: the top one only. */
   topFloor: number;
   roomsOnTopFloor: number;
@@ -313,6 +324,7 @@ export function buildParametricRoof(
     hipLengthM: 0,
     valleyLengthM: 0,
     eavesPerimeterM: 0,
+    wallPerimeterM: 0,
     topFloor: floor,
     roomsOnTopFloor: count,
   };
@@ -343,6 +355,13 @@ export function buildParametricRoof(
   const eavesPerimeterM =
     ringPerimeter(outline.outer) +
     outline.holes.reduce((sum, hole) => sum + ringPerimeter(hole), 0);
+  // The wall line under the roof, which carries the wall plate. It is the same
+  // rooms before the overhang grows them.
+  const wallOutline = roofOutline(rooms, 0).outline;
+  const wallPerimeterM = wallOutline
+    ? ringPerimeter(wallOutline.outer) +
+      wallOutline.holes.reduce((sum, hole) => sum + ringPerimeter(hole), 0)
+    : 0;
 
   assumptions.push(
     `Pitch ${settings.pitchDeg}° and an eaves overhang of ${settings.overhangMm} mm on every side, measured square to the wall.`,
@@ -361,6 +380,7 @@ export function buildParametricRoof(
       planAreaM2: clean(planAreaM2),
       slopedAreaM2: clean(planAreaM2),
       eavesPerimeterM: clean(eavesPerimeterM),
+      wallPerimeterM: clean(wallPerimeterM),
     };
   }
 
@@ -637,6 +657,7 @@ export function buildParametricRoof(
     hipLengthM: clean(hipLengthM),
     valleyLengthM: clean(valleyLengthM),
     eavesPerimeterM: clean(eavesPerimeterM),
+    wallPerimeterM: clean(wallPerimeterM),
   };
 }
 
@@ -793,9 +814,17 @@ function infillsOf(
       Math.abs(highEdge.a.y - edge.a.y) < 1e-9 &&
       Math.abs(highEdge.b.x - edge.b.x) < 1e-9 &&
       Math.abs(highEdge.b.y - edge.b.y) < 1e-9;
+    // A vertical face is its length times its height, so the area comes from
+    // the profile along the eave rather than from the plan polygon.
+    let areaM2 = 0;
+    for (let i = 0; i + 1 < top.length; i += 1) {
+      const run = Math.hypot(top[i + 1].x - top[i].x, top[i + 1].y - top[i].y);
+      areaM2 += ((heights[i] + heights[i + 1]) / 2) * run;
+    }
     infills.push({
       plan,
       heights: cornerHeights,
+      areaM2: clean(areaM2),
       kind: isHighEdge ? "mono-high" : "gable",
     });
   }
