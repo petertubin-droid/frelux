@@ -12,7 +12,12 @@ import {
   fetchEstimationMaterials,
   fetchMarketPriceBook,
 } from "@/lib/estimation/queries";
-import { ROOF_TAKEOFF_PRICE_KEYS } from "./roof-takeoff";
+import {
+  ROOF_COVERING_PRICE_SLUGS,
+  ROOF_TAKEOFF_PRICE_KEYS,
+  coveringRateKey,
+} from "./roof-takeoff";
+import type { RoofMaterialKey } from "./roof-parametric";
 
 export interface RoofRateResult {
   /** Rates keyed by take-off line key, ready for `roofTakeoff`. */
@@ -38,14 +43,24 @@ export async function resolveRoofTakeoffRates(
   const missing: string[] = [];
   const borrowed: string[] = [];
 
-  for (const [key, slug] of Object.entries(ROOF_TAKEOFF_PRICE_KEYS)) {
+  // Every line's book item, and each covering's own item under its own key,
+  // so a shingle roof is priced per bundle and never at the sheet's rate.
+  const wanted: [string, string][] = Object.entries(ROOF_TAKEOFF_PRICE_KEYS);
+  for (const [material, slug] of Object.entries(ROOF_COVERING_PRICE_SLUGS)) {
+    if (!slug || material.startsWith("longspan")) continue;
+    wanted.push([coveringRateKey(material as RoofMaterialKey), slug]);
+  }
+
+  for (const [key, slug] of wanted) {
     const id = idBySlug.get(slug);
     const price = id ? book.byRef.get(id) : undefined;
     const fromReference = id ? book.fromReference.has(id) : false;
     if (price != null && price > 0 && !fromReference) {
       rates[key] = Number(price);
     } else {
-      missing.push(key);
+      // A covering the drawing does not use is not a missing price; the
+      // take-off reports its own covering line as unpriced when it is.
+      if (!key.startsWith("covering:")) missing.push(key);
       if (fromReference && id) borrowed.push(id);
     }
   }

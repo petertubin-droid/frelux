@@ -132,10 +132,11 @@ export function roofTakeoff(
     unit: RoofTakeoffUnit,
     basis: string,
     priceSlug?: string,
+    rateKey: string = key,
   ) => {
     // A line is priced only from the book material it names: a rate keyed to
     // the line without one would be a price for something else.
-    const rate = priceSlug ? rates[key] : undefined;
+    const rate = priceSlug ? rates[rateKey] : undefined;
     const numericRate =
       typeof rate === "number" && Number.isFinite(rate) && rate > 0
         ? rate
@@ -186,18 +187,22 @@ export function roofTakeoff(
   } else {
     const withWaste = roof.slopedAreaM2 * wasteFactor;
     const pieces = Math.ceil(round(withWaste, 4) / material.coverageM2);
-    // The book's roofing sheet is a longspan sheet. A stone-coated tile is a
-    // different product at a different price, so it is counted, not costed
-    // at the sheet's rate.
+    // Each covering is priced from its own book item: the book's roofing
+    // sheet is a longspan sheet, and a shingle bundle, a concrete tile or a
+    // slate is a different product at a different price, so it never takes
+    // the sheet's rate. An item the market's book has not priced is counted,
+    // not costed.
     const longspan = material.key.startsWith("longspan");
     const noun = material.noun ?? (longspan ? "sheets" : "tiles");
+    const coveringSlug = ROOF_COVERING_PRICE_SLUGS[material.key];
     push(
       "covering",
       `${material.label}, ${noun}`,
       pieces,
       "no",
       `${roof.slopedAreaM2.toFixed(2)} m² of slope × ${wasteFactor.toFixed(2)} waste = ${withWaste.toFixed(2)} m², ÷ ${material.coverageM2} m² a ${noun.slice(0, -1)} = ${pieces} ${noun}`,
-      longspan ? "roofing-sheet-per-piece" : undefined,
+      coveringSlug,
+      longspan ? "covering" : coveringRateKey(material.key),
     );
     if (longspan)
       push(
@@ -422,6 +427,26 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   struts: "timber-per-m",
   "wall-plate": "timber-per-m",
 } as const;
+
+/**
+ * The price-book item each roof covering is priced from, per piece the
+ * take-off counts (a sheet, a bundle, a tile or a slate). Longspan sheets of
+ * either gauge share the book's roofing sheet, as they always have.
+ */
+export const ROOF_COVERING_PRICE_SLUGS: Partial<
+  Record<RoofMaterialKey, string>
+> = {
+  "longspan-045": "roofing-sheet-per-piece",
+  "longspan-055": "roofing-sheet-per-piece",
+  "stone-coated": "stone-coated-tile-per-piece",
+  "asphalt-shingle": "asphalt-shingle-per-bundle",
+  "concrete-tile": "concrete-roof-tile-per-piece",
+  "natural-slate": "natural-slate-per-piece",
+};
+
+/** The rate key a non-longspan covering's price arrives under. */
+export const coveringRateKey = (material: RoofMaterialKey) =>
+  `covering:${material}`;
 
 /** The material a roof setting is covered with, for a label. */
 export function roofMaterialLabel(material: RoofMaterialKey): string {

@@ -55,6 +55,40 @@ describe("roof rates from the price book", () => {
     expect(result.missing).not.toContain("valley-gutter");
   });
 
+  it("reads each covering's own book item under its own key", async () => {
+    fetchEstimationMaterials.mockResolvedValue(
+      materials([
+        "roofing-sheet-per-piece",
+        "asphalt-shingle-per-bundle",
+        "concrete-roof-tile-per-piece",
+        "natural-slate-per-piece",
+      ]),
+    );
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([
+        ["id-0", 14],
+        ["id-1", 38],
+        // id-2 (concrete tile) has no price in this book.
+        ["id-3", 3.2],
+      ]),
+      // The slate price is the Nigerian reference, not this market's own.
+      fromReference: new Set(["id-3"]),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+
+    const result = await resolveRoofTakeoffRates("US");
+    expect(result.rates.covering).toBe(14);
+    expect(result.rates["covering:asphalt-shingle"]).toBe(38);
+    expect(result.rates["covering:concrete-tile"]).toBeUndefined();
+    expect(result.rates["covering:natural-slate"]).toBeUndefined();
+    expect(result.borrowed).toContain("id-3");
+    // A covering the drawing may not use is not counted as a missing price.
+    expect(result.missing.some((key) => key.startsWith("covering:"))).toBe(
+      false,
+    );
+  });
+
   it("reports a reference-book price as missing rather than using it", async () => {
     fetchEstimationMaterials.mockResolvedValue(
       materials(["roofing-sheet-per-piece"]),

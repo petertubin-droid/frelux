@@ -245,7 +245,14 @@ describe("trim is bought in whole lengths", () => {
 });
 
 describe("each covering is priced only as itself", () => {
-  const coveredWith = (material: "longspan-055" | "stone-coated") =>
+  const coveredWith = (
+    material:
+      | "longspan-055"
+      | "stone-coated"
+      | "asphalt-shingle"
+      | "concrete-tile"
+      | "natural-slate",
+  ) =>
     buildParametricRoof([room("a", 0, 0, 10, 4)], {
       style: "hip",
       pitchDeg: 25,
@@ -258,6 +265,7 @@ describe("each covering is priced only as itself", () => {
       rates: { covering: 9800, screws: 50 },
     });
     const covering = lineOf(takeoff, "covering")!;
+    expect(covering.priceSlug).toBe("stone-coated-tile-per-piece");
     // 69.79 m² × 1.10 = 76.77 m², ÷ 0.44 m² a tile = 175 tiles.
     expect(covering.label).toMatch(/tiles$/);
     expect(covering.quantity).toBe(175);
@@ -265,6 +273,45 @@ describe("each covering is priced only as itself", () => {
     expect(takeoff.unpriced).toContain("covering");
     // Tiles are not fixed with longspan screws.
     expect(lineOf(takeoff, "screws")).toBeUndefined();
+  });
+
+  it("prices shingles per bundle from their own book item, never the sheet's rate", () => {
+    const takeoff = roofTakeoff(coveredWith("asphalt-shingle"), {
+      rates: { covering: 9800, "covering:asphalt-shingle": 42 },
+    });
+    const covering = lineOf(takeoff, "covering")!;
+    // 69.79 m² × 1.10 = 76.77 m², ÷ 3.1 m² a bundle = 25 bundles.
+    expect(covering.label).toBe("Asphalt shingles, bundles");
+    expect(covering.quantity).toBe(25);
+    expect(covering.priceSlug).toBe("asphalt-shingle-per-bundle");
+    expect(covering.rate).toBe(42);
+    expect(covering.amount).toBe(25 * 42);
+    expect(takeoff.unpriced).not.toContain("covering");
+  });
+
+  it("prices concrete tiles and slates each as themselves", () => {
+    const tiles = roofTakeoff(coveredWith("concrete-tile"), {
+      rates: { "covering:concrete-tile": 1.5, "covering:natural-slate": 4 },
+    });
+    const tile = lineOf(tiles, "covering")!;
+    expect(tile.priceSlug).toBe("concrete-roof-tile-per-piece");
+    expect(tile.amount).toBeCloseTo(tile.quantity * 1.5, 2);
+    const slates = roofTakeoff(coveredWith("natural-slate"), {
+      rates: { "covering:concrete-tile": 1.5, "covering:natural-slate": 4 },
+    });
+    const slate = lineOf(slates, "covering")!;
+    expect(slate.priceSlug).toBe("natural-slate-per-piece");
+    expect(slate.amount).toBeCloseTo(slate.quantity * 4, 2);
+  });
+
+  it("leaves a covering its book has not priced counted but not costed", () => {
+    const takeoff = roofTakeoff(coveredWith("concrete-tile"), {
+      rates: { covering: 9800, "covering:asphalt-shingle": 42 },
+    });
+    const covering = lineOf(takeoff, "covering")!;
+    expect(covering.quantity).toBeGreaterThan(0);
+    expect(covering.amount).toBeNull();
+    expect(takeoff.unpriced).toContain("covering");
   });
 
   it("prices a 0.55 mm longspan sheet from the book's roofing sheet", () => {
