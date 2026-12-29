@@ -97,4 +97,28 @@ describe("the roof model", () => {
     ).toHaveLength(0);
     expect(buildRoof({ rooms: [] }).footprint).toBeNull();
   });
+
+  it("draws the eaves at the drawing's own overhang, 750 mm when it names none", () => {
+    const front = (overhangMm?: number) =>
+      roofElevation(
+        buildRoof({
+          rooms: [room({})],
+          roof: {
+            style: "gable",
+            pitchDeg: 25,
+            ...(overhangMm !== undefined ? { overhangMm } : {}),
+          },
+        }),
+        "front",
+      ).map((p) => p[0]);
+    // No overhang stored: the roof settings' 750 mm default, as the roof
+    // plan and the take-off use.
+    expect(ROOF_OVERHANG_M).toBe(0.75);
+    expect(Math.min(...front())).toBeCloseTo(-0.75, 3);
+    // A US drawing's 450 mm eave and a UK drawing's 300 mm eave.
+    expect(Math.min(...front(450))).toBeCloseTo(-0.45, 3);
+    expect(Math.max(...front(300))).toBeCloseTo(10.3, 3);
+    // No overhang: the eaves sit on the wall line.
+    expect(Math.min(...front(0))).toBeCloseTo(0, 3);
+  });
 });

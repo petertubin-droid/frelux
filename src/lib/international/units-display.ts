@@ -29,10 +29,27 @@ export const CONVERSIONS = {
   L_TO_GAL: 1 / VOLUME_TO_L.gal_us,
 } as const;
 
+/**
+ * The market's length unit, as the market context saves it (feet for a US
+ * visitor, metres for a Nigerian one). Kept as a literal so this display
+ * module does not pull in the whole market context.
+ */
+const MARKET_LENGTH_KEY = "frelux_length_unit";
+const IMPERIAL_LENGTHS = new Set(["feet", "foot", "ft", "inches", "in", "yards"]);
+
+/**
+ * The visitor's measuring system. A choice they made here wins; without one,
+ * the length unit of their market decides, so a US visitor sees feet and
+ * inches from the first drawing instead of having to switch.
+ */
 export function getStoredUnitSystem(): UnitSystem {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
-    return v === "imperial" ? "imperial" : "metric";
+    if (v === "imperial" || v === "metric") return v;
+    const length = window.localStorage.getItem(MARKET_LENGTH_KEY);
+    return length && IMPERIAL_LENGTHS.has(length.trim().toLowerCase())
+      ? "imperial"
+      : "metric";
   } catch {
     return "metric";
   }

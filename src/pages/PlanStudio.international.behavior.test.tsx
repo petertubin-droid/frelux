@@ -178,3 +178,33 @@ describe("the plan and the roof work as one", () => {
     expect(value("Roof style")).toBe("gable");
   });
 });
+
+describe("the measuring system is the visitor's own", () => {
+  it("a US visit, seeded in feet, draws on a 1 inch grid in feet", () => {
+    market.code = "US";
+    window.localStorage.setItem("frelux_length_unit", "feet");
+    render(studio());
+    expect(screen.getByTestId("studio-title-meta")).toHaveTextContent(
+      "1 in grid",
+    );
+  });
+
+  it("a Nigerian visit stays in metres", () => {
+    market.code = "NG";
+    window.localStorage.setItem("frelux_length_unit", "meters");
+    render(studio());
+    expect(screen.getByTestId("studio-title-meta")).not.toHaveTextContent(
+      "1 in grid",
+    );
+  });
+
+  it("the visitor's own switch to metres beats the market's feet", () => {
+    market.code = "US";
+    window.localStorage.setItem("frelux_length_unit", "feet");
+    window.localStorage.setItem("frelux_unit_system", "metric");
+    render(studio());
+    expect(screen.getByTestId("studio-title-meta")).not.toHaveTextContent(
+      "1 in grid",
+    );
+  });
+});

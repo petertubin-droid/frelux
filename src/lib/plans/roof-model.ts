@@ -16,6 +16,7 @@ import {
   type PresetDocument,
   type PresetRoom,
 } from "./preset-document";
+import { DEFAULT_ROOF_SETTINGS } from "./roof-parametric";
 
 export type RoofStyle = "gable" | "hip" | "mono" | "flat" | "none";
 
@@ -36,8 +37,12 @@ export interface PresetRoof {
 export const DEFAULT_ROOF: PresetRoof = { style: "hip", pitchDeg: 25 };
 export const ROOF_PITCH_MIN = 10;
 export const ROOF_PITCH_MAX = 45;
-/** How far a pitched roof's eaves run past the outer wall, metres. */
-export const ROOF_OVERHANG_M = 0.6;
+/**
+ * How far a pitched roof's eaves run past the outer wall when the drawing
+ * names no overhang, metres. It is the roof settings' own default (750 mm),
+ * so the massing, the roof plan and the take-off start from one figure.
+ */
+export const ROOF_OVERHANG_M = DEFAULT_ROOF_SETTINGS.overhangMm / 1000;
 export const PARAPET_M = 0.9;
 export const DECK_M = 0.2;
 
@@ -130,7 +135,9 @@ export function storeyLevels(rooms: PresetRoom[]): {
 export function buildRoof(
   document: Pick<PresetDocument, "rooms" | "roof">,
 ): RoofModel {
-  const { style, pitchDeg } = roofOf(document);
+  const { style, pitchDeg, overhangMm } = roofOf(document);
+  const overhangM =
+    overhangMm !== undefined ? overhangMm / 1000 : ROOF_OVERHANG_M;
   const rooms = document.rooms ?? [];
   const indoor = rooms.filter(isRoofed);
   const extent = roomsExtent(indoor.length > 0 ? indoor : rooms);
@@ -195,7 +202,7 @@ export function buildRoof(
   const v0 = alongX ? footprint.z0 : footprint.x0;
   const v1 = alongX ? footprint.z1 : footprint.x1;
   const slope = Math.tan((pitchDeg * Math.PI) / 180);
-  const o = ROOF_OVERHANG_M;
+  const o = overhangM;
   const vm = (v0 + v1) / 2;
   const half = (v1 - v0) / 2;
   const eaveEdge = eaveM - o * slope;
