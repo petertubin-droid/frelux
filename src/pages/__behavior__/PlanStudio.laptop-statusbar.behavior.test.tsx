@@ -136,7 +136,7 @@ describe("the status bar in the laptop workspace", () => {
       }) as DOMRect;
     const cursor = () =>
       within(statusBar()!).getByTestId("status-cursor").textContent ?? "";
-    expect(cursor()).toMatch(/X —/);
+    expect(cursor()).toMatch(/X --/);
     fireEvent.pointerMove(svg, {
       pointerId: 1,
       pointerType: "mouse",
@@ -144,9 +144,9 @@ describe("the status bar in the laptop workspace", () => {
       clientY: 300,
     });
     expect(cursor()).toMatch(/^X \S.*Y \S/);
-    expect(cursor()).not.toMatch(/—/);
+    expect(cursor()).not.toMatch(/--/);
     fireEvent.pointerLeave(svg, { pointerId: 1, pointerType: "mouse" });
-    expect(cursor()).toMatch(/X —/);
+    expect(cursor()).toMatch(/X --/);
   });
 });
 
