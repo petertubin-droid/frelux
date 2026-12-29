@@ -176,4 +176,115 @@ describe("Plan Studio automatic save and restore", () => {
       "Autosave off",
     );
   });
+
+  describe("an emptied board stays empty after a refresh", () => {
+    const savedRooms = () => {
+      const raw = window.localStorage.getItem(AUTOSAVE_STORAGE_KEY);
+      return raw ? (JSON.parse(raw).document.rooms?.length ?? 0) : 0;
+    };
+    const refresh = (view: ReturnType<typeof renderStudio>) => {
+      fireEvent(window, new Event("pagehide"));
+      view.unmount();
+      return renderStudio();
+    };
+    const roomsOnBoard = () => document.querySelectorAll("[data-room-id]").length;
+    const expectEmptyBoard = () => {
+      expect(roomsOnBoard()).toBe(0);
+      expect(screen.getByText(/The plan has no rooms yet/)).toBeDefined();
+    };
+    const addAndSave = () => {
+      fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      expect(savedRooms()).toBe(1);
+    };
+    const deleteOnlyRoom = () => {
+      const room = document.querySelector("[data-room-id]")!;
+      const target =
+        room.tagName.toLowerCase() === "rect" ? room : room.querySelector("rect")!;
+      fireEvent.pointerDown(target, { pointerId: 1 });
+      fireEvent.pointerUp(target, { pointerId: 1 });
+      fireEvent.click(screen.getByRole("button", { name: /Delete room/ }));
+      expectEmptyBoard();
+    };
+
+    it("a deleted room does not come back after a refresh", () => {
+      let view = renderStudio();
+      addAndSave();
+      deleteOnlyRoom();
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      expect(savedRooms()).toBe(0);
+      view = refresh(view);
+      expectEmptyBoard();
+      expect(screen.queryByText(/Restored your last drawing/i)).toBeNull();
+      view.unmount();
+    });
+
+    it("refreshing straight after the delete, before the save timer, still keeps it gone", () => {
+      let view = renderStudio();
+      addAndSave();
+      deleteOnlyRoom();
+      view = refresh(view);
+      expectEmptyBoard();
+      view.unmount();
+    });
+
+    it("an undone add leaves the board empty after a refresh", () => {
+      let view = renderStudio();
+      addAndSave();
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      expectEmptyBoard();
+      view = refresh(view);
+      expectEmptyBoard();
+      view.unmount();
+    });
+
+    it("a room restored from a refresh, then deleted, stays deleted on the next refreshes", () => {
+      let view = renderStudio();
+      addAndSave();
+      view = refresh(view);
+      expect(roomsOnBoard()).toBe(1);
+      deleteOnlyRoom();
+      view = refresh(view);
+      expectEmptyBoard();
+      view = refresh(view);
+      expectEmptyBoard();
+      // Delete twice over: add again, delete again, refresh again.
+      addAndSave();
+      deleteOnlyRoom();
+      view = refresh(view);
+      expectEmptyBoard();
+      view.unmount();
+    });
+
+    it("undoing the delete brings the room back and saves it again", () => {
+      let view = renderStudio();
+      addAndSave();
+      deleteOnlyRoom();
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      expect(savedRooms()).toBe(1);
+      view = refresh(view);
+      expect(roomsOnBoard()).toBe(1);
+      view.unmount();
+    });
+
+    it("opening a blank studio never overwrites a draft it could not read", () => {
+      window.localStorage.setItem(AUTOSAVE_STORAGE_KEY, "{not valid json");
+      const view = renderStudio();
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      fireEvent(window, new Event("pagehide"));
+      expect(window.localStorage.getItem(AUTOSAVE_STORAGE_KEY)).toBe(
+        "{not valid json",
+      );
+      view.unmount();
+    });
+  });
 });
