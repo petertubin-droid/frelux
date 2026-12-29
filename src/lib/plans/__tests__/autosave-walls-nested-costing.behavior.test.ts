@@ -29,9 +29,14 @@ describe("studio-autosave empty board persistence", () => {
 
   it("saves and restores an explicitly empty board", () => {
     const empty = emptyPreset("Untitled plan", "NG");
-    const res = writeAutosaveDraft(empty, 0, new Date("2026-12-28T15:00:00.000Z"), {
-      allowEmpty: true,
-    });
+    const res = writeAutosaveDraft(
+      empty,
+      0,
+      new Date("2026-12-28T15:00:00.000Z"),
+      {
+        allowEmpty: true,
+      },
+    );
     expect(res.ok).toBe(true);
     const restored = readAutosaveDraft();
     expect(restored).not.toBeNull();
@@ -70,7 +75,12 @@ describe("standalone walls measured, validated, and costed", () => {
 
   it("prices standalone walls with zero rooms via the Build-to-Roof engine", () => {
     let doc = emptyPreset("Wall Only", "NG");
-    doc = addWall(doc, { x: 0, y: 0 }, { x: 6, y: 0 }, { floor: 0, heightMm: 3000 });
+    doc = addWall(
+      doc,
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      { floor: 0, heightMm: 3000 },
+    );
     const cost = planCost(doc, "NG");
     expect(cost).not.toBeNull();
     expect(cost!.priced).toBe(true);
@@ -177,7 +187,7 @@ describe("nested rooms and merged walls counted once", () => {
     doc = addRoom(doc, {
       id: "a",
       name: "Living",
-      spaceType: "living",
+      spaceType: "living_room",
       x: 0,
       y: 0,
       w: 6,

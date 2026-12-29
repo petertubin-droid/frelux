@@ -37,7 +37,10 @@ function sizeBoard() {
       y: 0,
       toJSON: () => ({}),
     }) as DOMRect;
-  const [vx, vy, vw, vh] = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
+  const [vx, vy, vw, vh] = svg
+    .getAttribute("viewBox")!
+    .split(/\s+/)
+    .map(Number);
   const scale = Math.max(vw / 600, vh / 600);
   const offsetX = (600 - vw / scale) / 2;
   const offsetY = (600 - vh / scale) / 2;
@@ -50,12 +53,14 @@ function sizeBoard() {
   };
 }
 
-function makeRoomWithWindow(openingOverrides?: Partial<PresetOpening>): PresetDocument {
+function makeRoomWithWindow(
+  openingOverrides?: Partial<PresetOpening>,
+): PresetDocument {
   let doc = emptyPreset("Window Stress");
   doc = addRoom(doc, {
     id: "room-1",
     name: "Living room",
-    spaceType: "living",
+    spaceType: "living_room",
     x: 0,
     y: 0,
     w: 6,
@@ -67,6 +72,7 @@ function makeRoomWithWindow(openingOverrides?: Partial<PresetOpening>): PresetDo
         wall: "north",
         widthMm: 1200,
         heightMm: 1200,
+        count: 1,
         sillMm: 900,
         offsetMm: 1000,
         style: "casement",
@@ -91,7 +97,9 @@ describe("updateOpening reference stability", () => {
         panes: 2,
       }),
     ).toBe(doc);
-    expect(updateOpening(doc, "room-1", "missing", { offsetMm: 500 })).toBe(doc);
+    expect(updateOpening(doc, "room-1", "missing", { offsetMm: 500 })).toBe(
+      doc,
+    );
   });
 
   it("still updates when a field genuinely changes", () => {
@@ -119,8 +127,9 @@ describe("repeated opening edit and move lifecycle", () => {
     );
     const { svg, client } = sizeBoard();
     const svgCapture = vi.fn();
-    (svg as unknown as { setPointerCapture: typeof svgCapture }).setPointerCapture =
-      svgCapture;
+    (
+      svg as unknown as { setPointerCapture: typeof svgCapture }
+    ).setPointerCapture = svgCapture;
     const childLine = document.querySelector('[data-opening-id="win-1"] line')!;
     const childCapture = vi.fn();
     (
@@ -176,9 +185,8 @@ describe("repeated opening edit and move lifecycle", () => {
       "sliding",
       "fixed",
     ];
-    let latestHistory: StudioHistory<PresetDocument> = createHistory(
-      makeRoomWithWindow(),
-    );
+    let latestHistory: StudioHistory<PresetDocument> =
+      createHistory(makeRoomWithWindow());
     let dragStarts = 0;
     let dragEnds = 0;
 
@@ -238,7 +246,8 @@ describe("repeated opening edit and move lifecycle", () => {
             onMoveOpening={(roomId, openingId, offsetMm) =>
               apply({
                 type: "live",
-                value: (doc) => updateOpening(doc, roomId, openingId, { offsetMm }),
+                value: (doc) =>
+                  updateOpening(doc, roomId, openingId, { offsetMm }),
               })
             }
             onMoveOpeningToWall={(roomId, openingId, place) =>

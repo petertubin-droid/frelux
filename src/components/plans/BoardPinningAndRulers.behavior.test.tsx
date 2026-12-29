@@ -5,7 +5,7 @@ import { PresetCanvas } from "./PresetCanvas";
 import { BoardRuler } from "./studio/StudioChrome";
 import PlanStudio from "@/pages/PlanStudio";
 import { BuildingSizeProvider } from "@/lib/measurement/building-size-context";
-import type { PresetDocument } from "@/lib/plans/preset-document";
+import { emptyPreset, type PresetDocument } from "@/lib/plans/preset-document";
 import type { BoardViewportInfo } from "@/lib/plans/board-grid-ruler";
 
 vi.mock("@/components/ui/AdSlot", () => ({ default: () => null }));
@@ -30,16 +30,20 @@ const parseViewBox = (svg: Element) => {
 };
 
 const makeDoc = (rooms: PresetDocument["rooms"]): PresetDocument => ({
+  ...emptyPreset("Pinning test"),
   id: "test-pinning",
-  name: "Pinning test",
-  storey: "bungalow",
-  floors: 1,
-  wallHeightM: 3,
   rooms,
   partitions: [],
-  openings: [],
   furniture: [],
 });
+
+/** The handlers the board needs that these tests do not exercise. */
+const noop = () => {};
+const boardHandlers = {
+  onMoveRoom: noop,
+  onResizeRoom: noop,
+  onMoveSegment: noop,
+};
 
 let resizeCallbacks: Array<() => void> = [];
 let mockRect = { left: 0, top: 0, width: 800, height: 600 };
@@ -62,7 +66,10 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
 
   Element.prototype.getBoundingClientRect = function () {
-    if (this.tagName.toLowerCase() === "svg" && this.hasAttribute("data-zoom")) {
+    if (
+      this.tagName.toLowerCase() === "svg" &&
+      this.hasAttribute("data-zoom")
+    ) {
       return {
         ...mockRect,
         right: mockRect.left + mockRect.width,
@@ -85,13 +92,25 @@ afterEach(() => {
 describe("PresetCanvas auto pinning and full-board graph", () => {
   it("keeps a room moved far down (y = 10..13) pinned inside the board viewBox", () => {
     const doc = makeDoc([
-      { id: "r1", name: "South room", type: "bedroom", x: 8, y: 10, w: 4, h: 3 },
+      {
+        id: "r1",
+        name: "South room",
+        spaceType: "bedroom",
+        ceilingM: 3,
+        doors: 0,
+        windows: 0,
+        x: 8,
+        y: 10,
+        w: 4,
+        h: 3,
+      },
     ]);
     render(
       <PresetCanvas
         document={doc}
         selectedId={null}
         onSelect={() => {}}
+        {...boardHandlers}
       />,
     );
     const svg = document.querySelector("svg[data-zoom]")!;
@@ -116,7 +135,18 @@ describe("PresetCanvas auto pinning and full-board graph", () => {
 
   it("extends the graph grid across the full white SVG sheet on wide and tall rescales", () => {
     const doc = makeDoc([
-      { id: "r1", name: "Living", type: "living", x: 0, y: 0, w: 4, h: 4 },
+      {
+        id: "r1",
+        name: "Living",
+        spaceType: "living_room",
+        ceilingM: 3,
+        doors: 0,
+        windows: 0,
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 4,
+      },
     ]);
     const viewports: BoardViewportInfo[] = [];
     render(
@@ -124,12 +154,13 @@ describe("PresetCanvas auto pinning and full-board graph", () => {
         document={doc}
         selectedId={null}
         onSelect={() => {}}
+        {...boardHandlers}
         onViewportChange={(vp) => viewports.push(vp)}
       />,
     );
 
     const svg = document.querySelector("svg[data-zoom]")!;
-    const graphRect = () => svg.querySelector("rect[data-board-graph=\"full\"]")!;
+    const graphRect = () => svg.querySelector('rect[data-board-graph="full"]')!;
 
     // Wide short board (1200 x 320): graph expands left & right beyond viewBox
     mockRect = { left: 0, top: 0, width: 1200, height: 320 };
@@ -164,42 +195,61 @@ describe("PresetCanvas auto pinning and full-board graph", () => {
 
   it("aligns the SVG graph pattern spacing with metric and imperial ruler units", () => {
     const doc = makeDoc([
-      { id: "r1", name: "Hall", type: "living", x: 0, y: 0, w: 4, h: 4 },
+      {
+        id: "r1",
+        name: "Hall",
+        spaceType: "living_room",
+        ceilingM: 3,
+        doors: 0,
+        windows: 0,
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 4,
+      },
     ]);
     const { rerender } = render(
       <PresetCanvas
         document={doc}
         selectedId={null}
         onSelect={() => {}}
+        {...boardHandlers}
         rulerUnit="m"
       />,
     );
     const svg = document.querySelector("svg[data-zoom]")!;
-    expect(Number(svg.querySelector("#preset-grid")?.getAttribute("width"))).toBe(0.5);
-    expect(Number(svg.querySelector("#preset-grid-major")?.getAttribute("width"))).toBe(2);
+    expect(
+      Number(svg.querySelector("#preset-grid")?.getAttribute("width")),
+    ).toBe(0.5);
+    expect(
+      Number(svg.querySelector("#preset-grid-major")?.getAttribute("width")),
+    ).toBe(2);
 
     rerender(
       <PresetCanvas
         document={doc}
         selectedId={null}
         onSelect={() => {}}
+        {...boardHandlers}
         rulerUnit="mm"
       />,
     );
-    expect(Number(svg.querySelector("#preset-grid-major")?.getAttribute("width"))).toBe(2);
+    expect(
+      Number(svg.querySelector("#preset-grid-major")?.getAttribute("width")),
+    ).toBe(2);
 
     rerender(
       <PresetCanvas
         document={doc}
         selectedId={null}
         onSelect={() => {}}
+        {...boardHandlers}
         rulerUnit="ft"
       />,
     );
-    expect(Number(svg.querySelector("#preset-grid")?.getAttribute("width"))).toBeCloseTo(
-      0.3048,
-      3,
-    );
+    expect(
+      Number(svg.querySelector("#preset-grid")?.getAttribute("width")),
+    ).toBeCloseTo(0.3048, 3);
     expect(
       Number(svg.querySelector("#preset-grid-major")?.getAttribute("width")),
     ).toBeCloseTo(1.524, 3);
@@ -220,10 +270,13 @@ describe("BoardRuler synced ticks and measurement labels", () => {
       />,
     );
 
-    const ruler = () => document.querySelector("[data-board-ruler=\"horizontal\"]")!;
+    const ruler = () =>
+      document.querySelector('[data-board-ruler="horizontal"]')!;
     expect(ruler().getAttribute("data-ruler-unit")).toBe("m");
     const labelsText = () =>
-      Array.from(ruler().querySelectorAll("text")).map((node) => node.textContent);
+      Array.from(ruler().querySelectorAll("text")).map(
+        (node) => node.textContent,
+      );
     expect(labelsText()).toContain("2");
     expect(labelsText()).toContain("4");
     expect(labelsText()).toContain("6");
@@ -257,7 +310,7 @@ describe("BoardRuler synced ticks and measurement labels", () => {
         }}
       />,
     );
-    const vRuler = document.querySelector("[data-board-ruler=\"vertical\"]")!;
+    const vRuler = document.querySelector('[data-board-ruler="vertical"]')!;
     const vLabels = Array.from(vRuler.querySelectorAll("text")).map(
       (node) => node.textContent,
     );
@@ -278,14 +331,24 @@ describe("BoardRuler synced ticks and measurement labels", () => {
       />,
     );
     expect(ruler().getAttribute("data-ruler-unit")).toBe("ft");
-    expect(labelsText().some((text) => text === "10" || text === "5")).toBe(true);
+    expect(labelsText().some((text) => text === "10" || text === "5")).toBe(
+      true,
+    );
   });
 });
 
 describe("PlanStudio ruler unit toggle integration", () => {
   it("cycles both rulers and the board grid between m, cm, mm, and ft", () => {
-    Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true, writable: true });
-    Object.defineProperty(window, "innerHeight", { value: 900, configurable: true, writable: true });
+    Object.defineProperty(window, "innerWidth", {
+      value: 1440,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(window, "innerHeight", {
+      value: 900,
+      configurable: true,
+      writable: true,
+    });
     render(
       <MemoryRouter initialEntries={["/plan-studio"]}>
         <BuildingSizeProvider>
@@ -295,8 +358,10 @@ describe("PlanStudio ruler unit toggle integration", () => {
     );
 
     const toggle = screen.getByTestId("ruler-unit-toggle");
-    const hRuler = () => document.querySelector("[data-board-ruler=\"horizontal\"]")!;
-    const vRuler = () => document.querySelector("[data-board-ruler=\"vertical\"]")!;
+    const hRuler = () =>
+      document.querySelector('[data-board-ruler="horizontal"]')!;
+    const vRuler = () =>
+      document.querySelector('[data-board-ruler="vertical"]')!;
     const boardSvg = () => document.querySelector("svg[data-zoom]")!;
 
     expect(toggle.textContent?.trim()).toBe("m");

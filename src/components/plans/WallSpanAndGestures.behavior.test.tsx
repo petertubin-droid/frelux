@@ -4,15 +4,32 @@ import { useState } from "react";
 import { PresetCanvas } from "@/components/plans/PresetCanvas";
 import { RoomWallPanel } from "@/components/plans/RoomWallPanel";
 import { WallShapeTool } from "@/components/plans/WallShapeTool";
-import { addRoom, emptyPreset, type PresetDocument } from "@/lib/plans/preset-document";
+import {
+  addRoom,
+  emptyPreset,
+  type PresetDocument,
+} from "@/lib/plans/preset-document";
 import { addWall } from "@/lib/plans/partition-walls";
 import { addRoomInside, roomWallsOnFloor } from "@/lib/plans/room-walls";
 
 function sizeBoard() {
   const svg = document.querySelector('svg[role="group"]') as SVGSVGElement;
   svg.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 600, height: 600, right: 600, bottom: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
-  const [vx, vy, vw, vh] = svg.getAttribute("viewBox")!.split(/\s+/).map(Number);
+    ({
+      left: 0,
+      top: 0,
+      width: 600,
+      height: 600,
+      right: 600,
+      bottom: 600,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  const [vx, vy, vw, vh] = svg
+    .getAttribute("viewBox")!
+    .split(/\s+/)
+    .map(Number);
   const scale = Math.max(vw / 600, vh / 600);
   const offsetX = (600 - vw / scale) / 2;
   const offsetY = (600 - vh / scale) / 2;
@@ -28,8 +45,19 @@ function sizeBoard() {
 describe("nested room layering and separated tap gestures", () => {
   it("keeps a nested inner room drawn on top even when the outer room is selected", () => {
     let doc = emptyPreset("Nested");
-    doc = addRoom(doc, { id: "outer", name: "Master", spaceType: "bedroom", x: 0, y: 0, w: 6, h: 5 });
-    doc = addRoomInside(doc, "outer", { id: "inner", spaceType: "bathroom" }).document;
+    doc = addRoom(doc, {
+      id: "outer",
+      name: "Master",
+      spaceType: "bedroom",
+      x: 0,
+      y: 0,
+      w: 6,
+      h: 5,
+    });
+    doc = addRoomInside(doc, "outer", {
+      id: "inner",
+      spaceType: "bathroom",
+    }).document;
 
     render(
       <PresetCanvas
@@ -50,8 +78,24 @@ describe("nested room layering and separated tap gestures", () => {
 
   it("double-clicking a shared room wall edits that wall and never carries the room", () => {
     let doc = emptyPreset("Shared");
-    doc = addRoom(doc, { id: "a", name: "Living", spaceType: "living", x: 0, y: 0, w: 4, h: 4 });
-    doc = addRoom(doc, { id: "b", name: "Dining", spaceType: "dining", x: 4, y: 0, w: 4, h: 4 });
+    doc = addRoom(doc, {
+      id: "a",
+      name: "Living",
+      spaceType: "living_room",
+      x: 0,
+      y: 0,
+      w: 4,
+      h: 4,
+    });
+    doc = addRoom(doc, {
+      id: "b",
+      name: "Dining",
+      spaceType: "dining",
+      x: 4,
+      y: 0,
+      w: 4,
+      h: 4,
+    });
     const shared = roomWallsOnFloor(doc, 0)[0];
     const onSelectRoomWall = vi.fn();
 
@@ -72,12 +116,24 @@ describe("nested room layering and separated tap gestures", () => {
     const hit = document.querySelector("[data-room-wall-hit]")!;
     fireEvent.doubleClick(hit);
     expect(onSelectRoomWall).toHaveBeenCalledWith(shared.key);
-    expect(document.querySelector('svg[role="group"]')?.getAttribute("data-carrying")).toBeNull();
+    expect(
+      document
+        .querySelector('svg[role="group"]')
+        ?.getAttribute("data-carrying"),
+    ).toBeNull();
   });
 
   it("double-clicking a partition wall selects it for editing and never carries any room", () => {
     let doc = emptyPreset("Partition");
-    doc = addRoom(doc, { id: "a", name: "Room", spaceType: "bedroom", x: 0, y: 0, w: 5, h: 4 });
+    doc = addRoom(doc, {
+      id: "a",
+      name: "Room",
+      spaceType: "bedroom",
+      x: 0,
+      y: 0,
+      w: 5,
+      h: 4,
+    });
     doc = addWall(doc, { x: 1, y: 2 }, { x: 4, y: 2 });
     const wall = doc.partitions![0];
     const onSelectWall = vi.fn();
@@ -99,7 +155,11 @@ describe("nested room layering and separated tap gestures", () => {
     const hit = document.querySelector(`[data-wall-id="${wall.id}"] line`)!;
     fireEvent.doubleClick(hit);
     expect(onSelectWall).toHaveBeenCalledWith(wall.id);
-    expect(document.querySelector('svg[role="group"]')?.getAttribute("data-carrying")).toBeNull();
+    expect(
+      document
+        .querySelector('svg[role="group"]')
+        ?.getAttribute("data-carrying"),
+    ).toBeNull();
   });
 });
 
@@ -140,7 +200,9 @@ describe("RoomWallPanel add-inside & mark-span controls", () => {
     fireEvent.click(screen.getByTestId("add-room-inside"));
 
     // Shared wall buttons appear immediately after adding a nested room.
-    const wallButtons = document.querySelectorAll('ul[aria-label="Room walls"] button');
+    const wallButtons = document.querySelectorAll(
+      'ul[aria-label="Room walls"] button',
+    );
     expect(wallButtons.length).toBeGreaterThanOrEqual(2);
     fireEvent.click(wallButtons[0]);
 

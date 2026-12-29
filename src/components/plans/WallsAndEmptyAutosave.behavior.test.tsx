@@ -59,10 +59,14 @@ describe("empty board auto-save in Plan Studio", () => {
     });
     const beforeRaw = window.localStorage.getItem(AUTOSAVE_STORAGE_KEY);
     expect(beforeRaw).not.toBeNull();
-    expect(JSON.parse(beforeRaw!).document.rooms.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.parse(beforeRaw!).document.rooms.length).toBeGreaterThanOrEqual(
+      1,
+    );
 
     // Delete the room so the board is empty.
-    const deleteBtn = screen.getByRole("button", { name: /Remove room|Delete room|Remove/i });
+    const deleteBtn = screen.getByRole("button", {
+      name: /Remove room|Delete room|Remove/i,
+    });
     fireEvent.click(deleteBtn);
     act(() => {
       vi.advanceTimersByTime(450);
@@ -95,7 +99,7 @@ describe("walls along rooms persist visually and standalone walls are editable a
     doc = addRoom(doc, {
       id: "r1",
       name: "Living",
-      spaceType: "living",
+      spaceType: "living_room",
       x: 0,
       y: 0,
       w: 6,
@@ -118,7 +122,9 @@ describe("walls along rooms persist visually and standalone walls are editable a
         onMoveSegment={() => {}}
       />,
     );
-    expect(document.querySelectorAll(`[data-wall-id="${wallId}"] [data-wall-run]`)).toHaveLength(1);
+    expect(
+      document.querySelectorAll(`[data-wall-id="${wallId}"] [data-wall-run]`),
+    ).toHaveLength(1);
 
     // User taps another part of the board: wall is deselected, MUST remain visible.
     rerender(
@@ -140,7 +146,9 @@ describe("walls along rooms persist visually and standalone walls are editable a
     expect(sharedRun).not.toBeNull();
 
     // Clicking the wall's hit line selects it again for editing.
-    const hit = document.querySelector(`[data-wall-id="${wallId}"] line[stroke="transparent"]`)!;
+    const hit = document.querySelector(
+      `[data-wall-id="${wallId}"] line[stroke="transparent"]`,
+    )!;
     fireEvent.click(hit);
     expect(onSelectWall).toHaveBeenCalledWith(wallId);
   });
@@ -155,16 +163,20 @@ describe("walls along rooms persist visually and standalone walls are editable a
         <LiveCostSection
           cost={cost}
           document={doc}
-          market={{
-            marketCode: "NG",
-            currencyCode: "NGN",
-            countryName: "Nigeria",
-          } as never}
+          market={
+            {
+              marketCode: "NG",
+              currencyCode: "NGN",
+              countryName: "Nigeria",
+            } as never
+          }
           marketCode="NG"
         />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("studio-cost-total").textContent).not.toBe("Not priced");
+    expect(screen.getByTestId("studio-cost-total").textContent).not.toBe(
+      "Not priced",
+    );
     expect(screen.getByText(/standalone wall works/i)).toBeInTheDocument();
   });
 });

@@ -11,12 +11,16 @@ import {
   nextRulerUnit,
   sameBoardViewport,
 } from "../board-grid-ruler";
-import type { PresetRoom, PresetWall } from "../preset-document";
+import type { PresetRoom } from "../preset-document";
+import type { PresetWall } from "../partition-walls";
 
 const room = (overrides: Partial<PresetRoom>): PresetRoom => ({
   id: "r1",
   name: "Room",
-  type: "bedroom",
+  spaceType: "bedroom",
+  ceilingM: 3,
+  doors: 0,
+  windows: 0,
   x: 0,
   y: 0,
   w: 4,
@@ -30,7 +34,7 @@ describe("computeDrawingBounds", () => {
   });
 
   it("includes rotated rooms, standalone walls, curved wall sagitta, and rotated furniture", () => {
-    const rooms = [room({ x: 2, y: 3, w: 4, h: 2, rotation: 90 })];
+    const rooms = [room({ x: 2, y: 3, w: 4, h: 2, rotationDeg: 90 })];
     const walls: PresetWall[] = [
       {
         id: "w1",
@@ -197,13 +201,23 @@ describe("graphGridForUnit, ruler ticks, and unit formatting", () => {
     expect(formatRulerLabel(-0, "m", 2)).toBe("0");
     expect(formatRulerLabel(2, "cm", 2)).toBe("200");
     expect(formatRulerLabel(2.5, "mm", 0.5)).toBe("2500");
-    expect(formatRulerLabel(10 / METRES_TO_FEET, "ft", 5 * FEET_TO_METRES)).toBe("10");
+    expect(
+      formatRulerLabel(10 / METRES_TO_FEET, "ft", 5 * FEET_TO_METRES),
+    ).toBe("10");
   });
 
   it("compares viewport info numerically to avoid redundant re-renders", () => {
     const base = {
       view: { x: -2.4, y: -2.4, w: 10.8, h: 10.8 },
-      visibleRect: { x: -4, y: -2.4, w: 14, h: 10.8, scale: 0.02, offsetX: 0, offsetY: 0 },
+      visibleRect: {
+        x: -4,
+        y: -2.4,
+        w: 14,
+        h: 10.8,
+        scale: 0.02,
+        offsetX: 0,
+        offsetY: 0,
+      },
       boardWidth: 700,
       boardHeight: 540,
       svgOffsetTop: 0,
