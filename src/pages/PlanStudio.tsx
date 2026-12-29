@@ -357,6 +357,7 @@ import {
   buildParametricRoof,
   roofSettingsOf,
 } from "@/lib/plans/roof-parametric";
+import { withMarketDefaults } from "@/lib/plans/market-drawing-defaults";
 import RoofStudioPanel from "@/components/plans/RoofStudioPanel";
 import { fill } from "@/lib/diaspora/display";
 import { StudioStatusBar } from "@/components/plans/studio/StudioStatusBar";
@@ -422,9 +423,33 @@ export default function PlanStudio() {
       action: HistoryAction<PresetDocument>,
     ) => StudioHistory<PresetDocument>,
     undefined,
-    () => createHistory<PresetDocument>(emptyPreset()),
+    () =>
+      createHistory<PresetDocument>(
+        withMarketDefaults(
+          emptyPreset("Untitled plan", marketCode),
+          marketCode,
+        ),
+      ),
   );
   const document = history.present;
+  // The market is often known only after the first paint (a saved setting or
+  // the visitor's location). A board nobody has drawn on yet takes it on, so a
+  // US visitor's blank drawing is a US building, not the first market guessed.
+  useEffect(() => {
+    if (history.past.length > 0 || history.future.length > 0) return;
+    if (document.rooms.length > 0) return;
+    if ((document.marketCode || "") === marketCode) return;
+    dispatchHistory({
+      type: "replace",
+      value: withMarketDefaults(
+        {
+          ...emptyPreset(document.name || "Untitled plan", marketCode),
+          id: document.id,
+        },
+        marketCode,
+      ),
+    });
+  }, [marketCode, document, history.past.length, history.future.length]);
   const canUndo = history.past.length > 0;
   const canRedo = history.future.length > 0;
   const nextUndo = undoLabel(history);
@@ -593,7 +618,10 @@ export default function PlanStudio() {
   });
   useEffect(() => {
     try {
-      window.localStorage.setItem("frelux.plan-studio.magnet", magnet ? "1" : "0");
+      window.localStorage.setItem(
+        "frelux.plan-studio.magnet",
+        magnet ? "1" : "0",
+      );
     } catch {
       // Ignore storage denial.
     }
@@ -602,14 +630,19 @@ export default function PlanStudio() {
   // room's size. "Room sizes" writes every size and wall length again.
   const [roomSizes, setRoomSizes] = useState(() => {
     try {
-      return window.localStorage.getItem("frelux.plan-studio.room-sizes") === "1";
+      return (
+        window.localStorage.getItem("frelux.plan-studio.room-sizes") === "1"
+      );
     } catch {
       return false;
     }
   });
   useEffect(() => {
     try {
-      window.localStorage.setItem("frelux.plan-studio.room-sizes", roomSizes ? "1" : "0");
+      window.localStorage.setItem(
+        "frelux.plan-studio.room-sizes",
+        roomSizes ? "1" : "0",
+      );
     } catch {
       // Ignore storage denial.
     }
@@ -758,7 +791,7 @@ export default function PlanStudio() {
     (next: PresetDocument, label = "open plan") => {
       drawingGeneration.current += 1;
       setAccountPresetId(null);
-      commit(next, undefined, label);
+      commit(withMarketDefaults(next, marketCode), undefined, label);
       setSelectedId(null);
       setSelectedOpeningId(null);
       setSelectedWallId(null);
@@ -766,7 +799,7 @@ export default function PlanStudio() {
       setSelectedFurnitureId(null);
       setFloor(0);
     },
-    [commit],
+    [commit, marketCode],
   );
 
   const dragLabel = useRef("drag");
@@ -838,11 +871,14 @@ export default function PlanStudio() {
     // back for the whole visit.
     const draft = planStudio.autosaveEnabled ? readAutosaveDraft() : null;
     if (draft) {
-      const json = serializePreset(draft.document);
+      // The board fills a draft's missing walls and roof from its market on
+      // load, so wait for that filled drawing, not the raw one, before saving.
+      const restored = withMarketDefaults(draft.document, marketCode);
+      const json = serializePreset(restored);
       lastAutosavedRef.current = { json, floor: draft.floor };
       awaitingRestoreRef.current = json;
       hasEditedDraftRef.current = true;
-      loadDrawing(draft.document, "restore draft");
+      loadDrawing(restored, "restore draft");
       if (draft.floor > 0) setFloor(draft.floor);
       setAutosaveState({ kind: "saved", savedAt: draft.savedAt });
       const when = formatAutosaveTime(draft.savedAt);
@@ -858,7 +894,7 @@ export default function PlanStudio() {
       );
     }
     skipInitialAutosaveRef.current = false;
-  }, [loadDrawing, planStudio.autosaveEnabled]);
+  }, [loadDrawing, marketCode, planStudio.autosaveEnabled]);
 
   // Automatically save changes to this browser as the user draws, debounced
   // during edits so dragging stays smooth, and flush immediately on exit or
@@ -1240,8 +1276,15 @@ export default function PlanStudio() {
   const unitLabel = inputUnitLabel(unitSystem);
   const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() => {
     try {
-      const stored = window.localStorage.getItem("frelux.plan-studio.ruler-unit");
-      if (stored === "m" || stored === "cm" || stored === "mm" || stored === "ft") {
+      const stored = window.localStorage.getItem(
+        "frelux.plan-studio.ruler-unit",
+      );
+      if (
+        stored === "m" ||
+        stored === "cm" ||
+        stored === "mm" ||
+        stored === "ft"
+      ) {
         return stored;
       }
     } catch {
@@ -1884,7 +1927,14 @@ export default function PlanStudio() {
       awaitingRestoreRef.current = null;
       setAutosaveState({ kind: "idle", savedAt: "" });
       setAccountPresetId(null);
-      commit(emptyPreset("Untitled plan", marketCode), undefined, label);
+      commit(
+        withMarketDefaults(
+          emptyPreset("Untitled plan", marketCode),
+          marketCode,
+        ),
+        undefined,
+        label,
+      );
       clearAllSelections();
       setFloor(0);
       setStatus(message);
@@ -2098,13 +2148,13 @@ export default function PlanStudio() {
     workspace: boardView.workspace,
     hasSelection: Boolean(
       selectedId ||
-        selectedOpeningId ||
-        selectedWallId ||
-        selectedWallOpeningId ||
-        selectedRoomWallKey ||
-        selectedSegmentIndex !== null ||
-        selectedFurnitureId ||
-        drawingWall,
+      selectedOpeningId ||
+      selectedWallId ||
+      selectedWallOpeningId ||
+      selectedRoomWallKey ||
+      selectedSegmentIndex !== null ||
+      selectedFurnitureId ||
+      drawingWall,
     ),
   };
   useEffect(() => {
@@ -4325,16 +4375,16 @@ export default function PlanStudio() {
                               }
                             >
                               <PresetShell3D
-                              document={document}
-                              marketCode={marketCode}
-                              className="mt-3"
-                              onRoofChange={(roof) =>
-                                commit(
-                                  (current) => ({ ...current, roof }),
-                                  "roof",
-                                  "change the roof",
-                                )
-                              }
+                                document={document}
+                                marketCode={marketCode}
+                                className="mt-3"
+                                onRoofChange={(roof) =>
+                                  commit(
+                                    (current) => ({ ...current, roof }),
+                                    "roof",
+                                    "change the roof",
+                                  )
+                                }
                               />
                             </LazySuspense>
                           </StudioErrorBoundary>
@@ -4371,18 +4421,18 @@ export default function PlanStudio() {
                         {showRoofCard && (
                           <StudioErrorBoundary label="Roof studio">
                             <RoofStudioPanel
-                            document={document}
-                            marketCode={marketCode}
-                            generated={generatedRoof ?? undefined}
-                            showPlan={showRoofPlan}
-                            onShowPlanChange={setShowRoofPlan}
-                            onRoofChange={(roof) =>
-                              commit(
-                                (current) => ({ ...current, roof }),
-                                "roof",
-                                "change the roof",
-                              )
-                            }
+                              document={document}
+                              marketCode={marketCode}
+                              generated={generatedRoof ?? undefined}
+                              showPlan={showRoofPlan}
+                              onShowPlanChange={setShowRoofPlan}
+                              onRoofChange={(roof) =>
+                                commit(
+                                  (current) => ({ ...current, roof }),
+                                  "roof",
+                                  "change the roof",
+                                )
+                              }
                             />
                           </StudioErrorBoundary>
                         )}
@@ -4712,6 +4762,7 @@ export default function PlanStudio() {
                       unitLabel={unitLabel}
                       unitSystem={unitSystem}
                       walls={walls}
+                      marketCode={marketCode}
                     />
                   </InspectorGroup>
                 </HeldWhileDragging>

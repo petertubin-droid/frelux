@@ -11,13 +11,16 @@ import {
 import { lengthReadout } from "@/components/plans/studio/studio-helpers";
 import {
   DEFAULT_SETBACKS,
-  WALL_PRESETS,
   type PresetDocument,
   type PresetPlot,
   type PlotPreset,
   type PresetWalls,
 } from "@/lib/plans/preset-document";
 import { type BoardView } from "@/lib/plans/use-board-view";
+import {
+  marketWallsFor,
+  wallThicknessOptions,
+} from "@/lib/plans/market-drawing-defaults";
 
 export interface PlotSectionProps {
   boardView: BoardView;
@@ -41,6 +44,8 @@ export interface PlotSectionProps {
   unitLabel: "m" | "ft";
   unitSystem: UnitSystem;
   walls: PresetWalls;
+  /** The visitor's market; the drawing's own market wins when it has one. */
+  marketCode?: string;
 }
 
 export function PlotSection({
@@ -56,7 +61,20 @@ export function PlotSection({
   unitLabel,
   unitSystem,
   walls,
+  marketCode,
 }: PlotSectionProps) {
+  const wallMarket = document.marketCode || marketCode || "NG";
+  const externalOptions = wallThicknessOptions(
+    wallMarket,
+    "external",
+    walls.externalThicknessMm,
+  );
+  const internalOptions = wallThicknessOptions(
+    wallMarket,
+    "internal",
+    walls.internalThicknessMm,
+  );
+  const localWalls = marketWallsFor(wallMarket);
   return (
     <section
       id="studio-plot"
@@ -202,13 +220,11 @@ export function PlotSection({
               }
               className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
             >
-              {WALL_PRESETS.filter((preset) => preset.key !== "5inch").map(
-                (preset) => (
-                  <option key={preset.key} value={preset.thicknessMm}>
-                    {preset.label}
-                  </option>
-                ),
-              )}
+              {externalOptions.map((preset) => (
+                <option key={preset.key} value={preset.thicknessMm}>
+                  {preset.label}
+                </option>
+              ))}
             </select>
           </label>
           <label className="block">
@@ -226,20 +242,19 @@ export function PlotSection({
               }
               className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
             >
-              {WALL_PRESETS.filter((preset) => preset.key !== "9inch").map(
-                (preset) => (
-                  <option key={preset.key} value={preset.thicknessMm}>
-                    {preset.label}
-                  </option>
-                ),
-              )}
+              {internalOptions.map((preset) => (
+                <option key={preset.key} value={preset.thicknessMm}>
+                  {preset.label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Defaults are a 225 mm (9 inch) outer wall and 150 mm (6 inch)
-          partitions. The block count follows the thickness you choose and
-          assumes a masonry building.
+          New drawings start with this market&apos;s usual walls: a{" "}
+          {localWalls.externalThicknessMm} mm outer wall and{" "}
+          {localWalls.internalThicknessMm} mm partitions. The block count
+          follows the thickness you choose and assumes a masonry building.
         </p>
       </div>
     </section>

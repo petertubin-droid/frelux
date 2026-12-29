@@ -180,14 +180,19 @@ export default function RoofStudioPanel({
     "ridge-beam": t("Ridge beam"),
     "wall-plate": t("Wall plate"),
   };
-  const materialLabel = t(
-    ROOF_MATERIAL_OPTIONS.find((option) => option.key === roof.material)
-      ?.label ?? ROOF_MATERIAL_OPTIONS[0].label,
-  );
+  const materialOption =
+    ROOF_MATERIAL_OPTIONS.find((option) => option.key === roof.material) ??
+    ROOF_MATERIAL_OPTIONS[0];
+  const materialLabel = t(materialOption.label);
+  // What one piece of this covering is called: sheets of longspan, tiles,
+  // bundles of shingles or slates. The take-off and the roof plan say the same.
+  const coveringNoun =
+    materialOption.noun ??
+    (materialOption.key.startsWith("longspan") ? "sheets" : "tiles");
   const labelOf = (line: (typeof takeoff.lines)[number]): string => {
     if (line.key === "covering") {
       if (line.unit !== "no") return materialLabel;
-      return `${materialLabel}, ${/tiles$/.test(line.label) ? t("tiles") : t("sheets")}`;
+      return `${materialLabel}, ${t(coveringNoun)}`;
     }
     if (line.key === "gable-infill")
       return roof.style === "mono"
@@ -201,6 +206,8 @@ export default function RoofStudioPanel({
   const summary = describeRoof(
     generated,
     takeoff.lines.find((line) => line.key === "covering")?.quantity ?? null,
+    undefined,
+    coveringNoun,
   );
 
   return (

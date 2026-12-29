@@ -259,6 +259,7 @@ export function describeRoof(
   roof: ParametricRoof,
   sheetCount: number | null,
   styleLabel = STYLE_LABEL.get(roof.settings.style) ?? "Roof",
+  coveringNoun: string = "sheets",
 ): string {
   if (!roof.ok) return roof.errors.join(" ");
   const ridges = roof.creases.filter(
@@ -283,7 +284,9 @@ export function describeRoof(
     );
   }
   if (sheetCount !== null)
-    parts.push(`It needs ${sheetCount} sheets of covering with waste allowed.`);
+    parts.push(
+      `It needs ${sheetCount} ${coveringNoun} of covering with waste allowed.`,
+    );
   if (roof.infills.length > 0)
     parts.push(
       `${roof.infills.length} vertical face${roof.infills.length === 1 ? "" : "s"} fills the roof to the wall line.`,

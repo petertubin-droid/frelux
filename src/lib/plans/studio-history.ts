@@ -51,7 +51,12 @@ export type HistoryAction<T> =
   /** A drag let go without an edit: the plan goes back to its pickup state. */
   | { type: "cancelLive" }
   | { type: "undo" }
-  | { type: "redo" };
+  | { type: "redo" }
+  /**
+   * Swap the present for another without an undo step: a blank board taking
+   * on the visitor's market once it is known is not an edit to take back.
+   */
+  | { type: "replace"; value: T };
 
 export function createHistory<T>(present: T): StudioHistory<T> {
   return {
@@ -102,6 +107,10 @@ export function historyReducer<T>(
         lastAt: now,
       };
     }
+    case "replace":
+      return action.value === state.present
+        ? state
+        : { ...state, present: action.value };
     case "beginLive":
       return { ...state, live: true, liveBase: null, lastKey: null };
     case "live": {

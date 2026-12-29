@@ -180,7 +180,7 @@ describe("the four roof settings", () => {
     });
   });
 
-  it("offers the four styles and the four materials the brief asks for", () => {
+  it("offers the four styles and the materials of every market", () => {
     renderPanel(drawing());
     const styles = within(screen.getByLabelText("Roof style")).getAllByRole(
       "option",
@@ -194,7 +194,15 @@ describe("the four roof settings", () => {
     const materials = within(
       screen.getByLabelText("Roofing material"),
     ).getAllByRole("option");
-    expect(materials).toHaveLength(4);
+    expect(materials.map((option) => option.textContent)).toEqual([
+      "Longspan aluminium 0.45 mm",
+      "Longspan aluminium 0.55 mm",
+      "Stone-coated steel tiles",
+      "Asphalt shingles",
+      "Concrete interlocking tiles",
+      "Natural slate",
+      "Concrete slab",
+    ]);
   });
 });
 

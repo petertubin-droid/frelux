@@ -8,6 +8,7 @@
  * safely to `null` rather than crashing the editor.
  */
 
+import { marketRoofFor } from "./market-drawing-defaults";
 import {
   emptyPreset,
   parsePreset,
@@ -31,12 +32,28 @@ export interface AutosaveDraft {
  * refresh. An untouched blank board stays empty so opening a fresh studio
  * never announces a bogus recovered draft.
  */
+function isMarketDefaultRoof(doc: PresetDocument): boolean {
+  const roof = doc.roof as Record<string, unknown> | undefined;
+  if (!roof) return true;
+  const expected = marketRoofFor(doc.marketCode) as unknown as Record<
+    string,
+    unknown
+  >;
+  const keys = new Set([...Object.keys(roof), ...Object.keys(expected)]);
+  for (const key of keys) {
+    if (roof[key] !== undefined && roof[key] !== expected[key]) return false;
+  }
+  return true;
+}
+
 export function isMeaningfulDraft(doc: PresetDocument): boolean {
   if ((doc.rooms?.length ?? 0) > 0) return true;
   if ((doc.partitions?.length ?? 0) > 0) return true;
   if ((doc.furniture?.length ?? 0) > 0) return true;
   if (doc.plot != null) return true;
-  if (doc.roof != null) return true;
+  // A blank board starts with its market's usual roof; only a roof the
+  // visitor changed from that default is work worth keeping.
+  if (doc.roof != null && !isMarketDefaultRoof(doc)) return true;
   const blankName = emptyPreset().name;
   const name = (doc.name ?? "").trim();
   if (name && name !== blankName && name !== "Untitled plan") return true;
@@ -108,7 +125,8 @@ export function writeAutosaveDraft(
 ): AutosaveWriteResult {
   const savedAt = now.toISOString();
   if (typeof window === "undefined") return { ok: false, savedAt };
-  const allowEmpty = options.allowEmpty === true || !isMeaningfulDraft(document);
+  const allowEmpty =
+    options.allowEmpty === true || !isMeaningfulDraft(document);
   try {
     const payload = JSON.stringify({
       version: 1,

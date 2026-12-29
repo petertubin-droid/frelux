@@ -45,7 +45,13 @@ import {
 export type ParamRoofStyle = "hip" | "gable" | "mono" | "flat";
 
 export type RoofMaterialKey =
-  "longspan-045" | "longspan-055" | "stone-coated" | "concrete-slab";
+  | "longspan-045"
+  | "longspan-055"
+  | "stone-coated"
+  | "asphalt-shingle"
+  | "concrete-tile"
+  | "natural-slate"
+  | "concrete-slab";
 
 export interface RoofSettings {
   style: ParamRoofStyle;
@@ -101,6 +107,8 @@ export const ROOF_MATERIAL_OPTIONS: readonly {
    * already taken off: a 0.9 m sheet covers 0.762 m over 3.6 m.
    */
   coverageM2: number | null;
+  /** What one piece is called in the take-off: sheets, tiles or bundles. */
+  noun?: "sheets" | "tiles" | "bundles" | "slates";
 }[] = [
   {
     key: "longspan-045",
@@ -116,6 +124,29 @@ export const ROOF_MATERIAL_OPTIONS: readonly {
     key: "stone-coated",
     label: "Stone-coated steel tiles",
     coverageM2: 0.44,
+  },
+  {
+    // A bundle of three-tab or architectural shingles covers a third of a
+    // 100 sq ft roofing square: 33.3 sq ft, 3.1 m².
+    key: "asphalt-shingle",
+    label: "Asphalt shingles",
+    coverageM2: 3.1,
+    noun: "bundles",
+  },
+  {
+    // An interlocking concrete tile laid at its standard gauge: about ten a
+    // square metre (420 x 330 mm, 0.099 m² covered).
+    key: "concrete-tile",
+    label: "Concrete interlocking tiles",
+    coverageM2: 0.099,
+    noun: "tiles",
+  },
+  {
+    // A 500 x 250 mm natural slate at a 100 mm headlap: 20 a square metre.
+    key: "natural-slate",
+    label: "Natural slate",
+    coverageM2: 0.05,
+    noun: "slates",
   },
   { key: "concrete-slab", label: "Concrete slab", coverageM2: null },
 ];

@@ -190,7 +190,7 @@ export function roofTakeoff(
     // different product at a different price, so it is counted, not costed
     // at the sheet's rate.
     const longspan = material.key.startsWith("longspan");
-    const noun = longspan ? "sheets" : "tiles";
+    const noun = material.noun ?? (longspan ? "sheets" : "tiles");
     push(
       "covering",
       `${material.label}, ${noun}`,
