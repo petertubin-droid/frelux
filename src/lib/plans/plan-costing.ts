@@ -123,8 +123,9 @@ export function planEngineInput(
   const namedBlock = `${blockInches}inch`;
   const roofPatch: Partial<BuildToRoofInput> = {};
   if (document.roof) {
-    const roofSettings = roofSettingsOf(roofOf(document));
-    if (roofSettings.style === "flat" || roofSettings.style === "none") {
+    const storedRoof = roofOf(document);
+    const roofSettings = roofSettingsOf(storedRoof);
+    if (storedRoof.style === "none" || roofSettings.style === "flat") {
       roofPatch.roof_type = "flat";
       roofPatch.roof_pitch_degrees = 0;
     } else if (roofSettings.style === "mono") {
@@ -529,7 +530,7 @@ export function planCostDetailed(
       const baseStageMap = new Map(
         (withoutWalls.stages ?? []).map((stage) => [stage.stage, stage.stage_total]),
       );
-      const stageBreakdown = (withWalls.stages ?? [])
+      const stageBreakdown: PlanCost["stageBreakdown"] = (withWalls.stages ?? [])
         .map((stage) => ({
           stage: stage.stage,
           label: stage.stage_label,
@@ -627,7 +628,7 @@ export function planCostDetailed(
       : null;
     const bay = bayWorks(document, input);
     const bayShown = bay.bays > 0 ? bay : null;
-    const stageBreakdown = (result.stages ?? [])
+    const stageBreakdown: PlanCost["stageBreakdown"] = (result.stages ?? [])
       .map((stage) => ({
         stage: stage.stage,
         label: stage.stage_label,

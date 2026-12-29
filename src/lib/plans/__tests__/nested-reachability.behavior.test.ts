@@ -3,10 +3,11 @@ import {
   addRoom,
   emptyPreset,
   validatePreset,
+  type PresetOpening,
 } from "@/lib/plans/preset-document";
 
 function nestedPlan(
-  innerPatch: { doors?: number; openings?: NonNullable<Parameters<typeof addRoom>[1]["openings"]> } = {},
+  innerPatch: { doors?: number; openings?: PresetOpening[] } = {},
 ) {
   let doc = emptyPreset("Nested reachability", "GB");
   doc = addRoom(doc, {
@@ -53,10 +54,10 @@ describe("nested room reachability warning (nested-no-door)", () => {
         {
           id: "w1",
           wall: "north",
-          offsetM: 0.4,
-          widthM: 0.8,
-          heightM: 1.0,
-          sillM: 1.0,
+          offsetMm: 400,
+          widthMm: 800,
+          heightMm: 1000,
+          count: 1,
           category: "window",
           label: "Window",
         },
@@ -84,11 +85,11 @@ describe("nested room reachability warning (nested-no-door)", () => {
         {
           id: "d1",
           wall: "east",
-          offsetM: 0.5,
-          widthM: 0.8,
-          heightM: 2.0,
-          sillM: 0,
-          category: "door",
+          offsetMm: 500,
+          widthMm: 800,
+          heightMm: 2000,
+          count: 1,
+          category: "internal_door",
           label: "Door",
         },
       ],

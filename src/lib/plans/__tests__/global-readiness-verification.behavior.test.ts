@@ -53,6 +53,8 @@ describe("global readiness and mathematical verification", () => {
                 wall: c.wall,
                 offsetMm,
                 widthMm: 2000,
+                heightMm: 1500,
+                count: 1,
                 style: "bay",
               },
             ],
@@ -186,16 +188,16 @@ describe("global readiness and mathematical verification", () => {
 
   it("preserves mono_pitch, gable, hip, and flat styles in planRoofInput", () => {
     expect(
-      planRoofInput({ roofStyle: "hip", roof: { style: "mono", pitchDeg: 18 } } as Parameters<typeof planRoofInput>[0]),
+      planRoofInput({ roofStyle: "hip", roof: { style: "mono", pitchDeg: 18 } } as unknown as Parameters<typeof planRoofInput>[0]),
     ).toEqual({ roofType: "mono_pitch", pitchDeg: 18 });
     expect(
-      planRoofInput({ roofStyle: "hip", roof: { style: "gable", pitchDeg: 32 } } as Parameters<typeof planRoofInput>[0]),
+      planRoofInput({ roofStyle: "hip", roof: { style: "gable", pitchDeg: 32 } } as unknown as Parameters<typeof planRoofInput>[0]),
     ).toEqual({ roofType: "gable", pitchDeg: 32 });
     expect(
-      planRoofInput({ roofStyle: "hip", roof: { style: "flat", pitchDeg: 25 } } as Parameters<typeof planRoofInput>[0]),
+      planRoofInput({ roofStyle: "hip", roof: { style: "flat", pitchDeg: 25 } } as unknown as Parameters<typeof planRoofInput>[0]),
     ).toEqual({ roofType: "flat", pitchDeg: 0 });
     expect(
-      planRoofInput({ roofStyle: "gable", roof: { style: "none", pitchDeg: 25 } } as Parameters<typeof planRoofInput>[0]),
+      planRoofInput({ roofStyle: "gable", roof: { style: "none", pitchDeg: 25 } } as unknown as Parameters<typeof planRoofInput>[0]),
     ).toEqual({ roofType: "flat", pitchDeg: 0 });
   });
 });

@@ -11,19 +11,16 @@ import { planSheet } from "../plan-sheet";
 import { studioBays, studioDrawingSummary } from "../studio-drawing";
 import { planRoofInput } from "../plan-handoff";
 import { formatRulerLabel } from "../board-grid-ruler";
-import type { PresetDocument, PresetWall } from "../preset-document";
+import { emptyPreset, type PresetDocument } from "../preset-document";
+import type { PresetWall } from "../partition-walls";
 
 const baseDoc = (overrides: Partial<PresetDocument> = {}): PresetDocument => ({
+  ...emptyPreset("Batch 1 Test House", "NG"),
   id: "batch1-test",
-  name: "Batch 1 Test House",
-  storey: "bungalow",
-  floors: 1,
-  wallHeightM: 3,
   rooms: [
     { id: "r1", name: "Living", spaceType: "living_room", x: 0, y: 0, w: 6, h: 4, ceilingM: 3, doors: 0, windows: 0 },
   ],
   partitions: [],
-  openings: [],
   furniture: [],
   ...overrides,
 });
@@ -180,7 +177,7 @@ describe("studioBays rotation, planRoofInput custom pitch, and ruler formatting"
           windows: 0,
           rotationDeg: 90,
           openings: [
-            { id: "bay1", category: "window", wall: "south", offsetMm: 2000, widthMm: 2000, style: "bay" },
+            { id: "bay1", category: "window", wall: "south", offsetMm: 2000, widthMm: 2000, heightMm: 1500, count: 1, style: "bay" },
           ],
         },
       ],
@@ -196,7 +193,7 @@ describe("studioBays rotation, planRoofInput custom pitch, and ruler formatting"
     const out = planRoofInput({
       roofStyle: "hip",
       roof: { style: "mono", pitchDeg: 14 },
-    } as Parameters<typeof planRoofInput>[0]);
+    } as unknown as Parameters<typeof planRoofInput>[0]);
     expect(out).toEqual({ roofType: "mono_pitch", pitchDeg: 14 });
     expect(formatRulerLabel(-0, "m", 2)).toBe("0");
   });
