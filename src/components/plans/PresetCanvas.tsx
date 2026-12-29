@@ -612,6 +612,15 @@ export function PresetCanvas({
    * The next board click after such a press does not deselect.
    */
   const pressEndedOnItem = useRef(false);
+  /**
+   * What the latest press landed on, when it was something on the board (a
+   * room, an opening, a wall). Because the board captures the pointer, a real
+   * browser sends the click, double click and triple click after the release
+   * to the <svg> rather than to that thing, so its own handlers never ran:
+   * double-clicking a room no longer opened its wall, and triple-clicking no
+   * longer picked it up. The board hands those clicks back to it.
+   */
+  const pressedItem = useRef<Element | null>(null);
 
   /**
    * The position loupe. A finger on a room hides the very spot it is being
@@ -1462,10 +1471,39 @@ export function PresetCanvas({
     };
   };
 
+  /** Hands a click the board's capture took to the thing that was pressed. */
+  const forwardToPressedItem = (native: MouseEvent) => {
+    const item = pressedItem.current;
+    const svg = svgRef.current;
+    if (!item || !svg || item === svg || !item.isConnected) return;
+    if (!svg.contains(item)) return;
+    item.dispatchEvent(
+      new MouseEvent(native.type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: native.clientX,
+        clientY: native.clientY,
+        screenX: native.screenX,
+        screenY: native.screenY,
+        detail: native.detail,
+        button: native.button,
+        buttons: native.buttons,
+        shiftKey: native.shiftKey,
+        ctrlKey: native.ctrlKey,
+        altKey: native.altKey,
+        metaKey: native.metaKey,
+      }),
+    );
+  };
+
   const onPointerDownCapture = (event: React.PointerEvent) => {
     // A new press starts fresh: a release the board never followed with a
     // click (a touch the browser kept) must not swallow this one's.
     pressEndedOnItem.current = false;
+    pressedItem.current =
+      event.target instanceof Element && event.target !== event.currentTarget
+        ? event.target
+        : null;
     if (carryRef.current) {
       // The press that puts a carried room down goes no further: it neither
       // chooses what is under it nor starts a drag.
@@ -3395,8 +3433,17 @@ export function PresetCanvas({
         onClick={(event) => {
           const afterItemPress = pressEndedOnItem.current;
           pressEndedOnItem.current = false;
-          if (afterItemPress) return;
+          if (afterItemPress) {
+            if (event.target === event.currentTarget) {
+              forwardToPressedItem(event.nativeEvent);
+            }
+            return;
+          }
           if (event.target === event.currentTarget) onSelect(null);
+        }}
+        onDoubleClick={(event) => {
+          if (event.target !== event.currentTarget) return;
+          forwardToPressedItem(event.nativeEvent);
         }}
       >
         <defs>

@@ -98,7 +98,7 @@ describe("the click that follows a press on the board", () => {
     // Chrome sends the click to the <svg> that held the capture.
     fireEvent.click(svg, toClient(7.5, 3.5));
     expect(chosen()).toBe("b");
-    expect(selections.at(-1)).toBe("b");
+    expect(selections[selections.length - 1]).toBe("b");
     expect(Number(kitchenRect().getAttribute("y"))).toBeGreaterThan(0.5);
   });
 
