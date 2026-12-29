@@ -133,7 +133,9 @@ export function roofTakeoff(
     basis: string,
     priceSlug?: string,
   ) => {
-    const rate = rates[key];
+    // A line is priced only from the book material it names: a rate keyed to
+    // the line without one would be a price for something else.
+    const rate = priceSlug ? rates[key] : undefined;
     const numericRate =
       typeof rate === "number" && Number.isFinite(rate) && rate > 0
         ? rate
@@ -183,25 +185,31 @@ export function roofTakeoff(
     );
   } else {
     const withWaste = roof.slopedAreaM2 * wasteFactor;
-    const sheets = Math.ceil(round(withWaste, 4) / material.coverageM2);
+    const pieces = Math.ceil(round(withWaste, 4) / material.coverageM2);
+    // The book's roofing sheet is a longspan sheet. A stone-coated tile is a
+    // different product at a different price, so it is counted, not costed
+    // at the sheet's rate.
+    const longspan = material.key.startsWith("longspan");
+    const noun = longspan ? "sheets" : "tiles";
     push(
       "covering",
-      `${material.label}, sheets`,
-      sheets,
+      `${material.label}, ${noun}`,
+      pieces,
       "no",
-      `${roof.slopedAreaM2.toFixed(2)} m² of slope × ${wasteFactor.toFixed(2)} waste = ${withWaste.toFixed(2)} m², ÷ ${material.coverageM2} m² a sheet = ${sheets} sheets`,
-      "roofing-sheet-per-piece",
+      `${roof.slopedAreaM2.toFixed(2)} m² of slope × ${wasteFactor.toFixed(2)} waste = ${withWaste.toFixed(2)} m², ÷ ${material.coverageM2} m² a ${noun.slice(0, -1)} = ${pieces} ${noun}`,
+      longspan ? "roofing-sheet-per-piece" : undefined,
     );
-    push(
-      "screws",
-      "Roofing screws",
-      sheets * SCREWS_PER_SHEET,
-      "no",
-      `${sheets} sheets × ${SCREWS_PER_SHEET} screws a sheet`,
-      "roofing-screws-per-piece",
-    );
+    if (longspan)
+      push(
+        "screws",
+        "Roofing screws",
+        pieces * SCREWS_PER_SHEET,
+        "no",
+        `${pieces} sheets × ${SCREWS_PER_SHEET} screws a sheet`,
+        "roofing-screws-per-piece",
+      );
     steps.push(
-      `Covering: the true sloped area is ${roof.slopedAreaM2.toFixed(2)} m², so ${sheets} sheets of ${material.label.toLowerCase()}.`,
+      `Covering: the true sloped area is ${roof.slopedAreaM2.toFixed(2)} m², so ${pieces} ${noun} of ${material.label.toLowerCase()}.`,
     );
   }
 
@@ -258,6 +266,7 @@ export function roofTakeoff(
       roof.eavesPerimeterM,
       "m",
       `${roof.eavesPerimeterM.toFixed(2)} m round the eaves, the same run as the fascia`,
+      "gutter-per-meter",
     );
     push(
       "downpipes",
@@ -265,6 +274,7 @@ export function roofTakeoff(
       Math.max(1, Math.ceil(roof.eavesPerimeterM / 12)),
       "no",
       `one downpipe per 12 m of eaves on ${roof.eavesPerimeterM.toFixed(2)} m`,
+      "downpipe-per-piece",
     );
   }
 
@@ -295,42 +305,42 @@ export function roofTakeoff(
     );
   }
 
+  // Trusses stand at a spacing across the whole building, and each tie beam
+  // spans the walls beneath it, so the tie beams add up to the floor area
+  // inside the wall line divided by the spacing: 40 m² at 600 mm is 66.7 m.
+  // That holds for every plan shape, and for the shorter trusses under a hip
+  // end, without choosing which way the trusses run.
   const trussSpacing = settings.trussSpacingMm / 1000;
-  const trusses =
-    roof.ridgeLengthM > 0
-      ? Math.ceil(round(roof.ridgeLengthM, 4) / trussSpacing) + 1
-      : 0;
-  const spanM =
-    roof.settings.style === "flat" || roof.settings.pitchDeg <= 0
-      ? 0
-      : 2 * (roof.riseM / Math.tan((roof.settings.pitchDeg * Math.PI) / 180));
-  if (trusses > 0 && spanM > 0) {
+  const sloped = roof.settings.style !== "flat" && roof.settings.pitchDeg > 0;
+  if (sloped && roof.wallAreaM2 > 0) {
+    const ties = roof.wallAreaM2 / trussSpacing;
     push(
       "tie-beams",
       "Tie beams",
-      trusses * spanM,
+      ties,
       "m",
-      `${trusses} trusses at ${settings.trussSpacingMm} mm along ${roof.ridgeLengthM.toFixed(2)} m of ridge, each spanning ${spanM.toFixed(2)} m`,
-      "timber-per-m",
-    );
-    push(
-      "ridge-beam",
-      "Ridge beam",
-      roof.ridgeLengthM,
-      "m",
-      `${roof.ridgeLengthM.toFixed(2)} m of ridge, under the ridge caps`,
+      `trusses at ${settings.trussSpacingMm} mm across ${roof.wallAreaM2.toFixed(2)} m² inside the walls, each tie spanning wall to wall: ${roof.wallAreaM2.toFixed(2)} ÷ ${trussSpacing} m`,
       "timber-per-m",
     );
     push(
       "struts",
       "Struts",
-      trusses * 2 * (spanM / 3),
+      (ties * 2) / 3,
       "m",
-      `two struts per truss, each a third of the ${spanM.toFixed(2)} m span, over ${trusses} trusses`,
+      `two struts per truss, each a third of its span: two thirds of ${ties.toFixed(2)} m of tie beam`,
       "timber-per-m",
     );
+    if (roof.ridgeLengthM > 0)
+      push(
+        "ridge-beam",
+        "Ridge beam",
+        roof.ridgeLengthM,
+        "m",
+        `${roof.ridgeLengthM.toFixed(2)} m of ridge, under the ridge caps`,
+        "timber-per-m",
+      );
     steps.push(
-      `Trusses: ${trusses} at ${settings.trussSpacingMm} mm, each spanning ${spanM.toFixed(2)} m, so ${(trusses * spanM).toFixed(1)} m of tie beam.`,
+      `Trusses: at ${settings.trussSpacingMm} mm across ${roof.wallAreaM2.toFixed(2)} m² inside the walls, ${ties.toFixed(1)} m of tie beam and ${((ties * 2) / 3).toFixed(1)} m of strut.`,
     );
   }
 
@@ -403,6 +413,8 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   "ridge-caps": "ridge-cap-per-meter",
   "hip-caps": "ridge-cap-per-meter",
   fascia: "fascia-per-meter",
+  "rainwater-gutter": "gutter-per-meter",
+  downpipes: "downpipe-per-piece",
   rafters: "timber-per-m",
   purlins: "timber-per-m",
   "tie-beams": "timber-per-m",

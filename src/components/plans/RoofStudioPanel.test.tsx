@@ -276,7 +276,7 @@ describe("the take-off", () => {
     );
     const table = screen.getByTestId("roof-takeoff");
     expect(table).toHaveTextContent("no price");
-    // The rainwater gutter is never priced by the book: counted, not costed.
+    // The book here prices only the covering: the gutter is counted, not costed.
     expect(table).toHaveTextContent("Rainwater gutter");
   });
 

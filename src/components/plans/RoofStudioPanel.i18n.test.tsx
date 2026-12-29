@@ -106,7 +106,43 @@ describe("the roof card in every language", () => {
     );
     const summary = screen.getByTestId("roof-summary");
     // The measurements are the same numbers in every language.
-    expect(summary.textContent).toMatch(/\d+\.\d m² in plan/);
+    expect(summary.textContent).toContain(`m² ${ar["in plan"]}`);
+    expect(summary.textContent).toMatch(/\d+\.\d m² /);
+    expect(summary.textContent).not.toMatch(/[٠-٩]/);
     expect(summary.textContent).toContain("m²");
+  });
+
+  it("names every take-off line and figure in French", () => {
+    const fr = dictionary("fr");
+    active.t = (key: string) => fr[key] ?? key;
+    render(
+      <RoofStudioPanel
+        document={plan()}
+        marketCode="NG"
+        onRoofChange={() => {}}
+      />,
+    );
+    const table = screen.getByTestId("roof-takeoff");
+    for (const name of [
+      "Ridge caps",
+      "Hip caps",
+      "Fascia board",
+      "Rafters",
+      "Purlins",
+      "Tie beams",
+      "Downpipes",
+    ]) {
+      expect(table).toHaveTextContent(fr[name]);
+    }
+    expect(screen.getByTestId("roof-line-covering")).toHaveTextContent(
+      fr["sheets"],
+    );
+    // No line keeps its English name.
+    expect(table).not.toHaveTextContent("Ridge caps");
+    expect(table).not.toHaveTextContent("Rafters");
+    const summary = screen.getByTestId("roof-summary");
+    expect(summary).toHaveTextContent(`m² ${fr["in plan"]}`);
+    expect(summary).toHaveTextContent(`${fr["ridge"]} `);
+    expect(summary).not.toHaveTextContent("in plan");
   });
 });

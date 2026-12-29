@@ -194,6 +194,8 @@ export interface ParametricRoof {
   eavesPerimeterM: number;
   /** The outer wall line under the roof, before the overhang, m. */
   wallPerimeterM: number;
+  /** The floor area inside that wall line, which the trusses span, m². */
+  wallAreaM2: number;
   /** Floors the roof sits on: the top one only. */
   topFloor: number;
   roomsOnTopFloor: number;
@@ -313,6 +315,7 @@ export function buildParametricRoof(
     valleyLengthM: 0,
     eavesPerimeterM: 0,
     wallPerimeterM: 0,
+    wallAreaM2: 0,
     topFloor: floor,
     roomsOnTopFloor: count,
   };
@@ -349,6 +352,15 @@ export function buildParametricRoof(
     ? ringPerimeter(wallOutline.outer) +
       wallOutline.holes.reduce((sum, hole) => sum + ringPerimeter(hole), 0)
     : 0;
+  const wallAreaM2 = wallOutline
+    ? Math.abs(
+        ringArea(wallOutline.outer) -
+          wallOutline.holes.reduce(
+            (sum, hole) => sum + Math.abs(ringArea(hole)),
+            0,
+          ),
+      )
+    : 0;
 
   assumptions.push(
     `Pitch ${settings.pitchDeg}° and an eaves overhang of ${settings.overhangMm} mm on every side, measured square to the wall.`,
@@ -368,6 +380,7 @@ export function buildParametricRoof(
       slopedAreaM2: clean(planAreaM2),
       eavesPerimeterM: clean(eavesPerimeterM),
       wallPerimeterM: clean(wallPerimeterM),
+      wallAreaM2: clean(wallAreaM2),
     };
   }
 
@@ -512,6 +525,7 @@ export function buildParametricRoof(
     valleyLengthM: clean(valleyLengthM),
     eavesPerimeterM: clean(eavesPerimeterM),
     wallPerimeterM: clean(wallPerimeterM),
+    wallAreaM2: clean(wallAreaM2),
   };
 }
 

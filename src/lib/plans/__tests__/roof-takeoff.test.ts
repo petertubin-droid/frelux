@@ -118,6 +118,21 @@ describe("the eaves carry the fascia, the gutter and the downpipes", () => {
     // One downpipe per 12 m of eaves, so three.
     expect(lineOf(takeoff, "downpipes")!.quantity).toBe(3);
   });
+
+  it("prices the gutter by the metre and the downpipes by the piece from the book", () => {
+    const takeoff = roofTakeoff(hip, {
+      rates: { "rainwater-gutter": 8269, downpipes: 7500 },
+    });
+    expect(lineOf(takeoff, "rainwater-gutter")!.priceSlug).toBe(
+      "gutter-per-meter",
+    );
+    expect(lineOf(takeoff, "rainwater-gutter")!.amount).toBeCloseTo(
+      34 * 8269,
+      2,
+    );
+    expect(lineOf(takeoff, "downpipes")!.priceSlug).toBe("downpipe-per-piece");
+    expect(lineOf(takeoff, "downpipes")!.amount).toBe(3 * 7500);
+  });
 });
 
 describe("the timber under the covering", () => {
@@ -131,17 +146,40 @@ describe("the timber under the covering", () => {
     expect(lineOf(takeoff, "purlins")!.quantity).toBeCloseTo(77.54, 1);
   });
 
-  it("counts trusses along the ridge and spans them across the roof", () => {
+  it("spans trusses wall to wall across the whole floor, hip ends included", () => {
     const takeoff = roofTakeoff(hip, { trussSpacingMm: 600 });
-    // 6.0 m of ridge at 600 mm is eleven trusses, each spanning 5.5 m.
-    expect(lineOf(takeoff, "tie-beams")!.basis).toMatch(/11 trusses/);
-    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(11 * 5.5, 2);
+    // Inside the walls the room is 10 × 4 = 40 m²; trusses at 600 mm add up
+    // to 40 ÷ 0.6 = 66.67 m of tie beam, whichever way they run.
+    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(40 / 0.6, 2);
     expect(lineOf(takeoff, "ridge-beam")!.quantity).toBeCloseTo(6, 2);
-    // Two struts a truss, each a third of 5.5 m.
+    // Two struts a truss, each a third of its span: two thirds of the ties.
     expect(lineOf(takeoff, "struts")!.quantity).toBeCloseTo(
-      11 * 2 * (5.5 / 3),
+      (40 / 0.6) * (2 / 3),
       2,
     );
+  });
+
+  it("gives a square hip roof trusses though it has no ridge", () => {
+    const square = buildParametricRoof([room("a", 0, 0, 8, 8)], {
+      style: "hip",
+      pitchDeg: 25,
+      overhangMm: 750,
+      material: "longspan-045",
+    });
+    const takeoff = roofTakeoff(square, { trussSpacingMm: 600 });
+    expect(square.ridgeLengthM).toBe(0);
+    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(64 / 0.6, 2);
+    expect(lineOf(takeoff, "ridge-beam")).toBeUndefined();
+  });
+
+  it("puts no trusses under a flat deck", () => {
+    const flat = buildParametricRoof([room("a", 0, 0, 10, 4)], {
+      style: "flat",
+      pitchDeg: 25,
+      overhangMm: 0,
+      material: "concrete-slab",
+    });
+    expect(lineOf(roofTakeoff(flat), "tie-beams")).toBeUndefined();
   });
 
   it("runs a wall plate round the wall line, not the eaves", () => {
@@ -203,5 +241,45 @@ describe("trim is bought in whole lengths", () => {
     expect(piecesOf(6.01)).toBe(3);
     expect(piecesOf(0)).toBe(0);
     expect(piecesOf(34, 3)).toBe(12);
+  });
+});
+
+describe("each covering is priced only as itself", () => {
+  const coveredWith = (material: "longspan-055" | "stone-coated") =>
+    buildParametricRoof([room("a", 0, 0, 10, 4)], {
+      style: "hip",
+      pitchDeg: 25,
+      overhangMm: 750,
+      material,
+    });
+
+  it("counts stone-coated tiles but does not cost them at the longspan sheet's rate", () => {
+    const takeoff = roofTakeoff(coveredWith("stone-coated"), {
+      rates: { covering: 9800, screws: 50 },
+    });
+    const covering = lineOf(takeoff, "covering")!;
+    // 69.79 m² × 1.10 = 76.77 m², ÷ 0.44 m² a tile = 175 tiles.
+    expect(covering.label).toMatch(/tiles$/);
+    expect(covering.quantity).toBe(175);
+    expect(covering.amount).toBeNull();
+    expect(takeoff.unpriced).toContain("covering");
+    // Tiles are not fixed with longspan screws.
+    expect(lineOf(takeoff, "screws")).toBeUndefined();
+  });
+
+  it("prices a 0.55 mm longspan sheet from the book's roofing sheet", () => {
+    const takeoff = roofTakeoff(coveredWith("longspan-055"), {
+      rates: { covering: 9800 },
+    });
+    expect(lineOf(takeoff, "covering")!.amount).toBe(29 * 9800);
+  });
+
+  it("never prices a line from a rate that names no book material", () => {
+    const takeoff = roofTakeoff(hip, {
+      rates: { "valley-gutter": 5000, "gable-infill": 900 },
+    });
+    expect(
+      takeoff.lines.every((line) => line.amount === null || line.priceSlug),
+    ).toBe(true);
   });
 });

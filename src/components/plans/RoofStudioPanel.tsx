@@ -160,6 +160,42 @@ export default function RoofStudioPanel({
     }
   };
 
+  // The take-off names its lines in English; the card shows them in the
+  // visitor's language. Each name is written out here so the translation
+  // check can see it.
+  const LINE_LABEL: Record<string, string> = {
+    "deck-slab": t("Flat roof deck (concrete, 150 mm)"),
+    "deck-waterproofing": t("Deck waterproofing"),
+    screws: t("Roofing screws"),
+    "ridge-caps": t("Ridge caps"),
+    "hip-caps": t("Hip caps"),
+    "valley-gutter": t("Valley gutter"),
+    fascia: t("Fascia board"),
+    "rainwater-gutter": t("Rainwater gutter"),
+    downpipes: t("Downpipes"),
+    rafters: t("Rafters"),
+    purlins: t("Purlins"),
+    "tie-beams": t("Tie beams"),
+    struts: t("Struts"),
+    "ridge-beam": t("Ridge beam"),
+    "wall-plate": t("Wall plate"),
+  };
+  const materialLabel = t(
+    ROOF_MATERIAL_OPTIONS.find((option) => option.key === roof.material)
+      ?.label ?? ROOF_MATERIAL_OPTIONS[0].label,
+  );
+  const labelOf = (line: (typeof takeoff.lines)[number]): string => {
+    if (line.key === "covering") {
+      if (line.unit !== "no") return materialLabel;
+      return `${materialLabel}, ${/tiles$/.test(line.label) ? t("tiles") : t("sheets")}`;
+    }
+    if (line.key === "gable-infill")
+      return roof.style === "mono"
+        ? t("Mono high side infill")
+        : t("Gable end infill");
+    return LINE_LABEL[line.key] ?? line.label;
+  };
+
   const money = (amount: number) =>
     formatMoney(settings, amount, { decimals: 0 });
   const summary = describeRoof(
@@ -282,7 +318,7 @@ export default function RoofStudioPanel({
         className="mt-3 text-xs text-muted-foreground"
       >
         {generated.ok
-          ? `${t(ROOF_STYLE_OPTIONS.find((option) => option.key === roof.style)?.label ?? "")} · ${roof.pitchDeg}° · ${generated.planAreaM2.toFixed(1)} m² in plan · ${generated.slopedAreaM2.toFixed(1)} m² of slope · ridge ${generated.ridgeLengthM.toFixed(2)} m · hip ${generated.hipLengthM.toFixed(2)} m · valley ${generated.valleyLengthM.toFixed(2)} m · rise ${generated.riseM.toFixed(2)} m`
+          ? `${t(ROOF_STYLE_OPTIONS.find((option) => option.key === roof.style)?.label ?? "")} · ${roof.pitchDeg}° · ${generated.planAreaM2.toFixed(1)} m² ${t("in plan")} · ${generated.slopedAreaM2.toFixed(1)} m² ${t("of slope")} · ${t("ridge")} ${generated.ridgeLengthM.toFixed(2)} m · ${t("hip")} ${generated.hipLengthM.toFixed(2)} m · ${t("valley")} ${generated.valleyLengthM.toFixed(2)} m · ${t("rise")} ${generated.riseM.toFixed(2)} m`
           : generated.errors[0]}
       </p>
 
@@ -371,7 +407,7 @@ export default function RoofStudioPanel({
                 className="border-t border-border/40 align-top"
               >
                 <th scope="row" className="py-1 pr-2 text-left font-normal">
-                  <span className="font-medium">{line.label}</span>
+                  <span className="font-medium">{labelOf(line)}</span>
                   <span className="mt-0.5 block text-[11px] text-muted-foreground">
                     {line.basis}
                   </span>
