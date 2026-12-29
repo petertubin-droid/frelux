@@ -12,6 +12,7 @@ import { bayProjectionMm, isProjectingStyle } from "./opening-styles";
 import {
   documentToGeometry,
   floorOf,
+  roomCentre,
   roomOpenings,
   roomRotationDeg,
   translatePlan,
@@ -63,19 +64,41 @@ export function studioBays(document: PresetDocument): PlanBay[] {
         depth,
         shape: opening.style === "bow" ? ("bow" as const) : ("splayed" as const),
       };
+      const angleDeg = roomRotationDeg(room);
+      const centre = roomCentre(room);
+      const rotatePoint = (px: number, py: number) => {
+        if (Math.abs(angleDeg % 360) < 1e-6) return { x: px, y: py };
+        const rad = (angleDeg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const dx = px - centre.x;
+        const dy = py - centre.y;
+        return {
+          x: centre.x + dx * cos - dy * sin,
+          y: centre.y + dx * sin + dy * cos,
+        };
+      };
       switch (opening.wall) {
-        case "south":
-          bays.push({ ...base, side: "front", x: room.x + at, y: room.y + room.h });
+        case "south": {
+          const p = rotatePoint(room.x + at, room.y + room.h);
+          bays.push({ ...base, side: "front", x: p.x, y: p.y });
           break;
-        case "north":
-          bays.push({ ...base, side: "rear", x: room.x + at, y: room.y });
+        }
+        case "north": {
+          const p = rotatePoint(room.x + at, room.y);
+          bays.push({ ...base, side: "rear", x: p.x, y: p.y });
           break;
-        case "east":
-          bays.push({ ...base, side: "right", x: room.x + room.w, y: room.y + at });
+        }
+        case "east": {
+          const p = rotatePoint(room.x + room.w, room.y + at);
+          bays.push({ ...base, side: "right", x: p.x, y: p.y });
           break;
-        case "west":
-          bays.push({ ...base, side: "left", x: room.x, y: room.y + at });
+        }
+        case "west": {
+          const p = rotatePoint(room.x, room.y + at);
+          bays.push({ ...base, side: "left", x: p.x, y: p.y });
           break;
+        }
       }
     }
   }
@@ -177,7 +200,14 @@ export function studioDrawingSummary(
   return [
     { label: "Floor area", value: imperial ? `${Math.round(area * FT * FT)} ft²` : `${area.toFixed(1)} m²` },
     { label: "Footprint", value: `${len(geometry.lengthM)} × ${len(geometry.widthM)}` },
-    { label: "Rooms", value: String(document.rooms.length) },
+    {
+      label: document.rooms.length === 0 && (document.partitions?.length ?? 0) > 0 ? "Walls" : "Rooms",
+      value: String(
+        document.rooms.length === 0 && (document.partitions?.length ?? 0) > 0
+          ? (document.partitions?.length ?? 0)
+          : document.rooms.length,
+      ),
+    },
     { label: "Openings", value: String(openings) },
   ];
 }

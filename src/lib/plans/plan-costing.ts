@@ -30,6 +30,9 @@ import {
   type PresetDocument,
 } from "./preset-document";
 import { bayWorks, type BayWorks } from "./bay-costing";
+import { wallRunLengthM } from "./partition-walls";
+import { roofOf } from "./roof-model";
+import { roofSettingsOf } from "./roof-parametric";
 
 export interface PlanCost {
   /**
@@ -68,6 +71,8 @@ export interface PlanCost {
    * Null when the drawing has none.
    */
   bayWorks: BayWorks | null;
+  /** Itemized Build-to-Roof stage breakdown when available. */
+  stageBreakdown: { stage: string; label: string; total: number }[];
   /** Every default the engine had to apply, so nothing is silently assumed. */
   assumptions: string[];
 }
@@ -116,9 +121,28 @@ export function planEngineInput(
   const base = defaultBuildToRoofInput() as unknown as BuildToRoofInput;
   const blockInches = Math.max(1, Math.round(walls.externalThicknessMm / 25.4));
   const namedBlock = `${blockInches}inch`;
+  const roofPatch: Partial<BuildToRoofInput> = {};
+  if (document.roof) {
+    const roofSettings = roofSettingsOf(roofOf(document));
+    if (roofSettings.style === "flat" || roofSettings.style === "none") {
+      roofPatch.roof_type = "flat";
+      roofPatch.roof_pitch_degrees = 0;
+    } else if (roofSettings.style === "mono") {
+      roofPatch.roof_type = "mono_pitch";
+      roofPatch.roof_pitch_degrees = roofSettings.pitchDeg;
+    } else if (roofSettings.style === "gable") {
+      roofPatch.roof_type = "gable";
+      roofPatch.roof_pitch_degrees = roofSettings.pitchDeg;
+    } else {
+      roofPatch.roof_type = "hip";
+      roofPatch.roof_pitch_degrees = roofSettings.pitchDeg;
+    }
+    roofPatch.roof_overhang = round3(roofSettings.overhangMm / 1000);
+  }
 
   return {
     ...base,
+    ...roofPatch,
     project_name: document.name || "Plan Studio drawing",
     location: "",
     market_code: marketCode,
@@ -268,7 +292,7 @@ export function offThicknessRuns(
     const floor = floorOf(room);
     ceilingOf.set(floor, Math.max(ceilingOf.get(floor) ?? 0, room.ceilingM));
   }
-  const storeyHeight = document.rooms.length
+  const defaultStoreyHeight = document.rooms.length
     ? Math.max(...document.rooms.map((room) => room.ceilingM))
     : 3;
   const byThickness = new Map<number, { lengthM: number; runM: number }>();
@@ -278,9 +302,10 @@ export function offThicknessRuns(
     if (!(thickness && thickness > 0) || thickness === internalMm) continue;
     const lengthM = built.get(wall.id) ?? 0;
     if (!(lengthM > 0)) continue;
+    const floorCeiling = ceilingOf.get(wall.floor ?? 0) ?? defaultStoreyHeight;
     const heightShare =
-      wall.heightMm && wall.heightMm > 0 && storeyHeight > 0
-        ? Math.min(wall.heightMm / 1000, storeyHeight) / storeyHeight
+      wall.heightMm && wall.heightMm > 0 && floorCeiling > 0
+        ? Math.min(wall.heightMm / 1000, floorCeiling) / floorCeiling
         : 1;
     const entry = byThickness.get(thickness) ?? { lengthM: 0, runM: 0 };
     entry.lengthM += lengthM;
@@ -336,6 +361,9 @@ export function thicknessAdjustment(
       calculateBuildToRoof({
         ...base,
         internal_wall_length: run.runM,
+        // Keep unrelated void area from other walls/plain openings out of the
+        // thickness delta comparison so only thickness changes are measured.
+        internal_wall_void_area: 0,
         internal_wall_thickness: thicknessM,
       });
     const own = only(run.thicknessMm / 1000);
@@ -387,7 +415,7 @@ export function plainOpeningDeduction(document: PresetDocument): {
     const ceiling = ceilingOf.get(wall.floor ?? 0) ?? 3;
     const wallHeightM =
       wall.heightMm && wall.heightMm > 0 ? wall.heightMm / 1000 : ceiling;
-    const lengthM = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1);
+    const lengthM = wallRunLengthM(wall);
     if (!(lengthM > 0)) continue;
     for (const opening of wall.openings ?? []) {
       if (opening.category !== "opening") continue;
@@ -432,13 +460,24 @@ export function planCost(
   document: PresetDocument,
   marketCode: string,
 ): PlanCost | null {
+  return planCostDetailed(document, marketCode).cost;
+}
+
+/**
+ * Same authoritative pricing as planCost, but also returns a human-readable
+ * error string if the engine refuses the drawing instead of failing silently.
+ */
+export function planCostDetailed(
+  document: PresetDocument,
+  marketCode: string,
+): { cost: PlanCost | null; error: string | null } {
   const measures = measuresOf(document);
   const standaloneOnly =
     document.rooms.length === 0 &&
     (document.partitions?.length ?? 0) > 0 &&
     measures.internalWallM > 0;
   if (!standaloneOnly && (document.rooms.length === 0 || !(measures.floorAreaM2 > 0))) {
-    return null;
+    return { cost: null, error: null };
   }
 
   try {
@@ -447,13 +486,18 @@ export function planCost(
     if (standaloneOnly) {
       // Price standalone walls through the same Build-to-Roof engine by taking
       // the delta between the wall run and zero internal walls, so roof, slab
-      // and site overheads cancel to zero.
+      // and site overheads cancel to zero. Standalone walls stand one storey
+      // tall even if placed on an upper floor tab.
       const shellLength = Math.max(1, measures.widthM);
       const shellWidth = Math.max(1, measures.depthM);
+      const singleStoreyVoid = partitionVoidAreaM2(document, input.floor_to_floor_height);
       const withWallsInput: BuildToRoofInput = {
         ...input,
+        number_of_floors: 1,
+        building_type: "bungalow",
         building_length: shellLength,
         building_width: shellWidth,
+        internal_wall_void_area: singleStoreyVoid,
       };
       const withoutWallsInput: BuildToRoofInput = {
         ...withWallsInput,
@@ -482,9 +526,21 @@ export function planCost(
       const blocks = blockLines.length
         ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
         : null;
+      const baseStageMap = new Map(
+        (withoutWalls.stages ?? []).map((stage) => [stage.stage, stage.stage_total]),
+      );
+      const stageBreakdown = (withWalls.stages ?? [])
+        .map((stage) => ({
+          stage: stage.stage,
+          label: stage.stage_label,
+          total: Math.max(0, round3(stage.stage_total - (baseStageMap.get(stage.stage) ?? 0))),
+        }))
+        .filter((stage) => stage.total > 0);
       return {
-        priced,
-        grandTotal: priced
+        error: null,
+        cost: {
+          priced,
+          grandTotal: priced
           ? Math.max(
               0,
               withWalls.grand_total - withoutWalls.grand_total + adjustment.grandTotal,
@@ -518,10 +574,12 @@ export function planCost(
           round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
         ),
         storeys: floorCount(document),
-        assumptions: [
-          "Standalone wall estimate: roof, floor slab and external perimeter are excluded.",
-          ...partitionThicknessNotes(document),
-        ],
+          stageBreakdown,
+          assumptions: [
+            "Standalone wall estimate: roof, floor slab and external perimeter are excluded.",
+            ...partitionThicknessNotes(document),
+          ],
+        },
       };
     }
     const result = calculateBuildToRoof(input);
@@ -534,9 +592,18 @@ export function planCost(
       : null;
     const bay = bayWorks(document, input);
     const bayShown = bay.bays > 0 ? bay : null;
+    const stageBreakdown = (result.stages ?? [])
+      .map((stage) => ({
+        stage: stage.stage,
+        label: stage.stage_label,
+        total: round3(stage.stage_total),
+      }))
+      .filter((stage) => stage.total > 0);
     return {
-      priced,
-      grandTotal: priced
+      error: null,
+      cost: {
+        priced,
+        grandTotal: priced
         ? result.grand_total + adjustment.grandTotal + bay.grandTotal
         : null,
       materialsTotal: priced
@@ -565,14 +632,22 @@ export function planCost(
         round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
       ),
       storeys: floorCount(document),
-      assumptions: [
-        ...(result.assumptions ?? []),
-        ...partitionThicknessNotes(document),
-        ...bayFloorNotes(document),
-        ...bay.notes,
-      ],
+        stageBreakdown,
+        assumptions: [
+          ...(result.assumptions ?? []),
+          ...partitionThicknessNotes(document),
+          ...bayFloorNotes(document),
+          ...bay.notes,
+        ],
+      },
     };
-  } catch {
-    return null;
+  } catch (err) {
+    return {
+      cost: null,
+      error:
+        err instanceof Error
+          ? err.message
+          : "The estimator could not price this drawing.",
+    };
   }
 }

@@ -364,7 +364,7 @@ export function formatRulerLabel(
   // Metres
   if (majorStepM >= 1 - EPS) {
     const rounded = Math.round(safe * 100) / 100;
-    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    return String(Object.is(rounded, -0) ? 0 : rounded);
   }
   if (majorStepM >= 0.25 - EPS) {
     const rounded = Math.round(safe * 100) / 100;

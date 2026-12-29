@@ -28,7 +28,7 @@ import {
   type PresetDocument,
   type PresetRoom,
 } from "./preset-document";
-import { wallLengthMm, wallsOnFloor } from "./partition-walls";
+import { wallArc, wallCentrePoints, wallLengthMm, wallsOnFloor } from "./partition-walls";
 import {
   GLASS_BAND_SHARE,
   WALL_WINDOW_LINE_SHARE,
@@ -315,13 +315,16 @@ export function planSheet(
   // page (audit 2026-12-15, item 22). Half the thickness either side is kept.
   const handWallBoxes = wallsOnFloor(document, floor).map((wall) => {
     const half = (wall.thicknessMm ?? 115) / 2000;
-    const x = Math.min(wall.x1, wall.x2) - half;
-    const y = Math.min(wall.y1, wall.y2) - half;
+    const pts = wallCentrePoints(wall, 8);
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const x = Math.min(...xs) - half;
+    const y = Math.min(...ys) - half;
     return {
       x,
       y,
-      w: Math.abs(wall.x2 - wall.x1) + half * 2,
-      h: Math.abs(wall.y2 - wall.y1) + half * 2,
+      w: Math.max(...xs) - Math.min(...xs) + half * 2,
+      h: Math.max(...ys) - Math.min(...ys) + half * 2,
     };
   });
   const boxes = [
@@ -373,13 +376,22 @@ export function planSheet(
       x: wall.x1 + ux * m,
       y: wall.y1 + uy * m,
     });
-    // A stretch along a room wall or an earlier wall is that wall, drawn once.
-    for (const [lo, hi] of partitionOwnSpans(wall, sharedWalls.get(wall.id))) {
-      const a = at(lo);
-      const b = at(hi);
+    const arc = wallArc(wall);
+    if (arc) {
+      const rMm = n(arc.radiusM * k);
+      const d = `M ${n(tx(wall.x1))} ${n(ty(wall.y1))} A ${rMm} ${rMm} 0 ${arc.largeArc} ${arc.sweepFlag} ${n(tx(wall.x2))} ${n(ty(wall.y2))}`;
       parts.push(
-        `<line data-wall="${escapeXml(wall.id)}" x1="${n(tx(a.x))}" y1="${n(ty(a.y))}" x2="${n(tx(b.x))}" y2="${n(ty(b.y))}" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
+        `<path data-wall="${escapeXml(wall.id)}" data-wall-curved="true" d="${d}" fill="none" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
       );
+    } else {
+      // A stretch along a room wall or an earlier wall is that wall, drawn once.
+      for (const [lo, hi] of partitionOwnSpans(wall, sharedWalls.get(wall.id))) {
+        const a = at(lo);
+        const b = at(hi);
+        parts.push(
+          `<line data-wall="${escapeXml(wall.id)}" x1="${n(tx(a.x))}" y1="${n(ty(a.y))}" x2="${n(tx(b.x))}" y2="${n(ty(b.y))}" stroke="#0f172a" stroke-width="${n(thickness * k)}" stroke-linecap="butt"/>`,
+        );
+      }
     }
     for (const opening of wall.openings ?? []) {
       const from = at(opening.offsetMm / 1000);
@@ -477,7 +489,7 @@ export function planSheet(
 
   parts.push(...labels);
 
-  if (rooms.length) {
+  if (rooms.length || handWalls.length) {
     // Overall dimensions, outside the plan on the top and left.
     const top = ty(minY) - 6;
     const left = tx(minX) - 6;
@@ -522,7 +534,7 @@ export function planSheet(
     `<g data-title-block="true" font-size="3" fill="#0f172a">`,
     `<line x1="${margin}" y1="${n(tbY)}" x2="${W - margin}" y2="${n(tbY)}" stroke="#0f172a" stroke-width="0.4"/>`,
     `<text x="${margin + 4}" y="${n(tbY + 8)}" font-size="5" font-weight="700">${escapeXml(document.name || "Untitled plan")}</text>`,
-    `<text x="${margin + 4}" y="${n(tbY + 14)}">${escapeXml(floorName)} · ${escapeXml(formatArea(measures.floorAreaM2))} · ${rooms.length} room${rooms.length === 1 ? "" : "s"} · ${doors} door${doors === 1 ? "" : "s"} · ${windows} window${windows === 1 ? "" : "s"}${furniture.length ? ` · ${furniture.length} furniture item${furniture.length === 1 ? "" : "s"}` : ""}</text>`,
+    `<text x="${margin + 4}" y="${n(tbY + 14)}">${escapeXml(floorName)} · ${escapeXml(formatArea(measures.floorAreaM2))} · ${rooms.length} room${rooms.length === 1 ? "" : "s"}${handWalls.length ? ` · ${handWalls.length} wall${handWalls.length === 1 ? "" : "s"}` : ""} · ${doors} door${doors === 1 ? "" : "s"} · ${windows} window${windows === 1 ? "" : "s"}${furniture.length ? ` · ${furniture.length} furniture item${furniture.length === 1 ? "" : "s"}` : ""}</text>`,
     `<text x="${margin + 4}" y="${n(tbY + 20)}" font-size="2.4" fill="#475569">Conceptual layout drawn in FRELUX Plan Studio. Dimensions and structure to be confirmed by a qualified architect or engineer.</text>`,
     `<text data-scale-label="true" x="${W - margin - 4}" y="${n(tbY + 8)}" text-anchor="end" font-size="4" font-weight="700">Scale 1:${scale} at ${paper}</text>`,
     `<text x="${W - margin - 4}" y="${n(tbY + 14)}" text-anchor="end">${escapeXml(options.date ?? "")}${document.marketCode ? ` · Market ${escapeXml(document.marketCode)}` : ""}</text>`,

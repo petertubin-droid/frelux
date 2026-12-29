@@ -37,9 +37,23 @@ export function resolvePlanFromQuery(
 
 /** Roof pitch and type the estimator expects for a plan's roof style. */
 export function planRoofInput(plan: PlanSpecification): {
-  roofType: "gable" | "hip" | "flat";
+  roofType: "gable" | "hip" | "mono_pitch" | "flat";
   pitchDeg: number;
 } {
+  const rawRoof = (plan as { roof?: { style?: string; pitchDeg?: number } }).roof;
+  if (rawRoof?.style) {
+    const pitch = Number.isFinite(rawRoof.pitchDeg) ? Math.max(0, Math.min(60, Number(rawRoof.pitchDeg))) : 25;
+    if (rawRoof.style === "flat" || rawRoof.style === "none") {
+      return { roofType: "flat", pitchDeg: 0 };
+    }
+    if (rawRoof.style === "mono") {
+      return { roofType: "mono_pitch", pitchDeg: pitch };
+    }
+    if (rawRoof.style === "gable") {
+      return { roofType: "gable", pitchDeg: pitch };
+    }
+    return { roofType: "hip", pitchDeg: pitch };
+  }
   if (plan.roofStyle === "flat-parapet")
     return { roofType: "flat", pitchDeg: 0 };
   if (plan.roofStyle === "gable") return { roofType: "gable", pitchDeg: 25 };

@@ -91,11 +91,21 @@ export function roofOf(document: Pick<PresetDocument, "roof">): PresetRoof {
     ? (stored as PresetRoof).style
     : DEFAULT_ROOF.style;
   const pitch = Number(stored?.pitchDeg);
+  const overhang =
+    stored?.overhangMm !== undefined && Number.isFinite(Number(stored.overhangMm))
+      ? Math.min(1200, Math.max(0, Number(stored.overhangMm)))
+      : undefined;
+  const material =
+    typeof stored?.material === "string" && stored.material.trim()
+      ? stored.material
+      : undefined;
   return {
     style,
     pitchDeg: Number.isFinite(pitch)
       ? Math.min(ROOF_PITCH_MAX, Math.max(ROOF_PITCH_MIN, pitch))
       : DEFAULT_ROOF.pitchDeg,
+    ...(overhang !== undefined ? { overhangMm: overhang } : {}),
+    ...(material !== undefined ? { material: material as PresetRoof["material"] } : {}),
   };
 }
 

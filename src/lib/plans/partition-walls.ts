@@ -1130,11 +1130,32 @@ export function wallAt(
   return best?.wall ?? null;
 }
 
-/** How far a point is from a wall's centre line. */
+/** How far a point is from a wall's centre line (true arc distance when curved). */
 export function distanceToWall(
-  wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2">,
+  wall: Pick<PresetWall, "x1" | "y1" | "x2" | "y2" | "sagittaMm">,
   point: Point,
 ): number {
+  const arc = wallArc(wall);
+  if (arc) {
+    // Exact shortest distance to a circular arc: if the radial angle from the
+    // arc centre lies within the swept span, the closest point is on the arc;
+    // otherwise it is one of the two endpoints.
+    const aStart = Math.atan2(wall.y1 - arc.centre.y, wall.x1 - arc.centre.x);
+    const aPoint = Math.atan2(point.y - arc.centre.y, point.x - arc.centre.x);
+    const twoPi = Math.PI * 2;
+    const rawDelta =
+      arc.sweepFlag === 1
+        ? ((aPoint - aStart) % twoPi + twoPi) % twoPi
+        : ((aStart - aPoint) % twoPi + twoPi) % twoPi;
+    if (rawDelta <= arc.sweepRad + 1e-9) {
+      const radial = Math.hypot(point.x - arc.centre.x, point.y - arc.centre.y);
+      return Math.abs(radial - arc.radiusM);
+    }
+    return Math.min(
+      Math.hypot(point.x - wall.x1, point.y - wall.y1),
+      Math.hypot(point.x - wall.x2, point.y - wall.y2),
+    );
+  }
   const dx = wall.x2 - wall.x1;
   const dy = wall.y2 - wall.y1;
   const lengthSq = dx * dx + dy * dy;
