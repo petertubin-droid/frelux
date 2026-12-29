@@ -24,14 +24,17 @@ const plan = {
 } as PresetDocument;
 
 describe("the 3D panel's roof and 2D elevations", () => {
-  it("shows a gable roof by default and says so", () => {
+  it("shows a hip roof by default and says so", () => {
+    // Hip at 25° with a 750 mm overhang is the roof a Nigerian plan starts
+    // with: the 10 × 6 m room becomes an 11.5 × 7.5 m eaves outline, so the
+    // roof rises 3.75 × tan 25° = 1.75 m above the 3 m wall top.
     render(<PresetShell3D document={plan} marketCode="US" />);
-    expect(screen.getByRole("button", { name: "Gable" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Hip" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(screen.getByText(/Shell from the drawing:/)).toHaveTextContent(
-      "Roof: Gable 25°, top 4.40 m",
+      "Roof: Hip 25°, top 4.75 m",
     );
   });
 
@@ -54,10 +57,14 @@ describe("the 3D panel's roof and 2D elevations", () => {
         onRoofChange={onRoofChange}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Hip" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gable" }));
+    // The whole setting is saved, not just the style: switching the shape must
+    // not throw away the overhang or the material.
     expect(onRoofChange).toHaveBeenLastCalledWith({
-      style: "hip",
+      style: "gable",
       pitchDeg: 25,
+      overhangMm: 750,
+      material: "longspan-045",
     });
     rerender(
       <PresetShell3D
@@ -72,6 +79,8 @@ describe("the 3D panel's roof and 2D elevations", () => {
     expect(onRoofChange).toHaveBeenLastCalledWith({
       style: "hip",
       pitchDeg: 35,
+      overhangMm: 750,
+      material: "longspan-045",
     });
     rerender(
       <PresetShell3D

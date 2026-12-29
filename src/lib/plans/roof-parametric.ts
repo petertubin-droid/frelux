@@ -115,11 +115,18 @@ export const ROOF_MATERIAL_OPTIONS: readonly {
   { key: "concrete-slab", label: "Concrete slab", coverageM2: null },
 ];
 
+export interface RoofPiece {
+  /** The piece in plan. */
+  ring: Ring;
+  /** Height above the eaves at each corner of `ring`, metres. */
+  heights: number[];
+}
+
 export interface RoofFace {
   /** The eaves edge this face rises from, by index into `eaves`. */
   edge: number;
   /** The face in plan, as convex pieces that tile it exactly. */
-  pieces: Ring[];
+  pieces: RoofPiece[];
   /** Plan area of the face, m². */
   planAreaM2: number;
   /** True sloped area, m²: plan area divided by the cosine of the pitch. */
@@ -581,26 +588,36 @@ export function buildParametricRoof(
   }
 
   // ---- faces, creases, infills -----------------------------------------
-  const byPlane = new Map<number, Ring[]>();
+  const byPlane = new Map<number, Piece[]>();
   for (const piece of pieces) {
     const list = byPlane.get(piece.plane) ?? [];
-    list.push(piece.ring);
+    list.push(piece);
     byPlane.set(piece.plane, list);
   }
   const cos = Math.cos(pitch);
   const faces: RoofFace[] = [...byPlane.entries()].map(
-    ([planeIndex, rings]) => {
-      const planArea = rings.reduce(
-        (sum, ring) => sum + Math.abs(ringArea(ring)),
+    ([planeIndex, group]) => {
+      const planArea = group.reduce(
+        (sum, piece) => sum + Math.abs(ringArea(piece.ring)),
         0,
       );
-      const rise = Math.max(
-        0,
-        ...rings.flatMap((ring) => ring.map((p) => planes[planeIndex].at(p))),
-      );
+      // A face can hold thousands of pieces on a complex plan, so the highest
+      // point is folded out rather than spread into Math.max.
+      let rise = 0;
+      for (const piece of group) {
+        for (const point of piece.ring) {
+          const value = planes[planeIndex].at(point);
+          if (value > rise) rise = value;
+        }
+      }
       return {
         edge: planes[planeIndex].edge,
-        pieces: rings,
+        pieces: group.map((piece) => ({
+          ring: piece.ring,
+          heights: piece.ring.map((p) =>
+            clean(slope * Math.max(0, planes[planeIndex].at(p))),
+          ),
+        })),
         planAreaM2: clean(planArea),
         slopedAreaM2: clean(planArea / cos),
         riseM: clean(slope * rise),
@@ -630,7 +647,10 @@ export function buildParametricRoof(
   const infills = infillsOf(outline, edges, classify, settings.style, highEdge);
 
   const slopedAreaM2 = faces.reduce((sum, face) => sum + face.slopedAreaM2, 0);
-  const riseM = Math.max(0, ...faces.map((face) => face.riseM));
+  const riseM = faces.reduce(
+    (top, face) => (face.riseM > top ? face.riseM : top),
+    0,
+  );
 
   if (settings.style === "gable" && settings.overhangMm === 0) {
     warnings.push(

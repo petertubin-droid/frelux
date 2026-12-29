@@ -17,15 +17,23 @@ import {
   type PresetRoom,
 } from "./preset-document";
 
-export type RoofStyle = "gable" | "hip" | "flat" | "none";
+export type RoofStyle = "gable" | "hip" | "mono" | "flat" | "none";
 
 export interface PresetRoof {
   style: RoofStyle;
   /** Slope of a pitched roof, degrees. Ignored by flat and none. */
   pitchDeg: number;
+  /** Eaves overhang, millimetres. Absent means the standard 750 mm. */
+  overhangMm?: number;
+  /** Roofing material, as `roof-parametric` names it. */
+  material?: string;
 }
 
-export const DEFAULT_ROOF: PresetRoof = { style: "gable", pitchDeg: 25 };
+/**
+ * The roof a drawing starts with. Hip is the Nigerian residential default: it
+ * sheds water on all four sides, so it suits the square plans most plots get.
+ */
+export const DEFAULT_ROOF: PresetRoof = { style: "hip", pitchDeg: 25 };
 export const ROOF_PITCH_MIN = 10;
 export const ROOF_PITCH_MAX = 45;
 /** How far a pitched roof's eaves run past the outer wall, metres. */
@@ -34,8 +42,9 @@ export const PARAPET_M = 0.9;
 export const DECK_M = 0.2;
 
 export const ROOF_STYLES: readonly { key: RoofStyle; label: string }[] = [
-  { key: "gable", label: "Gable" },
   { key: "hip", label: "Hip" },
+  { key: "gable", label: "Gable" },
+  { key: "mono", label: "Mono-pitch" },
   { key: "flat", label: "Flat" },
   { key: "none", label: "No roof" },
 ];

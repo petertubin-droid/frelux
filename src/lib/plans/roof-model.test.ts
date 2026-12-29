@@ -27,19 +27,22 @@ const room = (over: Partial<PresetRoom>): PresetRoom =>
 const tan25 = Math.tan((25 * Math.PI) / 180);
 
 describe("the roof model", () => {
-  it("defaults to a 25° gable and clamps stored values", () => {
-    expect(roofOf({})).toEqual({ style: "gable", pitchDeg: 25 });
+  it("defaults to a 25° hip and clamps stored values", () => {
+    expect(roofOf({})).toEqual({ style: "hip", pitchDeg: 25 });
     expect(roofOf({ roof: { style: "hip", pitchDeg: 80 } })).toEqual({
       style: "hip",
       pitchDeg: 45,
     });
     expect(
       roofOf({ roof: { style: "dome" as "hip", pitchDeg: Number.NaN } }),
-    ).toEqual({ style: "gable", pitchDeg: 25 });
+    ).toEqual({ style: "hip", pitchDeg: 25 });
   });
 
   it("puts a gable ridge along the long side at the pitch's height", () => {
-    const roof = buildRoof({ rooms: [room({})] });
+    const roof = buildRoof({
+      rooms: [room({})],
+      roof: { style: "gable", pitchDeg: 25 },
+    });
     // Half of the 6 m depth rises at 25°.
     expect(roof.eaveM).toBe(3);
     expect(roof.topM).toBeCloseTo(3 + 3 * tan25, 2);

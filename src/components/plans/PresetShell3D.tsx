@@ -44,13 +44,19 @@ import {
   type SurfaceMaps,
 } from "@/lib/plans/shell-textures";
 import {
-  buildRoof,
+  storeyLevels,
   ROOF_PITCH_MAX,
   ROOF_PITCH_MIN,
   ROOF_STYLES,
   roofOf,
   type PresetRoof,
 } from "@/lib/plans/roof-model";
+import {
+  buildParametricRoof,
+  roofSettingsOf,
+  type RoofSettings,
+} from "@/lib/plans/roof-parametric";
+import { roofModelFromParametric } from "@/lib/plans/roof-shell";
 import PlanElevations2D from "@/components/plans/PlanElevations2D";
 
 interface PresetShell3DProps {
@@ -94,7 +100,9 @@ function isSoftwareWebGL(renderer: THREE.WebGLRenderer): boolean {
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     if (!ext) return false;
     const name = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? "");
-    return /swiftshader|llvmpipe|software rasterizer|mesa offscreen/i.test(name);
+    return /swiftshader|llvmpipe|software rasterizer|mesa offscreen/i.test(
+      name,
+    );
   } catch {
     return false;
   }
@@ -115,23 +123,50 @@ export default function PresetShell3D({
   const [finish, setFinish] = useState<ShellFinish>("render");
   const [lighting, setLighting] = useState<LightingMood>("morning");
   const [view, setView] = useState<ShellView>("aerial");
+  // The whole roof setting is kept: style, pitch, overhang and material. The
+  // shell is one place it is edited, the roof card is another, and both write
+  // the same four values into the drawing.
   const [localRoof, setLocalRoof] = useState<PresetRoof>(() =>
     roofOf(document),
   );
-  const roof = onRoofChange ? roofOf(document) : localRoof;
-  const setRoof = (next: PresetRoof) => {
+  // The whole setting, style included: "no roof" is a style the drawing keeps
+  // as well as the four the roof card offers.
+  const stored: PresetRoof = onRoofChange ? roofOf(document) : localRoof;
+  const storedStyle = stored.style;
+  const roof: RoofSettings = roofSettingsOf(stored);
+  const setRoof = (patch: Partial<PresetRoof>) => {
+    const next: PresetRoof = { ...roof, ...stored, ...patch };
     if (onRoofChange) onRoofChange(next);
     else setLocalRoof(next);
   };
   const [mode, setMode] = useState<"3d" | "2d">("3d");
   // With a roof on, the model opens whole; the cutaway lifts it off to look in.
-  const [cutaway, setCutaway] = useState(
-    () => roofOf(document).style === "none",
-  );
-  const roofModel = useMemo(
-    () => buildRoof({ rooms: document.rooms, roof }),
-    [document.rooms, roof.style, roof.pitchDeg], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const [cutaway, setCutaway] = useState(() => storedStyle === "none");
+  // The roof the shell draws is the generated one: the same geometry the roof
+  // plan draws and the take-off prices, so dragging a wall reshapes all three.
+  const roofModel = useMemo(() => {
+    const eaveM = storeyLevels(document.rooms).topM;
+    if (storedStyle === "none")
+      return {
+        style: "none" as const,
+        pitchDeg: roof.pitchDeg,
+        slopes: [],
+        gables: [],
+        boxes: [],
+        eaveM,
+        topM: eaveM,
+        footprint: null,
+      };
+    return roofModelFromParametric(buildParametricRoof(document.rooms, roof), {
+      eaveM,
+    });
+  }, [
+    document.rooms,
+    storedStyle,
+    roof.pitchDeg,
+    roof.overhangMm,
+    roof.material,
+  ]); // eslint-disable-line react-hooks/exhaustive-deps
   const roofShown = !cutaway && roofModel.style !== "none";
   // Bumped to put the camera back where the chosen view stands.
   const [resetCount, setResetCount] = useState(0);
@@ -255,11 +290,7 @@ export default function PresetShell3D({
 
     const sun = new THREE.DirectionalLight(
       finish === "render" ? mood.sunColor : 0xfff4e5,
-      finish === "lines"
-        ? 0.6
-        : finish === "render"
-          ? mood.sunIntensity
-          : 2.2,
+      finish === "lines" ? 0.6 : finish === "render" ? mood.sunIntensity : 2.2,
     );
     sun.position.set(
       cx + span * mood.sunOffset[0],
@@ -315,11 +346,9 @@ export default function PresetShell3D({
     const groundGeometry = new THREE.PlaneGeometry(span * 18, span * 18);
     const groundMaterial = new THREE.MeshStandardMaterial({
       color:
-        finish === "render" && textures?.lawn.map
-          ? 0xdce4d4
-          : GROUND[finish],
-      map: finish === "render" ? textures?.lawn.map ?? null : null,
-      bumpMap: finish === "render" ? textures?.lawn.bumpMap ?? null : null,
+        finish === "render" && textures?.lawn.map ? 0xdce4d4 : GROUND[finish],
+      map: finish === "render" ? (textures?.lawn.map ?? null) : null,
+      bumpMap: finish === "render" ? (textures?.lawn.bumpMap ?? null) : null,
       bumpScale: 0.03,
       roughness: finish === "render" ? 0.96 : 1,
       metalness: 0,
@@ -339,9 +368,9 @@ export default function PresetShell3D({
       const apronGeo = new THREE.BoxGeometry(footW + 1.4, 0.06, footD + 1.4);
       const apronMat = new THREE.MeshStandardMaterial({
         color: finish === "white" ? 0xe7e5e0 : 0xcfc9be,
-        map: finish === "render" ? textures?.concrete.map ?? null : null,
+        map: finish === "render" ? (textures?.concrete.map ?? null) : null,
         bumpMap:
-          finish === "render" ? textures?.concrete.bumpMap ?? null : null,
+          finish === "render" ? (textures?.concrete.bumpMap ?? null) : null,
         bumpScale: 0.015,
         roughness: 0.92,
       });
@@ -355,9 +384,9 @@ export default function PresetShell3D({
       const plinthGeo = new THREE.BoxGeometry(footW + 0.36, 0.16, footD + 0.36);
       const plinthMat = new THREE.MeshStandardMaterial({
         color: finish === "white" ? 0xdedbd5 : 0xa59f96,
-        map: finish === "render" ? textures?.concrete.map ?? null : null,
+        map: finish === "render" ? (textures?.concrete.map ?? null) : null,
         bumpMap:
-          finish === "render" ? textures?.concrete.bumpMap ?? null : null,
+          finish === "render" ? (textures?.concrete.bumpMap ?? null) : null,
         bumpScale: 0.02,
         roughness: 0.88,
       });
@@ -449,9 +478,10 @@ export default function PresetShell3D({
           material = new THREE.MeshStandardMaterial({
             // Keep spec.color as the material color property so material
             // identity and existing render checks remain exact.
-            color: hasAlbedoMap && box.kind !== "door" && box.kind !== "slab"
-              ? spec.color
-              : spec.color,
+            color:
+              hasAlbedoMap && box.kind !== "door" && box.kind !== "slab"
+                ? spec.color
+                : spec.color,
             map: maps?.map ?? null,
             bumpMap: maps?.bumpMap ?? null,
             bumpScale,
@@ -667,7 +697,17 @@ export default function PresetShell3D({
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [shell, shown, finish, lighting, view, resetCount, mode, roofShown, roofModel]);
+  }, [
+    shell,
+    shown,
+    finish,
+    lighting,
+    view,
+    resetCount,
+    mode,
+    roofShown,
+    roofModel,
+  ]);
 
   /** Download what the panel shows, at its full resolution. */
   const saveImage = () => {
@@ -722,19 +762,19 @@ export default function PresetShell3D({
           <button
             key={option.key}
             type="button"
-            aria-pressed={roof.style === option.key}
+            aria-pressed={storedStyle === option.key}
             onClick={() => {
-              setRoof({ ...roof, style: option.key });
+              setRoof({ style: option.key });
               // Choosing a roof is asking to see it.
               if (option.key !== "none") setCutaway(false);
             }}
-            className={segmentClass(roof.style === option.key)}
+            className={segmentClass(storedStyle === option.key)}
           >
             {t(option.label)}
           </button>
         ))}
       </div>
-      {(roof.style === "gable" || roof.style === "hip") && (
+      {storedStyle !== "flat" && storedStyle !== "none" && (
         <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
           {t("Roof pitch")}
           <input
@@ -744,7 +784,7 @@ export default function PresetShell3D({
             step={1}
             value={roof.pitchDeg}
             onChange={(event) =>
-              setRoof({ ...roof, pitchDeg: Number(event.target.value) })
+              setRoof({ pitchDeg: Number(event.target.value) })
             }
             className="w-24 accent-primary"
           />

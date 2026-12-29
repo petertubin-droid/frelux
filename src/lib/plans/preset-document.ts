@@ -947,7 +947,14 @@ export interface PresetDocument {
    * The roof shown on the 3D model and the 2D elevations. Absent means a
    * gable at 25 degrees. Massing only: it is not priced from here.
    */
-  roof?: { style: "gable" | "hip" | "flat" | "none"; pitchDeg: number };
+  roof?: {
+    style: "gable" | "hip" | "mono" | "flat" | "none";
+    pitchDeg: number;
+    /** Eaves overhang, millimetres. Absent means 750 mm. */
+    overhangMm?: number;
+    /** Roofing material, as `roof-parametric` names it. Absent means 0.45 mm longspan. */
+    material?: string;
+  };
 }
 
 export interface Point {
@@ -1122,7 +1129,9 @@ export function scaleFloorPlan(
               y2: snapToGrid(Math.max(0, wall.y2 * scale), grid),
               // A curve scales with the plan.
               ...(wall.sagittaMm
-                ? { sagittaMm: Math.round(wall.sagittaMm * scale * 1000) / 1000 }
+                ? {
+                    sagittaMm: Math.round(wall.sagittaMm * scale * 1000) / 1000,
+                  }
                 : {}),
             });
           }),
@@ -3331,14 +3340,18 @@ export function promoteCountedOpening(
   roomId: string,
   countedOpeningId?: string | null,
   marketCode?: string | null,
-): { document: PresetDocument; opening: PresetOpening | null; promoted: boolean } {
+): {
+  document: PresetDocument;
+  opening: PresetOpening | null;
+  promoted: boolean;
+} {
   const room = document.rooms.find((entry) => entry.id === roomId);
   if (!room) return { document, opening: null, promoted: false };
   const existing = roomOpenings(room);
   if (existing.length > 0) {
     const match = countedOpeningId
-      ? existing.find((entry) => entry.id === countedOpeningId) ?? null
-      : existing[0] ?? null;
+      ? (existing.find((entry) => entry.id === countedOpeningId) ?? null)
+      : (existing[0] ?? null);
     return { document, opening: match, promoted: false };
   }
   const counted =
@@ -3393,10 +3406,7 @@ export function updateOpening(
         delete merged.style;
         delete merged.panes;
       }
-      if (
-        merged.category !== "window" ||
-        !isProjectingStyle(merged.style)
-      ) {
+      if (merged.category !== "window" || !isProjectingStyle(merged.style)) {
         delete merged.projectionMm;
       } else if (merged.projectionMm !== undefined) {
         merged.projectionMm = bayProjectionMm(merged);

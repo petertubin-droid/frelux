@@ -351,6 +351,11 @@ import {
 } from "@/lib/plans/room-edit";
 
 import { useLanguage } from "@/lib/i18n";
+import {
+  buildParametricRoof,
+  roofSettingsOf,
+} from "@/lib/plans/roof-parametric";
+import RoofStudioPanel from "@/components/plans/RoofStudioPanel";
 import { fill } from "@/lib/diaspora/display";
 import { StudioStatusBar } from "@/components/plans/studio/StudioStatusBar";
 import { StudioShortcutsSheet } from "@/components/plans/studio/StudioShortcutsSheet";
@@ -524,6 +529,43 @@ export default function PlanStudio() {
    * never pays for the renderer.
    */
   const [showShell, setShowShell] = useState(false);
+  const [showRoofCard, setShowRoofCard] = useState(false);
+  const [showRoofPlan, setShowRoofPlan] = useState(false);
+  // The generated roof: one build per drawing change, used by the 2D layer and
+  // the roof card alike, so the plan and the quantities cannot disagree. It is
+  // built only when one of them is open: a visitor reading the drawing is not
+  // paying for a skeleton on every wall they nudge.
+  const roofWanted = showRoofCard || showRoofPlan;
+  const generatedRoof = useMemo(() => {
+    if (!roofWanted) return null;
+    return buildParametricRoof(document.rooms, roofSettingsOf(document.roof));
+  }, [
+    roofWanted,
+    document.rooms,
+    document.roof?.style,
+    document.roof?.pitchDeg,
+    document.roof?.overhangMm,
+    document.roof?.material,
+  ]);
+  const roofOverlay = useMemo(() => {
+    if (
+      !showRoofPlan ||
+      !generatedRoof ||
+      !generatedRoof.ok ||
+      !generatedRoof.outline
+    )
+      return null;
+    return {
+      eaves: [generatedRoof.outline.outer, ...generatedRoof.outline.holes].map(
+        (ring) => ring.map((p) => ({ x: p.x, y: p.y })),
+      ),
+      creases: generatedRoof.creases.map((crease) => ({
+        kind: crease.kind,
+        a: { x: crease.a.x, y: crease.a.y },
+        b: { x: crease.b.x, y: crease.b.y },
+      })),
+    };
+  }, [showRoofPlan, generatedRoof]);
   const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(
     null,
   );
@@ -805,7 +847,10 @@ export default function PlanStudio() {
     const meaningful = isMeaningfulDraft(document);
     if (meaningful) {
       hasEditedDraftRef.current = true;
-    } else if (!hasEditedDraftRef.current && lastAutosavedRef.current === null) {
+    } else if (
+      !hasEditedDraftRef.current &&
+      lastAutosavedRef.current === null
+    ) {
       return;
     }
     const prev = lastAutosavedRef.current;
@@ -848,7 +893,10 @@ export default function PlanStudio() {
       const meaningful = isMeaningfulDraft(latest.document);
       if (meaningful) {
         hasEditedDraftRef.current = true;
-      } else if (!hasEditedDraftRef.current && lastAutosavedRef.current === null) {
+      } else if (
+        !hasEditedDraftRef.current &&
+        lastAutosavedRef.current === null
+      ) {
         return;
       }
       const json = serializePreset(latest.document);
@@ -3195,7 +3243,9 @@ export default function PlanStudio() {
                     <button
                       type="button"
                       data-testid="ruler-unit-toggle"
-                      onClick={() => setRulerUnit((current) => nextRulerUnit(current))}
+                      onClick={() =>
+                        setRulerUnit((current) => nextRulerUnit(current))
+                      }
                       title={`Ruler unit: ${rulerUnit} (click to switch between m, cm, mm, and ft)`}
                       aria-label={`Ruler unit ${rulerUnit}. Switch ruler unit`}
                       className="absolute bottom-0 left-0 top-0 flex w-[22px] cursor-pointer items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-foreground/80 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -3362,6 +3412,7 @@ export default function PlanStudio() {
                         </p>
                       ) : null}
                       <PresetCanvas
+                        roofOverlay={roofOverlay}
                         carryRequest={carryRequest}
                         onCarryChange={setCarryingRoomId}
                         onCursor={cursorStore.set}
@@ -3506,7 +3557,9 @@ export default function PlanStudio() {
                                     (entry) =>
                                       curved.wallIds.includes(entry.id) &&
                                       shapeOf(entry),
-                                  )?.id ?? curved.wallIds[0] ?? created.id;
+                                  )?.id ??
+                                  curved.wallIds[0] ??
+                                  created.id;
                                 label = "draw curved wall";
                                 setStatus(
                                   "Added a curved wall. Select it anytime to straighten or adjust.",
@@ -3883,10 +3936,7 @@ export default function PlanStudio() {
                       boardView.fullscreen ||
                       (boardView.landscape && !boardView.workspace)
                     ) ? (
-                      <div
-                        className="mt-2"
-                        data-board-selection-slot="below"
-                      >
+                      <div className="mt-2" data-board-selection-slot="below">
                         <BoardSelectionBar
                           selection={boardSelection}
                           length={lengthReadout(boardSelection.lengthM)}
@@ -4207,6 +4257,51 @@ export default function PlanStudio() {
                               }
                             />
                           </LazySuspense>
+                        )}
+                      </div>
+                    </div>
+                    {/* The roof: four settings, the plan it draws and what it
+                    costs, all from the same generated geometry as the shell. */}
+                    <div
+                      data-tutorial="roof"
+                      className="mt-2 rounded-xl border border-border/90 bg-card p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            Roof
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            The roof the plan generates: style, pitch, eaves and
+                            material, with its drawing and its take-off.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-pressed={showRoofCard}
+                          aria-controls="preset-roof-studio"
+                          onClick={() => setShowRoofCard((open) => !open)}
+                          className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
+                        >
+                          {showRoofCard ? "Hide roof" : "Show roof"}
+                        </button>
+                      </div>
+                      <div id="preset-roof-studio" hidden={!showRoofCard}>
+                        {showRoofCard && (
+                          <RoofStudioPanel
+                            document={document}
+                            marketCode={marketCode}
+                            generated={generatedRoof ?? undefined}
+                            showPlan={showRoofPlan}
+                            onShowPlanChange={setShowRoofPlan}
+                            onRoofChange={(roof) =>
+                              commit(
+                                (current) => ({ ...current, roof }),
+                                "roof",
+                                "change the roof",
+                              )
+                            }
+                          />
                         )}
                       </div>
                     </div>
@@ -4648,7 +4743,7 @@ export default function PlanStudio() {
                         clearAutosaveDraft();
                         lastAutosavedRef.current = null;
                         hasEditedDraftRef.current = false;
-                          awaitingRestoreRef.current = null;
+                        awaitingRestoreRef.current = null;
                         setAutosaveState({ kind: "idle", savedAt: "" });
                         commit(
                           emptyPreset("Untitled plan", marketCode),

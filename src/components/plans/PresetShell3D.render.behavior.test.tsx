@@ -262,10 +262,10 @@ describe("the 3D view renders like a presentation model", () => {
 
 describe("the 3D view's roof", () => {
   const roofed = { ...doc, roof: undefined } as PresetDocument;
-  it("opens whole with a gable roof on, and the cutaway lifts it off", () => {
+  it("opens whole with the default hip roof on, and the cutaway lifts it off", () => {
     fresh();
     render(<PresetShell3D document={roofed} />);
-    expect(pressed("Gable")).toBe("true");
+    expect(pressed("Hip")).toBe("true");
     expect(pressed("Cutaway")).toBe("false");
     expect(byKind("roof").length).toBeGreaterThan(0);
 

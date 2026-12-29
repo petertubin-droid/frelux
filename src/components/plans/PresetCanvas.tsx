@@ -229,8 +229,25 @@ interface BoardFrame {
   rect: { left: number; top: number; width: number; height: number };
 }
 
+/** The roof plan as a layer over the drawing, in plan metres. */
+export interface RoofOverlay {
+  /** The eaves outline, drawn dashed: the overhang past the walls. */
+  eaves: { x: number; y: number }[][];
+  /** Ridges, hips and valleys, drawn bold. */
+  creases: {
+    kind: "ridge" | "hip" | "valley";
+    a: { x: number; y: number };
+    b: { x: number; y: number };
+  }[];
+}
+
 export interface PresetCanvasProps {
   document: PresetDocument;
+  /**
+   * The generated roof as a layer over the plan. Off by default: the drawing is
+   * the plan, and the roof is a reading of it the visitor asks for.
+   */
+  roofOverlay?: RoofOverlay | null;
   selectedId: string | null;
   onSelect: (roomId: string | null) => void;
   onMoveRoom: (roomId: string, x: number, y: number) => void;
@@ -486,6 +503,7 @@ const squareMetres = (value: number) => `${value.toFixed(2)} m²`;
 
 export function PresetCanvas({
   document: preset,
+  roofOverlay,
   selectedId,
   onSelect,
   onMoveRoom,
@@ -557,7 +575,11 @@ export function PresetCanvas({
    * angle field and the [ and ] keys still turn a room without it.
    */
   const [turnGripFor, setTurnGripFor] = useState<string | null>(null);
-  const lastRoomPress = useRef<{ roomId: string; at: number; count: number } | null>(null);
+  const lastRoomPress = useRef<{
+    roomId: string;
+    at: number;
+    count: number;
+  } | null>(null);
   useEffect(() => {
     if (turnGripFor && turnGripFor !== selectedId) setTurnGripFor(null);
   }, [selectedId, turnGripFor]);
@@ -750,8 +772,12 @@ export function PresetCanvas({
       const next = {
         width: rect.width,
         height: rect.height,
-        offsetTop: parentRect ? Math.max(0, Math.round(rect.top - parentRect.top)) : 0,
-        offsetLeft: parentRect ? Math.max(0, Math.round(rect.left - parentRect.left)) : 0,
+        offsetTop: parentRect
+          ? Math.max(0, Math.round(rect.top - parentRect.top))
+          : 0,
+        offsetLeft: parentRect
+          ? Math.max(0, Math.round(rect.left - parentRect.left))
+          : 0,
       };
       setBoardMetrics((current) =>
         current.width === next.width &&
@@ -1737,9 +1763,8 @@ export function PresetCanvas({
       const held = Math.min(Math.max(0, offset), maxOffset);
       if (!magnet) {
         setOpeningHold(null);
-        sendStep(
-          `opening:${roomId}:${openingId}:${opening.wall}:${held}`,
-          () => onMoveOpening?.(roomId, openingId, held),
+        sendStep(`opening:${roomId}:${openingId}:${opening.wall}:${held}`, () =>
+          onMoveOpening?.(roomId, openingId, held),
         );
         return;
       }
@@ -2072,7 +2097,10 @@ export function PresetCanvas({
     setTurnGripFor(null);
     onSelect(room.id);
     onDragStart?.();
-    const next = { roomId, start: { x: room.x, y: room.y, w: room.w, h: room.h } };
+    const next = {
+      roomId,
+      start: { x: room.x, y: room.y, w: room.w, h: room.h },
+    };
     carryRef.current = next;
     setCarry(next);
     onCarryChange?.(roomId);
@@ -3081,11 +3109,18 @@ export function PresetCanvas({
             event.stopPropagation();
             if (pressMoved.current) return;
             if (onSelectRoomWall && roomWalls.length > 0) {
-              const point = toPlan(event.clientX, event.clientY, captureFrame());
+              const point = toPlan(
+                event.clientX,
+                event.clientY,
+                captureFrame(),
+              );
               let nearest: RoomWall | null = null;
               let bestDist = 0.45;
               for (const rw of roomWalls) {
-                if (!rw.before.includes(room.id) && !rw.after.includes(room.id)) {
+                if (
+                  !rw.before.includes(room.id) &&
+                  !rw.after.includes(room.id)
+                ) {
                   continue;
                 }
                 const dx = rw.x2 - rw.x1;
@@ -3095,7 +3130,11 @@ export function PresetCanvas({
                   lenSq > 0
                     ? Math.max(
                         0,
-                        Math.min(1, ((point.x - rw.x1) * dx + (point.y - rw.y1) * dy) / lenSq),
+                        Math.min(
+                          1,
+                          ((point.x - rw.x1) * dx + (point.y - rw.y1) * dy) /
+                            lenSq,
+                        ),
                       )
                     : 0;
                 const dist = Math.hypot(
@@ -3645,7 +3684,9 @@ export function PresetCanvas({
                                   : "#334155"
                             }
                             strokeOpacity={sharedOnly ? 0.6 : undefined}
-                            strokeDasharray={sharedOnly ? "0.18 0.1" : undefined}
+                            strokeDasharray={
+                              sharedOnly ? "0.18 0.1" : undefined
+                            }
                             strokeWidth={
                               sharedOnly
                                 ? Math.max(0.04, thickness * 0.55)
@@ -4207,61 +4248,65 @@ export function PresetCanvas({
 
           {/* Overall dimensions: none on an empty floor, where every line
             would read 0. */}
-          {rooms.length > 0 && (() => {
-            const roomBox = computeDrawingBounds(rooms) ?? {
-              minX: 0,
-              minY: 0,
-              maxX: measures.widthM,
-              maxY: measures.depthM,
-            };
-            const dimMidX = (roomBox.minX + roomBox.maxX) / 2;
-            const dimMidY = (roomBox.minY + roomBox.maxY) / 2;
-            return (
-              <g className="fill-slate-700 dark:fill-slate-200" fontSize={0.34}>
-                <line
-                  x1={roomBox.minX}
-                  y1={roomBox.minY - 1.1}
-                  x2={roomBox.maxX}
-                  y2={roomBox.minY - 1.1}
-                  stroke="currentColor"
-                  strokeWidth={0.03}
-                  className="text-slate-500"
-                  markerStart="url(#dim-tick)"
-                  markerEnd="url(#dim-tick)"
-                />
-                <text x={dimMidX} y={roomBox.minY - 1.4} textAnchor="middle">
-                  {formatLength(measures.widthM)}
-                </text>
-                <line
-                  x1={roomBox.minX - 1.1}
-                  y1={roomBox.minY}
-                  x2={roomBox.minX - 1.1}
-                  y2={roomBox.maxY}
-                  stroke="currentColor"
-                  strokeWidth={0.03}
-                  className="text-slate-500"
-                />
-                <text
-                  x={roomBox.minX - 1.5}
-                  y={dimMidY}
-                  textAnchor="middle"
-                  transform={`rotate(-90 ${roomBox.minX - 1.5} ${dimMidY})`}
+          {rooms.length > 0 &&
+            (() => {
+              const roomBox = computeDrawingBounds(rooms) ?? {
+                minX: 0,
+                minY: 0,
+                maxX: measures.widthM,
+                maxY: measures.depthM,
+              };
+              const dimMidX = (roomBox.minX + roomBox.maxX) / 2;
+              const dimMidY = (roomBox.minY + roomBox.maxY) / 2;
+              return (
+                <g
+                  className="fill-slate-700 dark:fill-slate-200"
+                  fontSize={0.34}
                 >
-                  {formatLength(measures.depthM)}
-                </text>
-                <text
-                  x={roomBox.minX}
-                  y={roomBox.maxY + 1.2}
-                  fontSize={0.3}
-                  className="fill-slate-500"
-                >
-                  {formatArea(measures.floorAreaM2)} floor ·{" "}
-                  {formatLength(measures.externalWallM)} external wall ·{" "}
-                  {formatLength(measures.internalWallM)} partitions
-                </text>
-              </g>
-            );
-          })()}
+                  <line
+                    x1={roomBox.minX}
+                    y1={roomBox.minY - 1.1}
+                    x2={roomBox.maxX}
+                    y2={roomBox.minY - 1.1}
+                    stroke="currentColor"
+                    strokeWidth={0.03}
+                    className="text-slate-500"
+                    markerStart="url(#dim-tick)"
+                    markerEnd="url(#dim-tick)"
+                  />
+                  <text x={dimMidX} y={roomBox.minY - 1.4} textAnchor="middle">
+                    {formatLength(measures.widthM)}
+                  </text>
+                  <line
+                    x1={roomBox.minX - 1.1}
+                    y1={roomBox.minY}
+                    x2={roomBox.minX - 1.1}
+                    y2={roomBox.maxY}
+                    stroke="currentColor"
+                    strokeWidth={0.03}
+                    className="text-slate-500"
+                  />
+                  <text
+                    x={roomBox.minX - 1.5}
+                    y={dimMidY}
+                    textAnchor="middle"
+                    transform={`rotate(-90 ${roomBox.minX - 1.5} ${dimMidY})`}
+                  >
+                    {formatLength(measures.depthM)}
+                  </text>
+                  <text
+                    x={roomBox.minX}
+                    y={roomBox.maxY + 1.2}
+                    fontSize={0.3}
+                    className="fill-slate-500"
+                  >
+                    {formatArea(measures.floorAreaM2)} floor ·{" "}
+                    {formatLength(measures.externalWallM)} external wall ·{" "}
+                    {formatLength(measures.internalWallM)} partitions
+                  </text>
+                </g>
+              );
+            })()}
           {/* The stretch being reshaped: its cut points, the stretch between
             them, and the walls it will become, dashed, before anything
             changes. */}
@@ -4443,85 +4488,124 @@ export function PresetCanvas({
                 onPointerDown={beginWallDraw}
                 onClick={(event) => event.stopPropagation()}
               />
-              {wallDraft && (() => {
-                const chordM = Math.hypot(
-                  wallDraft.to.x - wallDraft.from.x,
-                  wallDraft.to.y - wallDraft.from.y,
-                );
-                const maxSagMm = Math.max(0, Math.floor((chordM * 1000) / 2) - 20);
-                const previewSagMm =
-                  drawingCurve && chordM >= 0.6
-                    ? Math.sign(curveDepthMm || 1) *
-                      Math.min(Math.abs(curveDepthMm), Math.max(50, maxSagMm))
-                    : 0;
-                const previewWall = {
-                  x1: wallDraft.from.x,
-                  y1: wallDraft.from.y,
-                  x2: wallDraft.to.x,
-                  y2: wallDraft.to.y,
-                  sagittaMm: previewSagMm,
-                };
-                const previewArc = drawingCurve ? wallArc(previewWall) : null;
-                const midX = (wallDraft.from.x + wallDraft.to.x) / 2;
-                const midY = (wallDraft.from.y + wallDraft.to.y) / 2;
-                const labelX = previewArc ? previewArc.apex.x : midX;
-                const labelY = (previewArc ? previewArc.apex.y : midY) - 0.25;
-                return (
-                  <g pointerEvents="none" data-wall-draft>
-                    {previewArc ? (
-                      <>
+              {wallDraft &&
+                (() => {
+                  const chordM = Math.hypot(
+                    wallDraft.to.x - wallDraft.from.x,
+                    wallDraft.to.y - wallDraft.from.y,
+                  );
+                  const maxSagMm = Math.max(
+                    0,
+                    Math.floor((chordM * 1000) / 2) - 20,
+                  );
+                  const previewSagMm =
+                    drawingCurve && chordM >= 0.6
+                      ? Math.sign(curveDepthMm || 1) *
+                        Math.min(Math.abs(curveDepthMm), Math.max(50, maxSagMm))
+                      : 0;
+                  const previewWall = {
+                    x1: wallDraft.from.x,
+                    y1: wallDraft.from.y,
+                    x2: wallDraft.to.x,
+                    y2: wallDraft.to.y,
+                    sagittaMm: previewSagMm,
+                  };
+                  const previewArc = drawingCurve ? wallArc(previewWall) : null;
+                  const midX = (wallDraft.from.x + wallDraft.to.x) / 2;
+                  const midY = (wallDraft.from.y + wallDraft.to.y) / 2;
+                  const labelX = previewArc ? previewArc.apex.x : midX;
+                  const labelY = (previewArc ? previewArc.apex.y : midY) - 0.25;
+                  return (
+                    <g pointerEvents="none" data-wall-draft>
+                      {previewArc ? (
+                        <>
+                          <line
+                            x1={wallDraft.from.x}
+                            y1={wallDraft.from.y}
+                            x2={wallDraft.to.x}
+                            y2={wallDraft.to.y}
+                            stroke="#0f766e"
+                            strokeOpacity={0.35}
+                            strokeWidth={0.04}
+                            strokeDasharray="0.14 0.1"
+                          />
+                          <path
+                            data-wall-draft-arc
+                            d={wallPathD(previewWall)}
+                            fill="none"
+                            stroke="#0f766e"
+                            strokeOpacity={0.78}
+                            strokeWidth={
+                              (preset.walls?.internalThicknessMm ?? 115) / 1000
+                            }
+                            strokeLinecap="round"
+                          />
+                        </>
+                      ) : (
                         <line
                           x1={wallDraft.from.x}
                           y1={wallDraft.from.y}
                           x2={wallDraft.to.x}
                           y2={wallDraft.to.y}
                           stroke="#0f766e"
-                          strokeOpacity={0.35}
-                          strokeWidth={0.04}
-                          strokeDasharray="0.14 0.1"
-                        />
-                        <path
-                          data-wall-draft-arc
-                          d={wallPathD(previewWall)}
-                          fill="none"
-                          stroke="#0f766e"
-                          strokeOpacity={0.78}
+                          strokeOpacity={0.6}
                           strokeWidth={
                             (preset.walls?.internalThicknessMm ?? 115) / 1000
                           }
-                          strokeLinecap="round"
                         />
-                      </>
-                    ) : (
-                      <line
-                        x1={wallDraft.from.x}
-                        y1={wallDraft.from.y}
-                        x2={wallDraft.to.x}
-                        y2={wallDraft.to.y}
-                        stroke="#0f766e"
-                        strokeOpacity={0.6}
-                        strokeWidth={
-                          (preset.walls?.internalThicknessMm ?? 115) / 1000
-                        }
-                      />
-                    )}
-                    <text
-                      x={labelX}
-                      y={labelY}
-                      fontSize={0.3}
-                      textAnchor="middle"
-                      className="fill-teal-800"
-                    >
-                      {previewArc
-                        ? `${formatLength(previewArc.lengthM)} arc`
-                        : formatLength(chordM)}
-                    </text>
-                  </g>
-                );
-              })()}
+                      )}
+                      <text
+                        x={labelX}
+                        y={labelY}
+                        fontSize={0.3}
+                        textAnchor="middle"
+                        className="fill-teal-800"
+                      >
+                        {previewArc
+                          ? `${formatLength(previewArc.lengthM)} arc`
+                          : formatLength(chordM)}
+                      </text>
+                    </g>
+                  );
+                })()}
             </g>
           )}
         </g>
+        {roofOverlay ? (
+          <g
+            data-roof-layer="true"
+            pointerEvents="none"
+            aria-hidden="true"
+            data-crease-count={roofOverlay.creases.length}
+          >
+            {roofOverlay.eaves.map((ring, index) => (
+              <polygon
+                key={`roof-eaves-${index}`}
+                data-roof-eaves="true"
+                points={ring.map((p) => `${p.x},${p.y}`).join(" ")}
+                fill="none"
+                stroke="#0f172a"
+                strokeOpacity={0.75}
+                strokeWidth={0.03}
+                strokeDasharray="0.22 0.12"
+              />
+            ))}
+            {roofOverlay.creases.map((crease, index) => (
+              <line
+                key={`roof-crease-${index}`}
+                data-roof-crease={crease.kind}
+                x1={crease.a.x}
+                y1={crease.a.y}
+                x2={crease.b.x}
+                y2={crease.b.y}
+                stroke={crease.kind === "valley" ? "#b91c1c" : "#0f172a"}
+                strokeOpacity={0.9}
+                strokeWidth={crease.kind === "ridge" ? 0.06 : 0.04}
+                strokeLinecap="round"
+              />
+            ))}
+          </g>
+        ) : null}
       </svg>
 
       {

@@ -155,9 +155,9 @@ export function roofPlanSheet(
     const eave = roof.eaves[face.edge];
     if (!eave || face.pieces.length === 0) continue;
     const piece = [...face.pieces].sort(
-      (a, b) => ringAreaOf(b) - ringAreaOf(a),
+      (a, b) => ringAreaOf(b.ring) - ringAreaOf(a.ring),
     )[0];
-    const centre = centroidOf(piece);
+    const centre = centroidOf(piece.ring);
     const toEave = nearestOnSegment(centre, eave.a, eave.b);
     const dx = toEave.x - centre.x;
     const dy = toEave.y - centre.y;

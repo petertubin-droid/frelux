@@ -49,8 +49,17 @@ const addOutdoor = (label: string) =>
 const planSize = () => screen.getByTestId("plan-size").textContent ?? "";
 const board = () => document.querySelector("[data-board-size]") as HTMLElement;
 const rooms = () => Array.from(document.querySelectorAll("[data-room-id]"));
-const lastRoomRect = () =>
-  rooms().slice(-1)[0].querySelector("rect") as SVGRectElement;
+const roomIds = () =>
+  rooms().map((element) => element.getAttribute("data-room-id") ?? "");
+// Rooms are drawn largest first, so the room just added is found by the id it
+// did not have a moment ago, not by where it lands in the drawing.
+const rectOfNewRoom = (before: string[]) => {
+  const added = rooms().find(
+    (element) => !before.includes(element.getAttribute("data-room-id") ?? ""),
+  );
+  return (added as Element).querySelector("rect") as SVGRectElement;
+};
+const lastRoomRect = () => rooms()[0].querySelector("rect") as SVGRectElement;
 
 beforeEach(() => window.localStorage.clear());
 
@@ -83,12 +92,12 @@ describe("adding the spaces outside the walls", () => {
   it("adds a balcony, veranda, terrace and porch at their own sizes", () => {
     renderStudio();
     for (const type of OUTDOOR_SPACE_TYPES) {
-      const before = rooms().length;
+      const before = roomIds();
       const label = type === "sitout" ? "sit-out" : type;
       addOutdoor(label);
-      expect(rooms()).toHaveLength(before + 1);
+      expect(rooms()).toHaveLength(before.length + 1);
       const size = OUTDOOR_SPACE_SIZE_M[type];
-      const rect = lastRoomRect();
+      const rect = rectOfNewRoom(before);
       expect(Number(rect.getAttribute("width"))).toBe(size.w);
       expect(Number(rect.getAttribute("height"))).toBe(size.h);
       expect((field("Room use") as unknown as HTMLSelectElement).value).toBe(
