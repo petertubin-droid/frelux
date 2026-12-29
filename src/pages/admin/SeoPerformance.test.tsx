@@ -37,8 +37,12 @@ vi.mock("@/config/seo-tracker.json", () => ({
 }));
 
 const mockInvoke = vi.fn();
+const mockGetSession = vi.fn();
 vi.mock("@/lib/supabase", () => ({
   supabase: {
+    auth: {
+      getSession: (...args: any[]) => mockGetSession(...args),
+    },
     functions: {
       invoke: (...args: any[]) => mockInvoke(...args),
     },
@@ -48,6 +52,9 @@ vi.mock("@/lib/supabase", () => ({
 describe("SeoPerformance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetSession.mockResolvedValue({
+      data: { session: { access_token: "admin-session-token" } },
+    });
     (useAuth as any).mockReturnValue({
       user: { id: "admin-1", email: "admin@frelux.test" },
       isAdmin: true,
@@ -251,5 +258,93 @@ describe("SeoPerformance", () => {
     fireEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("/paint-calculator")).toBeInTheDocument();
     expect(screen.getByText("/articles/stucco-finishing")).toBeInTheDocument();
+  });
+
+  it("falls back directly to Supabase Edge Function when the Worker reports no_credential", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_ANON_KEY", "public-anon-key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          connected: true,
+          property: "sc-domain:freluxtools.com",
+          startDate: "2026-12-01",
+          endDate: "2026-12-28",
+          totals: {
+            clicks: 18,
+            impressions: 4200,
+            ctr: 18 / 4200,
+            position: 21.4,
+          },
+          rows: [
+            {
+              key: "concrete calculator",
+              clicks: 6,
+              impressions: 800,
+              ctr: 0.0075,
+              position: 14.2,
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    mockInvoke.mockResolvedValueOnce({
+      data: {
+        connected: false,
+        reason: "no_credential",
+        setup: "Set GOOGLE_SERVICE_ACCOUNT_JSON ... then redeploy the Worker.",
+      },
+      error: null,
+    });
+
+    try {
+      render(
+        <MemoryRouter>
+          <SeoPerformance />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Connect and read" }));
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          "https://example.supabase.co/functions/v1/seo-search-console",
+          expect.objectContaining({
+            method: "POST",
+            headers: expect.objectContaining({
+              Authorization: "Bearer admin-session-token",
+              apikey: "public-anon-key",
+            }),
+          }),
+        );
+        expect(screen.getByText("4,200")).toBeInTheDocument();
+        expect(screen.getByText("concrete calculator")).toBeInTheDocument();
+      });
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("shows safe diagnostic fields when Search Console returns auth_error or visible_properties", async () => {
+    mockInvoke.mockResolvedValueOnce({
+      data: {
+        connected: false,
+        reason: "property_not_in_account",
+        auth_error: "invalid_grant",
+        visible_properties: ["sc-domain:freluxtools.com"],
+        setup: "Verify property access.",
+      },
+      error: null,
+    });
+    render(
+      <MemoryRouter>
+        <SeoPerformance />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Connect and read" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Authentication detail: invalid_grant/)).toBeInTheDocument();
+      expect(screen.getByText(/Visible properties: sc-domain:freluxtools.com/)).toBeInTheDocument();
+    });
   });
 });

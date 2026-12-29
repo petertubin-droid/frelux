@@ -30,6 +30,9 @@ type GscResponse = {
   connected: boolean;
   property?: string;
   reason?: string;
+  auth_error?: string;
+  google_status?: number;
+  visible_properties?: string[];
   setup?: string;
   rows?: GscRow[];
   totals?: {
@@ -83,19 +86,69 @@ export default function SeoPerformance() {
     [entries, filter],
   );
 
+  async function readDirectlyFromSupabase(
+    payload: { action: "query"; dimensions: string[]; rowLimit: number },
+  ): Promise<GscResponse | null> {
+    const projectUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)
+      ?.trim()
+      .replace(/\/+$/, "");
+    const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+    if (!projectUrl || !anonKey) return null;
+    try {
+      const parsed = new URL(projectUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return null;
+      }
+      const session = await supabase.auth?.getSession?.();
+      const accessToken = session?.data?.session?.access_token;
+      if (!accessToken) return null;
+      const res = await fetch(
+        `${projectUrl}/functions/v1/seo-search-console`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: anonKey,
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(payload),
+        },
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as GscResponse;
+      return data && typeof data.connected === "boolean" ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function load() {
     setState({ kind: "loading" });
+    const payload = {
+      action: "query" as const,
+      dimensions: ["query"],
+      rowLimit: 50,
+    };
     const { data, error } = await supabase.functions.invoke(
       "seo-search-console",
-      {
-        body: { action: "query", dimensions: ["query"], rowLimit: 50 },
-      },
+      { body: payload },
     );
     if (error) {
       setState({ kind: "ready", gsc: null, failure: error.message });
       return;
     }
-    setState({ kind: "ready", gsc: data as GscResponse, failure: null });
+    const primary = data as GscResponse;
+    // Live Search Console credentials currently reside on Supabase Edge
+    // Functions. If the edge Worker answers no_credential (before its secrets
+    // are mirrored or before redeploy), read directly from Supabase.
+    if (primary && !primary.connected && primary.reason === "no_credential") {
+      const fallback = await readDirectlyFromSupabase(payload);
+      if (fallback && (fallback.connected || fallback.reason !== "no_credential")) {
+        setState({ kind: "ready", gsc: fallback, failure: null });
+        return;
+      }
+    }
+    setState({ kind: "ready", gsc: primary, failure: null });
   }
 
   if (loading)
@@ -177,6 +230,21 @@ export default function SeoPerformance() {
                   ? "The edge function has no Search Console credential configured."
                   : `Google rejected the request (${gsc?.reason ?? state.failure}).`}
             </p>
+            {gsc?.auth_error && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Authentication detail: {gsc.auth_error}
+              </p>
+            )}
+            {typeof gsc?.google_status === "number" && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Google HTTP status: {gsc.google_status}
+              </p>
+            )}
+            {gsc?.visible_properties && gsc.visible_properties.length > 0 && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Visible properties: {gsc.visible_properties.join(", ")}
+              </p>
+            )}
             {gsc?.setup && (
               <p className="mt-2 text-xs text-muted-foreground">{gsc.setup}</p>
             )}

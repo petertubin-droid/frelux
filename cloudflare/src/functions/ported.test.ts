@@ -65,7 +65,6 @@ describe("registry", () => {
       "price-index-api",
       "project-evidence-link",
       "record-activity",
-      "seo-search-console",
       "turnstile-verify",
       "verify-copy-get",
       "verify-copy-purge",

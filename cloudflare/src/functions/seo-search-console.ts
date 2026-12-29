@@ -40,6 +40,7 @@ function b64url(input: string | Uint8Array): string {
 
 function pemToPkcs8(pem: string): ArrayBuffer {
   const body = pem
+    .replace(/\\n/g, "\n")
     .replace(/-----BEGIN PRIVATE KEY-----/, "")
     .replace(/-----END PRIVATE KEY-----/, "")
     .replace(/\s+/g, "");
@@ -108,7 +109,7 @@ async function serviceAccountToken(env: EdgeEnv): Promise<{ token: string; error
 async function googleToken(env: EdgeEnv): Promise<{ token: string; error: string }> {
   if (cached && cached.expiresAt > Date.now()) return { token: cached.value, error: "" };
   const sa = await serviceAccountToken(env);
-  if (sa.token || sa.error) return sa;
+  if (sa.token) return sa;
 
   const clientId = str(env, "GOOGLE_CLIENT_ID");
   const clientSecret = str(env, "GOOGLE_CLIENT_SECRET");
@@ -138,7 +139,7 @@ async function googleToken(env: EdgeEnv): Promise<{ token: string; error: string
 
   const staticToken = str(env, "GOOGLE_SEARCH_CONSOLE_ACCESS_TOKEN");
   if (staticToken) return { token: staticToken, error: "" };
-  return { token: "", error: "" };
+  return { token: "", error: sa.error };
 }
 
 async function gsc(token: string, path: string, init: RequestInit = {}) {
@@ -181,7 +182,7 @@ export async function handleSeoSearchConsole(
   _ctx: EdgeContext,
   cors: Record<string, string>,
 ): Promise<Response> {
-  const property = str(env, "GSC_PROPERTY") || "https://freluxtools.com/";
+  const property = str(env, "GSC_PROPERTY").trim() || "https://freluxtools.com/";
   let body: QueryBody = {};
   if (request.method === "POST") {
     body = ((await request.json().catch(() => ({}))) ?? {}) as QueryBody;

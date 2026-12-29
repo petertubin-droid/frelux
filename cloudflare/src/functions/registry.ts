@@ -24,7 +24,6 @@ import { ec3EpdLookupConfig } from "./ec3-epd-lookup";
 import { priceIndexApiConfig } from "./price-index-api";
 import { verifyCopyGetConfig } from "./verify-copy-get";
 import { clientIdentityConfig } from "./client-identity";
-import { seoSearchConsoleConfig } from "./seo-search-console";
 import { documentPrintPassConfig } from "./document-print-pass";
 import { vitalsReportConfig } from "./vitals-report";
 import { newsletterUnsubscribeConfig } from "./newsletter-unsubscribe";
@@ -50,7 +49,8 @@ const ENTRIES: readonly PortedFunction[] = [
   priceIndexApiConfig,
   verifyCopyGetConfig,
   clientIdentityConfig,
-  seoSearchConsoleConfig,
+  // seo-search-console stays proxied to Supabase while live Search Console
+  // credentials and GSC_PROPERTY live on Supabase. Re-enable once mirrored.
   documentPrintPassConfig,
   // Wave three: intake, retention and review endpoints. Each is validation plus
   // one or two REST calls, with no work that could exceed the CPU budget.
@@ -166,7 +166,6 @@ export const AWAITING_CPU_MEASUREMENT: readonly string[] = [
   "ec3-epd-lookup",
   "price-index-api",
   "client-identity",
-  "seo-search-console",
   "document-print-pass",
   // Wave three, not yet sampled through wrangler tail.
   "vitals-report",
