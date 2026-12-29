@@ -3247,7 +3247,7 @@ export default function PlanStudio() {
                       }
                       title={`Ruler unit: ${rulerUnit} (click to switch between m, cm, mm, and ft)`}
                       aria-label={`Ruler unit ${rulerUnit}. Switch ruler unit`}
-                      className="absolute bottom-0 left-0 top-0 flex w-[22px] cursor-pointer items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-foreground/80 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="absolute bottom-0 left-0 top-0 z-10 flex w-[22px] cursor-pointer items-center justify-center rounded-tl-md border-b border-r border-border/80 bg-muted/90 text-[8px] font-semibold uppercase text-foreground/80 hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {rulerUnit}
                     </button>
@@ -3280,7 +3280,7 @@ export default function PlanStudio() {
                       className={
                         canvasFirst
                           ? "hidden"
-                          : "absolute bottom-0 left-0 top-0 hidden w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
+                          : "pointer-events-none absolute bottom-0 left-0 top-0 hidden w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
                       }
                     >
                       <StudioBoardRuler

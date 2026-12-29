@@ -603,6 +603,15 @@ export function PresetCanvas({
   const pressMoved = useRef(false);
   /** The click that follows the press which put a carried room down. */
   const swallowClick = useRef(false);
+  /**
+   * A press on something on the board ended (2026-12-29). Every drag captures
+   * the pointer on the board's <svg>, so in a real browser the click that
+   * follows the release lands on the <svg> itself, which reads as a click on
+   * the empty board and cleared the selection: a room or opening let go after
+   * a drag (or a plain click on it) was deselected and its inspector closed.
+   * The next board click after such a press does not deselect.
+   */
+  const pressEndedOnItem = useRef(false);
 
   /**
    * The position loupe. A finger on a room hides the very spot it is being
@@ -1454,6 +1463,9 @@ export function PresetCanvas({
   };
 
   const onPointerDownCapture = (event: React.PointerEvent) => {
+    // A new press starts fresh: a release the board never followed with a
+    // click (a touch the browser kept) must not swallow this one's.
+    pressEndedOnItem.current = false;
     if (carryRef.current) {
       // The press that puts a carried room down goes no further: it neither
       // chooses what is under it nor starts a drag.
@@ -1958,6 +1970,7 @@ export function PresetCanvas({
     activePointerId.current = null;
     lastStep.current = "";
     const wasPan = drag?.kind === "pan" || drag?.kind === "page";
+    if (!wasPan) pressEndedOnItem.current = true;
     if (drag?.kind === "pickWall") {
       const pick = pickRef.current;
       setDrag(null);
@@ -3380,6 +3393,9 @@ export function PresetCanvas({
         // and clearing on every click meant a room could never stay chosen: the
         // drawer closed the moment it opened.
         onClick={(event) => {
+          const afterItemPress = pressEndedOnItem.current;
+          pressEndedOnItem.current = false;
+          if (afterItemPress) return;
           if (event.target === event.currentTarget) onSelect(null);
         }}
       >
