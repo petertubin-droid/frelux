@@ -69,7 +69,7 @@ describe("live cost", () => {
     renderStudio();
     expect(
       within(costPanel()).getByText(
-        /Add a room and the quantities and cost appear here/,
+        /Add a room or draw a wall and the quantities and cost appear here/,
       ),
     ).toBeDefined();
 

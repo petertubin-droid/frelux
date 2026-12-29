@@ -533,9 +533,44 @@ export function planCostDetailed(
         .map((stage) => ({
           stage: stage.stage,
           label: stage.stage_label,
-          total: Math.max(0, round3(stage.stage_total - (baseStageMap.get(stage.stage) ?? 0))),
+          total: round3(stage.stage_total - (baseStageMap.get(stage.stage) ?? 0)),
         }))
-        .filter((stage) => stage.total > 0);
+        .filter((stage) => Math.abs(stage.total) >= 0.01);
+      if (priced) {
+        const withRoleLabour = (withWalls.role_labour ?? []).reduce(
+          (sum, line) => sum + line.total,
+          0,
+        );
+        const withoutRoleLabour = (withoutWalls.role_labour ?? []).reduce(
+          (sum, line) => sum + line.total,
+          0,
+        );
+        const roleLabourDelta = round3(withRoleLabour - withoutRoleLabour);
+        if (roleLabourDelta >= 0.01) {
+          stageBreakdown.push({
+            stage: "role_labour",
+            label: "Role labour and supervision",
+            total: roleLabourDelta,
+          });
+        }
+        const contingencyDelta = round3(
+          (withWalls.contingency ?? 0) - (withoutWalls.contingency ?? 0),
+        );
+        if (contingencyDelta >= 0.01) {
+          stageBreakdown.push({
+            stage: "contingency",
+            label: "Contingency",
+            total: contingencyDelta,
+          });
+        }
+        if (Math.abs(adjustment.grandTotal) >= 0.01) {
+          stageBreakdown.push({
+            stage: "wall_thickness_adjustment",
+            label: "Wall thickness adjustment",
+            total: round3(adjustment.grandTotal),
+          });
+        }
+      }
       return {
         error: null,
         cost: {
@@ -599,6 +634,40 @@ export function planCostDetailed(
         total: round3(stage.stage_total),
       }))
       .filter((stage) => stage.total > 0);
+    if (priced) {
+      const roleLabourTotal = round3(
+        (result.role_labour ?? []).reduce((sum, line) => sum + line.total, 0),
+      );
+      if (roleLabourTotal >= 0.01) {
+        stageBreakdown.push({
+          stage: "role_labour",
+          label: "Role labour and supervision",
+          total: roleLabourTotal,
+        });
+      }
+      const contingencyTotal = round3(result.contingency ?? 0);
+      if (contingencyTotal >= 0.01) {
+        stageBreakdown.push({
+          stage: "contingency",
+          label: "Contingency",
+          total: contingencyTotal,
+        });
+      }
+      if (Math.abs(adjustment.grandTotal) >= 0.01) {
+        stageBreakdown.push({
+          stage: "wall_thickness_adjustment",
+          label: "Wall thickness adjustment",
+          total: round3(adjustment.grandTotal),
+        });
+      }
+      if (bay.grandTotal >= 0.01) {
+        stageBreakdown.push({
+          stage: "bay_window_works",
+          label: "Bay and bow window works",
+          total: round3(bay.grandTotal),
+        });
+      }
+    }
     return {
       error: null,
       cost: {

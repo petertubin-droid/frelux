@@ -78,27 +78,39 @@ export function studioBays(document: PresetDocument): PlanBay[] {
           y: centre.y + dx * sin + dy * cos,
         };
       };
+      const SIDE_ORDER: PlanBay["side"][] = ["front", "left", "rear", "right"];
+      const quarterTurns = ((Math.round(angleDeg / 90) % 4) + 4) % 4;
+      const rotateSide = (side: PlanBay["side"]): PlanBay["side"] =>
+        SIDE_ORDER[(SIDE_ORDER.indexOf(side) + quarterTurns) % 4];
+      const pushRotated = (
+        side: PlanBay["side"],
+        ax: number,
+        ay: number,
+        bx: number,
+        by: number,
+      ) => {
+        const p0 = rotatePoint(ax, ay);
+        const p1 = rotatePoint(bx, by);
+        bays.push({
+          ...base,
+          side: rotateSide(side),
+          x: Math.min(p0.x, p1.x),
+          y: Math.min(p0.y, p1.y),
+        });
+      };
       switch (opening.wall) {
-        case "south": {
-          const p = rotatePoint(room.x + at, room.y + room.h);
-          bays.push({ ...base, side: "front", x: p.x, y: p.y });
+        case "south":
+          pushRotated("front", room.x + at, room.y + room.h, room.x + at + w, room.y + room.h);
           break;
-        }
-        case "north": {
-          const p = rotatePoint(room.x + at, room.y);
-          bays.push({ ...base, side: "rear", x: p.x, y: p.y });
+        case "north":
+          pushRotated("rear", room.x + at, room.y, room.x + at + w, room.y);
           break;
-        }
-        case "east": {
-          const p = rotatePoint(room.x + room.w, room.y + at);
-          bays.push({ ...base, side: "right", x: p.x, y: p.y });
+        case "east":
+          pushRotated("right", room.x + room.w, room.y + at, room.x + room.w, room.y + at + w);
           break;
-        }
-        case "west": {
-          const p = rotatePoint(room.x, room.y + at);
-          bays.push({ ...base, side: "left", x: p.x, y: p.y });
+        case "west":
+          pushRotated("left", room.x, room.y + at, room.x, room.y + at + w);
           break;
-        }
       }
     }
   }

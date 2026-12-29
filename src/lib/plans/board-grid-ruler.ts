@@ -437,16 +437,18 @@ export function computeRulerTicks(
     minorStepM *= 2;
   }
 
-  const ratio = Math.max(1, Math.round(majorStepM / minorStepM));
   const firstIndex = Math.floor(visibleStartM / minorStepM) - 1;
   const lastIndex = Math.ceil(visibleEndM / minorStepM) + 1;
   const ticks: RulerTick[] = [];
+  const emittedMajor = new Set<number>();
 
   for (let idx = firstIndex; idx <= lastIndex; idx += 1) {
     const worldM = idx * minorStepM;
     const px = ((worldM - visibleStartM) / spanM) * pxSpan;
     if (px < -1 || px > pxSpan + 1) continue;
-    const major = ((idx % ratio) + ratio) % ratio === 0;
+    const majorMultiple = Math.round(worldM / majorStepM);
+    const major = Math.abs(worldM / majorStepM - majorMultiple) < 1e-4;
+    if (major) emittedMajor.add(majorMultiple);
     ticks.push({
       worldM: clean(worldM),
       px: Math.round(px * 100) / 100,
@@ -454,6 +456,24 @@ export function computeRulerTicks(
       label: major ? formatRulerLabel(worldM, unit, majorStepM) : undefined,
     });
   }
+
+  // Ensure every true major multiple in view is present even when minorStepM
+  // doubled into a non-divisor of majorStepM at extreme zoom-out.
+  const firstMajor = Math.floor(visibleStartM / majorStepM) - 1;
+  const lastMajor = Math.ceil(visibleEndM / majorStepM) + 1;
+  for (let m = firstMajor; m <= lastMajor; m += 1) {
+    if (emittedMajor.has(m)) continue;
+    const worldM = m * majorStepM;
+    const px = ((worldM - visibleStartM) / spanM) * pxSpan;
+    if (px < -1 || px > pxSpan + 1) continue;
+    ticks.push({
+      worldM: clean(worldM),
+      px: Math.round(px * 100) / 100,
+      major: true,
+      label: formatRulerLabel(worldM, unit, majorStepM),
+    });
+  }
+  ticks.sort((a, b) => a.px - b.px);
 
   return { unit, majorStepM, minorStepM, ticks };
 }

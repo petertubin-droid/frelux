@@ -53,12 +53,11 @@ describe("the 3D shell panel", () => {
     ).toBeInTheDocument();
   });
 
-  it("describes the model for a screen reader", () => {
+  it("announces an accessible alert when WebGL is unavailable instead of trapping it inside role=img", () => {
     render(<PresetShell3D document={document} marketCode="US" />);
-    expect(
-      screen.getByRole("img", {
-        name: /Three-dimensional shell of the drawn plan/i,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /This browser cannot show the 3D shell/i,
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });

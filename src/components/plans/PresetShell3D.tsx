@@ -986,7 +986,7 @@ export default function PresetShell3D({
                 : ""
             }.`}{" "}
         {t(
-          "Massing only: foundation and roof structure are not modelled here; Live Cost reflects your chosen roof style, pitch, and overhang.",
+          "Massing only: no foundation, roof structure or members are modelled here; Live Cost reflects your chosen roof style, pitch, and overhang.",
         )}
       </p>
     </div>

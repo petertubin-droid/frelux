@@ -108,7 +108,7 @@ export function planSeedFromSearch(
   number_of_floors?: number;
   floor_to_floor_height?: number;
   roof_pitch_degrees?: number;
-  roof_type?: "gable" | "hip" | "flat";
+  roof_type?: "gable" | "hip" | "mono_pitch" | "flat";
   internal_wall_length?: number;
 } {
   return planSeed(planFromSearch(search, marketCode), marketCode);
@@ -121,7 +121,7 @@ export function planSeedFromQuery(marketCode: string): {
   number_of_floors?: number;
   floor_to_floor_height?: number;
   roof_pitch_degrees?: number;
-  roof_type?: "gable" | "hip" | "flat";
+  roof_type?: "gable" | "hip" | "mono_pitch" | "flat";
   internal_wall_length?: number;
 } {
   return planSeed(planFromLocation(marketCode), marketCode);
@@ -142,7 +142,7 @@ export function planSeed(
   number_of_floors?: number;
   floor_to_floor_height?: number;
   roof_pitch_degrees?: number;
-  roof_type?: "gable" | "hip" | "flat";
+  roof_type?: "gable" | "hip" | "mono_pitch" | "flat";
   internal_wall_length?: number;
 } {
   if (!plan) return {};
@@ -161,7 +161,7 @@ export function planSeed(
     number_of_floors: mapped.number_of_floors,
     floor_to_floor_height: mapped.floor_to_floor_height,
     roof_pitch_degrees: mapped.roof_pitch_degrees,
-    roof_type: mapped.roof_type as "gable" | "hip" | "flat",
+    roof_type: mapped.roof_type as "gable" | "hip" | "mono_pitch" | "flat",
     ...(mapped.internal_wall_length > 0
       ? { internal_wall_length: mapped.internal_wall_length }
       : {}),
