@@ -85,6 +85,31 @@ describe("global settings store", () => {
     upsert.mockClear();
   });
 
+  it("keeps a guest in the market the site resolved, never pushing it back to Nigeria", async () => {
+    // A US visit (saved or detected) with no country chosen in settings.
+    marketState.marketCode = "US";
+    renderProbe();
+    await waitFor(() =>
+      expect(screen.getByTestId("country").textContent).toBe("US"),
+    );
+    expect(screen.getByTestId("system").textContent).toBe("imperial");
+    expect(screen.getByTestId("currency").textContent).toBe("USD");
+    expect(setStoredUnitSystem).toHaveBeenLastCalledWith("imperial");
+    expect(marketState.setMarket).not.toHaveBeenCalled();
+  });
+
+  it("still pushes a country the visitor chose in settings", async () => {
+    marketState.marketCode = "US";
+    window.localStorage.setItem(
+      GUEST_SETTINGS_KEY,
+      JSON.stringify({ countryCode: "GB", version: 1 }),
+    );
+    renderProbe();
+    await waitFor(() =>
+      expect(marketState.setMarket).toHaveBeenCalledWith("GB"),
+    );
+  });
+
   it("starts on the country default with nothing stored", async () => {
     renderProbe();
     await waitFor(() =>

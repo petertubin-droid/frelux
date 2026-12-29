@@ -269,7 +269,10 @@ npx vite preview --port 4173 &
 PLAYWRIGHT_BASE_URL=http://localhost:4173 npx playwright test e2e/<spec> --reporter=line
 ```
 
-`npx playwright install chromium` once per sandbox. A build without the env vars
+`npx playwright install chromium` once per sandbox. If its headless shell fails with
+`libglib-2.0.so.0` missing (no apt here), use the system Chromium: a local,
+uncommitted config that spreads `playwright.config.ts` and sets
+`use.launchOptions.executablePath = "/bin/chromium"`. A build without the env vars
 also rewrites `public/sitemap.xml` and `scripts/generated/building-types.mjs`;
 `git checkout --` those before committing, they are build artifacts.
 
@@ -455,3 +458,13 @@ Limits stated in the estimate, not modelled:
 Still open:
 - Playwright desktop/phone runs still need a machine where Chromium starts (sandbox lacks libglib).
 - `plan-studio-keys.test.ts` fails for `SelectedRoomSection.tsx` on `main` (untranslated phrases), part of the translation work.
+
+### Plan Studio per country, roof coverings priced from the book (2026-12-29)
+
+Done:
+- Batch 2 (`7086f5cf`): a US visitor's drawing starts in feet/inches (`getStoredUnitSystem` infers imperial from `frelux_length_unit` when no explicit system is saved); `buildRoof` uses the drawing's own overhang (default 750 mm, was a fixed 600).
+- Batch 3 (`a7108b86`): each roof covering (shingle, concrete tile, slate, stone-coated) reads its own price-book item instead of the longspan sheet price; no reference-market price leaks; unpriced coverings say so. Migration `20261229230000_roof_covering_price_book_items.sql` adds the four items with no prices (not applied yet).
+- Batch 4: **site-wide bug fixed** in `src/lib/settings/settings-store.tsx`. A guest who had not chosen a country in Settings was resolved to the default country (NG), and the store then pushed the market back to NG on every visit, so a saved or detected US/UK visitor lost USD, feet and their drawing defaults. Now an unchosen country follows the resolved market; a country chosen in Settings still wins. Found by the new browser spec `e2e/plan-studio-international.spec.ts` (US, UK, NG on desktop and phone); 2 store tests added.
+
+Still open:
+- Apply the roof-covering migration and enter verified per-market prices.

@@ -113,7 +113,20 @@ export function GlobalSettingsProvider({ children }: { children: ReactNode }) {
   const [savedToAccount, setSavedToAccount] = useState(false);
   const pushedMarket = useRef<string | null>(null);
 
-  const settings = useMemo(() => resolveGlobalSettings(overrides), [overrides]);
+  // A visitor who has not chosen a country is in the market the site resolved
+  // for them (saved or detected), not in Nigeria: resolving the settings from
+  // the default country here used to push the market back to NG on every
+  // visit, so a US visitor lost USD, feet and their US drawing defaults.
+  const ambientCountry = overrides.countryCode
+    ? null
+    : (countryForMarket(marketCode)?.code ?? null);
+  const settings = useMemo(
+    () =>
+      resolveGlobalSettings(
+        ambientCountry ? { ...overrides, countryCode: ambientCountry } : overrides,
+      ),
+    [overrides, ambientCountry],
+  );
 
   // Load the account row once per signed-in session.
   useEffect(() => {
