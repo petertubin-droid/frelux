@@ -227,7 +227,7 @@ export function WallInspector({
     const created = (next.partitions ?? []).filter(
       (wall) => !(document.partitions ?? []).some((old) => old.id === wall.id),
     );
-    commit(() => next, undefined, "add wall");
+    commit(() => next, "add wall");
     const wall = created[created.length - 1];
     if (wall) onSelectWall(wall.id);
   };
@@ -322,7 +322,9 @@ export function WallInspector({
                     ·{" "}
                     {wall.openings.length === 1
                       ? t("1 opening")
-                      : fill(t("{count} openings"), { count: wall.openings.length })}
+                      : fill(t("{count} openings"), {
+                          count: wall.openings.length,
+                        })}
                   </span>
                 ) : null}
               </button>
@@ -581,7 +583,9 @@ export function WallInspector({
                   toMm: draft.toMm,
                 });
                 if (!result.ok) {
-                  setShapeMessage(t(result.reason ?? "Could not delete that stretch."));
+                  setShapeMessage(
+                    t(result.reason ?? "Could not delete that stretch."),
+                  );
                   return;
                 }
                 setShapeMessage(null);
@@ -598,11 +602,16 @@ export function WallInspector({
                   category,
                 });
                 if (!result.ok) {
-                  setShapeMessage(t(result.reason ?? "Could not add an opening there."));
+                  setShapeMessage(
+                    t(result.reason ?? "Could not add an opening there."),
+                  );
                   return;
                 }
                 setShapeMessage(null);
-                commit(() => result.document, `add ${category} in wall stretch`);
+                commit(
+                  () => result.document,
+                  `add ${category} in wall stretch`,
+                );
                 onShapeDraftChange(null);
               }}
             />
@@ -619,7 +628,8 @@ export function WallInspector({
                       ? t("Part of a {shape} ({count} piece).")
                       : t("Part of a {shape} ({count} pieces)."),
                     {
-                      shape: (t(`wall shape: ${tag.kind}`) === `wall shape: ${tag.kind}`
+                      shape: (t(`wall shape: ${tag.kind}`) ===
+                      `wall shape: ${tag.kind}`
                         ? WALL_SHAPE_LABELS[tag.kind]
                         : t(`wall shape: ${tag.kind}`)
                       ).toLowerCase(),
@@ -740,7 +750,9 @@ export function WallInspector({
                       <label className="flex flex-1 items-center gap-1 text-xs text-muted-foreground">
                         {t("at")}
                         <DraftNumberField
-                          aria-label={t(`Position of the ${opening.category} along the wall`)}
+                          aria-label={t(
+                            `Position of the ${opening.category} along the wall`,
+                          )}
                           value={
                             Math.round(
                               u.toShort(opening.offsetMm) *
@@ -775,7 +787,9 @@ export function WallInspector({
                       </label>
                       <button
                         type="button"
-                        aria-label={t(`Remove the ${opening.category} from this wall`)}
+                        aria-label={t(
+                          `Remove the ${opening.category} from this wall`,
+                        )}
                         className={smallButton}
                         onClick={() =>
                           commit(
@@ -820,13 +834,19 @@ export function WallInspector({
                 setJoinNote(
                   report.joined.length === 0
                     ? t("No wall in line could be joined.")
-                    : fill(t("Joined {count} walls into one."), { count: walls }) +
+                    : fill(t("Joined {count} walls into one."), {
+                        count: walls,
+                      }) +
                         (dropped > 0
                           ? " " +
                             (dropped === 1
-                              ? t("1 opening did not fit on the joined wall and was dropped.")
+                              ? t(
+                                  "1 opening did not fit on the joined wall and was dropped.",
+                                )
                               : fill(
-                                  t("{count} openings did not fit on the joined wall and were dropped."),
+                                  t(
+                                    "{count} openings did not fit on the joined wall and were dropped.",
+                                  ),
                                   { count: dropped },
                                 ))
                           : ""),

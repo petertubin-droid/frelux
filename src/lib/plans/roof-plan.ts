@@ -38,6 +38,8 @@ export interface RoofPlanSheet {
   heightMm: number;
   /** Everything the drawing shows, in words, for a screen reader. */
   description: string;
+  /** The storey the roof sits on, which the printed page names. */
+  floor: number;
   /** What the drawing cannot show, in words. */
   warnings: string[];
 }
@@ -247,6 +249,7 @@ export function roofPlanSheet(
     widthMm: W,
     heightMm: H,
     description,
+    floor: roof.topFloor,
     warnings: roof.warnings,
   };
 }

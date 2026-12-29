@@ -44,11 +44,14 @@ test.describe("Plan Studio roof", () => {
       "longspan-045",
     );
 
-    // One 4 × 3 m room, grown by the 750 mm eaves: 5.5 × 4.5 m of roof.
+    // One 3.6 × 3.0 m room, grown by the 750 mm eaves: 5.1 × 4.5 m of roof.
     const summary = page.getByTestId("roof-summary");
-    await expect(summary).toContainText("24.8 m²");
+    await expect(summary).toContainText("22.9 m² in plan");
     await expect(summary).toContainText("Hip");
     await expect(summary).toContainText("25°");
+    // Four hips at the corners and a ridge along the length.
+    await expect(summary).toContainText(/ridge \d+\.\d\d m/);
+    await expect(summary).toContainText(/hip \d+\.\d\d m/);
 
     // The drawing: eaves dashed, ridge and hips bold, one arrow per face.
     await page.getByRole("button", { name: /Show roof plan/ }).click();
@@ -62,12 +65,19 @@ test.describe("Plan Studio roof", () => {
     await expect(sheet.locator("title")).toHaveText(/roof plan/i);
 
     // The take-off prices what the geometry measured.
-    const table = page.getByRole("table", { name: /Roof take-off/ });
+    const table = page.getByTestId("roof-takeoff");
     await expect(table).toBeVisible();
-    await expect(table).toContainText("Roof covering");
+    // The table is named for a reader by its caption, and its columns by headers.
+    await expect(table.getByRole("columnheader")).toHaveCount(4);
+    await expect(table).toContainText("Longspan aluminium");
     await expect(table).toContainText("Ridge caps");
     await expect(table).toContainText("Rafters");
-    await expect(page.getByTestId("roof-total")).not.toHaveText("—");
+    // No price book is reachable from this build, so the money says so rather
+    // than showing a made-up figure. The quantities are still measured.
+    await expect(table).toContainText(/no price|Unpriced/);
+    // Every line says why it has no figure, and the total stays blank rather
+    // than pretending to be zero.
+    await expect(page.getByTestId("roof-total")).toHaveText("—");
 
     // A screen reader is given the figures in words, not only in the drawing.
     const described = page.getByTestId("roof-plan-description");
@@ -90,13 +100,14 @@ test.describe("Plan Studio roof", () => {
     await page.getByRole("button", { name: /Show roof plan/ }).click();
 
     const before = await page.getByTestId("roof-summary").textContent();
-    const costBefore = await page.getByTestId("roof-total").textContent();
+    const takeoffTable = page.getByTestId("roof-takeoff");
+    const coveringBefore = await takeoffTable.textContent();
 
     // Widen the room from the inspector: the roof, the drawing and the money
     // all move without a rebuild or a reload.
     await page.getByLabel(/^Width \(/).fill("8");
     await expect(page.getByTestId("roof-summary")).not.toHaveText(before!);
-    await expect(page.getByTestId("roof-total")).not.toHaveText(costBefore!);
+    await expect(takeoffTable).not.toHaveText(coveringBefore!);
     const layer = page.locator("[data-roof-layer]");
     await expect(layer.locator("[data-roof-eaves]")).toHaveCount(1);
   });

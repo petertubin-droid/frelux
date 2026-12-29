@@ -3,8 +3,8 @@
  * Studio board, extending the graph grid across the entire white sheet, and
  * rendering edge rulers synced pixel-for-pixel with the world graph lines.
  */
-import { roomBounds, type PresetRoom, type PresetWall } from "./preset-document";
-import { wallEnds } from "./partition-walls";
+import { roomBounds, type PresetRoom } from "./preset-document";
+import { wallEnds, type PresetWall } from "./partition-walls";
 
 export type RulerUnit = "m" | "cm" | "mm" | "ft";
 
@@ -147,7 +147,12 @@ export function computeDrawingBounds(
   let maxY = -Infinity;
 
   const include = (x1: number, y1: number, x2: number, y2: number) => {
-    if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) {
+    if (
+      !Number.isFinite(x1) ||
+      !Number.isFinite(y1) ||
+      !Number.isFinite(x2) ||
+      !Number.isFinite(y2)
+    ) {
       return;
     }
     minX = Math.min(minX, x1, x2);
@@ -234,11 +239,15 @@ export function computePinnedView({
     // bottom/right overflow nor negative top/left coordinates can clip off board.
     if (bounds.minX < 0 || bounds.maxX > minSpan) {
       originX =
-        rawW >= minSpan ? bounds.minX : (bounds.minX + bounds.maxX) / 2 - width / 2;
+        rawW >= minSpan
+          ? bounds.minX
+          : (bounds.minX + bounds.maxX) / 2 - width / 2;
     }
     if (bounds.minY < 0 || bounds.maxY > minSpan) {
       originY =
-        rawH >= minSpan ? bounds.minY : (bounds.minY + bounds.maxY) / 2 - depth / 2;
+        rawH >= minSpan
+          ? bounds.minY
+          : (bounds.minY + bounds.maxY) / 2 - depth / 2;
     }
   }
 
@@ -249,8 +258,14 @@ export function computePinnedView({
 
   const maxX = Math.max(0, (fullW - w) / 2);
   const maxY = Math.max(0, (fullH - h) / 2);
-  const px = Math.min(maxX, Math.max(-maxX, Number.isFinite(pan.x) ? pan.x : 0));
-  const py = Math.min(maxY, Math.max(-maxY, Number.isFinite(pan.y) ? pan.y : 0));
+  const px = Math.min(
+    maxX,
+    Math.max(-maxX, Number.isFinite(pan.x) ? pan.x : 0),
+  );
+  const py = Math.min(
+    maxY,
+    Math.max(-maxY, Number.isFinite(pan.y) ? pan.y : 0),
+  );
 
   return {
     view: {
@@ -343,8 +358,7 @@ export function formatRulerLabel(
     const ft = safe * METRES_TO_FEET;
     const stepFt = majorStepM * METRES_TO_FEET;
     const decimals = stepFt < 1 ? 1 : 0;
-    const rounded =
-      decimals === 0 ? Math.round(ft) : Math.round(ft * 10) / 10;
+    const rounded = decimals === 0 ? Math.round(ft) : Math.round(ft * 10) / 10;
     return String(Object.is(rounded, -0) ? 0 : rounded);
   }
   // Metres
@@ -398,7 +412,8 @@ export function computeRulerTicks(
       ftSteps.find((step) => step * FEET_TO_METRES * pxPerM >= minGapPx) ??
       ftSteps[ftSteps.length - 1];
     majorStepM = pickedFt * FEET_TO_METRES;
-    const minorFt = pickedFt >= 50 ? 10 : pickedFt >= 20 ? 5 : pickedFt >= 5 ? 1 : 0.5;
+    const minorFt =
+      pickedFt >= 50 ? 10 : pickedFt >= 20 ? 5 : pickedFt >= 5 ? 1 : 0.5;
     minorStepM = minorFt * FEET_TO_METRES;
   } else {
     // Steps chosen so major ticks align directly onto the 0.5m / 2m graph lines.

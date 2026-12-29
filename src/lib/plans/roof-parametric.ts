@@ -198,11 +198,19 @@ const clean = (v: number) => Math.round(v * 1e6) / 1e6;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 /** The settings, made safe: an unknown style falls back, numbers are clamped. */
+/** What a drawing may hold: the four styles, or "none" for a roof left off. */
+export interface StoredRoofSettings {
+  style?: RoofSettings["style"] | "none";
+  pitchDeg?: number;
+  overhangMm?: number;
+  material?: string;
+}
+
 export function roofSettingsOf(
-  raw: Partial<RoofSettings> | undefined,
+  raw: StoredRoofSettings | undefined,
 ): RoofSettings {
   const style = ROOF_STYLE_OPTIONS.some((option) => option.key === raw?.style)
-    ? (raw as RoofSettings).style
+    ? (raw?.style as RoofSettings["style"])
     : DEFAULT_ROOF_SETTINGS.style;
   const pitch = Number(raw?.pitchDeg);
   const overhang = Number(raw?.overhangMm);

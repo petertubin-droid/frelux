@@ -94,7 +94,10 @@ export default function RoofStudioPanel({
       showPlan
         ? roofPlanSheet(generated, document.rooms, {
             marketCode,
-            title: document.name || "Roof plan",
+            title:
+              document.name && document.name !== "Untitled plan"
+                ? `${document.name} roof plan`
+                : t("Roof plan"),
           })
         : null,
     [showPlan, generated, document.rooms, document.name, marketCode],
@@ -279,7 +282,7 @@ export default function RoofStudioPanel({
         className="mt-3 text-xs text-muted-foreground"
       >
         {generated.ok
-          ? `${t(ROOF_STYLE_OPTIONS.find((option) => option.key === roof.style)?.label ?? "")} · ${generated.pitchDeg}° · ${generated.planAreaM2.toFixed(1)} m² in plan · ${generated.slopedAreaM2.toFixed(1)} m² of slope · ridge ${generated.ridgeLengthM.toFixed(2)} m · hip ${generated.hipLengthM.toFixed(2)} m · valley ${generated.valleyLengthM.toFixed(2)} m · rise ${generated.riseM.toFixed(2)} m`
+          ? `${t(ROOF_STYLE_OPTIONS.find((option) => option.key === roof.style)?.label ?? "")} · ${roof.pitchDeg}° · ${generated.planAreaM2.toFixed(1)} m² in plan · ${generated.slopedAreaM2.toFixed(1)} m² of slope · ridge ${generated.ridgeLengthM.toFixed(2)} m · hip ${generated.hipLengthM.toFixed(2)} m · valley ${generated.valleyLengthM.toFixed(2)} m · rise ${generated.riseM.toFixed(2)} m`
           : generated.errors[0]}
       </p>
 
@@ -364,6 +367,7 @@ export default function RoofStudioPanel({
             {takeoff.lines.map((line) => (
               <tr
                 key={line.key}
+                data-testid={`roof-line-${line.key}`}
                 className="border-t border-border/40 align-top"
               >
                 <th scope="row" className="py-1 pr-2 text-left font-normal">
