@@ -6,11 +6,11 @@
  * 1. Footprint. The top floor's rooms are merged into one outline and grown by
  *    the eaves overhang, so a party wall inside the plan never shows up in the
  *    roof and a turned room is measured by its true corners.
- * 2. Geometry. Every roof face is the plane of one eaves edge, rising at the
- *    chosen pitch. Which plane governs a point is decided by the nearest
- *    visible eaves edge, which is what a straight skeleton finds: the creases
- *    where two planes meet are the ridges, hips and valleys, and at an internal
- *    corner the two planes meet in a valley rather than a rounded dip.
+ * 2. Geometry. The roof is the straight skeleton of that outline: every eave
+ *    moves inward at the pitch, and where two moving eaves meet they trace a
+ *    crease. A convex corner gives a hip, an internal corner a valley, and two
+ *    parallel eaves meeting in the middle a level ridge. A gable holds its end
+ *    edges still, so the slopes rise against a vertical wall instead.
  * 3. The faces, creases and the vertical infill under a gable or a mono-pitch
  *    are handed to the 3D shell and to the 2D roof plan as the same numbers.
  * 4. Quantities come from the geometry: true sloped area, ridge and hip caps,
@@ -24,18 +24,23 @@
 
 import { roomCorners, type PresetRoom } from "./preset-document";
 import {
-  boundaryEdges,
   decomposeRegion,
-  distanceToSegment,
   expandRings,
   ringArea,
   ringPerimeter,
   unionOfRings,
-  type BoundaryEdge,
   type Pt,
   type Region,
   type Ring,
 } from "./polygon-kernel";
+import {
+  ringsOf,
+  skeletonEdgesOf,
+  straightSkeleton,
+  type SkeletonEdge,
+  type SkeletonFace,
+  type StraightSkeleton,
+} from "./straight-skeleton";
 
 export type ParamRoofStyle = "hip" | "gable" | "mono" | "flat";
 
@@ -275,41 +280,9 @@ export function roofOutline(
   return { outline, floor: top.floor, count: top.rooms.length };
 }
 
-interface Plane {
-  edge: number;
-  /** Signed distance from the edge's line, positive into the material. */
-  at: (p: Pt) => number;
-}
-
-interface Piece {
-  ring: Ring;
-  plane: number;
-}
-
-const SLOPING = (edge: BoundaryEdge, style: ParamRoofStyle, axis: Pt) => {
-  if (style === "hip") return true;
-  if (style !== "gable") return false;
-  // A gable roof slopes from the edges parallel to its ridge; the ends are
-  // vertical walls, not slopes.
-  const dx = edge.b.x - edge.a.x;
-  const dy = edge.b.y - edge.a.y;
-  const length = Math.hypot(dx, dy) || 1;
-  return Math.abs((dx / length) * axis.x + (dy / length) * axis.y) >= 0.5;
-};
-
-/** The direction of the longest boundary edge: the ridge axis of a gable. */
-function ridgeAxis(edges: BoundaryEdge[]): Pt {
-  const longest = [...edges].sort((a, b) => b.length - a.length)[0];
-  const dx = longest.b.x - longest.a.x;
-  const dy = longest.b.y - longest.a.y;
-  const length = Math.hypot(dx, dy) || 1;
-  return { x: dx / length, y: dy / length };
-}
-
 /**
- * Stage 2: the roof surface. Each piece of the plan is given the plane of the
- * eaves edge nearest to it, and the pieces are refined until every piece has one
- * plane, so the creases between them are exact.
+ * Stages 2 and 3: the roof surface, its creases and the walls it stands on,
+ * worked out from the plan's own outline.
  */
 export function buildParametricRoof(
   rooms: PresetRoom[],
@@ -355,8 +328,7 @@ export function buildParametricRoof(
     return base;
   }
 
-  const edges = boundaryEdges(outline);
-  if (edges.length < 3) {
+  if (ringsOf(outline)[0].length < 3) {
     errors.push("The roof outline needs at least three edges.");
     return base;
   }
@@ -399,261 +371,114 @@ export function buildParametricRoof(
     };
   }
 
-  // ---- the planes -------------------------------------------------------
-  const axis = ridgeAxis(edges);
-  const sloping = edges
-    .map((edge, index) => ({ edge, index }))
-    .filter(({ edge }) => SLOPING(edge, settings.style, axis));
-
-  let planes: Plane[] = [];
-  let highEdge: BoundaryEdge | null = null;
-  let maxFromHigh = 0;
-
-  if (settings.style === "mono") {
-    // One plane falling from the longest edge to the far side.
-    highEdge = edges[sloping.length > 0 ? sloping[0].index : 0] ?? edges[0];
-    const normal = { x: highEdge.nx, y: highEdge.ny };
-    const fromHigh = (p: Pt) =>
-      (p.x - highEdge!.a.x) * normal.x + (p.y - highEdge!.a.y) * normal.y;
-    maxFromHigh = Math.max(
-      ...outline.outer.map((p) => fromHigh(p)),
-      ...outline.holes.flatMap((hole) => hole.map((p) => fromHigh(p))),
-      0,
-    );
-    planes = [
-      {
-        edge: sloping.length > 0 ? sloping[0].index : 0,
-        at: (p) => Math.max(0, maxFromHigh - fromHigh(p)),
-      },
-    ];
-  } else {
-    planes = sloping.map(({ edge, index }) => ({
-      edge: index,
-      at: (p: Pt) => (p.x - edge.a.x) * edge.nx + (p.y - edge.a.y) * edge.ny,
-    }));
-  }
-
-  if (planes.length === 0) {
-    errors.push("No eaves edge could carry a slope for this roof style.");
-    return base;
-  }
-
-  const slopingEdges = planes.map((plane) => edges[plane.edge]);
-  /**
-   * Which plane governs a point, and its height above the eaves.
-   *
-   * The plane is the one whose eaves edge is nearest to the point, which is what
-   * a straight skeleton finds: two edges equidistant from the point meet in a
-   * crease. Over a convex corner the two planes meet in a hip and the lower one
-   * wins; over an internal corner they meet in a valley, and the planes are
-   * carried past the corner, which is why a valley is a straight line rather
-   * than a rounded dip. Only sloping edges count, so a gable end and a mono
-   * high side are walls, not slopes.
-   */
-  const classify = (p: Pt): { plane: number; height: number } => {
-    const distances = slopingEdges.map(
-      (edge) => distanceToSegment(p, edge.a, edge.b).distance,
-    );
-    const nearest = Math.min(...distances);
-    const tied = distances
-      .map((distance, index) => ({ distance, index }))
-      .filter((entry) => entry.distance <= nearest + 1e-6)
-      .map((entry) => entry.index);
-
-    if (tied.length === 1) {
-      const value = Math.max(0, planes[tied[0]].at(p));
-      return { plane: tied[0], height: slope * value };
-    }
-
-    // Two features are equally near: a corner, or two parallel eaves (a ridge).
-    const values = tied.map((index) => planes[index].at(p));
-    let reflex = false;
-    for (let a = 0; a < tied.length && !reflex; a += 1) {
-      for (let b = a + 1; b < tied.length; b += 1) {
-        const first = slopingEdges[tied[a]];
-        const second = slopingEdges[tied[b]];
-        const shared = [
-          { v: first.b, out: second.a, back: first.a },
-          { v: second.b, out: first.a, back: second.a },
-        ].find(
-          (candidate) =>
-            Math.abs(candidate.v.x - candidate.out.x) < 1e-9 &&
-            Math.abs(candidate.v.y - candidate.out.y) < 1e-9,
-        );
-        if (!shared) continue;
-        const inDir = {
-          x: shared.v.x - shared.back.x,
-          y: shared.v.y - shared.back.y,
-        };
-        const outDir = {
-          x: second.b.x - second.a.x,
-          y: second.b.y - second.a.y,
-        };
-        const cross = inDir.x * outDir.y - inDir.y * outDir.x;
-        // A left turn is a convex corner; a right turn is an internal one.
-        if (cross < 0) reflex = true;
-      }
-    }
-
-    let chosen = tied[0];
-    tied.forEach((index, position) => {
-      const value = values[position];
-      const current = planes[chosen].at(p);
-      if (reflex ? value > current : value < current) chosen = index;
-    });
-    return { plane: chosen, height: slope * Math.max(0, planes[chosen].at(p)) };
-  };
-
-  // ---- refine the plan into single-plane pieces -------------------------
-  //
-  // Every crease is where two planes are equally far, so splitting the plan on
-  // all of those lines first leaves pieces that only need a check, not a search.
-  let cells = decomposeRegion(outline);
-  const areaOf = (ring: Ring) =>
-    ring.length >= 3 ? Math.abs(ringArea(ring)) : 0;
-  const boundsOf = (ring: Ring) => {
-    const xs = ring.map((p) => p.x);
-    const ys = ring.map((p) => p.y);
-    return {
-      x0: Math.min(...xs),
-      x1: Math.max(...xs),
-      y0: Math.min(...ys),
-      y1: Math.max(...ys),
-    };
-  };
-  for (let i = 0; i < planes.length; i += 1) {
-    for (let j = i + 1; j < planes.length; j += 1) {
-      const side = (p: Pt) => planes[i].at(p) - planes[j].at(p);
-      const next: Ring[] = [];
-      for (const cell of cells) {
-        const a = clip(cell, side);
-        const b = clip(cell, (p) => -side(p));
-        if (areaOf(a) > 1e-6) next.push(a);
-        if (areaOf(b) > 1e-6) next.push(b);
-      }
-      cells = next;
-    }
-  }
-  const seeds = cells;
-  const pieces: Piece[] = [];
-  const MAX_DEPTH = 16;
-
-  const refine = (ring: Ring, depth: number): void => {
-    if (ring.length < 3) return;
-    const area = Math.abs(ringArea(ring));
-    if (area < 1e-7) return;
-    const samples = [...ring, centroidOf(ring)];
-    const labels = samples.map((p) => classify(p).plane);
-    const uniform = labels.every((label) => label === labels[0]);
-    if (uniform) {
-      pieces.push({ ring: snapRing(ring), plane: labels[0] });
-      return;
-    }
-    if (depth >= MAX_DEPTH) {
-      // Keep the piece with the plane at its centre rather than dropping area.
-      pieces.push({
-        ring: snapRing(ring),
-        plane: classify(centroidOf(ring)).plane,
-      });
-      warnings.push(
-        "Part of the roof outline is too intricate to split exactly; that piece is roofed from its nearest edge.",
-      );
-      return;
-    }
-    // Split on the line where the two disagreeing planes are equally far, which
-    // is the crease between them.
-    const first = labels[0];
-    const otherIndex = labels.findIndex((label) => label !== first);
-    if (otherIndex < 0) {
-      pieces.push({ ring, plane: first });
-      return;
-    }
-    const other = labels[otherIndex];
-    const side = (p: Pt) => planes[first].at(p) - planes[other].at(p);
-    const left = clip(ring, (p) => side(p));
-    const right = clip(ring, (p) => -side(p));
-    const leftArea = left.length >= 3 ? Math.abs(ringArea(left)) : 0;
-    const rightArea = right.length >= 3 ? Math.abs(ringArea(right)) : 0;
-    if (leftArea < 1e-5 || rightArea < 1e-5) {
-      // The crease only shaves a sliver off this piece, so the piece belongs to
-      // the plane at its own centre. The sliver keeps the other plane and is
-      // smaller than a square centimetre.
-      pieces.push({
-        ring: snapRing(ring),
-        plane: classify(centroidOf(ring)).plane,
-      });
-      return;
-    }
-    refine(left, depth + 1);
-    refine(right, depth + 1);
-  };
-
-  for (const seed of seeds) refine(seed, 0);
-
-  if (pieces.length === 0) {
-    errors.push("The roof outline could not be split into faces.");
-    return base;
-  }
-
-  // ---- faces, creases, infills -----------------------------------------
-  const byPlane = new Map<number, Piece[]>();
-  for (const piece of pieces) {
-    const list = byPlane.get(piece.plane) ?? [];
-    list.push(piece);
-    byPlane.set(piece.plane, list);
-  }
+  // ---- the surface ------------------------------------------------------
   const cos = Math.cos(pitch);
-  const faces: RoofFace[] = [...byPlane.entries()].map(
-    ([planeIndex, group]) => {
-      const planArea = group.reduce(
-        (sum, piece) => sum + Math.abs(ringArea(piece.ring)),
-        0,
-      );
-      // A face can hold thousands of pieces on a complex plan, so the highest
-      // point is folded out rather than spread into Math.max.
-      let rise = 0;
-      for (const piece of group) {
-        for (const point of piece.ring) {
-          const value = planes[planeIndex].at(point);
-          if (value > rise) rise = value;
-        }
-      }
-      return {
-        edge: planes[planeIndex].edge,
-        pieces: group.map((piece) => ({
-          ring: piece.ring,
-          heights: piece.ring.map((p) =>
-            clean(slope * Math.max(0, planes[planeIndex].at(p))),
-          ),
-        })),
-        planAreaM2: clean(planArea),
-        slopedAreaM2: clean(planArea / cos),
-        riseM: clean(slope * rise),
-      };
-    },
-  );
-
-  const creases = mergeCreases(creasesOf(pieces, planes, slope));
-  const ridgeLengthM = creases
-    .filter((crease) => crease.kind === "ridge")
-    .reduce((sum, crease) => sum + crease.lengthM, 0);
-  const hipLengthM = creases
-    .filter((crease) => crease.kind === "hip")
-    .reduce((sum, crease) => sum + crease.lengthM, 0);
-  const valleyLengthM = creases
-    .filter((crease) => crease.kind === "valley")
-    .reduce((sum, crease) => sum + crease.lengthM, 0);
-
+  const region = cleanRegion(outline);
+  const edges = skeletonEdgesOf(region);
   const eaves: RoofEave[] = edges.map((edge) => ({
     a: edge.a,
     b: edge.b,
-    lengthM: clean(edge.length),
+    lengthM: clean(Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y)),
     outX: clean(-edge.nx),
     outY: clean(-edge.ny),
   }));
 
-  const infills = infillsOf(outline, edges, classify, settings.style, highEdge);
+  let faces: RoofFace[] = [];
+  let creases: RoofCrease[] = [];
+  let infills: RoofInfill[] = [];
 
+  if (settings.style === "mono") {
+    const built = monoRoof(region, edges, slope, cos);
+    faces = built.faces;
+    infills = built.infills;
+    assumptions.push(
+      "A mono-pitch roof is highest along its longest outside eave and falls to the far side; the wall under its high side and its raked ends are built up to the roof.",
+    );
+  } else {
+    let weights = edges.map(() => 1);
+    if (settings.style === "gable") {
+      const hipped = straightSkeleton(region, weights);
+      if (hipped.ok) weights = gableWeights(region, hipped);
+    }
+    let skeleton = straightSkeleton(region, weights);
+    if (!skeleton.ok && settings.style === "gable") {
+      warnings.push(
+        "This outline cannot carry gable ends cleanly, so its ends are hipped instead.",
+      );
+      weights = edges.map(() => 1);
+      skeleton = straightSkeleton(region, weights);
+    }
+    if (!skeleton.ok) {
+      errors.push(
+        "The roof could not be worked out for this outline. Check for rooms that only just touch, then try again.",
+      );
+      return base;
+    }
+    const height = (edge: number, p: Pt) => {
+      const e = skeleton.edges[edge];
+      const t = ((p.x - e.a.x) * e.nx + (p.y - e.a.y) * e.ny) / e.weight;
+      return slope * Math.max(0, t);
+    };
+    faces = skeleton.faces.map((face) => {
+      const planArea = Math.abs(ringArea(face.ring));
+      const rise = Math.max(0, ...face.ring.map((p) => height(face.edge, p)));
+      return {
+        edge: face.edge,
+        pieces: decomposeRegion({ outer: face.ring, holes: [] }).map(
+          (ring) => ({
+            ring,
+            heights: ring.map((p) => clean(height(face.edge, p))),
+          }),
+        ),
+        planAreaM2: clean(planArea),
+        slopedAreaM2: clean(planArea / cos),
+        riseM: clean(rise),
+      };
+    });
+    creases = mergeCreases(
+      skeleton.arcs
+        .filter(
+          (arc) =>
+            !arc.flat &&
+            skeleton.edges[arc.left].weight > 0 &&
+            skeleton.edges[arc.right].weight > 0,
+        )
+        .map((arc): RoofCrease => {
+          const za = slope * arc.ta;
+          const zb = slope * arc.tb;
+          const planLength = Math.hypot(arc.b.x - arc.a.x, arc.b.y - arc.a.y);
+          const level = Math.abs(za - zb) < 1e-6;
+          return {
+            kind: level ? "ridge" : arc.reflex ? "valley" : "hip",
+            a: { x: clean(arc.a.x), y: clean(arc.a.y) },
+            b: { x: clean(arc.b.x), y: clean(arc.b.y) },
+            za: clean(za),
+            zb: clean(zb),
+            lengthM: clean(Math.hypot(planLength, zb - za)),
+          };
+        })
+        .filter((crease) => crease.lengthM > 1e-6),
+    );
+    infills = gableInfills(skeleton, slope);
+    if (settings.style === "gable" && infills.length === 0) {
+      warnings.push(
+        "No end of this outline can stand as a gable, so every side is hipped.",
+      );
+    }
+  }
+
+  if (faces.length === 0) {
+    errors.push("The roof outline could not be split into faces.");
+    return base;
+  }
+
+  const sumOf = (kind: RoofCrease["kind"]) =>
+    creases
+      .filter((crease) => crease.kind === kind)
+      .reduce((sum, crease) => sum + crease.lengthM, 0);
+  const ridgeLengthM = sumOf("ridge");
+  const hipLengthM = sumOf("hip");
+  const valleyLengthM = sumOf("valley");
   const slopedAreaM2 = faces.reduce((sum, face) => sum + face.slopedAreaM2, 0);
   const riseM = faces.reduce(
     (top, face) => (face.riseM > top ? face.riseM : top),
@@ -674,6 +499,7 @@ export function buildParametricRoof(
   return {
     ...base,
     ok: true,
+    outline: region,
     faces,
     creases,
     eaves,
@@ -689,58 +515,192 @@ export function buildParametricRoof(
   };
 }
 
-/** Round a piece's corners to 0.1 mm so shared creases match exactly. */
-function snapRing(ring: Ring): Ring {
-  const out: Ring = [];
-  for (const p of ring) {
-    const q = {
-      x: Math.round(p.x * 1e4) / 1e4,
-      y: Math.round(p.y * 1e4) / 1e4,
-    };
-    const last = out[out.length - 1];
-    if (!last || Math.abs(last.x - q.x) > 1e-9 || Math.abs(last.y - q.y) > 1e-9)
-      out.push(q);
-  }
-  if (
-    out.length > 1 &&
-    Math.abs(out[0].x - out[out.length - 1].x) < 1e-9 &&
-    Math.abs(out[0].y - out[out.length - 1].y) < 1e-9
-  )
-    out.pop();
-  return out;
+/** The outline with its corners cleaned the way the skeleton reads them. */
+function cleanRegion(outline: Region): Region {
+  const [outer, ...holes] = ringsOf(outline);
+  return { outer, holes };
 }
 
-function centroidOf(ring: Ring): Pt {
-  const sum = ring.reduce((acc, p) => ({ x: acc.x + p.x, y: acc.y + p.y }), {
-    x: 0,
-    y: 0,
+/**
+ * A mono-pitch roof: one plane, highest along the high-side eave and falling
+ * to nothing at the point of the outline farthest from it.
+ */
+function monoRoof(
+  region: Region,
+  edges: SkeletonEdge[],
+  slope: number,
+  cos: number,
+): { faces: RoofFace[]; infills: RoofInfill[] } {
+  const lengthOf = (edge: SkeletonEdge) =>
+    Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y);
+  // The high side is the longest eave with the whole roof in front of it, so
+  // the plane falls one way only; the first of equals. An eave set back into
+  // the plan, such as the inside of an L, cannot be the high side.
+  const points = [region.outer, ...region.holes].flat();
+  const across = (edge: SkeletonEdge) => (p: Pt) =>
+    (p.x - edge.a.x) * edge.nx + (p.y - edge.a.y) * edge.ny;
+  let high = -1;
+  for (let i = 0; i < region.outer.length; i += 1) {
+    const measure = across(edges[i]);
+    if (points.some((p) => measure(p) < -1e-6)) continue;
+    if (high < 0 || lengthOf(edges[i]) > lengthOf(edges[high]) + 1e-9) high = i;
+  }
+  if (high < 0) high = 0;
+  const highEdge = edges[high];
+  const fromHigh = across(highEdge);
+  const far = Math.max(0, ...points.map(fromHigh));
+  const height = (p: Pt) => slope * Math.max(0, far - fromHigh(p));
+  const planArea =
+    Math.abs(ringArea(region.outer)) -
+    region.holes.reduce((sum, hole) => sum + Math.abs(ringArea(hole)), 0);
+  const face: RoofFace = {
+    edge: high,
+    pieces: decomposeRegion(region).map((ring) => ({
+      ring,
+      heights: ring.map((p) => clean(height(p))),
+    })),
+    planAreaM2: clean(planArea),
+    slopedAreaM2: clean(planArea / cos),
+    riseM: clean(slope * far),
+  };
+  // Every edge the roof stands above is filled down to the wall plate; the
+  // plane is straight, so the fill along an edge is a trapezoid.
+  const infills: RoofInfill[] = [];
+  edges.forEach((edge, index) => {
+    const ha = height(edge.a);
+    const hb = height(edge.b);
+    if (Math.max(ha, hb) < 1e-6) return;
+    const run = lengthOf(edge);
+    infills.push({
+      plan: [edge.a, edge.b, edge.b, edge.a].map((p) => ({
+        x: clean(p.x),
+        y: clean(p.y),
+      })),
+      heights: [0, 0, clean(hb), clean(ha)],
+      areaM2: clean(((ha + hb) / 2) * run),
+      kind: index === high ? "mono-high" : "gable",
+    });
   });
-  return { x: sum.x / ring.length, y: sum.y / ring.length };
+  return { faces: [face], infills };
 }
 
-/** Keep the part of a convex ring where `side(p) <= 0`. */
-function clip(ring: Ring, side: (p: Pt) => number): Ring {
-  const out: Ring = [];
-  for (let i = 0; i < ring.length; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const da = side(a);
-    const db = side(b);
-    if (da <= 1e-9) out.push(a);
-    if (da <= 1e-9 !== db <= 1e-9) {
-      const t = da / (da - db);
-      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-    }
+/**
+ * Which edges of a hipped roof become gable ends. A hip end is the triangle a
+ * short edge makes up to the end of a ridge; a gable roof stands that edge up
+ * as a wall instead. A plan with no ridge at all (a square) gets its gables on
+ * the pair of sides across its first edge, the way a square house is roofed.
+ * Two gable ends never meet at a corner: the shorter of a touching pair hips.
+ */
+function gableWeights(region: Region, hipped: StraightSkeleton): number[] {
+  const { edges, faces, arcs } = hipped;
+  const ridgeEnds: Pt[] = arcs
+    .filter((arc) => !arc.flat && Math.abs(arc.ta - arc.tb) < 1e-9)
+    .flatMap((arc) => [arc.a, arc.b]);
+  const near = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y) < 1e-5;
+  const corners = (ring: Ring) =>
+    ring.filter((p, i) => {
+      const a = ring[(i - 1 + ring.length) % ring.length];
+      const c = ring[(i + 1) % ring.length];
+      const turn = (p.x - a.x) * (c.y - p.y) - (p.y - a.y) * (c.x - p.x);
+      return Math.abs(turn) > 1e-9;
+    });
+  const triangles = faces.filter((face) => corners(face.ring).length === 3);
+  const apexOf = (face: SkeletonFace) =>
+    corners(face.ring).find(
+      (p) => !near(p, edges[face.edge].a) && !near(p, edges[face.edge].b),
+    );
+  let ends = triangles
+    .filter((face) => {
+      const apex = apexOf(face);
+      return apex !== undefined && ridgeEnds.some((end) => near(end, apex));
+    })
+    .map((face) => face.edge);
+  if (ends.length === 0 && triangles.length > 0) {
+    const first = edges[0];
+    const ux = first.b.x - first.a.x;
+    const uy = first.b.y - first.a.y;
+    const length = Math.hypot(ux, uy) || 1;
+    ends = triangles
+      .map((face) => face.edge)
+      .filter((index) => {
+        const e = edges[index];
+        const dx = e.b.x - e.a.x;
+        const dy = e.b.y - e.a.y;
+        const run = Math.hypot(dx, dy) || 1;
+        return Math.abs((dx * ux + dy * uy) / (run * length)) < 0.5;
+      });
   }
-  return out;
+  const weights = edges.map(() => 1);
+  for (const index of ends) weights[index] = 0;
+  // Neighbours in each ring: a gable at both ends of one corner would hold
+  // that corner still and the roof could not close over it.
+  const lengthOf = (index: number) =>
+    Math.hypot(
+      edges[index].b.x - edges[index].a.x,
+      edges[index].b.y - edges[index].a.y,
+    );
+  let offset = 0;
+  for (const ring of [region.outer, ...region.holes]) {
+    const count = ring.length;
+    for (let i = 0; i < count; i += 1) {
+      const here = offset + i;
+      const next = offset + ((i + 1) % count);
+      if (weights[here] === 0 && weights[next] === 0)
+        weights[lengthOf(here) < lengthOf(next) ? here : next] = 1;
+    }
+    offset += count;
+  }
+  return weights;
 }
 
-const pointKey = (p: Pt) => `${Math.round(p.x * 1e6)}:${Math.round(p.y * 1e6)}`;
-const edgeKey = (a: Pt, b: Pt) => {
-  const ka = pointKey(a);
-  const kb = pointKey(b);
-  return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-};
+/** The vertical gable walls: the roof line along each edge held still. */
+function gableInfills(skeleton: StraightSkeleton, slope: number): RoofInfill[] {
+  const infills: RoofInfill[] = [];
+  skeleton.edges.forEach((edge, index) => {
+    if (edge.weight > 0) return;
+    const dx = edge.b.x - edge.a.x;
+    const dy = edge.b.y - edge.a.y;
+    const run = Math.hypot(dx, dy);
+    // The roof line is traced by the corners that ran along this edge.
+    const profile: { s: number; p: Pt; h: number }[] = [
+      { s: 0, p: edge.a, h: 0 },
+      { s: run, p: edge.b, h: 0 },
+    ];
+    for (const arc of skeleton.arcs) {
+      if (arc.left !== index && arc.right !== index) continue;
+      for (const [p, t] of [
+        [arc.a, arc.ta],
+        [arc.b, arc.tb],
+      ] as const) {
+        const s = ((p.x - edge.a.x) * dx + (p.y - edge.a.y) * dy) / run;
+        profile.push({ s, p, h: slope * t });
+      }
+    }
+    profile.sort((first, second) => first.s - second.s);
+    const top: { s: number; p: Pt; h: number }[] = [];
+    for (const point of profile) {
+      const last = top[top.length - 1];
+      if (last && Math.abs(last.s - point.s) < 1e-6) {
+        if (point.h > last.h) top[top.length - 1] = point;
+      } else top.push(point);
+    }
+    let areaM2 = 0;
+    for (let i = 0; i + 1 < top.length; i += 1)
+      areaM2 += ((top[i].h + top[i + 1].h) / 2) * (top[i + 1].s - top[i].s);
+    if (areaM2 < 1e-6) return;
+    const reversed = [...top].reverse();
+    infills.push({
+      plan: [edge.a, edge.b, ...reversed.map((point) => point.p)].map((p) => ({
+        x: clean(p.x),
+        y: clean(p.y),
+      })),
+      heights: [0, 0, ...reversed.map((point) => clean(point.h))],
+      areaM2: clean(areaM2),
+      kind: "gable",
+    });
+  });
+  return infills;
+}
 
 const samePoint = (a: Pt, b: Pt) =>
   Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
@@ -799,6 +759,10 @@ export function mergeCreases(creases: RoofCrease[]): RoofCrease[] {
                 : second.zb;
         const za = heightAt(start);
         const zb = heightAt(end);
+        // A hip that rises to an apex and falls away on the far side is two
+        // hips, not one: only a crease that keeps going the same way joins.
+        const zj = heightAt(joint);
+        if (first.kind !== "ridge" && (zj - za) * (zb - zj) <= 1e-12) continue;
         working = [
           ...working.filter((_, index) => index !== i && index !== j),
           {
@@ -817,123 +781,6 @@ export function mergeCreases(creases: RoofCrease[]): RoofCrease[] {
     }
   }
   return working;
-}
-
-/** The lines where two faces meet, named by what they do. */
-function creasesOf(
-  pieces: Piece[],
-  planes: Plane[],
-  slope: number,
-): RoofCrease[] {
-  const shared = new Map<string, { a: Pt; b: Pt; planes: Set<number> }>();
-  for (const piece of pieces) {
-    for (let i = 0; i < piece.ring.length; i += 1) {
-      const a = piece.ring[i];
-      const b = piece.ring[(i + 1) % piece.ring.length];
-      if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
-      const key = edgeKey(a, b);
-      const entry = shared.get(key);
-      if (entry) entry.planes.add(piece.plane);
-      else shared.set(key, { a, b, planes: new Set([piece.plane]) });
-    }
-  }
-
-  const creases: RoofCrease[] = [];
-  for (const { a, b, planes: pair } of shared.values()) {
-    if (pair.size < 2) continue;
-    const [first, second] = [...pair];
-    const za = slope * planes[first].at(a);
-    const zb = slope * planes[first].at(b);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const planLength = Math.hypot(dx, dy);
-    if (planLength < 1e-6) continue;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    const nx = -dy / planLength;
-    const ny = dx / planLength;
-    const step = 0.01;
-    const heightAtMid = slope * planes[first].at(mid);
-    const left =
-      slope * planes[first].at({ x: mid.x + nx * step, y: mid.y + ny * step });
-    const right =
-      slope * planes[second].at({ x: mid.x - nx * step, y: mid.y - ny * step });
-    const convex = left <= heightAtMid + 1e-9 && right <= heightAtMid + 1e-9;
-    const level = Math.abs(za - zb) < 1e-6;
-    const kind = convex ? (level ? "ridge" : "hip") : "valley";
-    creases.push({
-      kind,
-      a: { x: clean(a.x), y: clean(a.y) },
-      b: { x: clean(b.x), y: clean(b.y) },
-      za: clean(za),
-      zb: clean(zb),
-      lengthM: clean(Math.hypot(planLength, zb - za)),
-    });
-  }
-  return creases;
-}
-
-/**
- * The vertical walls under the roof: a gable end, or the high side of a
- * mono-pitch. A hip roof has none, because every edge is an eave.
- */
-function infillsOf(
-  outline: Region,
-  edges: BoundaryEdge[],
-  classify: (p: Pt) => { plane: number; height: number },
-  style: ParamRoofStyle,
-  highEdge: BoundaryEdge | null,
-): RoofInfill[] {
-  const infills: RoofInfill[] = [];
-  for (const edge of edges) {
-    const heightA = classify(edge.a).height;
-    const heightB = classify(edge.b).height;
-    const mid = {
-      x: (edge.a.x + edge.b.x) / 2,
-      y: (edge.a.y + edge.b.y) / 2,
-    };
-    const heightMid = classify(mid).height;
-    const raised = Math.max(heightA, heightB, heightMid) > 1e-6;
-    if (!raised) continue;
-    // Sample the roof line along the edge so a crease crossing it is followed.
-    const steps = 8;
-    const top: Pt[] = [];
-    const heights: number[] = [];
-    for (let i = 0; i <= steps; i += 1) {
-      const t = i / steps;
-      const p = {
-        x: edge.a.x + (edge.b.x - edge.a.x) * t,
-        y: edge.a.y + (edge.b.y - edge.a.y) * t,
-      };
-      top.push(p);
-      heights.push(clean(classify(p).height));
-    }
-    const plan: Ring = [edge.a, edge.b, ...[...top].reverse()].map((p) => ({
-      x: clean(p.x),
-      y: clean(p.y),
-    }));
-    const cornerHeights = [0, 0, ...[...heights].reverse()];
-    const isHighEdge =
-      style === "mono" &&
-      highEdge !== null &&
-      Math.abs(highEdge.a.x - edge.a.x) < 1e-9 &&
-      Math.abs(highEdge.a.y - edge.a.y) < 1e-9 &&
-      Math.abs(highEdge.b.x - edge.b.x) < 1e-9 &&
-      Math.abs(highEdge.b.y - edge.b.y) < 1e-9;
-    // A vertical face is its length times its height, so the area comes from
-    // the profile along the eave rather than from the plan polygon.
-    let areaM2 = 0;
-    for (let i = 0; i + 1 < top.length; i += 1) {
-      const run = Math.hypot(top[i + 1].x - top[i].x, top[i + 1].y - top[i].y);
-      areaM2 += ((heights[i] + heights[i + 1]) / 2) * run;
-    }
-    infills.push({
-      plan,
-      heights: cornerHeights,
-      areaM2: clean(areaM2),
-      kind: isHighEdge ? "mono-high" : "gable",
-    });
-  }
-  return infills;
 }
 
 /** Stage 4: the sheet or tile count for a sloped area, waste included. */
