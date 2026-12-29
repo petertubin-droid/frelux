@@ -608,7 +608,7 @@ export function buildParametricRoof(
     },
   );
 
-  const creases = creasesOf(pieces, planes, slope);
+  const creases = mergeCreases(creasesOf(pieces, planes, slope));
   const ridgeLengthM = creases
     .filter((crease) => crease.kind === "ridge")
     .reduce((sum, crease) => sum + crease.lengthM, 0);
@@ -713,6 +713,83 @@ const edgeKey = (a: Pt, b: Pt) => {
   const kb = pointKey(b);
   return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
 };
+
+const samePoint = (a: Pt, b: Pt) =>
+  Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
+
+/**
+ * Join the pieces of one crease into a single line.
+ *
+ * The plan is split on every bisector, so a straight ridge arrives as several
+ * collinear segments. A drawing wants one line, a take-off wants one length,
+ * and a count of ridges wants one ridge, so they are joined here.
+ */
+export function mergeCreases(creases: RoofCrease[]): RoofCrease[] {
+  let working = [...creases];
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < working.length && !merged; i += 1) {
+      for (let j = i + 1; j < working.length && !merged; j += 1) {
+        const first = working[i];
+        const second = working[j];
+        if (first.kind !== second.kind) continue;
+        // They must share an end and continue in the same direction.
+        const joins: [Pt, Pt, Pt, Pt][] = [];
+        if (samePoint(first.b, second.a))
+          joins.push([first.a, first.b, second.a, second.b]);
+        else if (samePoint(first.b, second.b))
+          joins.push([first.a, first.b, second.b, second.a]);
+        else if (samePoint(first.a, second.a))
+          joins.push([first.b, first.a, second.a, second.b]);
+        else if (samePoint(first.a, second.b))
+          joins.push([first.b, first.a, second.b, second.a]);
+        if (joins.length === 0) continue;
+        const [start, joint, , end] = joins[0];
+        const inDir = { x: joint.x - start.x, y: joint.y - start.y };
+        const outDir = { x: end.x - joint.x, y: end.y - joint.y };
+        const cross = inDir.x * outDir.y - inDir.y * outDir.x;
+        const dot = inDir.x * outDir.x + inDir.y * outDir.y;
+        if (dot <= 0) continue; // a doubling back, not a continuation
+        if (
+          Math.abs(cross) >
+          1e-6 *
+            Math.max(
+              1,
+              Math.hypot(inDir.x, inDir.y) * Math.hypot(outDir.x, outDir.y),
+            )
+        )
+          continue;
+        // The height at a point comes from whichever segment owns it.
+        const heightAt = (point: Pt) =>
+          samePoint(point, first.a)
+            ? first.za
+            : samePoint(point, first.b)
+              ? first.zb
+              : samePoint(point, second.a)
+                ? second.za
+                : second.zb;
+        const za = heightAt(start);
+        const zb = heightAt(end);
+        working = [
+          ...working.filter((_, index) => index !== i && index !== j),
+          {
+            kind: first.kind,
+            a: start,
+            b: end,
+            za,
+            zb,
+            // A crease that rises and falls is longer than its chord, so the
+            // two lengths are added rather than measured across the join.
+            lengthM: clean(first.lengthM + second.lengthM),
+          },
+        ];
+        merged = true;
+      }
+    }
+  }
+  return working;
+}
 
 /** The lines where two faces meet, named by what they do. */
 function creasesOf(
