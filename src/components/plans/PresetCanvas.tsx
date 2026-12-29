@@ -583,6 +583,15 @@ export function PresetCanvas({
   useEffect(() => {
     if (turnGripFor && turnGripFor !== selectedId) setTurnGripFor(null);
   }, [selectedId, turnGripFor]);
+  // Cancel transient board states when switching floors so nothing leaks across storeys.
+  useEffect(() => {
+    setCarry(null);
+    setTurnGripFor(null);
+    wallDraftRef.current = null;
+    setWallDraft(null);
+    pickRef.current = null;
+    setPickHover(null);
+  }, [floor]);
 
   /**
    * A room picked up and carried (2026-12-26). On a laptop a drag is a held
@@ -1574,12 +1583,20 @@ export function PresetCanvas({
     const viewX = start.anchor.x - (mid.x - rect.left - offsetX) * scale;
     const viewY = start.anchor.y - (mid.y - rect.top - offsetY) * scale;
     setZoom(next);
+    const maxPanX = Math.max(0, (fullW - w) / 2);
+    const maxPanY = Math.max(0, (fullH - h) / 2);
     setPan(
       next <= MIN_ZOOM
         ? { x: 0, y: 0 }
         : {
-            x: viewX - start.frame.originX + margin - (fullW - w) / 2,
-            y: viewY - start.frame.originY + margin - (fullH - h) / 2,
+            x: Math.min(
+              maxPanX,
+              Math.max(-maxPanX, viewX - start.frame.originX + margin - (fullW - w) / 2),
+            ),
+            y: Math.min(
+              maxPanY,
+              Math.max(-maxPanY, viewY - start.frame.originY + margin - (fullH - h) / 2),
+            ),
           },
     );
   };
@@ -2900,7 +2917,7 @@ export function PresetCanvas({
                       : undefined
                   }
                 >
-                  <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}${editable ? " — click or drag to edit" : ", not placed yet"}`}</title>
+                  <title>{`Counted ${isWindow ? "window" : "door"} on the ${opening.wall} wall of ${room.name}${editable ? " - click or drag to edit" : ", not placed yet"}`}</title>
                   <line
                     {...line}
                     stroke="white"
@@ -4624,9 +4641,20 @@ export function PresetCanvas({
                         textAnchor="middle"
                         className="fill-teal-800"
                       >
-                        {previewArc
-                          ? `${formatLength(previewArc.lengthM)} arc`
-                          : formatLength(chordM)}
+                        {(() => {
+                          const rawDeg =
+                            (Math.atan2(
+                              wallDraft.to.y - wallDraft.from.y,
+                              wallDraft.to.x - wallDraft.from.x,
+                            ) *
+                              180) /
+                            Math.PI;
+                          const angleDeg = Math.round(((rawDeg % 360) + 360) % 360);
+                          const dist = previewArc
+                            ? `${formatLength(previewArc.lengthM)} arc`
+                            : formatLength(chordM);
+                          return chordM >= 0.05 ? `${dist} · ${angleDeg}°` : dist;
+                        })()}
                       </text>
                     </g>
                   );

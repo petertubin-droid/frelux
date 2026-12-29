@@ -74,7 +74,11 @@ export function AccountLibrarySection({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              disabled={accountBusy || document.rooms.length === 0}
+              disabled={
+                accountBusy ||
+                (document.rooms.length === 0 &&
+                  (document.partitions?.length ?? 0) === 0)
+              }
               onClick={async () => {
                 setAccountBusy(true);
                 // The drawing this save is for. If another drawing

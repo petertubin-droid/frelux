@@ -17,6 +17,7 @@ export interface OcrReaderSectionProps {
   ) => void;
   marketCode: string;
   setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
+  onClearAllSelections?: () => void;
   setStatus: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
@@ -25,6 +26,7 @@ export function OcrReaderSection({
   commit,
   marketCode,
   setSelectedId,
+  onClearAllSelections,
   setStatus,
 }: OcrReaderSectionProps) {
   return (
@@ -44,7 +46,8 @@ export function OcrReaderSection({
         useLabel="Use this plan on the board"
         onUse={(next, result) => {
           commit(next);
-          setSelectedId(null);
+          if (onClearAllSelections) onClearAllSelections();
+          else setSelectedId(null);
           setStatus(
             `Read ${result.review.roomsFound} room${result.review.roomsFound === 1 ? "" : "s"} from the drawing. Place the doors and windows, then measure.`,
           );

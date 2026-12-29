@@ -12,6 +12,7 @@ import { type ResolvedMarketContext } from "@/types/international";
 
 export interface LiveCostSectionProps {
   cost: PlanCost | null;
+  error?: string | null;
   document: PresetDocument;
   market: ResolvedMarketContext;
   marketCode: string;
@@ -19,6 +20,7 @@ export interface LiveCostSectionProps {
 
 export function LiveCostSection({
   cost,
+  error = null,
   document,
   market,
   marketCode,
@@ -80,7 +82,7 @@ export function LiveCostSection({
               [
                 "Blocks",
                 cost.blocks === null
-                  ? "—"
+                  ? "N/A"
                   : `${cost.blocks.toLocaleString("en-GB")} pcs`,
               ],
             ].map(([label, value]) => (
@@ -135,6 +137,28 @@ export function LiveCostSection({
               )}
             </div>
           )}
+          {cost.priced && cost.stageBreakdown && cost.stageBreakdown.length > 0 && (
+            <details
+              data-testid="studio-cost-breakdown"
+              className="mt-2.5 rounded-md border border-border/80 bg-background px-2.5 py-2 text-[11px]"
+            >
+              <summary className="cursor-pointer font-semibold text-foreground">
+                Cost breakdown ({cost.stageBreakdown.length} stages)
+              </summary>
+              <ul className="mt-1.5 space-y-1 tabular-nums text-muted-foreground">
+                {cost.stageBreakdown.map((stage) => (
+                  <li key={stage.stage} className="flex justify-between gap-2">
+                    <span>{stage.label}</span>
+                    <span className="font-medium text-foreground">
+                      {formatMoney(stage.total, market?.currencyCode ?? "NGN", {
+                        decimals: 0,
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {!cost.priced && (
             <Link
               to="/build-to-roof-estimator"
@@ -146,10 +170,15 @@ export function LiveCostSection({
           )}
         </>
       ) : (
-        <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-          {document.rooms.length === 0
-            ? "Add a room and the quantities and cost appear here."
-            : "The engine could not measure this drawing. Check the issues list for a room or opening it refuses."}
+        <p
+          role={error ? "alert" : undefined}
+          className={`mt-2.5 text-xs leading-relaxed ${error ? "text-amber-300" : "text-muted-foreground"}`}
+        >
+          {error
+            ? `Could not price this drawing: ${error}`
+            : document.rooms.length === 0 && (document.partitions?.length ?? 0) === 0
+              ? "Add a room or draw a wall and the quantities and cost appear here."
+              : "The engine could not measure this drawing. Check the issues list for a room or opening it refuses."}
         </p>
       )}
     </section>

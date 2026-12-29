@@ -8,6 +8,7 @@ import {
   studioDrawingSummary,
   studioDrawingSvg,
 } from "@/lib/plans/studio-drawing";
+import { planSheet } from "@/lib/plans/plan-sheet";
 
 /**
  * The plan as a printed drawing, in the same hand as the published presets.
@@ -30,9 +31,16 @@ export function StudioDrawingSheet({
   onSummaryChange?: (text: string) => void;
 }) {
   const { t } = useLanguage();
+  const hasStandaloneWalls =
+    document.rooms.length === 0 && (document.partitions?.length ?? 0) > 0;
   const svg = useMemo(
-    () => (document.rooms.length ? studioDrawingSvg(document, { units }) : ""),
-    [document, units],
+    () =>
+      document.rooms.length
+        ? studioDrawingSvg(document, { units })
+        : hasStandaloneWalls
+          ? planSheet(document, { floor: 0 }).svg
+          : "",
+    [document, units, hasStandaloneWalls],
   );
   const turned = hasTurnedRooms(document);
   const summary = useMemo(

@@ -242,7 +242,7 @@ export function studioShortcuts(mod: string): {
           does: "Make it wider, narrower, longer or shorter",
         },
         {
-          keys: "M, or double click",
+          keys: "M, or triple click",
           does: "Pick it up: it follows the pointer",
         },
         { keys: "Click or Enter", does: "Put a picked-up room down" },
@@ -264,6 +264,7 @@ export function studioShortcuts(mod: string): {
     {
       group: "The drawing",
       items: [
+        { keys: `${mod} + S`, does: "Save in this browser" },
         { keys: `${mod} + Z`, does: "Undo" },
         { keys: `${mod} + Shift + Z`, does: "Redo" },
         { keys: "?", does: "Show or hide this list" },

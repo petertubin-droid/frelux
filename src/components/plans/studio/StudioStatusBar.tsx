@@ -39,7 +39,7 @@ export function StudioStatusBar({
       <span data-testid="status-cursor" className="min-w-[11rem] tabular-nums">
         {point
           ? `X ${formatLength(point.x)}   Y ${formatLength(point.y)}`
-          : "X —   Y —"}
+          : "X --   Y --"}
       </span>
       <span aria-hidden className="h-3.5 w-px bg-border" />
       <span data-testid="status-chosen" className="min-w-0 flex-1 truncate">

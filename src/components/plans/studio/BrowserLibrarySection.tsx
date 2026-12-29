@@ -50,8 +50,10 @@ export function BrowserLibrarySection({
               >
                 <span className="font-medium">{entry.name}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {entry.document.rooms.length} rooms ·{" "}
-                  {areaReadout(measuresOf(entry.document).floorAreaM2)}
+                  {entry.document.rooms.length === 0 &&
+                  (entry.document.partitions?.length ?? 0) > 0
+                    ? `${entry.document.partitions!.length} standalone wall${entry.document.partitions!.length === 1 ? "" : "s"}`
+                    : `${entry.document.rooms.length} room${entry.document.rooms.length === 1 ? "" : "s"} · ${areaReadout(measuresOf(entry.document).floorAreaM2)}`}
                 </span>
               </button>
               <button

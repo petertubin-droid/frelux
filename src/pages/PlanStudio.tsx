@@ -193,7 +193,8 @@ import {
   StudioBrandMark,
 } from "@/components/plans/studio/StudioChrome";
 import { lazy, Suspense as LazySuspense } from "react";
-import { planCost } from "@/lib/plans/plan-costing";
+import { planCostDetailed } from "@/lib/plans/plan-costing";
+import { downloadBlob } from "@/lib/plans/plan-export";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { useSearchParams } from "react-router-dom";
 import { SITE_URL, useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
@@ -581,10 +582,37 @@ export default function PlanStudio() {
    * The magnet, on unless switched off. Rooms hold an edge or a centre when one
    * comes near, and openings hold the corners and middle of their wall.
    */
-  const [magnet, setMagnet] = useState(true);
+  const [magnet, setMagnet] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("frelux.plan-studio.magnet");
+      return saved === "0" ? false : true;
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("frelux.plan-studio.magnet", magnet ? "1" : "0");
+    } catch {
+      // Ignore storage denial.
+    }
+  }, [magnet]);
   // A clean board by default: each room's name and area, and the chosen
   // room's size. "Room sizes" writes every size and wall length again.
-  const [roomSizes, setRoomSizes] = useState(false);
+  const [roomSizes, setRoomSizes] = useState(() => {
+    try {
+      return window.localStorage.getItem("frelux.plan-studio.room-sizes") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("frelux.plan-studio.room-sizes", roomSizes ? "1" : "0");
+    } catch {
+      // Ignore storage denial.
+    }
+  }, [roomSizes]);
   /** The piece of furniture chosen on the board, if any. */
   const [selectedFurnitureId, setSelectedFurnitureId] = useState<string | null>(
     null,
@@ -930,6 +958,10 @@ export default function PlanStudio() {
   useEffect(() => {
     setSelectedFurnitureId(null);
     setSelectedWallId(null);
+    setSelectedWallOpeningId(null);
+    setSelectedRoomWallKey(null);
+    setDrawingWall(false);
+    setDrawingCurve(false);
   }, [floor]);
 
   /**
@@ -1135,10 +1167,11 @@ export default function PlanStudio() {
    * has no price book of its own, in which case the page says so rather than
    * printing naira in dollars.
    */
-  const cost = useMemo(
-    () => planCost(settled, marketCode),
+  const costDetail = useMemo(
+    () => planCostDetailed(settled, marketCode),
     [settled, marketCode],
   );
+  const cost = costDetail.cost;
   const walls = useMemo(() => wallsOf(document), [document]);
 
   /**
@@ -1204,9 +1237,24 @@ export default function PlanStudio() {
   );
   const unitSystem = getStoredUnitSystem();
   const unitLabel = inputUnitLabel(unitSystem);
-  const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() =>
-    unitSystem === "imperial" ? "ft" : "m",
-  );
+  const [rulerUnit, setRulerUnit] = useState<RulerUnit>(() => {
+    try {
+      const stored = window.localStorage.getItem("frelux.plan-studio.ruler-unit");
+      if (stored === "m" || stored === "cm" || stored === "mm" || stored === "ft") {
+        return stored;
+      }
+    } catch {
+      // Ignore storage denial.
+    }
+    return unitSystem === "imperial" ? "ft" : "m";
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("frelux.plan-studio.ruler-unit", rulerUnit);
+    } catch {
+      // Ignore storage denial.
+    }
+  }, [rulerUnit]);
   // The board reports its viewport after every pan, zoom or re-fit. Only the
   // two rulers read it, so it lives in a small store they subscribe to; held
   // in studio state it redrew the whole studio a second time on every add.
@@ -1344,12 +1392,8 @@ export default function PlanStudio() {
     const blob = new Blob([serializePreset(document)], {
       type: "application/json",
     });
-    const url = URL.createObjectURL(blob);
-    const link = window.document.createElement("a");
-    link.href = url;
-    link.download = `${document.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "preset"}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const fileName = `${document.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "preset"}.json`;
+    downloadBlob(blob, fileName);
     setStatus("Exported the preset as JSON.");
   };
 
@@ -1387,6 +1431,10 @@ export default function PlanStudio() {
         );
       } else {
         const sheets = planSheets(document, options);
+        if (sheets.length === 0) {
+          setStatus("Nothing to export yet. Add a room or wall first.");
+          return;
+        }
         downloadBlob(
           await sheetsToPdfBlob(sheets, { title: document.name }),
           sheetFileName(document, null, "pdf"),
@@ -1407,6 +1455,11 @@ export default function PlanStudio() {
   };
 
   const importJson = async (file: File) => {
+    const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setStatus("Import failed: file is larger than 5 MB.");
+      return;
+    }
     let text: string;
     try {
       text = await file.text();
@@ -1674,6 +1727,23 @@ export default function PlanStudio() {
     setSelectedId(null);
     setSelectedOpeningId(null);
   }
+  if (
+    selectedWallId &&
+    !(document.partitions ?? []).some(
+      (wall) => wall.id === selectedWallId && (wall.floor ?? 0) === floor,
+    )
+  ) {
+    setSelectedWallId(null);
+    setSelectedWallOpeningId(null);
+  }
+  if (
+    selectedFurnitureId &&
+    !(document.furniture ?? []).some(
+      (item) => item.id === selectedFurnitureId && (item.floor ?? 0) === floor,
+    )
+  ) {
+    setSelectedFurnitureId(null);
+  }
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   /**
@@ -1792,6 +1862,34 @@ export default function PlanStudio() {
     );
   }, [commit, document, selected]);
 
+  const clearAllSelections = useCallback(() => {
+    setSelectedId(null);
+    setSelectedOpeningId(null);
+    setSelectedWallId(null);
+    setSelectedWallOpeningId(null);
+    setSelectedRoomWallKey(null);
+    setSelectedSegmentIndex(null);
+    setSelectedFurnitureId(null);
+    setShapeDraft(null);
+    setOpeningPick(null);
+    setDrawingWall(false);
+    setDrawingCurve(false);
+  }, []);
+  const resetToBlankPlan = useCallback(
+    (label: string, message: string) => {
+      clearAutosaveDraft();
+      lastAutosavedRef.current = null;
+      hasEditedDraftRef.current = false;
+      awaitingRestoreRef.current = null;
+      setAutosaveState({ kind: "idle", savedAt: "" });
+      setAccountPresetId(null);
+      commit(emptyPreset("Untitled plan", marketCode), undefined, label);
+      clearAllSelections();
+      setFloor(0);
+      setStatus(message);
+    },
+    [clearAllSelections, commit, marketCode, setAutosaveState],
+  );
   const deleteSelected = useCallback(() => {
     if (!selected) return;
     commit(
@@ -1998,7 +2096,14 @@ export default function PlanStudio() {
   boardKeyContext.current = {
     workspace: boardView.workspace,
     hasSelection: Boolean(
-      selectedId || selectedWallId || selectedRoomWallKey || drawingWall,
+      selectedId ||
+        selectedOpeningId ||
+        selectedWallId ||
+        selectedWallOpeningId ||
+        selectedRoomWallKey ||
+        selectedSegmentIndex !== null ||
+        selectedFurnitureId ||
+        drawingWall,
     ),
   };
   useEffect(() => {
@@ -2051,11 +2156,19 @@ export default function PlanStudio() {
    * Undo and redo from the keyboard, anywhere on the page except inside a
    * text field, where the browser's own undo belongs to what is being typed.
    */
+  const saveRef = useRef(save);
+  saveRef.current = save;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      if (isTypingTarget(event.target)) return;
+      if (event.defaultPrevented) return;
       const key = event.key.toLowerCase();
+      if (key === "s" && !event.shiftKey) {
+        event.preventDefault();
+        saveRef.current();
+        return;
+      }
+      if (isTypingTarget(event.target)) return;
       if (key === "z" && !event.shiftKey) {
         event.preventDefault();
         undo();
@@ -2717,24 +2830,12 @@ export default function PlanStudio() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          clearAutosaveDraft();
-                          lastAutosavedRef.current = null;
-                          hasEditedDraftRef.current = false;
-                          awaitingRestoreRef.current = null;
-                          setAutosaveState({ kind: "idle", savedAt: "" });
-                          commit(
-                            emptyPreset("Untitled plan", marketCode),
-                            undefined,
+                        onClick={() =>
+                          resetToBlankPlan(
                             "new blank plan",
-                          );
-                          setSelectedId(null);
-                          setSelectedOpeningId(null);
-                          setFloor(0);
-                          setStatus(
                             "Started a blank plan. Undo brings the last one back.",
-                          );
-                        }}
+                          )
+                        }
                         title="New blank preset"
                         className={toolTileClass()}
                       >
@@ -4431,6 +4532,7 @@ export default function PlanStudio() {
                 <HeldWhileDragging held={dragUnderWay} version={readoutTick}>
                   <LiveCostSection
                     cost={cost}
+                    error={costDetail.error}
                     document={document}
                     market={market}
                     marketCode={marketCode}
@@ -4683,6 +4785,7 @@ export default function PlanStudio() {
                       commit={commit}
                       marketCode={marketCode}
                       setSelectedId={setSelectedId}
+                      onClearAllSelections={clearAllSelections}
                       setStatus={setStatus}
                     />
 
@@ -4716,22 +4819,12 @@ export default function PlanStudio() {
 
                     <button
                       type="button"
-                      onClick={() => {
-                        clearAutosaveDraft();
-                        lastAutosavedRef.current = null;
-                        hasEditedDraftRef.current = false;
-                        awaitingRestoreRef.current = null;
-                        setAutosaveState({ kind: "idle", savedAt: "" });
-                        commit(
-                          emptyPreset("Untitled plan", marketCode),
-                          undefined,
+                      onClick={() =>
+                        resetToBlankPlan(
                           "clear the board",
-                        );
-                        setSelectedId(null);
-                        setSelectedOpeningId(null);
-                        setFloor(0);
-                        setStatus("Board cleared. Undo brings the plan back.");
-                      }}
+                          "Board cleared. Undo brings the plan back.",
+                        )
+                      }
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden /> Clear the
