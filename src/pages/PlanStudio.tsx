@@ -167,6 +167,7 @@ import {
 } from "@/lib/plans/space-palette";
 import { describeBoardSelection } from "@/lib/plans/board-selection";
 import { BoardSelectionBar } from "@/components/plans/studio/BoardSelectionBar";
+import { StudioErrorBoundary } from "@/components/plans/studio/StudioErrorBoundary";
 import { HeldWhileDragging } from "@/components/plans/studio/HeldWhileDragging";
 import {
   defaultInspectorState,
@@ -3337,7 +3338,7 @@ export default function PlanStudio() {
                     className={
                       canvasFirst || sheetView === "drawing"
                         ? "hidden"
-                        : "relative hidden pl-[22px] sm:block"
+                        : "relative block pl-[22px]"
                     }
                   >
                     <button
@@ -3373,7 +3374,7 @@ export default function PlanStudio() {
                         ? "hidden"
                         : canvasFirst
                           ? "relative order-first mb-2"
-                          : "relative sm:pl-[22px]"
+                          : "relative pl-[22px]"
                     }
                   >
                     <div
@@ -3381,7 +3382,7 @@ export default function PlanStudio() {
                       className={
                         canvasFirst
                           ? "hidden"
-                          : "pointer-events-none absolute bottom-0 left-0 top-0 hidden w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70 sm:block"
+                          : "pointer-events-none absolute bottom-0 left-0 top-0 block w-[22px] overflow-hidden rounded-bl-md border-r border-border/80 bg-muted/70"
                       }
                     >
                       <StudioBoardRuler
@@ -4315,14 +4316,15 @@ export default function PlanStudio() {
                       </div>
                       <div id="preset-shell-3d" hidden={!showShell}>
                         {showShell && (
-                          <LazySuspense
-                            fallback={
-                              <p className="mt-3 text-xs text-muted-foreground">
-                                Building the shell…
-                              </p>
-                            }
-                          >
-                            <PresetShell3D
+                          <StudioErrorBoundary label="3D shell">
+                            <LazySuspense
+                              fallback={
+                                <p className="mt-3 text-xs text-muted-foreground">
+                                  Building the shell…
+                                </p>
+                              }
+                            >
+                              <PresetShell3D
                               document={document}
                               marketCode={marketCode}
                               className="mt-3"
@@ -4333,8 +4335,9 @@ export default function PlanStudio() {
                                   "change the roof",
                                 )
                               }
-                            />
-                          </LazySuspense>
+                              />
+                            </LazySuspense>
+                          </StudioErrorBoundary>
                         )}
                       </div>
                     </div>
@@ -4366,7 +4369,8 @@ export default function PlanStudio() {
                       </div>
                       <div id="preset-roof-studio" hidden={!showRoofCard}>
                         {showRoofCard && (
-                          <RoofStudioPanel
+                          <StudioErrorBoundary label="Roof studio">
+                            <RoofStudioPanel
                             document={document}
                             marketCode={marketCode}
                             generated={generatedRoof ?? undefined}
@@ -4379,7 +4383,8 @@ export default function PlanStudio() {
                                 "change the roof",
                               )
                             }
-                          />
+                            />
+                          </StudioErrorBoundary>
                         )}
                       </div>
                     </div>

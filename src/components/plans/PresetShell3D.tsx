@@ -210,7 +210,18 @@ export default function PresetShell3D({
       renderer.shadowMap.enabled = finish !== "lines";
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
-    mount.appendChild(renderer.domElement);
+    const canvas = renderer.domElement;
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setFailure("webgl-context-lost");
+    };
+    const handleContextRestored = () => {
+      setFailure(null);
+      setResetCount((count) => count + 1);
+    };
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
+    mount.appendChild(canvas);
 
     const maxAnisotropy = renderer.capabilities?.getMaxAnisotropy?.() ?? 1;
     const textures =
@@ -689,12 +700,14 @@ export default function PresetShell3D({
       environment?.dispose();
       pmrem?.dispose();
       sun.shadow.map?.dispose();
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
       renderer.dispose();
       rendererRef.current = null;
       sceneRef.current = null;
       cameraRef.current = null;
-      if (renderer.domElement.parentNode === mount) {
-        mount.removeChild(renderer.domElement);
+      if (canvas.parentNode === mount) {
+        mount.removeChild(canvas);
       }
     };
   }, [
@@ -897,11 +910,15 @@ export default function PresetShell3D({
       <div
         ref={mountRef}
         hidden={mode !== "3d"}
-        role="img"
-        aria-label={t(
-          "Three-dimensional shell of the drawn plan, built from the rooms and openings on the board",
-        )}
-        className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-[#e6edf4] shadow-inner dark:border-white/10 sm:h-[480px]"
+        role={failure ? undefined : "img"}
+        aria-label={
+          failure
+            ? undefined
+            : t(
+                "Three-dimensional shell of the drawn plan, built from the rooms and openings on the board",
+              )
+        }
+        className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-[#e6edf4] shadow-inner dark:border-white/10 sm:h-[480px]"
       >
         {shell.boxes.length === 0 && (
           <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
@@ -909,11 +926,37 @@ export default function PresetShell3D({
           </p>
         )}
         {failure === "webgl-unavailable" && (
-          <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+          <p
+            role="alert"
+            className="absolute inset-0 z-10 flex items-center justify-center bg-[#e6edf4]/95 px-4 text-center text-sm text-muted-foreground dark:bg-slate-900/95"
+          >
             {t(
               "This browser cannot show the 3D shell. The drawing and its measurements are unchanged.",
             )}
           </p>
+        )}
+        {failure === "webgl-context-lost" && (
+          <div
+            role="alert"
+            data-testid="webgl-context-lost"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#e6edf4]/95 px-4 text-center text-sm text-muted-foreground dark:bg-slate-900/95"
+          >
+            <p>
+              {t(
+                "3D graphics context was interrupted. Your drawing and measurements are safe.",
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFailure(null);
+                setResetCount((count) => count + 1);
+              }}
+              className="rounded-md border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {t("Reload 3D view")}
+            </button>
+          </div>
         )}
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -943,7 +986,7 @@ export default function PresetShell3D({
                 : ""
             }.`}{" "}
         {t(
-          "Massing only: no foundation, roof structure or members are modelled, and the roof shown here is not priced.",
+          "Massing only: foundation and roof structure are not modelled here; Live Cost reflects your chosen roof style, pitch, and overhang.",
         )}
       </p>
     </div>

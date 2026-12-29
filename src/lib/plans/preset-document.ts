@@ -1030,6 +1030,7 @@ export interface PresetIssue {
     | "no-rooms"
     | "overlap"
     | "nested-room"
+    | "nested-no-door"
     | "too-small"
     | "too-large"
     | "ceiling-out-of-range"
@@ -1861,6 +1862,18 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
             message: `${where}${nested.inner.name} sits inside ${nested.outer.name}. Shared merged walls are counted once; floor area follows the outer footprint.`,
             roomIds: [nested.outer.id, nested.inner.id],
           });
+          const innerDoors = openingCounts(nested.inner).doors;
+          const hasPlacedDoor = (nested.inner.openings ?? []).some(
+            (opening) => opening.category !== "window",
+          );
+          if (innerDoors <= 0 && !hasPlacedDoor) {
+            issues.push({
+              level: "warning",
+              code: "nested-no-door",
+              message: `${where}${nested.inner.name} sits inside ${nested.outer.name} with no door or opening recorded. Add a door if the space should be reachable.`,
+              roomIds: [nested.outer.id, nested.inner.id],
+            });
+          }
         } else {
           issues.push({
             level: "error",
