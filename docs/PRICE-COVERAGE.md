@@ -306,7 +306,7 @@ off the exchange-rate placeholder from the NG book, or has no row.
 - **Ridge cap** and **fascia**: real in NG only; FX in every other market.
 - **Timber 50 x 100** (`timber-per-m`): still FX in CH, CI, CN, EG, ES, ID, IN,
   IT, KR, MX, PK, PT, SA, SG, TH, TZ.
-- **Gutter, downpipe, concrete tile**: see the matrix query below; roughly
+- **Gutter, downpipe, concrete tile**: earlier batches on 2026-12-30; roughly
   half the markets are real.
 
 Next batches, in order: roofing sheet for the remaining markets, then ridge cap
