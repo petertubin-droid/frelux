@@ -70,6 +70,9 @@ function calculatorPages(): string[] {
       )
       // a hub only links to calculators, so it holds no result to export
       .filter((name) => !/Hub\.tsx$/.test(name))
+      // a signed-out intro (BlueprintTakeoffIntro) describes the tool and
+      // offers sign-in; the tool it leads to holds the result and the export
+      .filter((name) => !/Intro\.tsx$/.test(name))
       .map((name) => join(PAGES_DIR, name))
   );
 }
