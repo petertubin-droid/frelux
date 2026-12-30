@@ -68,6 +68,7 @@ const BATCHES = [
   "20261230013000_timber_section_prices_batch3.sql",
   "20261230014000_timber_section_prices_batch4.sql",
   "20261230015000_timber_section_prices_batch5.sql",
+  "20261230016000_timber_section_prices_batch6.sql",
 ];
 
 /** Timber batches that switch off the exchange-rate 50 x 100 placeholder. */
@@ -77,6 +78,7 @@ const TIMBER_BATCHES = [
   "20261230013000_timber_section_prices_batch3.sql",
   "20261230014000_timber_section_prices_batch4.sql",
   "20261230015000_timber_section_prices_batch5.sql",
+  "20261230016000_timber_section_prices_batch6.sql",
 ];
 
 interface Row {
