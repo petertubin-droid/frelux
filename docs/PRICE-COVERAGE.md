@@ -292,3 +292,24 @@ Open reconciliation: the book holds 64 active GB material prices and 20 carry an
 FX note, while the scan reports 60 rows at 18 references. Four rows are outside
 the scan's view for a reason not yet established. The corrected three sit in the
 book's own count.
+
+## Roofing and timber handoff (2026-12-30)
+
+Live state after roofing sheet batches 1-2 (`20261230018000`, `20261230019000`),
+applied to `nfgaaohweygwydoelxnf`. "FX" means the market still prices the item
+off the exchange-rate placeholder from the NG book, or has no row.
+
+- **Roofing sheet** (`roofing-sheet-per-piece`, stored per 1.5 m2 panel, plus
+  `roofing-sheet-per-m2`): real in NG, US, GB, CA, AU, ZA, KE, DE, FR, IN, BR, MX.
+  Still FX: AE, AT, BE, CH, CI, CN, DK, EG, ES, FI, GH, ID, IE, IT, JP, KR, MY,
+  NL, NO, NZ, PH, PK, PL, PT, SA, SE, SG, TH, TR, TZ.
+- **Ridge cap** and **fascia**: real in NG only; FX in every other market.
+- **Timber 50 x 100** (`timber-per-m`): still FX in CH, CI, CN, EG, ES, ID, IN,
+  IT, KR, MX, PK, PT, SA, SG, TH, TZ.
+- **Gutter, downpipe, concrete tile**: see the matrix query below; roughly
+  half the markets are real.
+
+Next batches, in order: roofing sheet for the remaining markets, then ridge cap
+and fascia market by market, then the timber gaps. Copy the batch 1 pattern
+(capture list, FX switch-off before insert, `where not exists`, rollback by
+notes tag) and add the file to `roof-price-batches.test.ts`.
