@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "{value} kN/m² の記載あり",
   "{verified} verified of {total}": "{total} 件中 {verified} 件確認済み",
   "{wall} centre": "{wall}中央",
-  "{wall} wall of {room}": "{room}の{wall}側の壁"
+  "{wall} wall of {room}": "{room}の{wall}側の壁",
+  "Roof load": "屋根荷重",
+  "Indicative timber sizes": "木材の目安寸法",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "各部材のスパンと屋根荷重から寸法を求め、見込みの寸法で木材を積算しています。構造設計ではありません。施工前に必ず技術者が寸法を確認してください。",
+  "by rule": "規則による",
+  "smallest size": "最小寸法",
+  "span": "スパン",
+  "needs an engineer-designed member": "技術者が設計した部材が必要",
+  "bending": "曲げ",
+  "shear": "せん断",
+  "deflection": "たわみ",
+  "tension": "引張",
+  "buckling": "座屈"
 }

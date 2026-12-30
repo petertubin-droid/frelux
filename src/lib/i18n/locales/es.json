@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "{value} kN/m² indicados",
   "{verified} verified of {total}": "{verified} verificados de {total}",
   "{wall} centre": "centro {wall}",
-  "{wall} wall of {room}": "Pared {wall} de {room}"
+  "{wall} wall of {room}": "Pared {wall} de {room}",
+  "Roof load": "Carga de cubierta",
+  "Indicative timber sizes": "Secciones de madera orientativas",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "Dimensionadas según la luz de cada pieza y la carga de cubierta, para presupuestar la madera en una sección probable. No es un cálculo estructural: un ingeniero debe confirmar las secciones antes de construir.",
+  "by rule": "por regla",
+  "smallest size": "sección mínima",
+  "span": "luz",
+  "needs an engineer-designed member": "requiere una pieza calculada por un ingeniero",
+  "bending": "flexión",
+  "shear": "cortante",
+  "deflection": "flecha",
+  "tension": "tracción",
+  "buckling": "pandeo"
 }

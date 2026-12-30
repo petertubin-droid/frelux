@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "{value} kN/m² vermeld",
   "{verified} verified of {total}": "{verified} geverifieerd van {total}",
   "{wall} centre": "{wall} midden",
-  "{wall} wall of {room}": "{wall}muur van {room}"
+  "{wall} wall of {room}": "{wall}muur van {room}",
+  "Roof load": "Dakbelasting",
+  "Indicative timber sizes": "Indicatieve houtmaten",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "Bepaald uit de overspanning van elk onderdeel en de dakbelasting, zodat het hout in een waarschijnlijke maat wordt geprijsd. Dit is geen constructief ontwerp: een constructeur moet de maten bevestigen voordat er gebouwd wordt.",
+  "by rule": "volgens regel",
+  "smallest size": "kleinste maat",
+  "span": "overspanning",
+  "needs an engineer-designed member": "vraagt om een door een constructeur ontworpen onderdeel",
+  "bending": "buiging",
+  "shear": "afschuiving",
+  "deflection": "doorbuiging",
+  "tension": "trek",
+  "buckling": "knik"
 }

@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "указано {value} kN/m²",
   "{verified} verified of {total}": "проверено {verified} из {total}",
   "{wall} centre": "{wall}, центр",
-  "{wall} wall of {room}": "Стена {room} ({wall})"
+  "{wall} wall of {room}": "Стена {room} ({wall})",
+  "Roof load": "Нагрузка на кровлю",
+  "Indicative timber sizes": "Ориентировочные сечения древесины",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "Сечения подобраны по пролёту каждого элемента и нагрузке на кровлю, чтобы древесина была оценена в вероятном размере. Это не расчёт конструкций: до начала строительства сечения должен подтвердить инженер.",
+  "by rule": "по правилу",
+  "smallest size": "минимальное сечение",
+  "span": "пролёт",
+  "needs an engineer-designed member": "нужен элемент, рассчитанный инженером",
+  "bending": "изгиб",
+  "shear": "срез",
+  "deflection": "прогиб",
+  "tension": "растяжение",
+  "buckling": "потеря устойчивости"
 }

@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "{value} kN/m² imeelezwa",
   "{verified} verified of {total}": "{verified} zimethibitishwa kati ya {total}",
   "{wall} centre": "katikati {wall}",
-  "{wall} wall of {room}": "Ukuta wa {wall} wa {room}"
+  "{wall} wall of {room}": "Ukuta wa {wall} wa {room}",
+  "Roof load": "Mzigo wa paa",
+  "Indicative timber sizes": "Vipimo elekezi vya mbao",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "Vimepimwa kutokana na urefu wa kila kipande na mzigo wa paa, ili mbao zipewe bei kwa kipimo kinachowezekana. Huu si usanifu wa kimuundo: mhandisi lazima athibitishe vipimo kabla ya kujenga.",
+  "by rule": "kwa kanuni",
+  "smallest size": "kipimo kidogo kabisa",
+  "span": "urefu wa kubeba",
+  "needs an engineer-designed member": "kinahitaji kipande kilichosanifiwa na mhandisi",
+  "bending": "kupinda",
+  "shear": "mkato",
+  "deflection": "kubonyea",
+  "tension": "mvuto",
+  "buckling": "kupinda kwa mgandamizo"
 }

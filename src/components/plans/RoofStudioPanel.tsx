@@ -20,6 +20,7 @@ import {
   buildParametricRoof,
   ROOF_MATERIAL_OPTIONS,
   ROOF_OVERHANG_RANGE,
+  ROOF_LOAD_SETTING_RANGE,
   ROOF_PITCH_RANGE,
   ROOF_STYLE_OPTIONS,
   roofSettingsOf,
@@ -29,6 +30,8 @@ import {
 } from "@/lib/plans/roof-parametric";
 import { roofPlanSheet, describeRoof } from "@/lib/plans/roof-plan";
 import { roofTakeoff } from "@/lib/plans/roof-takeoff";
+import { DEFAULT_ROOF_LOAD_KN_M2 } from "@/lib/plans/roof-member-sizing";
+import { timberSection } from "@/lib/plans/timber-sections";
 import { leanToTakeoff, porchRoofs } from "@/lib/plans/roof-porch";
 import { resolveRoofTakeoffRates } from "@/lib/plans/roof-rates";
 import {
@@ -83,7 +86,14 @@ export default function RoofStudioPanel({
 
   const built = useMemo(
     () => buildParametricRoof(document.rooms, roof),
-    [document.rooms, roof.style, roof.pitchDeg, roof.overhangMm, roof.material],
+    [
+      document.rooms,
+      roof.style,
+      roof.pitchDeg,
+      roof.overhangMm,
+      roof.material,
+      roof.loadKnM2,
+    ],
   );
   const generated = generatedProp ?? built;
   const takeoff = useMemo(
@@ -203,6 +213,13 @@ export default function RoofStudioPanel({
     "ridge-beam": t("Ridge beam"),
     "wall-plate": t("Wall plate"),
   };
+  const CHECK_LABEL: Record<string, string> = {
+    bending: t("bending"),
+    shear: t("shear"),
+    deflection: t("deflection"),
+    tension: t("tension"),
+    buckling: t("buckling"),
+  };
   const materialOption =
     ROOF_MATERIAL_OPTIONS.find((option) => option.key === roof.material) ??
     ROOF_MATERIAL_OPTIONS[0];
@@ -290,7 +307,7 @@ export default function RoofStudioPanel({
         </button>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="block text-xs">
           <span className="mb-1 block font-medium">{t("Roof style")}</span>
           <select
@@ -360,6 +377,29 @@ export default function RoofStudioPanel({
               </option>
             ))}
           </select>
+        </label>
+
+        {/* The load the timber is sized for: 0.75 kN/m² is maintenance
+            access; a snow region enters its own, from its code. */}
+        <label className="block text-xs">
+          <span className="mb-1 block font-medium">
+            {t("Roof load")} (kN/m²)
+          </span>
+          <input
+            type="number"
+            aria-label={t("Roof load")}
+            inputMode="decimal"
+            min={ROOF_LOAD_SETTING_RANGE.min}
+            max={ROOF_LOAD_SETTING_RANGE.max}
+            step={0.25}
+            value={roof.loadKnM2 ?? DEFAULT_ROOF_LOAD_KN_M2}
+            onChange={(event) => {
+              const value = Number(event.target.value);
+              if (event.target.value !== "" && Number.isFinite(value))
+                set({ loadKnM2: value });
+            }}
+            className="w-full rounded-md border border-input bg-background px-3 py-2"
+          />
         </label>
       </div>
 
@@ -497,6 +537,65 @@ export default function RoofStudioPanel({
         </table>
         {rateNote && (
           <p className="mt-1 text-xs text-muted-foreground">{rateNote}</p>
+        )}
+        {takeoff.sizing && (
+          <div
+            className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5 text-xs"
+            data-testid="roof-sizes"
+          >
+            <h4 className="font-semibold">{t("Indicative timber sizes")}</h4>
+            <p className="mt-1 text-muted-foreground">
+              {t(
+                "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.",
+              )}
+            </p>
+            <ul className="mt-2 space-y-0.5">
+              {takeoff.sizing.members.map((member) => {
+                const section = timberSection(member.section);
+                return (
+                  <li
+                    key={member.member}
+                    data-testid={`roof-size-${member.member}`}
+                    className={
+                      member.beyondTable
+                        ? "text-amber-700 dark:text-amber-400"
+                        : undefined
+                    }
+                  >
+                    <span className="font-medium">
+                      {LINE_LABEL[member.member] ?? member.member}
+                    </span>
+                    {": "}
+                    <span className="tabular-nums">
+                      {section.breadthMm} × {section.depthMm} mm
+                    </span>
+                    {member.governing === "rule" ||
+                    member.governing === "minimum" ? (
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {member.governing === "rule"
+                          ? t("by rule")
+                          : t("smallest size")}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground tabular-nums">
+                        {" · "}
+                        {member.spanM.toFixed(2)} m {t("span")} ·{" "}
+                        {CHECK_LABEL[member.governing]}{" "}
+                        {Math.round(member.utilisation * 100)}%
+                      </span>
+                    )}
+                    {member.beyondTable && (
+                      <span>
+                        {" · "}
+                        {t("needs an engineer-designed member")}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
         {takeoff.steps.length > 0 && (
           <details className="mt-2 text-xs">

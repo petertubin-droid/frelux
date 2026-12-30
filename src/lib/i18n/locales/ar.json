@@ -4730,5 +4730,17 @@
   "{value} kN/m² stated": "المحدد {value} kN/m²",
   "{verified} verified of {total}": "{verified} موثق من أصل {total}",
   "{wall} centre": "منتصف {wall}",
-  "{wall} wall of {room}": "جدار {wall} في {room}"
+  "{wall} wall of {room}": "جدار {wall} في {room}",
+  "Roof load": "حمل السقف",
+  "Indicative timber sizes": "مقاسات الخشب الإرشادية",
+  "Sized from each member's span and the roof load, so the timber is priced in a likely size. This is not a structural design: an engineer must confirm the sizes before anything is built.": "تُحدَّد المقاسات من بحر كل عنصر وحمل السقف، ليُسعَّر الخشب بمقاس مرجّح. هذا ليس تصميمًا إنشائيًا: يجب أن يؤكد مهندس المقاسات قبل البناء.",
+  "by rule": "وفق قاعدة",
+  "smallest size": "أصغر مقاس",
+  "span": "بحر",
+  "needs an engineer-designed member": "يحتاج عنصرًا يصممه مهندس",
+  "bending": "انحناء",
+  "shear": "قص",
+  "deflection": "ترخيم",
+  "tension": "شد",
+  "buckling": "انبعاج"
 }
