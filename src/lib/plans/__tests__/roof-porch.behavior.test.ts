@@ -24,7 +24,7 @@ const room = (
   w: number,
   h: number,
   floor = 0,
-  spaceType = "bedroom",
+  spaceType: PresetRoom["spaceType"] = "bedroom",
 ): PresetRoom => ({
   id,
   name: id,
