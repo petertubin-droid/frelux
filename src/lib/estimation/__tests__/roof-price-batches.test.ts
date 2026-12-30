@@ -63,13 +63,19 @@ const BATCHES = [
   "20261230008000_eaves_gutter_prices.sql",
   "20261230009000_downpipe_prices.sql",
   "20261230010000_gutter_bracket_prices.sql",
+  "20261230011000_timber_section_prices_batch1.sql",
 ];
+
+/** Timber batches that switch off the exchange-rate 50 x 100 placeholder. */
+const TIMBER_BATCHES = ["20261230011000_timber_section_prices_batch1.sql"];
 
 interface Row {
   market: string;
   currency: string;
   price: number;
   url: string | null;
+  /** Set when one batch prices several items, e.g. timber sections. */
+  slug: string | null;
 }
 
 function rows(sql: string): Row[] {
@@ -78,7 +84,7 @@ function rows(sql: string): Row[] {
     .split(/\n\s*\('/)
     .slice(1)
     .map((chunk) => {
-      const head = chunk.match(/^([A-Z]{2})', '([A-Z]{3})'/);
+      const head = chunk.match(/^([A-Z]{2})', '([A-Z]{3})'(?:, '([a-z0-9-]+)')?/);
       const price = chunk.match(/([\d.]+)::numeric/);
       const url = chunk.match(/'(https:\/\/[^']+)'/);
       return {
@@ -86,6 +92,7 @@ function rows(sql: string): Row[] {
         currency: head?.[2] ?? "",
         price: price ? Number(price[1]) : NaN,
         url: url?.[1] ?? null,
+        slug: head?.[3] ?? null,
       };
     });
 }
@@ -105,8 +112,8 @@ describe.each(BATCHES)("price batch %s", (file) => {
     }
   });
 
-  it("gives each market one price, above zero, with its source page", () => {
-    const markets = list.map((row) => row.market);
+  it("gives each market one price per item, above zero, with its source page", () => {
+    const markets = list.map((row) => `${row.market}:${row.slug ?? ""}`);
     expect(new Set(markets).size).toBe(markets.length);
     for (const row of list) {
       expect(row.price, row.market).toBeGreaterThan(0);
@@ -129,6 +136,57 @@ describe.each(BATCHES)("price batch %s", (file) => {
       "utf8",
     );
     expect(rollback).toContain(`where notes = '${tag}'`);
+  });
+});
+
+describe.each(TIMBER_BATCHES)("timber batch %s", (file) => {
+  const sql = readFileSync(join(MIGRATIONS, file), "utf8");
+  const rollback = readFileSync(
+    join(ROLLBACKS, file.replace(/\.sql$/, "_rollback.sql")),
+    "utf8",
+  );
+  const list = rows(sql);
+  const SECTIONS = new Set([
+    "timber-50x75-per-m",
+    "timber-per-m",
+    "timber-50x150-per-m",
+    "timber-50x175-per-m",
+    "timber-50x200-per-m",
+    "timber-50x225-per-m",
+    "timber-75x200-per-m",
+    "timber-75x225-per-m",
+  ]);
+
+  it("prices only the roof take-off's timber sections", () => {
+    for (const row of list) expect(SECTIONS.has(row.slug ?? ""), row.slug ?? "").toBe(true);
+  });
+
+  it("switches off only the exchange-rate placeholder, and before inserting", () => {
+    const update = sql.indexOf("update estimation_prices");
+    expect(update).toBeGreaterThan(-1);
+    expect(update).toBeLessThan(sql.indexOf("insert into estimation_prices"));
+    const clause = sql.slice(update, sql.indexOf(";", update));
+    expect(clause).toContain("set is_active = false");
+    expect(clause).toContain("m.slug = 'timber-per-m'");
+    expect(clause).toContain("like 'FX reference from the live NG book%'");
+    expect(sql).not.toMatch(/delete from estimation_prices/);
+  });
+
+  it("limits the switch-off to markets the batch gives a real 50 x 100 price", () => {
+    const clause = sql.slice(sql.indexOf("update estimation_prices"));
+    const named = [...(clause.match(/p\.market in \(([^)]*)\)/)?.[1] ?? "").matchAll(/'([A-Z]{2})'/g)]
+      .map((m) => m[1])
+      .sort();
+    const replaced = [...new Set(list.filter((r) => r.slug === "timber-per-m").map((r) => r.market))].sort();
+    expect(named).toEqual(replaced);
+  });
+
+  it("rolls back by switching the placeholder on again where nothing else is active", () => {
+    expect(rollback).toContain("set is_active = true");
+    expect(rollback).toContain("like 'FX reference from the live NG book%'");
+    expect(rollback.indexOf("delete from estimation_prices")).toBeLessThan(
+      rollback.indexOf("set is_active = true"),
+    );
   });
 });
 
