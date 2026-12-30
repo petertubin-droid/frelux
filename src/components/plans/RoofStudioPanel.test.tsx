@@ -361,3 +361,69 @@ describe("the roof plan layer", () => {
     expect(screen.getByText(/Prints at 1:/)).toBeInTheDocument();
   });
 });
+
+describe("a lean-to over a lower veranda", () => {
+  const duplex = (): PresetDocument =>
+    ({
+      ...drawing(),
+      rooms: [
+        room("living", 0, 0, 10, 6),
+        { ...room("upstairs", 0, 0, 10, 6), floor: 1 },
+        { ...room("Veranda", 0, 6, 10, 3), spaceType: "veranda" },
+      ],
+    }) as unknown as PresetDocument;
+
+  it("lists the lean-to's own quantities under the main roof", async () => {
+    renderPanel(duplex());
+    const group = await screen.findByTestId("roof-lean-to-Veranda");
+    expect(group).toHaveTextContent("Lean-to over Veranda");
+    expect(group).toHaveTextContent("15°");
+    expect(screen.getByTestId("roof-line-Veranda-rafters")).toBeInTheDocument();
+    expect(screen.queryByTestId("roof-line-Veranda-tie-beams")).toBeNull();
+  });
+
+  it("counts the lean-to in the roof total", async () => {
+    const plain = renderPanel(drawing());
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("roof-total").textContent).toMatch(/\d/),
+    );
+    plain.unmount();
+    const single = (): PresetDocument =>
+      ({
+        ...drawing(),
+        rooms: [
+          room("living", 0, 0, 10, 6),
+          { ...room("upstairs", 0, 0, 10, 6), floor: 1 },
+        ],
+      }) as unknown as PresetDocument;
+    const amount = (text: string | null) =>
+      Number((text ?? "").replace(/[^\d.]/g, ""));
+    const a = renderPanel(single());
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("roof-total").textContent).toMatch(/\d/),
+    );
+    const withoutPorch = amount(screen.getByTestId("roof-total").textContent);
+    a.unmount();
+    renderPanel(duplex());
+    await vi.waitFor(() =>
+      expect(screen.getByTestId("roof-total").textContent).toMatch(/\d/),
+    );
+    await vi.waitFor(() =>
+      expect(
+        amount(screen.getByTestId("roof-total").textContent),
+      ).toBeGreaterThan(withoutPorch),
+    );
+  });
+
+  it("a bungalow's veranda is under the main roof, with no lean-to", async () => {
+    renderPanel({
+      ...drawing(),
+      rooms: [
+        room("living", 0, 0, 10, 6),
+        { ...room("v", 0, 6, 10, 3), spaceType: "veranda" },
+      ],
+    } as unknown as PresetDocument);
+    await screen.findByTestId("roof-takeoff");
+    expect(screen.queryByTestId("roof-lean-to-v")).toBeNull();
+  });
+});

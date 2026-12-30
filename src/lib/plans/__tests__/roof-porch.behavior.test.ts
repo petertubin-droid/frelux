@@ -1,0 +1,199 @@
+/**
+ * A lower veranda or porch that stands out beyond the floor above gets its
+ * own lean-to (the spec's exception to "roof the top floor only"), and that
+ * lean-to is drawn on the roof plan, built in 3D and priced with the roof.
+ */
+import { describe, expect, it } from "vitest";
+import type { PresetDocument, PresetRoom } from "../preset-document";
+import { emptyPreset } from "../preset-document";
+import {
+  LEAN_TO_MAX_PITCH_DEG,
+  leanToTakeoff,
+  lowerPorches,
+  porchRoofs,
+} from "../roof-porch";
+import { buildParametricRoof } from "../roof-parametric";
+import { roofPlanSheet } from "../roof-plan";
+import { roofModelFromParametric } from "../roof-shell";
+import { measuredRoofOf, planCostDetailed } from "../plan-costing";
+
+const room = (
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  floor = 0,
+  spaceType = "bedroom",
+): PresetRoom => ({
+  id,
+  name: id,
+  spaceType,
+  x,
+  y,
+  w,
+  h,
+  ceilingM: 3,
+  doors: 1,
+  windows: 1,
+  floor,
+});
+
+/** Two storeys, 10 x 6 m, with a 3 m deep ground-floor veranda in front. */
+const duplex = () => [
+  room("living", 0, 0, 10, 6),
+  room("upstairs", 0, 0, 10, 6, 1),
+  room("Veranda", 0, 6, 10, 3, 0, "veranda"),
+];
+const settings = { style: "hip", pitchDeg: 25, overhangMm: 750 } as const;
+const tan = (deg: number) => Math.tan((deg * Math.PI) / 180);
+const cos = (deg: number) => Math.cos((deg * Math.PI) / 180);
+
+describe("which spaces get a lean-to", () => {
+  it("a veranda standing out on the ground floor of a storey building", () => {
+    expect(lowerPorches(duplex()).map((r) => r.id)).toEqual(["Veranda"]);
+  });
+
+  it("none on a bungalow: the main roof already covers its veranda", () => {
+    const bungalow = [
+      room("living", 0, 0, 10, 6),
+      room("v", 0, 6, 10, 3, 0, "veranda"),
+    ];
+    expect(lowerPorches(bungalow)).toEqual([]);
+    expect(buildParametricRoof(bungalow, settings).wallAreaM2).toBeCloseTo(
+      90,
+      3,
+    );
+  });
+
+  it("none for a veranda under the floor above", () => {
+    const tucked = [
+      room("living", 0, 0, 10, 9),
+      room("upstairs", 0, 0, 10, 9, 1),
+      room("v", 0, 6, 10, 3, 0, "veranda"),
+    ];
+    expect(lowerPorches(tucked)).toEqual([]);
+  });
+
+  it("a ground-floor bedroom standing out is not a porch", () => {
+    const rooms = [
+      room("living", 0, 0, 10, 6),
+      room("upstairs", 0, 0, 10, 6, 1),
+      room("study", 0, 6, 10, 3),
+    ];
+    expect(lowerPorches(rooms)).toEqual([]);
+  });
+});
+
+describe("the lean-to over a veranda", () => {
+  const [porch] = porchRoofs(duplex(), settings);
+
+  it("leans on the house wall and falls to a gutter at the front", () => {
+    const kinds = porch.roof.eaves.map((eave) => eave.kind).sort();
+    expect(kinds).toEqual(["eave", "top", "verge", "verge"]);
+    const top = porch.roof.eaves.find((eave) => eave.kind === "top")!;
+    // The high side is on the house wall at y = 6, with no overhang there.
+    expect(top.a.y).toBeCloseTo(6, 6);
+    expect(top.b.y).toBeCloseTo(6, 6);
+    const low = porch.roof.eaves.find((eave) => eave.kind === "eave")!;
+    expect(low.a.y).toBeCloseTo(9.75, 6);
+  });
+
+  it("is overhung on its three open sides only", () => {
+    // 10 m + 2 x 0.75 wide, 3 m + 0.75 deep.
+    expect(porch.roof.planAreaM2).toBeCloseTo(11.5 * 3.75, 4);
+    expect(porch.roof.slopedAreaM2).toBeCloseTo(
+      (11.5 * 3.75) / cos(LEAN_TO_MAX_PITCH_DEG),
+      3,
+    );
+  });
+
+  it("is kept to a low pitch so it sits under the upper windows", () => {
+    expect(porch.roof.settings.pitchDeg).toBe(LEAN_TO_MAX_PITCH_DEG);
+    expect(porch.roof.riseM).toBeCloseTo(3.75 * tan(15), 4);
+    const shallow = porchRoofs(duplex(), { ...settings, pitchDeg: 12 })[0];
+    expect(shallow.roof.settings.pitchDeg).toBe(12);
+  });
+
+  it("sits on the ground-floor wall top, not the top floor's", () => {
+    expect(porch.eaveM).toBeCloseTo(3, 6);
+    const model = roofModelFromParametric(porch.roof, { eaveM: porch.eaveM });
+    const ys = model.slopes.filter((_, i) => i % 3 === 1);
+    expect(Math.min(...ys)).toBeCloseTo(3, 3);
+    expect(Math.max(...ys)).toBeCloseTo(3 + porch.roof.riseM, 3);
+  });
+
+  it("has rafters and purlins but no truss members", () => {
+    const takeoff = leanToTakeoff(porch);
+    const keys = takeoff.lines.map((line) => line.key);
+    expect(keys).toContain("rafters");
+    expect(keys).toContain("purlins");
+    expect(keys).toContain("rainwater-gutter");
+    expect(keys).toContain("flashing");
+    expect(keys).not.toContain("tie-beams");
+    expect(keys).not.toContain("struts");
+    expect(keys).not.toContain("ridge-beam");
+  });
+
+  it("follows the covering chosen for the main roof", () => {
+    const tiles = porchRoofs(duplex(), {
+      ...settings,
+      material: "stone-coated",
+    })[0];
+    expect(tiles.roof.settings.material).toBe("stone-coated");
+  });
+});
+
+describe("the lean-to on the drawing, in 3D terms and on the bill", () => {
+  const doc = (): PresetDocument => ({
+    ...emptyPreset("Duplex"),
+    rooms: duplex(),
+    roof: { ...settings },
+  });
+
+  it("is drawn on the roof plan sheet with its fall", () => {
+    const rooms = duplex();
+    const sheet = roofPlanSheet(buildParametricRoof(rooms, settings), rooms);
+    expect(sheet.svg).toContain('data-porch-eaves-line="Veranda"');
+    expect(sheet.svg).toContain('data-porch-slope-arrow="Veranda"');
+    expect(sheet.svg).toContain("Lean-to 15°");
+    expect(sheet.description).toMatch(/Veranda has a lean-to/);
+  });
+
+  it("a plan without one draws none", () => {
+    const rooms = [room("a", 0, 0, 10, 6)];
+    const sheet = roofPlanSheet(buildParametricRoof(rooms, settings), rooms);
+    expect(sheet.svg).not.toContain("data-porch-");
+  });
+
+  it("is priced with the main roof", () => {
+    const main = buildParametricRoof(duplex(), settings);
+    const [porch] = porchRoofs(duplex(), settings);
+    const measured = measuredRoofOf(doc())!;
+    expect(measured.sloped_area_m2).toBeCloseTo(
+      main.slopedAreaM2 + porch.roof.slopedAreaM2,
+      2,
+    );
+    expect(measured.gutter_m).toBeCloseTo(
+      main.gutterRunM + porch.roof.gutterRunM,
+      2,
+    );
+    expect(measured.top_edge_m).toBeCloseTo(porch.roof.topEdgeM, 2);
+    expect(measured.porch_names).toEqual(["Veranda"]);
+    const notes = planCostDetailed(doc(), "NG").cost!.assumptions.join(" ");
+    expect(notes).toMatch(/Lean-to roofs over Veranda/);
+  });
+
+  it("removing the veranda takes its lean-to off the bill", () => {
+    const without: PresetDocument = {
+      ...doc(),
+      rooms: duplex().filter((r) => r.id !== "Veranda"),
+    };
+    const a = planCostDetailed(doc(), "NG").cost!;
+    const b = planCostDetailed(without, "NG").cost!;
+    const roofing = (cost: typeof a) =>
+      cost.stageBreakdown.find((stage) => stage.stage === "roofing")?.total ??
+      0;
+    expect(roofing(a)).toBeGreaterThan(roofing(b));
+  });
+});

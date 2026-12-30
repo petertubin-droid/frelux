@@ -57,6 +57,7 @@ import {
   type RoofSettings,
 } from "@/lib/plans/roof-parametric";
 import { roofModelFromParametric } from "@/lib/plans/roof-shell";
+import { porchRoofs } from "@/lib/plans/roof-porch";
 import PlanElevations2D from "@/components/plans/PlanElevations2D";
 
 interface PresetShell3DProps {
@@ -157,9 +158,21 @@ export default function PresetShell3D({
         topM: eaveM,
         footprint: null,
       };
-    return roofModelFromParametric(buildParametricRoof(document.rooms, roof), {
-      eaveM,
-    });
+    const main = roofModelFromParametric(
+      buildParametricRoof(document.rooms, roof),
+      { eaveM },
+    );
+    // A lower veranda or porch that stands out gets its own lean-to, at its
+    // own storey's wall top.
+    const leanTos = porchRoofs(document.rooms, roof).map((porch) =>
+      roofModelFromParametric(porch.roof, { eaveM: porch.eaveM }),
+    );
+    if (leanTos.length === 0) return main;
+    return {
+      ...main,
+      slopes: [...main.slopes, ...leanTos.flatMap((item) => item.slopes)],
+      gables: [...main.gables, ...leanTos.flatMap((item) => item.gables)],
+    };
   }, [
     document.rooms,
     storedStyle,

@@ -43,6 +43,7 @@ import {
   type RoofMaterialKey,
 } from "./roof-parametric";
 import { PARAPET_HEIGHT_M, roofTakeoff } from "./roof-takeoff";
+import { leanToTakeoff, porchRoofs } from "./roof-porch";
 
 export interface PlanCost {
   /**
@@ -150,8 +151,20 @@ export function measuredRoofOf(
   const roof = buildParametricRoof(document.rooms, settings);
   if (!roof.ok) return null;
   const takeoff = roofTakeoff(roof);
+  // A lower veranda or porch that stands out beyond the top floor has its own
+  // lean-to, priced with the main roof.
+  const porches = porchRoofs(document.rooms, settings);
+  const porchTakeoffs = porches.map((porch) => leanToTakeoff(porch));
+  const allTakeoffs = [takeoff, ...porchTakeoffs];
   const qty = (key: string) =>
-    takeoff.lines.find((line) => line.key === key)?.quantity ?? 0;
+    allTakeoffs.reduce(
+      (sum, item) =>
+        sum + (item.lines.find((line) => line.key === key)?.quantity ?? 0),
+      0,
+    );
+  const roofs = [roof, ...porches.map((porch) => porch.roof)];
+  const total = (pick: (item: typeof roof) => number) =>
+    roofs.reduce((sum, item) => sum + pick(item), 0);
   // The masonry above the eaves stands on the wall line, not out at the
   // overhang: the gables and mono high wall of the same roof with none, or a
   // flat roof's parapet.
@@ -171,23 +184,27 @@ export function measuredRoofOf(
     ROOF_MATERIAL_OPTIONS.find((item) => item.key === settings.material) ??
     ROOF_MATERIAL_OPTIONS[0];
   const covering = takeoff.lines.find((line) => line.key === "covering");
+  const coveringPieces = allTakeoffs.reduce((sum, item) => {
+    const line = item.lines.find((entry) => entry.key === "covering");
+    return sum + (line && line.unit === "no" ? Math.round(line.quantity) : 0);
+  }, 0);
   const longspan = option.key.startsWith("longspan");
   const rate = options.roofCoveringRate;
   const timberBasis = `rafters at ${takeoff.settings.rafterSpacingMm} mm, purlins at ${takeoff.settings.purlinSpacingMm} mm, trusses at ${takeoff.settings.trussSpacingMm} mm`;
   return {
     source: "the Plan Studio roof",
-    sloped_area_m2: round3(roof.slopedAreaM2),
-    plan_area_m2: round3(roof.planAreaM2),
+    sloped_area_m2: round3(total((item) => item.slopedAreaM2)),
+    plan_area_m2: round3(total((item) => item.planAreaM2)),
+    // A porch is open, so its lean-to has no insulated ceiling.
     ceiling_area_m2: round3(roof.wallAreaM2),
     ridge_m: round3(roof.ridgeLengthM),
     hip_m: round3(roof.hipLengthM),
     valley_m: round3(roof.valleyLengthM),
-    gutter_m: round3(roof.gutterRunM),
-    verge_m: round3(roof.vergeLengthM),
-    top_edge_m: round3(roof.topEdgeM),
+    gutter_m: round3(total((item) => item.gutterRunM)),
+    verge_m: round3(total((item) => item.vergeLengthM)),
+    top_edge_m: round3(total((item) => item.topEdgeM)),
     wall_above_eaves_m2: round3(wallAbove),
-    covering_pieces:
-      covering && covering.unit === "no" ? Math.round(covering.quantity) : 0,
+    covering_pieces: coveringPieces,
     covering_label: covering?.label ?? option.label,
     covering_coverage_m2:
       settings.style === "flat" || covering?.unit === "m3"
@@ -204,6 +221,7 @@ export function measuredRoofOf(
     ridge_beam_m: round3(qty("ridge-beam")),
     wall_plate_m: round3(qty("wall-plate")),
     timber_basis: timberBasis,
+    porch_names: porches.map((porch) => porch.roomName || "a porch"),
   };
 }
 
@@ -293,6 +311,11 @@ export function roofNotes(input: BuildToRoofInput): string[] {
   const measured = input.roof_measured;
   if (!measured) return [];
   const notes = [
+    ...(measured.porch_names && measured.porch_names.length > 0
+      ? [
+          `Lean-to roofs over ${measured.porch_names.join(", ")} are priced with the main roof.`,
+        ]
+      : []),
     `The roof is priced from the generated roof: ${measured.sloped_area_m2.toFixed(2)} m² of slope, ${measured.ridge_m.toFixed(2)} m of ridge, ${measured.hip_m.toFixed(2)} m of hip, ${measured.valley_m.toFixed(2)} m of valley and ${measured.gutter_m.toFixed(2)} m of gutter.`,
   ];
   if (measured.covering_coverage_m2 === null)

@@ -12,7 +12,7 @@
  * with its quantity and marked unpriced.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { formatMoney } from "@/lib/settings/global-settings";
 import { useGlobalSettings } from "@/lib/settings/settings-store";
@@ -29,6 +29,7 @@ import {
 } from "@/lib/plans/roof-parametric";
 import { roofPlanSheet, describeRoof } from "@/lib/plans/roof-plan";
 import { roofTakeoff } from "@/lib/plans/roof-takeoff";
+import { leanToTakeoff, porchRoofs } from "@/lib/plans/roof-porch";
 import { resolveRoofTakeoffRates } from "@/lib/plans/roof-rates";
 import {
   downloadBlob,
@@ -88,6 +89,25 @@ export default function RoofStudioPanel({
   const takeoff = useMemo(
     () => roofTakeoff(generated, { rates }),
     [generated, rates],
+  );
+  // A lower veranda or porch that stands out beyond the top floor has its own
+  // lean-to; its quantities are listed under the main roof's and counted in
+  // the roof total.
+  const leanTos = useMemo(
+    () =>
+      generated.ok
+        ? porchRoofs(document.rooms, generated.settings).map((porch) => ({
+            porch,
+            takeoff: leanToTakeoff(porch, { rates }),
+          }))
+        : [],
+    [generated, document.rooms, rates],
+  );
+  const roofTotal = [takeoff, ...leanTos.map((item) => item.takeoff)].reduce<
+    number | null
+  >(
+    (sum, item) => (item.subtotal === null ? sum : (sum ?? 0) + item.subtotal),
+    null,
   );
   const sheet = useMemo(
     () =>
@@ -200,6 +220,30 @@ export default function RoofStudioPanel({
         : t("Gable end infill");
     return LINE_LABEL[line.key] ?? line.label;
   };
+
+  const renderLine = (line: (typeof takeoff.lines)[number], key: string) => (
+    <tr
+      key={key}
+      data-testid={`roof-line-${key}`}
+      className="border-t border-border/40 align-top"
+    >
+      <th scope="row" className="py-1 pr-2 text-left font-normal">
+        <span className="font-medium">{labelOf(line)}</span>
+        <span className="mt-0.5 block text-[11px] text-muted-foreground">
+          {line.basis}
+        </span>
+      </th>
+      <td className="py-1 text-right tabular-nums">
+        {line.quantity.toLocaleString()} {UNIT_LABEL[line.unit] ?? line.unit}
+      </td>
+      <td className="py-1 text-right tabular-nums">
+        {line.rate === null ? t("no price") : money(line.rate)}
+      </td>
+      <td className="py-1 text-right tabular-nums">
+        {line.amount === null ? "—" : money(line.amount)}
+      </td>
+    </tr>
+  );
 
   const money = (amount: number) =>
     formatMoney(settings, amount, { decimals: 0 });
@@ -407,29 +451,27 @@ export default function RoofStudioPanel({
             </tr>
           </thead>
           <tbody>
-            {takeoff.lines.map((line) => (
-              <tr
-                key={line.key}
-                data-testid={`roof-line-${line.key}`}
-                className="border-t border-border/40 align-top"
-              >
-                <th scope="row" className="py-1 pr-2 text-left font-normal">
-                  <span className="font-medium">{labelOf(line)}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {line.basis}
-                  </span>
-                </th>
-                <td className="py-1 text-right tabular-nums">
-                  {line.quantity.toLocaleString()}{" "}
-                  {UNIT_LABEL[line.unit] ?? line.unit}
-                </td>
-                <td className="py-1 text-right tabular-nums">
-                  {line.rate === null ? t("no price") : money(line.rate)}
-                </td>
-                <td className="py-1 text-right tabular-nums">
-                  {line.amount === null ? "—" : money(line.amount)}
-                </td>
-              </tr>
+            {takeoff.lines.map((line) => renderLine(line, line.key))}
+            {leanTos.map(({ porch, takeoff: porchTakeoff }) => (
+              <Fragment key={porch.roomId}>
+                <tr
+                  className="border-t border-border"
+                  data-testid={`roof-lean-to-${porch.roomId}`}
+                >
+                  <th
+                    scope="rowgroup"
+                    colSpan={4}
+                    className="pt-2 pb-1 text-left font-semibold"
+                  >
+                    {t("Lean-to over {room}").replace("{room}", porch.roomName)}{" "}
+                    · {porch.roof.settings.pitchDeg}° ·{" "}
+                    {porch.roof.slopedAreaM2.toFixed(1)} m²
+                  </th>
+                </tr>
+                {porchTakeoff.lines.map((line) =>
+                  renderLine(line, `${porch.roomId}-${line.key}`),
+                )}
+              </Fragment>
             ))}
           </tbody>
           <tfoot>
@@ -439,13 +481,13 @@ export default function RoofStudioPanel({
                 colSpan={3}
                 className="py-1 text-right font-semibold"
               >
-                {takeoff.subtotal === null ? t("Unpriced") : t("Roof total")}
+                {roofTotal === null ? t("Unpriced") : t("Roof total")}
               </th>
               <td
                 className="py-1 text-right font-semibold tabular-nums"
                 data-testid="roof-total"
               >
-                {takeoff.subtotal === null ? "—" : money(takeoff.subtotal)}
+                {roofTotal === null ? "—" : money(roofTotal)}
               </td>
             </tr>
           </tfoot>

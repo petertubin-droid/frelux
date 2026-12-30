@@ -646,4 +646,6 @@ export interface MeasuredRoof {
   wall_plate_m: number;
   /** Plain-language basis of the timber figures. */
   timber_basis: string;
+  /** Lower verandas or porches whose lean-tos are included. */
+  porch_names?: string[];
 }

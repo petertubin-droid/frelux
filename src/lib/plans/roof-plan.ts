@@ -23,7 +23,8 @@ import {
   type SheetPaper,
 } from "./plan-sheet";
 import { roofOutline, type ParametricRoof } from "./roof-parametric";
-import type { PresetRoom } from "./preset-document";
+import { roomCorners, type PresetRoom } from "./preset-document";
+import { porchRoofs } from "./roof-porch";
 import { roofCoverage } from "./roof-parametric";
 import { ROOF_STYLE_OPTIONS } from "./roof-parametric";
 import { roofTakeoff } from "./roof-takeoff";
@@ -73,7 +74,8 @@ export function roofPlanSheet(
   const paper = options.paper ?? paperForMarket(options.marketCode);
   const { w: W, h: H } = SHEET_PAPER_MM[paper];
   const margin = 10;
-  const titleH = 30;
+  const porches = roof.ok ? porchRoofs(rooms, roof.settings) : [];
+  const titleH = porches.length > 0 ? 36 : 30;
   const area = {
     x: margin + 14,
     y: margin + 14,
@@ -83,7 +85,18 @@ export function roofPlanSheet(
 
   const walls = wallRings(rooms);
   const eaves = roof.outline ? [roof.outline.outer, ...roof.outline.holes] : [];
-  const points: Pt[] = [...walls.flat(), ...eaves.flat()];
+  // Lean-tos over a lower veranda or porch are drawn on the same sheet, with
+  // their own wall line, eaves and fall.
+  const porchWalls = porches.map((porch) => {
+    const room = rooms.find((item) => item.id === porch.roomId);
+    return room ? roomCorners(room) : [];
+  });
+  const points: Pt[] = [
+    ...walls.flat(),
+    ...eaves.flat(),
+    ...porchWalls.flat(),
+    ...porches.flatMap((porch) => porch.roof.outline?.outer ?? []),
+  ];
   const minX = points.length ? Math.min(...points.map((p) => p.x)) : 0;
   const minY = points.length ? Math.min(...points.map((p) => p.y)) : 0;
   const maxX = points.length ? Math.max(...points.map((p) => p.x)) : 1;
@@ -204,7 +217,46 @@ export function roofPlanSheet(
     );
   }
 
-  const description = describeRoof(roof, coverage.units, styleLabel);
+  porches.forEach((porch, index) => {
+    const ring = porch.roof.outline?.outer ?? [];
+    if (ring.length === 0) return;
+    parts.push(
+      `<polygon data-porch-wall-line="${escapeXml(porch.roomId)}" points="${poly(porchWalls[index])}" fill="none" stroke="#0f172a" stroke-width="0.3"/>`,
+      `<polygon data-porch-eaves-line="${escapeXml(porch.roomId)}" points="${poly(ring)}" fill="none" stroke="#0f172a" stroke-width="0.45" stroke-dasharray="4 1.5"/>`,
+    );
+    const top = porch.roof.eaves.find((eave) => eave.kind === "top");
+    const low = porch.roof.eaves.find((eave) => eave.kind === "eave");
+    if (top && low) {
+      const from = {
+        x: (top.a.x + top.b.x) / 2,
+        y: (top.a.y + top.b.y) / 2,
+      };
+      const to = { x: (low.a.x + low.b.x) / 2, y: (low.a.y + low.b.y) / 2 };
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const length = Math.hypot(dx, dy) || 1;
+      const ux = dx / length;
+      const uy = dy / length;
+      const start = { x: from.x + ux * 0.2, y: from.y + uy * 0.2 };
+      const tip = { x: to.x - ux * 0.12, y: to.y - uy * 0.12 };
+      const head = 0.16;
+      parts.push(
+        `<g data-porch-slope-arrow="${escapeXml(porch.roomId)}"><line x1="${n(tx(start.x))}" y1="${n(ty(start.y))}" x2="${n(tx(tip.x))}" y2="${n(ty(tip.y))}" stroke="#0f172a" stroke-width="0.35"/><polygon points="${n(tx(tip.x))},${n(ty(tip.y))} ${n(tx(tip.x - ux * head - uy * head * 0.45))},${n(ty(tip.y - uy * head + ux * head * 0.45))} ${n(tx(tip.x - ux * head + uy * head * 0.45))},${n(ty(tip.y - uy * head - ux * head * 0.45))}" fill="#0f172a"/></g>`,
+      );
+      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+      parts.push(
+        `<text data-porch-label="${escapeXml(porch.roomId)}" x="${n(tx(mid.x) + 2)}" y="${n(ty(mid.y))}" font-size="2.8" font-weight="700" fill="#0f172a">Lean-to ${porch.roof.settings.pitchDeg}°</text>`,
+      );
+    }
+  });
+
+  const description = [
+    describeRoof(roof, coverage.units, styleLabel),
+    ...porches.map(
+      (porch) =>
+        `${porch.roomName || "The porch"} has a lean-to of ${porch.roof.slopedAreaM2.toFixed(2)} m² at ${porch.roof.settings.pitchDeg}°.`,
+    ),
+  ].join(" ");
   parts.push(`<desc id="roof-plan-desc">${escapeXml(description)}</desc>`);
 
   // Title block: what the sheet is, then the figures that matter to a builder.
@@ -230,6 +282,16 @@ export function roofPlanSheet(
       `Top floor ${roof.topFloor + 1}`,
     ],
   ];
+  if (porches.length > 0)
+    lines.push([
+      porches
+        .map(
+          (porch) =>
+            `Lean-to over ${porch.roomName || "porch"} ${porch.roof.slopedAreaM2.toFixed(2)} m² at ${porch.roof.settings.pitchDeg}°`,
+        )
+        .join(" · "),
+      `${porches.length} lean-to${porches.length === 1 ? "" : "s"}`,
+    ]);
   lines.forEach((row, index) => {
     const y = blockTop + 6.5 + index * 6;
     parts.push(
