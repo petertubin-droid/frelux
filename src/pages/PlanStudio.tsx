@@ -1212,9 +1212,14 @@ export default function PlanStudio() {
   }, [marketCode]);
   const roofCoveringRate =
     roofRates[coveringRateKey(roofSettingsOf(settled.roof).material)] ?? null;
+  const valleyGutterRate = roofRates["valley-gutter"] ?? null;
   const costDetail = useMemo(
-    () => planCostDetailed(settled, marketCode, { roofCoveringRate }),
-    [settled, marketCode, roofCoveringRate],
+    () =>
+      planCostDetailed(settled, marketCode, {
+        roofCoveringRate,
+        valleyGutterRate,
+      }),
+    [settled, marketCode, roofCoveringRate, valleyGutterRate],
   );
   const cost = costDetail.cost;
   const walls = useMemo(() => wallsOf(document), [document]);

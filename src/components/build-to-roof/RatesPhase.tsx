@@ -398,6 +398,17 @@ export function RatesPhase({
               )}
             />
             <Field
+              label="Valley gutter per meter"
+              unit={currencySymbol}
+              {...priceFieldProps(
+                "valley_gutter_per_meter",
+                input.prices,
+                update,
+                missingLocalPrices,
+                setMissingLocalPrices,
+              )}
+            />
+            <Field
               label="Ceiling insulation per m²"
               unit={currencySymbol}
               {...priceFieldProps(

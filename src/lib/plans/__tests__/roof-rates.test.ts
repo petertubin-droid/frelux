@@ -48,10 +48,28 @@ describe("roof rates from the price book", () => {
     expect(result.rates.rafters).toBe(1200);
     expect(result.rates.purlins).toBe(1200);
     expect(result.rates.fascia).toBe(2800);
-    // A line the book has no material for at all is not "missing" here: it is
-    // simply never priced by the book, and the take-off says so.
     expect(result.missing).toContain("screws");
     expect(result.missing).not.toContain("covering");
+    // A market with no valley gutter price reports it, never borrows one.
+    expect(result.missing).toContain("valley-gutter");
+  });
+
+  it("reads the valley gutter from its own book item", async () => {
+    fetchEstimationMaterials.mockResolvedValue(
+      materials(["valley-gutter-per-meter", "ridge-cap-per-meter"]),
+    );
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([
+        ["id-0", 610],
+        ["id-1", 900],
+      ]),
+      fromReference: new Set<string>(),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+    const result = await resolveRoofTakeoffRates("KE");
+    expect(result.rates["valley-gutter"]).toBe(610);
+    expect(result.rates["ridge-caps"]).toBe(900);
     expect(result.missing).not.toContain("valley-gutter");
   });
 

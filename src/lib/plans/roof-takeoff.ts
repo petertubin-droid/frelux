@@ -258,6 +258,7 @@ export function roofTakeoff(
       roof.valleyLengthM,
       "m",
       `${roof.valleyLengthM.toFixed(2)} m of valley, measured along the crease`,
+      "valley-gutter-per-meter",
     );
     warnings.push(
       "A valley is where a roof leaks first: allow for a valley board and a water test, not just the gutter.",
@@ -525,6 +526,7 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   screws: "roofing-screws-per-piece",
   "ridge-caps": "ridge-cap-per-meter",
   "hip-caps": "ridge-cap-per-meter",
+  "valley-gutter": "valley-gutter-per-meter",
   fascia: "fascia-per-meter",
   "rainwater-gutter": "gutter-per-meter",
   downpipes: "downpipe-per-piece",

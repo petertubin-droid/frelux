@@ -134,6 +134,11 @@ export interface PlanCostOptions {
    * costed, rather than charged at the longspan sheet's price.
    */
   roofCoveringRate?: number | null;
+  /**
+   * The market book's price for a metre of valley gutter. Without it the
+   * engine falls back to its flashing price, as it always has.
+   */
+  valleyGutterRate?: number | null;
 }
 
 /**
@@ -228,6 +233,23 @@ export function measuredRoofOf(
   };
 }
 
+/**
+ * The book's valley gutter price laid over the engine's prices, when it has
+ * one. The engine merges a partial price set onto its market defaults.
+ */
+function withValleyGutterRate(
+  prices: BuildToRoofInput["prices"] | undefined,
+  rate: number | null | undefined,
+): { prices?: BuildToRoofInput["prices"] } {
+  if (!(rate && rate > 0)) return prices ? { prices } : {};
+  return {
+    prices: {
+      ...(prices ?? {}),
+      valley_gutter_per_meter: rate,
+    } as BuildToRoofInput["prices"],
+  };
+}
+
 export function planEngineInput(
   document: PresetDocument,
   marketCode: string,
@@ -300,7 +322,10 @@ export function planEngineInput(
       : "custom") as BuildToRoofInput["block_size"],
     // A market without a book is quantified at zero prices and reported as
     // unpriced, never priced at Nigerian rates.
-    ...(planMarketIsPriced(marketCode) ? {} : { prices: unpricedBook() }),
+    ...withValleyGutterRate(
+      planMarketIsPriced(marketCode) ? undefined : unpricedBook(),
+      options.valleyGutterRate,
+    ),
     // The drawn openings, in the shared model's millimetres, are authoritative.
     openingGroups: openingSchedule(document, marketCode),
     // Bay and bow floors stand out past the rectangle the engine prices, so

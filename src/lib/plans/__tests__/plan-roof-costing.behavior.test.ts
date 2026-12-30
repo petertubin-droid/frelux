@@ -240,6 +240,36 @@ describe("the covering on the bill is the covering the roof card chose", () => {
     expect(covering?.final_quantity).toBe(input.roof_measured?.covering_pieces);
   });
 
+  it("a valley is priced at the book's valley gutter price when it has one", () => {
+    const lShape = doc(ell(), { style: "hip", pitchDeg: 25, overhangMm: 750 });
+    const before = roofingStage(planEngineInput(lShape, "NG"));
+    const fallback = mat(before, "Valley gutter");
+    const after = roofingStage(
+      planEngineInput(lShape, "NG", { valleyGutterRate: 5000 }),
+    );
+    const valley = mat(after, "Valley gutter");
+    expect(valley?.unit_price).toBe(5000);
+    expect(valley?.final_quantity).toBe(fallback?.final_quantity);
+    expect(fallback?.unit_price).not.toBe(5000);
+    // Every other price stays the engine's own.
+    expect(mat(after, "Ridge caps")?.unit_price).toBe(
+      mat(before, "Ridge caps")?.unit_price,
+    );
+  });
+
+  it("without a valley price the valley keeps the engine's trim price", () => {
+    const lShape = doc(ell(), { style: "hip", pitchDeg: 25, overhangMm: 750 });
+    const input = planEngineInput(lShape, "NG", { valleyGutterRate: 0 });
+    expect(input.prices).toBeUndefined();
+    const stage = roofingStage(input);
+    const valley = mat(stage, "Valley gutter")?.unit_price;
+    expect(valley).toBeGreaterThan(0);
+    expect([
+      mat(stage, "Verge flashing")?.unit_price,
+      mat(stage, "Ridge caps")?.unit_price,
+    ]).toContain(valley);
+  });
+
   it("longspan sheets are priced by the cover they put on the roof", () => {
     const input = planEngineInput(doc(box()), "NG");
     const covering = roofingStage(input)?.materials.find(

@@ -363,6 +363,23 @@ describe("each covering is priced only as itself", () => {
     expect(lineOf(takeoff, "covering")!.amount).toBe(29 * 9800);
   });
 
+  it("prices the valley gutter from the book's valley gutter item", () => {
+    const ellPlan = () =>
+      buildParametricRoof([room("a", 0, 0, 10, 4), room("b", 0, 4, 4, 6)], {
+        style: "hip",
+        pitchDeg: 25,
+        overhangMm: 750,
+      });
+    const unpriced = lineOf(roofTakeoff(ellPlan()), "valley-gutter")!;
+    expect(unpriced.priceSlug).toBe("valley-gutter-per-meter");
+    expect(unpriced.amount).toBeNull();
+    const priced = lineOf(
+      roofTakeoff(ellPlan(), { rates: { "valley-gutter": 5000 } }),
+      "valley-gutter",
+    )!;
+    expect(Math.abs(priced.amount! - priced.quantity * 5000)).toBeLessThan(50);
+  });
+
   it("never prices a line from a rate that names no book material", () => {
     const takeoff = roofTakeoff(hip, {
       rates: { "valley-gutter": 5000, "gable-infill": 900 },

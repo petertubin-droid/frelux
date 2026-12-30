@@ -342,6 +342,8 @@ export interface PriceConfig {
   gutter_per_meter?: number;
   /** Verge, barge and edge flashing per metre. Falls back to the ridge price. */
   flashing_per_meter?: number;
+  /** Valley gutter per metre. Falls back to the flashing, then the ridge price. */
+  valley_gutter_per_meter?: number;
   /** Ceiling insulation per m². Measured always; priced when given. */
   insulation_per_m2?: number;
   roofing_sheet_per_piece: number; // per sheet

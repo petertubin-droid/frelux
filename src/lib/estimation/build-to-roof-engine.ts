@@ -3598,7 +3598,10 @@ export function calcMeasuredRoofing(
     "Valley gutter",
     "Valley length along the roof",
     m.valley_m,
-    flashingPrice,
+    input.prices.valley_gutter_per_meter &&
+      input.prices.valley_gutter_per_meter > 0
+      ? input.prices.valley_gutter_per_meter
+      : flashingPrice,
   );
   trim(
     "Fascia board",
