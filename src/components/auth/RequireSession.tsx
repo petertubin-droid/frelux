@@ -15,8 +15,16 @@ import { useAuth } from "@/lib/auth";
  */
 export default function RequireSession({
   children,
+  signedOut,
 }: {
   children: React.ReactNode;
+  /**
+   * Shown to a signed-out visitor in place of the login redirect, for a page
+   * that has to stay readable to search engines and to people arriving from
+   * a search: it describes the tool and offers sign-in, and the tool itself
+   * still opens only with a session.
+   */
+  signedOut?: React.ReactNode;
 }) {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -36,6 +44,7 @@ export default function RequireSession({
   }
 
   if (!user) {
+    if (signedOut) return <>{signedOut}</>;
     const redirect = encodeURIComponent(
       `${location.pathname}${location.search}`,
     );

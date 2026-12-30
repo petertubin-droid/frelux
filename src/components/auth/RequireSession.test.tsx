@@ -70,6 +70,48 @@ describe("RequireSession", () => {
     expect(screen.queryByTestId("login-probe")).toBeNull();
   });
 
+  it("shows a signed-out page in place of the redirect when one is given", () => {
+    mockedUseAuth.mockReturnValue({ user: null, loading: false } as never);
+    render(
+      <MemoryRouter initialEntries={["/blueprint-takeoff"]}>
+        <Routes>
+          <Route path="/login" element={<LoginProbe />} />
+          <Route
+            path="/blueprint-takeoff"
+            element={
+              <RequireSession signedOut={<div data-testid="intro">Intro</div>}>
+                <div data-testid="protected">Tool</div>
+              </RequireSession>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("intro")).toBeTruthy();
+    expect(screen.queryByTestId("protected")).toBeNull();
+    expect(screen.queryByTestId("login-probe")).toBeNull();
+  });
+
+  it("still opens the tool, not the signed-out page, for a signed-in user", () => {
+    mockedUseAuth.mockReturnValue({ user: { id: "u1" }, loading: false } as never);
+    render(
+      <MemoryRouter initialEntries={["/blueprint-takeoff"]}>
+        <Routes>
+          <Route
+            path="/blueprint-takeoff"
+            element={
+              <RequireSession signedOut={<div data-testid="intro">Intro</div>}>
+                <div data-testid="protected">Tool</div>
+              </RequireSession>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("protected")).toBeTruthy();
+    expect(screen.queryByTestId("intro")).toBeNull();
+  });
+
   it("keeps a query string in the return address", () => {
     mockedUseAuth.mockReturnValue({ user: null, loading: false } as never);
     renderAt("/project-workspace/abc?tab=boq");

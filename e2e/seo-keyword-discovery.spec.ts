@@ -11,11 +11,11 @@ const PAGES: Array<{
   title: RegExp;
   body?: RegExp[];
   /**
-   * The route sits behind RequireSession (cb4ee29: uploads are parsed only
-   * for a signed-in person). A logged-out browser is sent to the login page
-   * after hydration, so only the served HTML carries the keyword title.
+   * The tool sits behind RequireSession (cb4ee29: uploads are parsed only for
+   * a signed-in person). A logged-out browser gets the tool's intro page,
+   * which keeps the keyword title and offers sign-in back to this address.
    */
-  signInRequired?: boolean;
+  signInLink?: boolean;
 }> = [
   {
     path: "/market/ng/",
@@ -40,7 +40,7 @@ const PAGES: Array<{
   {
     path: "/blueprint-takeoff/",
     title: /Quantity Takeoff Software/i,
-    signInRequired: true,
+    signInLink: true,
   },
 ];
 
@@ -73,18 +73,17 @@ test.describe("SEO keyword discovery", () => {
       for (const re of p.body ?? []) expect(html).toMatch(re);
 
       await page.goto(p.path);
-      if (p.signInRequired) {
-        // Logged out: the app sends the visitor to sign in and brings them
-        // back to this page afterwards.
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.replace(/\/$/, "") === "/login" &&
-            url.searchParams.get("redirect") === p.path,
-          { timeout: 15_000 },
-        );
-        return;
-      }
       await expect.poll(async () => page.title(), { timeout: 15_000 }).toBe(served);
+      if (p.signInLink) {
+        // Logged out: the page stays put, and sign-in brings the visitor back.
+        expect(new URL(page.url()).pathname).toBe(p.path);
+        await expect(
+          page.getByRole("link", { name: "Sign in", exact: true }),
+        ).toHaveAttribute(
+          "href",
+          `/login?redirect=${encodeURIComponent(p.path)}`,
+        );
+      }
     });
   }
 

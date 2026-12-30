@@ -229,6 +229,9 @@ const StandaloneTakeoffPage = lazy(
   () => import("@/pages/StandaloneTakeoffPage"),
 );
 const BlueprintTakeoff = lazy(() => import("@/pages/BlueprintTakeoff"));
+const BlueprintTakeoffIntro = lazy(
+  () => import("@/pages/BlueprintTakeoffIntro"),
+);
 
 // Contractor experience pages
 const ContractorProjects = lazy(
@@ -2580,7 +2583,9 @@ export default function App() {
                           <Route
                             path="/blueprint-takeoff"
                             element={
-                              <RequireSession>
+                              <RequireSession
+                                signedOut={<BlueprintTakeoffIntro />}
+                              >
                                 <BlueprintTakeoff />
                               </RequireSession>
                             }

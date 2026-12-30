@@ -48,8 +48,14 @@ test.describe("a phone gets no frame", () => {
     expect(frame.left).toBe(0);
     expect(frame.radius).toBe(0);
     // The drawing is the point, so the board keeps most of the screen's width.
+    // Since 8d1cd44d a phone shows the numbered vertical ruler beside the
+    // board too, so the drawing area measured is the board with that ruler,
+    // and the ruler itself must stay a narrow strip.
     const box = await board.boundingBox();
-    expect(box!.width).toBeGreaterThan(PHONE.width * 0.8);
+    const ruled = await board.locator("xpath=..").boundingBox();
+    expect(ruled!.width).toBeGreaterThan(PHONE.width * 0.8);
+    expect(ruled!.width - box!.width).toBeLessThanOrEqual(24);
+    expect(box!.width).toBeGreaterThan(PHONE.width * 0.75);
   });
 
   test("a drawer panel has no border either", async ({ page }) => {
