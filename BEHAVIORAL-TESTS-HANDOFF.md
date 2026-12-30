@@ -168,3 +168,15 @@ faster (/faq→/unit-converter 1.8 s → 1.2 s).
 
 Not yet done: home page render cost (`PlanPresetsStrip`, `WorkedSamples`),
 AdSense main-thread time, CSS over 50 KB budget. Lighthouse mobile still 0.43–0.62.
+
+## Account deletion: closed accounts kept NIN and ID numbers (fixed)
+
+When an account has records the law requires us to keep, deletion closes it
+instead of removing it. That path cleared only name, photo and phone. The NIN,
+government ID type/number, location and the profile's email copy stayed, and a
+professional listing stayed public with its phone, website and NIN.
+`supabase/functions/_shared/account-deletion.ts` now clears all of them
+(`scrubbedProfile`, `SCRUBBED_PRO_PROFILE`), hides the listing and logs scrub
+failures instead of ignoring them. Verification history stays in its own log
+tables. New test in `account-deletion.test.ts` (12 tests); it fails on the old
+code. Takes effect once `client-identity` is redeployed.

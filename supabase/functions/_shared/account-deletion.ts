@@ -14,7 +14,9 @@
 //   and everything linked to it goes with it (admin_delete_account, one
 //   transaction, one audit row).
 // - With that history (records the law requires us to keep): sign-in is
-//   closed for good straight away, the email and profile details are erased,
+//   closed for good straight away, the email, name, phone, location and the
+//   NIN / government ID number on the profile are erased, any public
+//   professional listing is hidden and stripped,
 //   and the kept records stay with an anonymous account.
 // - Administrator accounts are refused; another administrator must remove them.
 // - Uploaded files: on a full delete, every file under the person's own folder
@@ -82,6 +84,40 @@ export async function removeUserFiles(
   }
   return removed;
 }
+
+/** The placeholder address both the sign-in record and the profile get. */
+export function deletedEmail(userId: string): string {
+  return `deleted-${userId}@deleted.invalid`;
+}
+
+/** Profile columns a closed account keeps, with every identifier cleared. */
+export function scrubbedProfile(userId: string): Record<string, string> {
+  return {
+    email: deletedEmail(userId),
+    full_name: "",
+    avatar_url: "",
+    phone: "",
+    location: "",
+    nin_number: "",
+    government_id_type: "",
+    government_id_number: "",
+  };
+}
+
+export const SCRUBBED_PRO_PROFILE = {
+  display_name: "Deleted account",
+  business_name: null,
+  bio: null,
+  profile_image_url: null,
+  cover_image_url: null,
+  contact_phone: null,
+  mobile_number: null,
+  website_url: null,
+  nin_number: null,
+  contact_email_public: false,
+  contact_phone_public: false,
+  is_listed: false,
+} as const;
 
 /** Same shape the client-identity router answers with. */
 export interface DeletionResult {
@@ -161,7 +197,7 @@ export async function handleAccountDeletion(
     const { error: closeError } = await admin.auth.admin.updateUserById(
       userId,
       {
-        email: `deleted-${userId}@deleted.invalid`,
+        email: deletedEmail(userId),
         phone: "",
         ban_duration: "876000h",
         user_metadata: { deleted: true },
@@ -172,10 +208,24 @@ export async function handleAccountDeletion(
         "Your account could not be deleted. Nothing was changed; please try again.",
         500,
       );
-    await admin
+    // Strip everything that identifies the person from their own profile:
+    // name, photo, phone, email copy, location and the identity numbers
+    // collected at sign-up (NIN / government ID). The verification history
+    // the law requires is kept in its own log tables, not here.
+    const { error: profileError } = await admin
       .from("profiles")
-      .update({ full_name: "", avatar_url: "", phone: "" })
+      .update(scrubbedProfile(userId))
       .eq("id", userId);
+    if (profileError)
+      console.error("[account-deletion] profile scrub failed", profileError);
+    // A professional listing is public: take it out of the directory and
+    // remove its contact details, photos and identity number.
+    const { error: proError } = await admin
+      .from("pro_profiles")
+      .update(SCRUBBED_PRO_PROFILE)
+      .eq("user_id", userId);
+    if (proError)
+      console.error("[account-deletion] pro profile scrub failed", proError);
     await removeUserFiles(admin.storage, userId, ["avatars"]);
     await admin.auth.admin.signOut(token).catch(() => undefined);
     await admin.from("admin_account_events").insert({

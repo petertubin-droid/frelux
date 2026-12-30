@@ -14,6 +14,7 @@ import {
   storageFixtures,
   storageRemoved,
   makeMockClient,
+  tableFixtures,
 } from "./testing/harness.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -93,6 +94,72 @@ describe("account deletion", () => {
       `deleted-${USER_ID}@deleted.invalid`,
     );
     expect(updates[0].attrs.ban_duration).toBe("876000h");
+  });
+
+  it("erases NIN, government ID, location and contact details from a closed account", async () => {
+    givenRows("profiles", [
+      {
+        id: USER_ID,
+        email: "someone@test.local",
+        role: "client",
+        full_name: "Ada Obi",
+        avatar_url: "https://cdn.test/ada.png",
+        phone: "+2348012345678",
+        location: "Lekki, Lagos",
+        country_code: "NG",
+        nin_number: "12345678901",
+        government_id_type: "international_passport",
+        government_id_number: "A01234567",
+      },
+    ]);
+    givenRows("pro_profiles", [
+      {
+        id: "pro-1",
+        user_id: USER_ID,
+        display_name: "Ada Builds",
+        business_name: "Ada Builds Ltd",
+        contact_phone: "+2348012345678",
+        mobile_number: "+2348012345678",
+        website_url: "https://ada.test",
+        nin_number: "12345678901",
+        is_listed: true,
+        contact_phone_public: true,
+      },
+      { id: "pro-2", user_id: "someone-else", display_name: "Kept", is_listed: true },
+    ]);
+    givenRpc("admin_account_has_history", () => ({ data: true, error: null }));
+    const res = await call();
+    expect(res.body.mode).toBe("closed");
+    const profile = tableFixtures.get("profiles")!.find((r) => r.id === USER_ID);
+    expect(profile).toMatchObject({
+      email: `deleted-${USER_ID}@deleted.invalid`,
+      full_name: "",
+      avatar_url: "",
+      phone: "",
+      location: "",
+      nin_number: "",
+      government_id_type: "",
+      government_id_number: "",
+      role: "client",
+    });
+    expect(JSON.stringify(profile)).not.toContain("12345678901");
+    expect(JSON.stringify(profile)).not.toContain("A01234567");
+    const pros = tableFixtures.get("pro_profiles")!;
+    expect(pros.find((r) => r.id === "pro-1")).toMatchObject({
+      display_name: "Deleted account",
+      business_name: null,
+      contact_phone: null,
+      mobile_number: null,
+      website_url: null,
+      nin_number: null,
+      is_listed: false,
+      contact_phone_public: false,
+    });
+    // Nobody else's listing is touched.
+    expect(pros.find((r) => r.id === "pro-2")).toMatchObject({
+      display_name: "Kept",
+      is_listed: true,
+    });
   });
 
   it("says nothing was changed when closing the account fails", async () => {
