@@ -78,6 +78,15 @@ export const DEFAULT_TAKEOFF: Required<
 /** Screws per sheet of covering, the usual longspan fixing. */
 export const SCREWS_PER_SHEET = 12;
 
+/** A parapet stands 900 mm above a flat deck. */
+export const PARAPET_HEIGHT_M = 0.9;
+
+/** 450 x 225 mm blocks laid with a 10 mm joint: ten to a square metre. */
+export const BLOCKS_PER_M2 = 10;
+
+/** A flat deck drains through one outlet for every 40 m². */
+export const DECK_M2_PER_OUTLET = 40;
+
 /** A ridge cap, hip cap or fascia board is bought in 3 m lengths. */
 export const TRIM_LENGTH_M = 3;
 
@@ -254,37 +263,111 @@ export function roofTakeoff(
     );
   }
 
-  // ---- the eaves --------------------------------------------------------
-  if (roof.eavesPerimeterM > 0) {
-    const fasciaPieces = piecesOf(roof.eavesPerimeterM);
-    push(
-      "fascia",
-      "Fascia board",
-      roof.eavesPerimeterM,
-      "m",
-      `${roof.eavesPerimeterM.toFixed(2)} m round the eaves in ${fasciaPieces} boards of ${TRIM_LENGTH_M} m`,
-      "fascia-per-meter",
+  // ---- the edges --------------------------------------------------------
+  const flat = roof.settings.style === "flat";
+  if (flat) {
+    // A parapet roof has no eaves: the deck stops at the wall line and the
+    // parapet stands on it, so there is no fascia and no gutter round it.
+    // Water leaves through outlets in the parapet into downpipes.
+    const parapetArea = roof.wallPerimeterM * PARAPET_HEIGHT_M;
+    if (parapetArea > 0) {
+      const blocks = Math.ceil(round(parapetArea * BLOCKS_PER_M2, 4));
+      push(
+        "parapet-blocks",
+        "Parapet blockwork",
+        blocks,
+        "no",
+        `${roof.wallPerimeterM.toFixed(2)} m of parapet × ${PARAPET_HEIGHT_M} m high = ${parapetArea.toFixed(2)} m² at ${BLOCKS_PER_M2} blocks a m² = ${blocks} blocks`,
+        "block-per-piece",
+      );
+      push(
+        "parapet-coping",
+        "Parapet coping",
+        roof.wallPerimeterM,
+        "m",
+        `${roof.wallPerimeterM.toFixed(2)} m along the top of the parapet`,
+      );
+    }
+    const outlets = Math.max(
+      2,
+      Math.ceil(roof.planAreaM2 / DECK_M2_PER_OUTLET),
     );
     push(
-      "rainwater-gutter",
-      "Rainwater gutter",
-      roof.eavesPerimeterM,
-      "m",
-      `${roof.eavesPerimeterM.toFixed(2)} m round the eaves, the same run as the fascia`,
-      "gutter-per-meter",
+      "roof-outlets",
+      "Roof outlets",
+      outlets,
+      "no",
+      `one outlet per ${DECK_M2_PER_OUTLET} m² of deck on ${roof.planAreaM2.toFixed(2)} m², at least two`,
     );
     push(
       "downpipes",
       "Downpipes",
-      Math.max(1, Math.ceil(roof.eavesPerimeterM / 12)),
+      outlets,
       "no",
-      `one downpipe per 12 m of eaves on ${roof.eavesPerimeterM.toFixed(2)} m`,
+      `one downpipe under each of the ${outlets} outlets`,
       "downpipe-per-piece",
     );
+  } else if (roof.gutterRunM > 0 || roof.vergeLengthM > 0) {
+    // Only the edges that shed water carry a gutter and a fascia. A gable's
+    // raked ends and a mono-pitch's sides are verges with a barge board and
+    // flashing, and a mono-pitch's high side is closed with flashing.
+    const gutterRun = roof.gutterRunM;
+    if (gutterRun > 0) {
+      const fasciaPieces = piecesOf(gutterRun);
+      push(
+        "fascia",
+        "Fascia board",
+        gutterRun,
+        "m",
+        `${gutterRun.toFixed(2)} m along the eaves that shed water, in ${fasciaPieces} boards of ${TRIM_LENGTH_M} m`,
+        "fascia-per-meter",
+      );
+      push(
+        "rainwater-gutter",
+        "Rainwater gutter",
+        gutterRun,
+        "m",
+        `${gutterRun.toFixed(2)} m along the eaves, the same run as the fascia`,
+        "gutter-per-meter",
+      );
+      push(
+        "downpipes",
+        "Downpipes",
+        Math.max(1, Math.ceil(gutterRun / 12)),
+        "no",
+        `one downpipe per 12 m of gutter on ${gutterRun.toFixed(2)} m`,
+        "downpipe-per-piece",
+      );
+    }
+    if (roof.vergeLengthM > 0) {
+      push(
+        "barge-boards",
+        "Barge boards",
+        roof.vergeLengthM,
+        "m",
+        `${roof.vergeLengthM.toFixed(2)} m up the raked verges, in ${piecesOf(roof.vergeLengthM)} boards of ${TRIM_LENGTH_M} m`,
+        "fascia-per-meter",
+      );
+    }
+    const flashing = roof.vergeLengthM + roof.topEdgeM;
+    if (flashing > 0) {
+      push(
+        "flashing",
+        roof.topEdgeM > 0 ? "Flashing (verges and top edge)" : "Verge flashing",
+        flashing,
+        "m",
+        roof.topEdgeM > 0
+          ? `${roof.vergeLengthM.toFixed(2)} m of verge and ${roof.topEdgeM.toFixed(2)} m along the high side`
+          : `${roof.vergeLengthM.toFixed(2)} m along the raked verges`,
+      );
+    }
   }
 
   // ---- the structure under the covering ---------------------------------
-  if (roof.slopedAreaM2 > 0) {
+  // A concrete deck, level or sloped, carries itself on its beams: it has no
+  // rafters, purlins or trusses and no wall plate.
+  const timbered = !flat && material.coverageM2 !== null;
+  if (timbered && roof.slopedAreaM2 > 0) {
     const rafterSpacing = settings.rafterSpacingMm / 1000;
     const purlinSpacing = settings.purlinSpacingMm / 1000;
     const rafters = roof.slopedAreaM2 / rafterSpacing;
@@ -316,7 +399,7 @@ export function roofTakeoff(
   // That holds for every plan shape, and for the shorter trusses under a hip
   // end, without choosing which way the trusses run.
   const trussSpacing = settings.trussSpacingMm / 1000;
-  const sloped = roof.settings.style !== "flat" && roof.settings.pitchDeg > 0;
+  const sloped = timbered && roof.settings.pitchDeg > 0;
   if (sloped && roof.wallAreaM2 > 0) {
     const ties = roof.wallAreaM2 / trussSpacing;
     push(
@@ -349,7 +432,7 @@ export function roofTakeoff(
     );
   }
 
-  const wallPlate = roof.wallPerimeterM;
+  const wallPlate = timbered ? roof.wallPerimeterM : 0;
   if (wallPlate > 0) {
     push(
       "wall-plate",
@@ -420,6 +503,8 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   fascia: "fascia-per-meter",
   "rainwater-gutter": "gutter-per-meter",
   downpipes: "downpipe-per-piece",
+  "barge-boards": "fascia-per-meter",
+  "parapet-blocks": "block-per-piece",
   rafters: "timber-per-m",
   purlins: "timber-per-m",
   "tie-beams": "timber-per-m",

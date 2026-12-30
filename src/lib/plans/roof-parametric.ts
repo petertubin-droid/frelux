@@ -186,6 +186,18 @@ export interface RoofEave {
   a: Pt;
   b: Pt;
   lengthM: number;
+  /**
+   * What the edge is on site. An eave sheds water into a gutter and carries a
+   * fascia; a verge is a raked edge over a gable or the side of a mono-pitch
+   * and carries a barge board and flashing, never a gutter; a top edge is the
+   * high side of a mono-pitch, closed with flashing against its wall.
+   */
+  kind: "eave" | "verge" | "top";
+  /**
+   * The length of the roof's own edge along this side, metres: the plan
+   * length for an eave or a top edge, the raked length up and over a verge.
+   */
+  edgeLengthM: number;
   /** Which way the water runs off this edge, as a unit vector in plan. */
   outX: number;
   outY: number;
@@ -223,6 +235,12 @@ export interface ParametricRoof {
   hipLengthM: number;
   valleyLengthM: number;
   eavesPerimeterM: number;
+  /** Eaves that shed water: the gutter and fascia run, m. */
+  gutterRunM: number;
+  /** Raked verges over gables and mono-pitch sides: the barge board run, m. */
+  vergeLengthM: number;
+  /** The high side of a mono-pitch, closed with flashing, m. */
+  topEdgeM: number;
   /** The outer wall line under the roof, before the overhang, m. */
   wallPerimeterM: number;
   /** The floor area inside that wall line, which the trusses span, m². */
@@ -326,7 +344,13 @@ export function buildParametricRoof(
   const warnings: string[] = [];
   const assumptions: string[] = [];
 
-  const { outline, floor, count } = roofOutline(rooms, settings.overhangMm);
+  // A flat roof is a deck inside a parapet, so it stops at the wall line: a
+  // parapet has nothing to overhang. Its overhang setting is kept, not used.
+  const flat = settings.style === "flat";
+  const { outline, floor, count } = roofOutline(
+    rooms,
+    flat ? 0 : settings.overhangMm,
+  );
   const base: ParametricRoof = {
     ok: false,
     errors,
@@ -345,6 +369,9 @@ export function buildParametricRoof(
     hipLengthM: 0,
     valleyLengthM: 0,
     eavesPerimeterM: 0,
+    gutterRunM: 0,
+    vergeLengthM: 0,
+    topEdgeM: 0,
     wallPerimeterM: 0,
     wallAreaM2: 0,
     topFloor: floor,
@@ -394,7 +421,9 @@ export function buildParametricRoof(
     : 0;
 
   assumptions.push(
-    `Pitch ${settings.pitchDeg}° and an eaves overhang of ${settings.overhangMm} mm on every side, measured square to the wall.`,
+    flat
+      ? "A flat roof is a deck inside a parapet: it stops at the wall line, so the eaves overhang does not apply."
+      : `Pitch ${settings.pitchDeg}° and an eaves overhang of ${settings.overhangMm} mm on every side, measured square to the wall.`,
     "The roof covers the top floor's rooms only, merged into one outline; a balcony or terrace is left open to the sky.",
     "Every face rises at the same pitch, so its true area is its plan area divided by the cosine of the pitch.",
     "Quantities are geometry, not a structural design: rafter and purlin sizes, truss spacing and fixings are a separate calculation.",
@@ -419,13 +448,18 @@ export function buildParametricRoof(
   const cos = Math.cos(pitch);
   const region = cleanRegion(outline);
   const edges = skeletonEdgesOf(region);
-  const eaves: RoofEave[] = edges.map((edge) => ({
-    a: edge.a,
-    b: edge.b,
-    lengthM: clean(Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y)),
-    outX: clean(-edge.nx),
-    outY: clean(-edge.ny),
-  }));
+  let eaves: RoofEave[] = edges.map((edge) => {
+    const lengthM = clean(Math.hypot(edge.b.x - edge.a.x, edge.b.y - edge.a.y));
+    return {
+      a: edge.a,
+      b: edge.b,
+      lengthM,
+      kind: "eave" as const,
+      edgeLengthM: lengthM,
+      outX: clean(-edge.nx),
+      outY: clean(-edge.ny),
+    };
+  });
 
   let faces: RoofFace[] = [];
   let creases: RoofCrease[] = [];
@@ -516,6 +550,12 @@ export function buildParametricRoof(
     return base;
   }
 
+  eaves = classifyEaves(eaves, infills);
+  const runOf = (kind: RoofEave["kind"]) =>
+    eaves
+      .filter((eave) => eave.kind === kind)
+      .reduce((sum, eave) => sum + eave.edgeLengthM, 0);
+
   const sumOf = (kind: RoofCrease["kind"]) =>
     creases
       .filter((crease) => crease.kind === kind)
@@ -555,9 +595,64 @@ export function buildParametricRoof(
     hipLengthM: clean(hipLengthM),
     valleyLengthM: clean(valleyLengthM),
     eavesPerimeterM: clean(eavesPerimeterM),
+    gutterRunM: clean(runOf("eave")),
+    vergeLengthM: clean(runOf("verge")),
+    topEdgeM: clean(runOf("top")),
     wallPerimeterM: clean(wallPerimeterM),
     wallAreaM2: clean(wallAreaM2),
   };
+}
+
+/**
+ * Which outline edges are eaves, verges and top edges. An edge with no infill
+ * standing on it is an eave. An edge under a gable or a mono-pitch's raked end
+ * is a verge, measured along the sloping top of its infill; the level high
+ * side of a mono-pitch is a top edge.
+ */
+export function classifyEaves(
+  eaves: RoofEave[],
+  infills: RoofInfill[],
+): RoofEave[] {
+  const onEdge = (eave: RoofEave, p: Pt) => {
+    const dx = eave.b.x - eave.a.x;
+    const dy = eave.b.y - eave.a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-9) return false;
+    const off = Math.abs((p.x - eave.a.x) * dy - (p.y - eave.a.y) * dx) / len;
+    const t = ((p.x - eave.a.x) * dx + (p.y - eave.a.y) * dy) / (len * len);
+    return off < 1e-4 && t > -1e-4 && t < 1 + 1e-4;
+  };
+  return eaves.map((eave) => {
+    const standing = infills.filter(
+      (infill) =>
+        infill.plan.length >= 3 && infill.plan.every((p) => onEdge(eave, p)),
+    );
+    if (standing.length === 0) return eave;
+    const top = standing.some((infill) => infill.kind === "mono-high");
+    // The roof's edge along the infill: every segment of its outline that is
+    // neither the foot on the eave line (both ends at height 0) nor a
+    // vertical end (no run in plan).
+    let raked = 0;
+    for (const infill of standing) {
+      const n = infill.plan.length;
+      for (let i = 0; i < n; i += 1) {
+        const j = (i + 1) % n;
+        const p = infill.plan[i];
+        const q = infill.plan[j];
+        const run = Math.hypot(q.x - p.x, q.y - p.y);
+        const hp = infill.heights[i] ?? 0;
+        const hq = infill.heights[j] ?? 0;
+        if (run < 1e-9) continue;
+        if (Math.abs(hp) < 1e-9 && Math.abs(hq) < 1e-9) continue;
+        raked += Math.hypot(run, hq - hp);
+      }
+    }
+    return {
+      ...eave,
+      kind: top ? ("top" as const) : ("verge" as const),
+      edgeLengthM: clean(top ? eave.lengthM : raked),
+    };
+  });
 }
 
 /** The outline with its corners cleaned the way the skeleton reads them. */

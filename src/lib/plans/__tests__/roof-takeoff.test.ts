@@ -64,12 +64,38 @@ describe("the covering comes from the sloped area, not the plan area", () => {
     });
     const takeoff = roofTakeoff(flat);
     expect(lineOf(takeoff, "covering")).toBeUndefined();
-    // 63.25 m² at 150 mm thick is 9.49 m³ of concrete.
-    expect(lineOf(takeoff, "deck-slab")!.quantity).toBeCloseTo(9.488, 2);
-    expect(lineOf(takeoff, "deck-waterproofing")!.quantity).toBeCloseTo(
-      63.25,
-      2,
-    );
+    // A parapet deck stops at the wall line, whatever the overhang says:
+    // 40 m² at 150 mm thick is 6 m³ of concrete.
+    expect(flat.planAreaM2).toBeCloseTo(40, 6);
+    expect(lineOf(takeoff, "deck-slab")!.quantity).toBeCloseTo(6, 3);
+    expect(lineOf(takeoff, "deck-waterproofing")!.quantity).toBeCloseTo(40, 3);
+  });
+
+  it("gives a flat roof a parapet and outlets, not eaves or timber", () => {
+    const flat = buildParametricRoof([room("a", 0, 0, 10, 4)], {
+      style: "flat",
+      overhangMm: 750,
+    });
+    const takeoff = roofTakeoff(flat, {
+      rates: { "parapet-blocks": 500, downpipes: 9000 },
+    });
+    for (const key of [
+      "fascia",
+      "rainwater-gutter",
+      "rafters",
+      "purlins",
+      "tie-beams",
+      "struts",
+      "wall-plate",
+    ])
+      expect(lineOf(takeoff, key)).toBeUndefined();
+    // 28 m of wall line x 0.9 m = 25.2 m² at ten blocks a m² = 252 blocks.
+    expect(lineOf(takeoff, "parapet-blocks")!.quantity).toBe(252);
+    expect(lineOf(takeoff, "parapet-blocks")!.amount).toBe(252 * 500);
+    expect(lineOf(takeoff, "parapet-coping")!.quantity).toBeCloseTo(28, 6);
+    // 40 m² of deck is one outlet's worth, but a deck always gets two.
+    expect(lineOf(takeoff, "roof-outlets")!.quantity).toBe(2);
+    expect(lineOf(takeoff, "downpipes")!.quantity).toBe(2);
   });
 });
 
