@@ -190,7 +190,7 @@ export function measuredRoofOf(
   }, 0);
   const longspan = option.key.startsWith("longspan");
   const rate = options.roofCoveringRate;
-  const timberBasis = `rafters at ${takeoff.settings.rafterSpacingMm} mm, purlins at ${takeoff.settings.purlinSpacingMm} mm, trusses at ${takeoff.settings.trussSpacingMm} mm`;
+  const timberBasis = `rafters at ${takeoff.settings.rafterSpacingMm} mm, purlins at ${takeoff.settings.purlinSpacingMm} mm, trusses at ${takeoff.settings.trussSpacingMm} mm, each member measured where it lies on the roof`;
   return {
     source: "the Plan Studio roof",
     sloped_area_m2: round3(total((item) => item.slopedAreaM2)),
@@ -218,6 +218,9 @@ export function measuredRoofOf(
     purlin_m: round3(qty("purlins")),
     tie_beam_m: round3(qty("tie-beams")),
     strut_m: round3(qty("struts")),
+    king_post_m: round3(qty("king-posts")),
+    hip_rafter_m: round3(qty("hip-rafters")),
+    valley_rafter_m: round3(qty("valley-rafters")),
     ridge_beam_m: round3(qty("ridge-beam")),
     wall_plate_m: round3(qty("wall-plate")),
     timber_basis: timberBasis,

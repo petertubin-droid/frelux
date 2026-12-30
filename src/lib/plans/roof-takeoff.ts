@@ -5,7 +5,7 @@
  * thumb: the covering is the true sloped area, the ridge and hip caps are the
  * creases the geometry found, the valley gutter is the length of the valleys,
  * the fascia and the gutter run the eaves outline, and the timber is derived
- * from the same areas. Each line carries the arithmetic that produced it, so a
+ * placed member by member on the roof itself (roof-framing.ts). Each line carries the arithmetic that produced it, so a
  * quantity surveyor can check the sum instead of trusting it.
  *
  * Prices are never invented: a line is priced only when the caller supplies a
@@ -15,6 +15,7 @@
 
 import type { ParametricRoof, RoofMaterialKey } from "./roof-parametric";
 import { ROOF_MATERIAL_OPTIONS } from "./roof-parametric";
+import { roofFramingOf } from "./roof-framing";
 
 export type RoofTakeoffUnit = "m2" | "m" | "no" | "m3";
 
@@ -365,59 +366,86 @@ export function roofTakeoff(
 
   // ---- the structure under the covering ---------------------------------
   // A concrete deck, level or sloped, carries itself on its beams: it has no
-  // rafters, purlins or trusses and no wall plate.
+  // rafters, purlins or trusses and no wall plate. Everything else is placed
+  // member by member on the generated roof and measured where it lies
+  // (roof-framing.ts): jack rafters stop at the hips, trusses span the walls
+  // they stand on, purlins run level across each face.
   const timbered = !flat && material.coverageM2 !== null;
-  if (timbered && roof.slopedAreaM2 > 0) {
-    const rafterSpacing = settings.rafterSpacingMm / 1000;
-    const purlinSpacing = settings.purlinSpacingMm / 1000;
-    const rafters = roof.slopedAreaM2 / rafterSpacing;
-    const purlins = roof.slopedAreaM2 / purlinSpacing;
-    push(
-      "rafters",
-      "Rafters",
-      rafters,
-      "m",
-      `one rafter per ${settings.rafterSpacingMm} mm along the eaves: ${roof.slopedAreaM2.toFixed(2)} m² of slope ÷ ${rafterSpacing} m`,
-      "timber-per-m",
-    );
-    push(
-      "purlins",
-      "Purlins",
-      purlins,
-      "m",
-      `one purlin run per ${settings.purlinSpacingMm} mm up the slope: ${roof.slopedAreaM2.toFixed(2)} m² ÷ ${purlinSpacing} m`,
-      "timber-per-m",
-    );
-    steps.push(
-      `Rafters and purlins: ${rafters.toFixed(1)} m of rafter and ${purlins.toFixed(1)} m of purlin, from the sloped area and the spacings.`,
-    );
-  }
-
-  // Trusses stand at a spacing across the whole building, and each tie beam
-  // spans the walls beneath it, so the tie beams add up to the floor area
-  // inside the wall line divided by the spacing: 40 m² at 600 mm is 66.7 m.
-  // That holds for every plan shape, and for the shorter trusses under a hip
-  // end, without choosing which way the trusses run.
-  const trussSpacing = settings.trussSpacingMm / 1000;
   const sloped = timbered && roof.settings.pitchDeg > 0;
-  if (sloped && roof.wallAreaM2 > 0) {
-    const ties = roof.wallAreaM2 / trussSpacing;
-    push(
-      "tie-beams",
-      "Tie beams",
-      ties,
-      "m",
-      `trusses at ${settings.trussSpacingMm} mm across ${roof.wallAreaM2.toFixed(2)} m² inside the walls, each tie spanning wall to wall: ${roof.wallAreaM2.toFixed(2)} ÷ ${trussSpacing} m`,
-      "timber-per-m",
+  if (sloped && roof.slopedAreaM2 > 0) {
+    const f = roofFramingOf(roof, settings);
+    if (f.rafterLengthM > 0) {
+      push(
+        "rafters",
+        "Rafters",
+        f.rafterLengthM,
+        "m",
+        `${f.rafterCount} common rafters at ${settings.rafterSpacingMm} mm along each eave, each cut where its face ends and measured up the slope`,
+        "timber-per-m",
+      );
+    }
+    if (f.purlinLengthM > 0) {
+      push(
+        "purlins",
+        "Purlins",
+        f.purlinLengthM,
+        "m",
+        `${f.purlinRuns} level runs at ${settings.purlinSpacingMm} mm up the slope, from the eave to under the top, each cut where its face ends`,
+        "timber-per-m",
+      );
+    }
+    steps.push(
+      `Rafters and purlins: ${f.rafterCount} rafters (${f.rafterLengthM.toFixed(1)} m) and ${f.purlinRuns} purlin runs (${f.purlinLengthM.toFixed(1)} m), each measured on its face.`,
     );
-    push(
-      "struts",
-      "Struts",
-      (ties * 2) / 3,
-      "m",
-      `two struts per truss, each a third of its span: two thirds of ${ties.toFixed(2)} m of tie beam`,
-      "timber-per-m",
-    );
+    if (f.hipRafterLengthM > 0)
+      push(
+        "hip-rafters",
+        "Hip rafters",
+        f.hipRafterLengthM,
+        "m",
+        `${f.hipRafterLengthM.toFixed(2)} m of hip, one rafter under each hip cap`,
+        "timber-per-m",
+      );
+    if (f.valleyRafterLengthM > 0)
+      push(
+        "valley-rafters",
+        "Valley rafters",
+        f.valleyRafterLengthM,
+        "m",
+        `${f.valleyRafterLengthM.toFixed(2)} m of valley, one rafter under each valley gutter`,
+        "timber-per-m",
+      );
+    if (f.trussCount > 0) {
+      push(
+        "tie-beams",
+        "Tie beams",
+        f.tieLengthM,
+        "m",
+        `${f.trussCount} trusses at ${settings.trussSpacingMm} mm along the longest eave, each tie spanning wall to wall where it stands`,
+        "timber-per-m",
+      );
+      if (f.kingPostLengthM > 0)
+        push(
+          "king-posts",
+          "King posts",
+          f.kingPostLengthM,
+          "m",
+          `${f.kingPostCount} king posts, each from its tie to the highest point of the roof above it`,
+          "timber-per-m",
+        );
+      if (f.strutLengthM > 0)
+        push(
+          "struts",
+          "Struts",
+          f.strutLengthM,
+          "m",
+          `${f.strutCount} struts, each from the foot of a king post to the middle of the rafter on its side`,
+          "timber-per-m",
+        );
+      steps.push(
+        `Trusses: ${f.trussCount} at ${settings.trussSpacingMm} mm, ${f.tieLengthM.toFixed(1)} m of tie beam, ${f.kingPostLengthM.toFixed(1)} m of king post and ${f.strutLengthM.toFixed(1)} m of strut.`,
+      );
+    }
     if (roof.ridgeLengthM > 0)
       push(
         "ridge-beam",
@@ -427,9 +455,6 @@ export function roofTakeoff(
         `${roof.ridgeLengthM.toFixed(2)} m of ridge, under the ridge caps`,
         "timber-per-m",
       );
-    steps.push(
-      `Trusses: at ${settings.trussSpacingMm} mm across ${roof.wallAreaM2.toFixed(2)} m² inside the walls, ${ties.toFixed(1)} m of tie beam and ${((ties * 2) / 3).toFixed(1)} m of strut.`,
-    );
   }
 
   const wallPlate = timbered ? roof.wallPerimeterM : 0;
@@ -509,6 +534,9 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   purlins: "timber-per-m",
   "tie-beams": "timber-per-m",
   "ridge-beam": "timber-per-m",
+  "king-posts": "timber-per-m",
+  "hip-rafters": "timber-per-m",
+  "valley-rafters": "timber-per-m",
   struts: "timber-per-m",
   "wall-plate": "timber-per-m",
 } as const;

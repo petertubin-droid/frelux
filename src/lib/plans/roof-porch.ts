@@ -244,6 +244,8 @@ export function leanToRoof(
     topEdgeM: clean(runOf("top")),
     wallPerimeterM: clean(wallPerimeter),
     wallAreaM2: clean(wallArea),
+    // No walls under a lean-to to span: it has rafters, not trusses.
+    wallOutline: null,
     topFloor: porch.floor ?? 0,
     roomsOnTopFloor: 1,
   };
@@ -260,7 +262,7 @@ export function leanToTakeoff(
   options: RoofTakeoffOptions = {},
 ): RoofTakeoff {
   const takeoff = roofTakeoff(porch.roof, options);
-  const dropped = new Set(["tie-beams", "struts", "ridge-beam"]);
+  const dropped = new Set(["tie-beams", "king-posts", "struts", "ridge-beam"]);
   const lines = takeoff.lines.filter((line) => !dropped.has(line.key));
   const priced = lines.filter((line) => line.amount !== null);
   return {

@@ -642,6 +642,10 @@ export interface MeasuredRoof {
   purlin_m: number;
   tie_beam_m: number;
   strut_m: number;
+  /** King posts, hip rafters and valley rafters, m (absent on older inputs). */
+  king_post_m?: number;
+  hip_rafter_m?: number;
+  valley_rafter_m?: number;
   ridge_beam_m: number;
   wall_plate_m: number;
   /** Plain-language basis of the timber figures. */

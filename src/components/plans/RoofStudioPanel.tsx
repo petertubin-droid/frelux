@@ -196,7 +196,10 @@ export default function RoofStudioPanel({
     rafters: t("Rafters"),
     purlins: t("Purlins"),
     "tie-beams": t("Tie beams"),
+    "king-posts": t("King posts"),
     struts: t("Struts"),
+    "hip-rafters": t("Hip rafters"),
+    "valley-rafters": t("Valley rafters"),
     "ridge-beam": t("Ridge beam"),
     "wall-plate": t("Wall plate"),
   };

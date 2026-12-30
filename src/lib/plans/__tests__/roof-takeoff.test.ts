@@ -162,27 +162,42 @@ describe("the eaves carry the fascia, the gutter and the downpipes", () => {
 });
 
 describe("the timber under the covering", () => {
-  it("measures rafters and purlins from the sloped area and the spacings", () => {
+  it("measures every rafter and purlin where it lies on the roof", () => {
     const takeoff = roofTakeoff(hip, {
       rafterSpacingMm: 600,
       purlinSpacingMm: 900,
     });
-    // 69.79 ÷ 0.6 = 116.3 m of rafter, 69.79 ÷ 0.9 = 77.5 m of purlin.
-    expect(lineOf(takeoff, "rafters")!.quantity).toBeCloseTo(116.31, 1);
-    expect(lineOf(takeoff, "purlins")!.quantity).toBeCloseTo(77.54, 1);
+    // Each rafter is cut where its face ends, so the jack rafters at the hips
+    // are shorter: the total lands within a rafter of the continuous figure,
+    // 69.79 ÷ 0.6 = 116.3 m, without being that figure.
+    const rafters = lineOf(takeoff, "rafters")!;
+    expect(rafters.quantity).toBeCloseTo(115.86, 1);
+    expect(Math.abs(rafters.quantity - 69.79 / 0.6)).toBeLessThan(4.5);
+    expect(rafters.basis).toMatch(/common rafters at 600 mm/);
+    expect(lineOf(takeoff, "purlins")!.basis).toMatch(/level runs at 900 mm/);
+    expect(lineOf(takeoff, "hip-rafters")!.quantity).toBeCloseTo(
+      hip.hipLengthM,
+      3,
+    );
   });
 
-  it("spans trusses wall to wall across the whole floor, hip ends included", () => {
+  it("stands a truss every 600 mm and spans each tie wall to wall", () => {
     const takeoff = roofTakeoff(hip, { trussSpacingMm: 600 });
-    // Inside the walls the room is 10 × 4 = 40 m²; trusses at 600 mm add up
-    // to 40 ÷ 0.6 = 66.67 m of tie beam, whichever way they run.
-    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(40 / 0.6, 2);
+    // Along the 10 m wall, 50 mm in at each end: ceil(9.9 ÷ 0.6) = 17 bays,
+    // so 18 trusses, each tie spanning the 4 m between the long walls.
+    const ties = lineOf(takeoff, "tie-beams")!;
+    expect(ties.quantity).toBeCloseTo(18 * 4, 3);
+    expect(ties.basis).toMatch(/^18 trusses/);
     expect(lineOf(takeoff, "ridge-beam")!.quantity).toBeCloseTo(6, 2);
-    // Two struts a truss, each a third of its span: two thirds of the ties.
-    expect(lineOf(takeoff, "struts")!.quantity).toBeCloseTo(
-      (40 / 0.6) * (2 / 3),
-      2,
-    );
+    // A king post and two struts a truss, each measured on its truss.
+    expect(lineOf(takeoff, "king-posts")!.basis).toMatch(/^18 king posts/);
+    expect(lineOf(takeoff, "struts")!.basis).toMatch(/^36 struts/);
+    // Under the ridge the post is half the span × tan 25°; under a hip end it
+    // is lower, so the total is less than 18 full posts.
+    const post = 2 * Math.tan((25 * Math.PI) / 180);
+    const posts = lineOf(takeoff, "king-posts")!.quantity;
+    expect(posts).toBeLessThan(18 * post);
+    expect(posts).toBeGreaterThan(10 * post);
   });
 
   it("gives a square hip roof trusses though it has no ridge", () => {
@@ -194,7 +209,8 @@ describe("the timber under the covering", () => {
     });
     const takeoff = roofTakeoff(square, { trussSpacingMm: 600 });
     expect(square.ridgeLengthM).toBe(0);
-    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(64 / 0.6, 2);
+    // ceil(7.9 ÷ 0.6) = 14 bays: 15 trusses, each tie 8 m.
+    expect(lineOf(takeoff, "tie-beams")!.quantity).toBeCloseTo(15 * 8, 3);
     expect(lineOf(takeoff, "ridge-beam")).toBeUndefined();
   });
 

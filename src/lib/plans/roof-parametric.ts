@@ -245,6 +245,8 @@ export interface ParametricRoof {
   wallPerimeterM: number;
   /** The floor area inside that wall line, which the trusses span, m². */
   wallAreaM2: number;
+  /** The wall line the roof stands on, before the overhang: the trusses span it. */
+  wallOutline: Region | null;
   /** Floors the roof sits on: the top one only. */
   topFloor: number;
   roomsOnTopFloor: number;
@@ -374,6 +376,7 @@ export function buildParametricRoof(
     topEdgeM: 0,
     wallPerimeterM: 0,
     wallAreaM2: 0,
+    wallOutline: null,
     topFloor: floor,
     roomsOnTopFloor: count,
   };
@@ -441,6 +444,7 @@ export function buildParametricRoof(
       eavesPerimeterM: clean(eavesPerimeterM),
       wallPerimeterM: clean(wallPerimeterM),
       wallAreaM2: clean(wallAreaM2),
+      wallOutline: wallOutline ?? null,
     };
   }
 
@@ -600,6 +604,7 @@ export function buildParametricRoof(
     topEdgeM: clean(runOf("top")),
     wallPerimeterM: clean(wallPerimeterM),
     wallAreaM2: clean(wallAreaM2),
+    wallOutline: wallOutline ?? null,
   };
 }
 

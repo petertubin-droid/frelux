@@ -3654,6 +3654,9 @@ export function calcMeasuredRoofing(
     ["purlins", m.purlin_m, "2x4"],
     ["tie beams", m.tie_beam_m, "2x6"],
     ["struts", m.strut_m, "2x4"],
+    ["king posts", m.king_post_m ?? 0, "2x4"],
+    ["hip rafters", m.hip_rafter_m ?? 0, "2x6"],
+    ["valley rafters", m.valley_rafter_m ?? 0, "2x6"],
     ["ridge beam", m.ridge_beam_m, "2x6"],
     ["wall plates", m.wall_plate_m, "2x4"],
   ];
