@@ -61,6 +61,8 @@ const CURRENCY: Record<string, string> = {
 const BATCHES = [
   "20261230006000_valley_gutter_prices.sql",
   "20261230008000_eaves_gutter_prices.sql",
+  "20261230009000_downpipe_prices.sql",
+  "20261230010000_gutter_bracket_prices.sql",
 ];
 
 interface Row {
