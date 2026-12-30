@@ -72,6 +72,7 @@ const BATCHES = [
   "20261230017000_timber_section_prices_batch7.sql",
   "20261230018000_roofing_sheet_prices_batch1.sql",
   "20261230019000_roofing_sheet_prices_batch2.sql",
+  "20261230020000_roofing_sheet_prices_batch3.sql",
 ];
 
 /** Timber batches that switch off the exchange-rate 50 x 100 placeholder. */
@@ -203,6 +204,75 @@ describe.each(TIMBER_BATCHES)("timber batch %s", (file) => {
     expect(rollback.indexOf("delete from estimation_prices")).toBeLessThan(
       rollback.indexOf("set is_active = true"),
     );
+  });
+});
+
+/** Roofing sheet batches: each replaces the FX sheet placeholder in its own markets. */
+const SHEET_BATCHES = BATCHES.filter((f) => f.includes("_roofing_sheet_prices_batch"));
+
+describe.each(SHEET_BATCHES)("roofing sheet batch %s", (file) => {
+  const sql = readFileSync(join(MIGRATIONS, file), "utf8");
+  const rollback = readFileSync(
+    join(ROLLBACKS, file.replace(/\.sql$/, "_rollback.sql")),
+    "utf8",
+  );
+  const list = rows(sql);
+  const marketsIn = (text: string) =>
+    [...(text.match(/p\.market in \(([^)]*)\)/)?.[1] ?? "").matchAll(/'([A-Z]{2})'/g)]
+      .map((m) => m[1])
+      .sort();
+  const priced = [...new Set(list.map((r) => r.market))].sort();
+
+  it("switches off the sheet placeholder only where it adds a real price, before inserting", () => {
+    const update = sql.indexOf("update estimation_prices");
+    expect(update).toBeGreaterThan(-1);
+    expect(update).toBeLessThan(sql.indexOf("insert into estimation_prices"));
+    expect(sql).toContain("m.slug = 'roofing-sheet-per-piece'");
+    expect(sql).not.toMatch(/delete from estimation_prices/);
+    expect(marketsIn(sql)).toEqual(priced);
+  });
+
+  it("stores the 1.5 m2 reference panel and the per-m2 price from the same capture", () => {
+    expect(sql).toContain("round(per_m2 * 1.5, 2)");
+    expect(sql).toContain("'roofing-sheet-per-piece'");
+    expect(sql).toContain("'roofing-sheet-per-m2'");
+  });
+
+  it("keeps each per-m2 figure in a plausible range for its currency", () => {
+    // A slip of a decimal point would put a sheet at 10x or 1/10 of its price.
+    const NG_REF_USD_PER_M2 = { min: 3, max: 60 };
+    const USD: Record<string, number> = {
+      EUR: 1.08, GBP: 1.27, USD: 1, CAD: 0.73, AUD: 0.66, NZD: 0.6, SEK: 0.095, NOK: 0.093,
+      DKK: 0.145, PLN: 0.25, CHF: 1.13, ZAR: 0.054, KES: 0.0077, INR: 0.012, BRL: 0.18,
+      MXN: 0.055, AED: 0.27, SAR: 0.27, JPY: 0.0067, KRW: 0.00072, CNY: 0.14, SGD: 0.74,
+      MYR: 0.22, THB: 0.029, IDR: 0.000063, PHP: 0.017, PKR: 0.0036, EGP: 0.02, TRY: 0.029,
+      GHS: 0.065, TZS: 0.00038, NGN: 0.00065,
+    };
+    for (const row of list) {
+      const usd = row.price * (USD[row.currency] ?? NaN);
+      expect(usd, `${row.market} ${row.price} ${row.currency}`).toBeGreaterThan(NG_REF_USD_PER_M2.min);
+      expect(usd, `${row.market} ${row.price} ${row.currency}`).toBeLessThan(NG_REF_USD_PER_M2.max);
+    }
+  });
+
+  it("rolls back in exactly the markets it switched off, after deleting its rows", () => {
+    expect(marketsIn(rollback)).toEqual(priced);
+    expect(rollback).toContain("set is_active = true");
+    expect(rollback.indexOf("delete from estimation_prices")).toBeLessThan(
+      rollback.indexOf("set is_active = true"),
+    );
+  });
+});
+
+describe("roofing sheet batches together", () => {
+  it("never price the same market twice", () => {
+    const seen = new Map<string, string>();
+    for (const file of SHEET_BATCHES) {
+      for (const row of rows(readFileSync(join(MIGRATIONS, file), "utf8"))) {
+        expect(seen.get(row.market), `${row.market} in ${file}`).toBeUndefined();
+        seen.set(row.market, file);
+      }
+    }
   });
 });
 
