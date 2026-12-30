@@ -359,6 +359,7 @@ import {
   buildParametricRoof,
   roofSettingsOf,
 } from "@/lib/plans/roof-parametric";
+import { roofOverlayOf } from "@/lib/plans/roof-plan";
 import { withMarketDefaults } from "@/lib/plans/market-drawing-defaults";
 import RoofStudioPanel from "@/components/plans/RoofStudioPanel";
 import { fill } from "@/lib/diaspora/display";
@@ -577,24 +578,11 @@ export default function PlanStudio() {
     document.roof?.material,
   ]);
   const roofOverlay = useMemo(() => {
-    if (
-      !showRoofPlan ||
-      !generatedRoof ||
-      !generatedRoof.ok ||
-      !generatedRoof.outline
-    )
-      return null;
-    return {
-      eaves: [generatedRoof.outline.outer, ...generatedRoof.outline.holes].map(
-        (ring) => ring.map((p) => ({ x: p.x, y: p.y })),
-      ),
-      creases: generatedRoof.creases.map((crease) => ({
-        kind: crease.kind,
-        a: { x: crease.a.x, y: crease.a.y },
-        b: { x: crease.b.x, y: crease.b.y },
-      })),
-    };
-  }, [showRoofPlan, generatedRoof]);
+    if (!showRoofPlan || !generatedRoof) return null;
+    // Eaves, creases and the fall of every face, lean-tos over lower
+    // verandas included, so the layer reads like the exported roof plan.
+    return roofOverlayOf(generatedRoof, document.rooms);
+  }, [showRoofPlan, generatedRoof, document.rooms]);
   const [selectedOpeningId, setSelectedOpeningId] = useState<string | null>(
     null,
   );

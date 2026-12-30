@@ -13,7 +13,7 @@ import {
   porchRoofs,
 } from "../roof-porch";
 import { buildParametricRoof } from "../roof-parametric";
-import { roofPlanSheet } from "../roof-plan";
+import { roofOverlayOf, roofPlanSheet } from "../roof-plan";
 import { roofModelFromParametric } from "../roof-shell";
 import { measuredRoofOf, planCostDetailed } from "../plan-costing";
 
@@ -195,5 +195,35 @@ describe("the lean-to on the drawing, in 3D terms and on the bill", () => {
       cost.stageBreakdown.find((stage) => stage.stage === "roofing")?.total ??
       0;
     expect(roofing(a)).toBeGreaterThan(roofing(b));
+  });
+});
+
+describe("the roof layer over the 2D board", () => {
+  it("adds the lean-to's eaves and its fall to the main roof's", () => {
+    const rooms = duplex();
+    const main = buildParametricRoof(rooms, settings);
+    const overlay = roofOverlayOf(main, rooms)!;
+    expect(overlay.eaves).toHaveLength(2);
+    expect(overlay.creases).toHaveLength(main.creases.length);
+    // Four hip faces and the lean-to.
+    expect(overlay.arrows).toHaveLength(5);
+    const lean = overlay.arrows[4];
+    expect(lean.tip.y).toBeGreaterThan(lean.start.y);
+    expect(lean.start.y).toBeGreaterThan(6);
+    expect(lean.tip.y).toBeLessThan(9.75);
+  });
+
+  it("every arrow points downhill, toward its gutter", () => {
+    const rooms = [room("a", 0, 0, 10, 6)];
+    const overlay = roofOverlayOf(buildParametricRoof(rooms, settings), rooms)!;
+    for (const arrow of overlay.arrows) {
+      const d = (p: { x: number; y: number }) =>
+        Math.min(p.x + 0.75, 10.75 - p.x, p.y + 0.75, 6.75 - p.y);
+      expect(d(arrow.tip)).toBeLessThan(d(arrow.start));
+    }
+  });
+
+  it("no roof, no layer", () => {
+    expect(roofOverlayOf(buildParametricRoof([], settings), [])).toBeNull();
   });
 });

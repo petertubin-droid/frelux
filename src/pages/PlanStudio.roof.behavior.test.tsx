@@ -113,6 +113,8 @@ describe("the roof follows the drawing", () => {
     expect(
       layer!.querySelectorAll('[data-roof-crease="ridge"]').length,
     ).toBeGreaterThan(0);
+    // Hip roof: four faces, each with an arrow falling to its gutter.
+    expect(layer!.querySelectorAll("[data-roof-arrow]").length).toBe(4);
     // The layer takes no pointer events: the board is still editable under it.
     expect(layer!.getAttribute("pointer-events")).toBe("none");
 

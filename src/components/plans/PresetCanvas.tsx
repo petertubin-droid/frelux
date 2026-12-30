@@ -239,6 +239,11 @@ export interface RoofOverlay {
     a: { x: number; y: number };
     b: { x: number; y: number };
   }[];
+  /** The fall of each face, from its high side to its gutter. */
+  arrows?: {
+    start: { x: number; y: number };
+    tip: { x: number; y: number };
+  }[];
 }
 
 export interface PresetCanvasProps {
@@ -1591,11 +1596,17 @@ export function PresetCanvas({
         : {
             x: Math.min(
               maxPanX,
-              Math.max(-maxPanX, viewX - start.frame.originX + margin - (fullW - w) / 2),
+              Math.max(
+                -maxPanX,
+                viewX - start.frame.originX + margin - (fullW - w) / 2,
+              ),
             ),
             y: Math.min(
               maxPanY,
-              Math.max(-maxPanY, viewY - start.frame.originY + margin - (fullH - h) / 2),
+              Math.max(
+                -maxPanY,
+                viewY - start.frame.originY + margin - (fullH - h) / 2,
+              ),
             ),
           },
     );
@@ -4649,11 +4660,15 @@ export function PresetCanvas({
                             ) *
                               180) /
                             Math.PI;
-                          const angleDeg = Math.round(((rawDeg % 360) + 360) % 360);
+                          const angleDeg = Math.round(
+                            ((rawDeg % 360) + 360) % 360,
+                          );
                           const dist = previewArc
                             ? `${formatLength(previewArc.lengthM)} arc`
                             : formatLength(chordM);
-                          return chordM >= 0.05 ? `${dist} · ${angleDeg}°` : dist;
+                          return chordM >= 0.05
+                            ? `${dist} · ${angleDeg}°`
+                            : dist;
                         })()}
                       </text>
                     </g>
@@ -4695,6 +4710,43 @@ export function PresetCanvas({
                 strokeLinecap="round"
               />
             ))}
+            {(roofOverlay.arrows ?? []).map((arrow, index) => {
+              const dx = arrow.tip.x - arrow.start.x;
+              const dy = arrow.tip.y - arrow.start.y;
+              const length = Math.hypot(dx, dy) || 1;
+              const ux = dx / length;
+              const uy = dy / length;
+              const head = 0.18;
+              const points = [
+                arrow.tip,
+                {
+                  x: arrow.tip.x - ux * head - uy * head * 0.45,
+                  y: arrow.tip.y - uy * head + ux * head * 0.45,
+                },
+                {
+                  x: arrow.tip.x - ux * head + uy * head * 0.45,
+                  y: arrow.tip.y - uy * head - ux * head * 0.45,
+                },
+              ];
+              return (
+                <g key={`roof-arrow-${index}`} data-roof-arrow="true">
+                  <line
+                    x1={arrow.start.x}
+                    y1={arrow.start.y}
+                    x2={arrow.tip.x}
+                    y2={arrow.tip.y}
+                    stroke="#0f172a"
+                    strokeOpacity={0.8}
+                    strokeWidth={0.025}
+                  />
+                  <polygon
+                    points={points.map((p) => `${p.x},${p.y}`).join(" ")}
+                    fill="#0f172a"
+                    fillOpacity={0.8}
+                  />
+                </g>
+              );
+            })}
           </g>
         ) : null}
       </svg>

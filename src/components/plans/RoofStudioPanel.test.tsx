@@ -197,7 +197,7 @@ describe("the four roof settings", () => {
     expect(materials.map((option) => option.textContent)).toEqual([
       "Longspan aluminium 0.45 mm",
       "Longspan aluminium 0.55 mm",
-      "Stone-coated steel tiles",
+      "Stone-coated steel tiles (Gerard / Milano)",
       "Asphalt shingles",
       "Concrete interlocking tiles",
       "Natural slate",

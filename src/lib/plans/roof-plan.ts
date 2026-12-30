@@ -24,7 +24,7 @@ import {
 } from "./plan-sheet";
 import { roofOutline, type ParametricRoof } from "./roof-parametric";
 import { roomCorners, type PresetRoom } from "./preset-document";
-import { porchRoofs } from "./roof-porch";
+import { porchRoofs, type PorchRoof } from "./roof-porch";
 import { roofCoverage } from "./roof-parametric";
 import { ROOF_STYLE_OPTIONS } from "./roof-parametric";
 import { roofTakeoff } from "./roof-takeoff";
@@ -64,6 +64,102 @@ function wallRings(rooms: PresetRoom[]): Ring[] {
   const outline = roofOutline(rooms, 0).outline;
   if (!outline) return [];
   return [outline.outer, ...outline.holes];
+}
+
+/** A slope arrow in plan metres: where it starts, its tip, its direction. */
+export interface SlopeArrow {
+  start: Pt;
+  tip: Pt;
+  ux: number;
+  uy: number;
+}
+
+/** One arrow per roof face, from its high middle down to its own eave. */
+export function faceArrows(roof: ParametricRoof): SlopeArrow[] {
+  const arrows: SlopeArrow[] = [];
+  for (const face of roof.faces) {
+    const eave = roof.eaves[face.edge];
+    if (!eave || face.pieces.length === 0) continue;
+    const piece = [...face.pieces].sort(
+      (a, b) => ringAreaOf(b.ring) - ringAreaOf(a.ring),
+    )[0];
+    const centre = centroidOf(piece.ring);
+    const toEave = nearestOnSegment(centre, eave.a, eave.b);
+    const dx = toEave.x - centre.x;
+    const dy = toEave.y - centre.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 0.15) continue;
+    const ux = dx / length;
+    const uy = dy / length;
+    arrows.push({
+      start: {
+        x: centre.x + ux * Math.min(0.15, length / 3),
+        y: centre.y + uy * Math.min(0.15, length / 3),
+      },
+      tip: { x: toEave.x - ux * 0.08, y: toEave.y - uy * 0.08 },
+      ux,
+      uy,
+    });
+  }
+  return arrows;
+}
+
+/** A lean-to's fall, from the house wall to its gutter. */
+export function leanToArrow(porch: PorchRoof): SlopeArrow | null {
+  const top = porch.roof.eaves.find((eave) => eave.kind === "top");
+  const low = porch.roof.eaves.find((eave) => eave.kind === "eave");
+  if (!top || !low) return null;
+  const from = { x: (top.a.x + top.b.x) / 2, y: (top.a.y + top.b.y) / 2 };
+  const to = { x: (low.a.x + low.b.x) / 2, y: (low.a.y + low.b.y) / 2 };
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  return {
+    start: { x: from.x + ux * 0.2, y: from.y + uy * 0.2 },
+    tip: { x: to.x - ux * 0.12, y: to.y - uy * 0.12 },
+    ux,
+    uy,
+  };
+}
+
+/**
+ * The roof as a layer over the 2D drawing: eaves (dashed), creases (bold) and
+ * the fall of every face, lean-tos included. Null when there is no roof.
+ */
+export function roofOverlayOf(
+  roof: ParametricRoof,
+  rooms: PresetRoom[],
+): {
+  eaves: Pt[][];
+  creases: { kind: "ridge" | "hip" | "valley"; a: Pt; b: Pt }[];
+  arrows: { start: Pt; tip: Pt }[];
+} | null {
+  if (!roof.ok || !roof.outline) return null;
+  const porches = porchRoofs(rooms, roof.settings);
+  const pt = (p: Pt) => ({ x: p.x, y: p.y });
+  return {
+    eaves: [
+      roof.outline.outer,
+      ...roof.outline.holes,
+      ...porches.flatMap((porch) =>
+        porch.roof.outline ? [porch.roof.outline.outer] : [],
+      ),
+    ].map((ring) => ring.map(pt)),
+    creases: roof.creases.map((crease) => ({
+      kind: crease.kind,
+      a: pt(crease.a),
+      b: pt(crease.b),
+    })),
+    arrows: [
+      ...faceArrows(roof),
+      ...porches.flatMap((porch) => {
+        const arrow = leanToArrow(porch);
+        return arrow ? [arrow] : [];
+      }),
+    ].map((arrow) => ({ start: pt(arrow.start), tip: pt(arrow.tip) })),
+  };
 }
 
 export function roofPlanSheet(
@@ -166,25 +262,8 @@ export function roofPlanSheet(
   }
 
   // A slope arrow on every face, from the highest part of the face to its eave.
-  for (const face of roof.faces) {
-    const eave = roof.eaves[face.edge];
-    if (!eave || face.pieces.length === 0) continue;
-    const piece = [...face.pieces].sort(
-      (a, b) => ringAreaOf(b.ring) - ringAreaOf(a.ring),
-    )[0];
-    const centre = centroidOf(piece.ring);
-    const toEave = nearestOnSegment(centre, eave.a, eave.b);
-    const dx = toEave.x - centre.x;
-    const dy = toEave.y - centre.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 0.15) continue;
-    const ux = dx / length;
-    const uy = dy / length;
-    const start = {
-      x: centre.x + ux * Math.min(0.15, length / 3),
-      y: centre.y + uy * Math.min(0.15, length / 3),
-    };
-    const tip = { x: toEave.x - ux * 0.08, y: toEave.y - uy * 0.08 };
+  for (const arrow of faceArrows(roof)) {
+    const { start, tip, ux, uy } = arrow;
     const head = 0.16;
     const left = {
       x: tip.x - ux * head - uy * head * 0.45,
@@ -224,26 +303,14 @@ export function roofPlanSheet(
       `<polygon data-porch-wall-line="${escapeXml(porch.roomId)}" points="${poly(porchWalls[index])}" fill="none" stroke="#0f172a" stroke-width="0.3"/>`,
       `<polygon data-porch-eaves-line="${escapeXml(porch.roomId)}" points="${poly(ring)}" fill="none" stroke="#0f172a" stroke-width="0.45" stroke-dasharray="4 1.5"/>`,
     );
-    const top = porch.roof.eaves.find((eave) => eave.kind === "top");
-    const low = porch.roof.eaves.find((eave) => eave.kind === "eave");
-    if (top && low) {
-      const from = {
-        x: (top.a.x + top.b.x) / 2,
-        y: (top.a.y + top.b.y) / 2,
-      };
-      const to = { x: (low.a.x + low.b.x) / 2, y: (low.a.y + low.b.y) / 2 };
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const ux = dx / length;
-      const uy = dy / length;
-      const start = { x: from.x + ux * 0.2, y: from.y + uy * 0.2 };
-      const tip = { x: to.x - ux * 0.12, y: to.y - uy * 0.12 };
+    const arrow = leanToArrow(porch);
+    if (arrow) {
+      const { start, tip, ux, uy } = arrow;
       const head = 0.16;
       parts.push(
         `<g data-porch-slope-arrow="${escapeXml(porch.roomId)}"><line x1="${n(tx(start.x))}" y1="${n(ty(start.y))}" x2="${n(tx(tip.x))}" y2="${n(ty(tip.y))}" stroke="#0f172a" stroke-width="0.35"/><polygon points="${n(tx(tip.x))},${n(ty(tip.y))} ${n(tx(tip.x - ux * head - uy * head * 0.45))},${n(ty(tip.y - uy * head + ux * head * 0.45))} ${n(tx(tip.x - ux * head + uy * head * 0.45))},${n(ty(tip.y - uy * head - ux * head * 0.45))}" fill="#0f172a"/></g>`,
       );
-      const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+      const mid = { x: (start.x + tip.x) / 2, y: (start.y + tip.y) / 2 };
       parts.push(
         `<text data-porch-label="${escapeXml(porch.roomId)}" x="${n(tx(mid.x) + 2)}" y="${n(ty(mid.y))}" font-size="2.8" font-weight="700" fill="#0f172a">Lean-to ${porch.roof.settings.pitchDeg}°</text>`,
       );

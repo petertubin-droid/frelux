@@ -122,7 +122,7 @@ export const ROOF_MATERIAL_OPTIONS: readonly {
   },
   {
     key: "stone-coated",
-    label: "Stone-coated steel tiles",
+    label: "Stone-coated steel tiles (Gerard / Milano)",
     coverageM2: 0.44,
   },
   {
