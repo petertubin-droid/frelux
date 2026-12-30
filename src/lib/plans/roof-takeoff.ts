@@ -16,6 +16,14 @@
 import type { ParametricRoof, RoofMaterialKey } from "./roof-parametric";
 import { ROOF_MATERIAL_OPTIONS } from "./roof-parametric";
 import { roofFramingOf } from "./roof-framing";
+import {
+  REFERENCE_SECTION,
+  TIMBER_SECTIONS,
+  sectionLabel,
+  sectionRate,
+  sectionRateKey,
+  timberSection,
+} from "./timber-sections";
 
 export type RoofTakeoffUnit = "m2" | "m" | "no" | "m3";
 
@@ -30,7 +38,43 @@ export interface RoofTakeoffLine {
   priceSlug?: string;
   rate: number | null;
   amount: number | null;
+  /** Timber lines: the section the member is priced in, e.g. "50x150". */
+  section?: string;
+  /**
+   * Timber lines: "book" when the market's book prices this section itself,
+   * "derived" when it is the 50 x 100 mm price scaled by cross-section.
+   */
+  rateSource?: "book" | "derived";
 }
+
+/** The framing members the take-off measures, one line each. */
+export type RoofMemberKey =
+  | "rafters"
+  | "purlins"
+  | "tie-beams"
+  | "king-posts"
+  | "struts"
+  | "hip-rafters"
+  | "valley-rafters"
+  | "ridge-beam"
+  | "wall-plate";
+
+/**
+ * The section each member is priced in when nothing sizes it: what a roof of
+ * this kind is usually framed from. The members that carry the most (the tie
+ * beam, the hip and valley rafters, the ridge) are a 2 x 6, never a 2 x 4.
+ */
+export const TYPICAL_MEMBER_SECTIONS: Record<RoofMemberKey, string> = {
+  rafters: "50x100",
+  purlins: "50x100",
+  "tie-beams": "50x150",
+  "king-posts": "50x100",
+  struts: "50x100",
+  "hip-rafters": "50x150",
+  "valley-rafters": "50x150",
+  "ridge-beam": "50x150",
+  "wall-plate": "50x100",
+};
 
 export interface RoofTakeoffOptions {
   /** Rafters are spaced along the eave, mm. */
@@ -43,6 +87,8 @@ export interface RoofTakeoffOptions {
   wastePercent?: number;
   /** Price per unit, keyed by take-off line key. */
   rates?: Record<string, number | null | undefined>;
+  /** The section each member is priced in, over the typical one. */
+  memberSections?: Partial<Record<RoofMemberKey, string>>;
 }
 
 export interface RoofTakeoff {
@@ -116,7 +162,7 @@ export function roofTakeoff(
   const assumptions: string[] = [
     "Quantities are measured from the generated roof geometry: the sloped area, the creases, and the eaves outline.",
     `Rafters at ${settings.rafterSpacingMm} mm, purlins at ${settings.purlinSpacingMm} mm, trusses at ${settings.trussSpacingMm} mm, covering waste ${settings.wastePercent}%.`,
-    "Timber is measured in linear metres and bought in 3.6 m lengths; sizes and grades are a structural choice, not a geometry one.",
+    "Timber is measured in linear metres and bought in 3.6 m lengths. Each member is priced in its own section; where the market's book has no price for a section, it is the 50 × 100 mm price scaled by cross-section, since sawn timber is sold by volume.",
   ];
 
   if (!roof.ok) {
@@ -143,10 +189,16 @@ export function roofTakeoff(
     basis: string,
     priceSlug?: string,
     rateKey: string = key,
+    extra: Partial<RoofTakeoffLine> & { explicitRate?: number | null } = {},
   ) => {
     // A line is priced only from the book material it names: a rate keyed to
     // the line without one would be a price for something else.
-    const rate = priceSlug ? rates[rateKey] : undefined;
+    const { explicitRate, ...lineExtra } = extra;
+    const rate = !priceSlug
+      ? undefined
+      : explicitRate !== undefined
+        ? explicitRate
+        : rates[rateKey];
     const numericRate =
       typeof rate === "number" && Number.isFinite(rate) && rate > 0
         ? rate
@@ -160,7 +212,46 @@ export function roofTakeoff(
       ...(priceSlug ? { priceSlug } : {}),
       rate: numericRate,
       amount: numericRate === null ? null : round(quantity * numericRate, 2),
+      ...lineExtra,
     });
+  };
+
+  // Timber: each member in its own section, priced from that section's book
+  // item, or from the 50 x 100 mm price by cross-section when the book has
+  // none of its own.
+  const sectionOf = (member: RoofMemberKey) => {
+    const key =
+      options.memberSections?.[member] ?? TYPICAL_MEMBER_SECTIONS[member];
+    return TIMBER_SECTIONS.some((item) => item.key === key)
+      ? timberSection(key)
+      : timberSection(TYPICAL_MEMBER_SECTIONS[member]);
+  };
+  const pushTimber = (
+    member: RoofMemberKey,
+    label: string,
+    quantity: number,
+    basis: string,
+  ) => {
+    const section = sectionOf(member);
+    const priced = sectionRate(section, rates);
+    const how =
+      priced.source === "derived"
+        ? `; priced from the ${REFERENCE_SECTION.breadthMm} × ${REFERENCE_SECTION.depthMm} mm book price by cross-section`
+        : "";
+    push(
+      member,
+      label,
+      quantity,
+      "m",
+      `${basis}, in ${sectionLabel(section)}${how}`,
+      section.slug,
+      sectionRateKey(section),
+      {
+        explicitRate: priced.rate,
+        section: section.key,
+        ...(priced.source ? { rateSource: priced.source } : {}),
+      },
+    );
   };
 
   const material =
@@ -376,98 +467,80 @@ export function roofTakeoff(
   if (sloped && roof.slopedAreaM2 > 0) {
     const f = roofFramingOf(roof, settings);
     if (f.rafterLengthM > 0) {
-      push(
+      pushTimber(
         "rafters",
         "Rafters",
         f.rafterLengthM,
-        "m",
         `${f.rafterCount} common rafters at ${settings.rafterSpacingMm} mm along each eave, each cut where its face ends and measured up the slope`,
-        "timber-per-m",
       );
     }
     if (f.purlinLengthM > 0) {
-      push(
+      pushTimber(
         "purlins",
         "Purlins",
         f.purlinLengthM,
-        "m",
         `${f.purlinRuns} level runs at ${settings.purlinSpacingMm} mm up the slope, from the eave to under the top, each cut where its face ends`,
-        "timber-per-m",
       );
     }
     steps.push(
       `Rafters and purlins: ${f.rafterCount} rafters (${f.rafterLengthM.toFixed(1)} m) and ${f.purlinRuns} purlin runs (${f.purlinLengthM.toFixed(1)} m), each measured on its face.`,
     );
     if (f.hipRafterLengthM > 0)
-      push(
+      pushTimber(
         "hip-rafters",
         "Hip rafters",
         f.hipRafterLengthM,
-        "m",
         `${f.hipRafterLengthM.toFixed(2)} m of hip, one rafter under each hip cap`,
-        "timber-per-m",
       );
     if (f.valleyRafterLengthM > 0)
-      push(
+      pushTimber(
         "valley-rafters",
         "Valley rafters",
         f.valleyRafterLengthM,
-        "m",
         `${f.valleyRafterLengthM.toFixed(2)} m of valley, one rafter under each valley gutter`,
-        "timber-per-m",
       );
     if (f.trussCount > 0) {
-      push(
+      pushTimber(
         "tie-beams",
         "Tie beams",
         f.tieLengthM,
-        "m",
         `${f.trussCount} trusses at ${settings.trussSpacingMm} mm along the longest eave, each tie spanning wall to wall where it stands`,
-        "timber-per-m",
       );
       if (f.kingPostLengthM > 0)
-        push(
-          "king-posts",
-          "King posts",
-          f.kingPostLengthM,
-          "m",
-          `${f.kingPostCount} king posts, each from its tie to the highest point of the roof above it`,
-          "timber-per-m",
-        );
+        pushTimber(
+        "king-posts",
+        "King posts",
+        f.kingPostLengthM,
+        `${f.kingPostCount} king posts, each from its tie to the highest point of the roof above it`,
+      );
       if (f.strutLengthM > 0)
-        push(
-          "struts",
-          "Struts",
-          f.strutLengthM,
-          "m",
-          `${f.strutCount} struts, each from the foot of a king post to the middle of the rafter on its side`,
-          "timber-per-m",
-        );
+        pushTimber(
+        "struts",
+        "Struts",
+        f.strutLengthM,
+        `${f.strutCount} struts, each from the foot of a king post to the middle of the rafter on its side`,
+      );
       steps.push(
         `Trusses: ${f.trussCount} at ${settings.trussSpacingMm} mm, ${f.tieLengthM.toFixed(1)} m of tie beam, ${f.kingPostLengthM.toFixed(1)} m of king post and ${f.strutLengthM.toFixed(1)} m of strut.`,
       );
     }
     if (roof.ridgeLengthM > 0)
-      push(
+      pushTimber(
         "ridge-beam",
         "Ridge beam",
         roof.ridgeLengthM,
-        "m",
         `${roof.ridgeLengthM.toFixed(2)} m of ridge, under the ridge caps`,
-        "timber-per-m",
       );
   }
 
   const wallPlate = timbered ? roof.wallPerimeterM : 0;
   if (wallPlate > 0) {
-    push(
-      "wall-plate",
-      "Wall plate",
-      wallPlate,
-      "m",
-      `${wallPlate.toFixed(2)} m round the wall line under the roof, before the overhang`,
-      "timber-per-m",
-    );
+    pushTimber(
+        "wall-plate",
+        "Wall plate",
+        wallPlate,
+        `${wallPlate.toFixed(2)} m round the wall line under the roof, before the overhang`,
+      );
   }
 
   // ---- gable and mono infill -------------------------------------------
@@ -532,16 +605,17 @@ export const ROOF_TAKEOFF_PRICE_KEYS = {
   downpipes: "downpipe-per-piece",
   "barge-boards": "fascia-per-meter",
   "parapet-blocks": "block-per-piece",
-  rafters: "timber-per-m",
-  purlins: "timber-per-m",
-  "tie-beams": "timber-per-m",
-  "ridge-beam": "timber-per-m",
-  "king-posts": "timber-per-m",
-  "hip-rafters": "timber-per-m",
-  "valley-rafters": "timber-per-m",
-  struts: "timber-per-m",
-  "wall-plate": "timber-per-m",
 } as const;
+
+/**
+ * Each timber section's own price-book item, under its rate key. The take-off
+ * prices a member from its section's key, and falls back to the 50 x 100 mm
+ * key scaled by cross-section.
+ */
+export const ROOF_TIMBER_PRICE_KEYS: Record<string, string> =
+  Object.fromEntries(
+    TIMBER_SECTIONS.map((item) => [sectionRateKey(item), item.slug]),
+  );
 
 /**
  * The price-book item each roof covering is priced from, per piece the

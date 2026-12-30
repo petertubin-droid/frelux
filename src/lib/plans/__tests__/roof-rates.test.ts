@@ -45,8 +45,11 @@ describe("roof rates from the price book", () => {
 
     const result = await resolveRoofTakeoffRates("NG");
     expect(result.rates.covering).toBe(6500);
-    expect(result.rates.rafters).toBe(1200);
-    expect(result.rates.purlins).toBe(1200);
+    // The 50 x 100 mm timber is the reference section every member can be
+    // priced from; a section the book does not price is not "missing".
+    expect(result.rates["timber:50x100"]).toBe(1200);
+    expect(result.rates.rafters).toBeUndefined();
+    expect(result.missing).not.toContain("timber:50x150");
     expect(result.rates.fascia).toBe(2800);
     expect(result.missing).toContain("screws");
     expect(result.missing).not.toContain("covering");
@@ -133,8 +136,8 @@ describe("roof rates from the price book", () => {
       stale: new Set(),
     });
     const result = await resolveRoofTakeoffRates("NG");
-    expect(result.rates.rafters).toBeUndefined();
-    expect(result.missing).toContain("rafters");
+    expect(result.rates["timber:50x100"]).toBeUndefined();
+    expect(result.missing).toContain("timber:50x100");
   });
 
   it("asks the book for the market it was given, defaulting to NG", async () => {
@@ -147,5 +150,26 @@ describe("roof rates from the price book", () => {
     });
     await resolveRoofTakeoffRates("");
     expect(fetchMarketPriceBook).toHaveBeenCalledWith("NG");
+  });
+
+  it("reads a timber section's own book price when the market has one", async () => {
+    fetchEstimationMaterials.mockResolvedValue(
+      materials(["timber-per-m", "timber-50x150-per-m", "timber-50x200-per-m"]),
+    );
+    fetchMarketPriceBook.mockResolvedValue({
+      byRef: new Map([
+        ["id-0", 1500],
+        ["id-1", 2600],
+      ]),
+      fromReference: new Set<string>(["id-2"]),
+      asOf: new Map(),
+      stale: new Set(),
+    });
+    const result = await resolveRoofTakeoffRates("NG");
+    expect(result.rates["timber:50x100"]).toBe(1500);
+    expect(result.rates["timber:50x150"]).toBe(2600);
+    // A section priced only in the NG reference book is never borrowed.
+    expect(result.rates["timber:50x200"]).toBeUndefined();
+    expect(result.borrowed).toContain("id-2");
   });
 });

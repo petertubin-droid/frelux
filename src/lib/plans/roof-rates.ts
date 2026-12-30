@@ -15,8 +15,10 @@ import {
 import {
   ROOF_COVERING_PRICE_SLUGS,
   ROOF_TAKEOFF_PRICE_KEYS,
+  ROOF_TIMBER_PRICE_KEYS,
   coveringRateKey,
 } from "./roof-takeoff";
+import { REFERENCE_SECTION, sectionRateKey } from "./timber-sections";
 import type { RoofMaterialKey } from "./roof-parametric";
 
 export interface RoofRateResult {
@@ -46,6 +48,11 @@ export async function resolveRoofTakeoffRates(
   // Every line's book item, and each covering's own item under its own key,
   // so a shingle roof is priced per bundle and never at the sheet's rate.
   const wanted: [string, string][] = Object.entries(ROOF_TAKEOFF_PRICE_KEYS);
+  // Every timber section's own item: a section the book does not price is
+  // priced from the 50 x 100 mm item by cross-section, so only that one is
+  // reported missing.
+  wanted.push(...Object.entries(ROOF_TIMBER_PRICE_KEYS));
+  const referenceKey = sectionRateKey(REFERENCE_SECTION);
   for (const [material, slug] of Object.entries(ROOF_COVERING_PRICE_SLUGS)) {
     if (!slug || material.startsWith("longspan")) continue;
     wanted.push([coveringRateKey(material as RoofMaterialKey), slug]);
@@ -60,7 +67,8 @@ export async function resolveRoofTakeoffRates(
     } else {
       // A covering the drawing does not use is not a missing price; the
       // take-off reports its own covering line as unpriced when it is.
-      if (!key.startsWith("covering:")) missing.push(key);
+      const derivable = key.startsWith("timber:") && key !== referenceKey;
+      if (!key.startsWith("covering:") && !derivable) missing.push(key);
       if (fromReference && id) borrowed.push(id);
     }
   }
