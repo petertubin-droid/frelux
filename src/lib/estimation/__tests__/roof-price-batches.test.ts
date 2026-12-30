@@ -70,6 +70,7 @@ const BATCHES = [
   "20261230015000_timber_section_prices_batch5.sql",
   "20261230016000_timber_section_prices_batch6.sql",
   "20261230017000_timber_section_prices_batch7.sql",
+  "20261230018000_roofing_sheet_prices_batch1.sql",
 ];
 
 /** Timber batches that switch off the exchange-rate 50 x 100 placeholder. */
