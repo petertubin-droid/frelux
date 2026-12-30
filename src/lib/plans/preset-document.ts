@@ -954,6 +954,11 @@ export interface PresetDocument {
     overhangMm?: number;
     /** Roofing material, as `roof-parametric` names it. Absent means 0.45 mm longspan. */
     material?: string;
+    /**
+     * Imposed or snow load on plan for the indicative timber sizes, kN/m².
+     * Absent means 0.75 kN/m² (maintenance access, no snow).
+     */
+    loadKnM2?: number;
   };
 }
 

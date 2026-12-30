@@ -28,6 +28,8 @@ export interface PresetRoof {
   overhangMm?: number;
   /** Roofing material, as `roof-parametric` names it. */
   material?: string;
+  /** Imposed or snow load on plan for the timber sizes, kN/m². */
+  loadKnM2?: number;
 }
 
 /**
@@ -104,12 +106,17 @@ export function roofOf(document: Pick<PresetDocument, "roof">): PresetRoof {
     typeof stored?.material === "string" && stored.material.trim()
       ? stored.material
       : undefined;
+  const load =
+    stored?.loadKnM2 !== undefined && Number.isFinite(Number(stored.loadKnM2))
+      ? Math.min(6, Math.max(0.25, Number(stored.loadKnM2)))
+      : undefined;
   return {
     style,
     pitchDeg: Number.isFinite(pitch)
       ? Math.min(ROOF_PITCH_MAX, Math.max(ROOF_PITCH_MIN, pitch))
       : DEFAULT_ROOF.pitchDeg,
     ...(overhang !== undefined ? { overhangMm: overhang } : {}),
+    ...(load !== undefined ? { loadKnM2: load } : {}),
     ...(material !== undefined ? { material: material as PresetRoof["material"] } : {}),
   };
 }

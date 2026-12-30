@@ -86,7 +86,10 @@ describe("the take-off prices each member in its own section", () => {
   const rates = { "timber:50x100": 1500 };
 
   it("never charges the heavy members at the 2 x 4 rate", () => {
-    const takeoff = roofTakeoff(hip, { rates });
+    const takeoff = roofTakeoff(hip, {
+      rates,
+      memberSections: { ...TYPICAL_MEMBER_SECTIONS },
+    });
     for (const key of ["tie-beams", "hip-rafters", "ridge-beam"]) {
       const line = lineOf(takeoff, key);
       expect(line.section).toBe("50x150");

@@ -41,6 +41,16 @@ export interface RoofFraming {
   /** Hip and valley rafters: the creases, m. */
   hipRafterLengthM: number;
   valleyRafterLengthM: number;
+  /**
+   * The longest single member of each kind, for sizing: the longest common
+   * rafter along the slope, the widest tie and the rise of the truss it
+   * belongs to, the tallest king post and the longest strut, m.
+   */
+  maxRafterLengthM: number;
+  maxTieLengthM: number;
+  riseAtMaxTieM: number;
+  maxKingPostLengthM: number;
+  maxStrutLengthM: number;
 }
 
 export interface FramingSpacings {
@@ -176,6 +186,11 @@ export function roofFramingOf(
     strutLengthM: 0,
     hipRafterLengthM: 0,
     valleyRafterLengthM: 0,
+    maxRafterLengthM: 0,
+    maxTieLengthM: 0,
+    riseAtMaxTieM: 0,
+    maxKingPostLengthM: 0,
+    maxStrutLengthM: 0,
   };
   if (!roof.ok || roof.faces.length === 0 || roof.settings.pitchDeg <= 0)
     return out;
@@ -213,6 +228,7 @@ export function roofFramingOf(
       if (plan > 1e-3) {
         out.rafterCount += 1;
         out.rafterLengthM += plan / cosP;
+        out.maxRafterLengthM = Math.max(out.maxRafterLengthM, plan / cosP);
       }
     }
     // Purlins: level lines at heights k·spacing·sin(pitch) up the slope.
@@ -300,9 +316,21 @@ export function roofFramingOf(
         out.trussCount += 1;
         out.tieLengthM += w1 - w0;
         const post = peakZ - tie;
+        // The widest tie, and the tallest truss of that width: at a hip end
+        // the trusses shrink to nothing over a full-width tie, and their
+        // jack rafters bear on the hips, so the full truss governs.
+        const width = w1 - w0;
+        if (width > out.maxTieLengthM + 1e-3) {
+          out.maxTieLengthM = width;
+          out.riseAtMaxTieM = Math.max(0, post);
+        } else if (width > out.maxTieLengthM - 1e-3) {
+          out.maxTieLengthM = Math.max(out.maxTieLengthM, width);
+          out.riseAtMaxTieM = Math.max(out.riseAtMaxTieM, post);
+        }
         if (post > 1e-3) {
           out.kingPostCount += 1;
           out.kingPostLengthM += post;
+          out.maxKingPostLengthM = Math.max(out.maxKingPostLengthM, post);
         }
         for (const end of [w0, w1]) {
           if (Math.abs(peakS - end) < 0.3) continue;
@@ -310,7 +338,9 @@ export function roofFramingOf(
           const zm = heightAt(spans, mid);
           if (zm === null) continue;
           out.strutCount += 1;
-          out.strutLengthM += Math.hypot(mid - peakS, zm - tie);
+          const strut = Math.hypot(mid - peakS, zm - tie);
+          out.strutLengthM += strut;
+          out.maxStrutLengthM = Math.max(out.maxStrutLengthM, strut);
         }
       }
     }

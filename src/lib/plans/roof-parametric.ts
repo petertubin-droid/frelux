@@ -60,6 +60,11 @@ export interface RoofSettings {
   /** Eaves overhang, millimetres, 0 to 1,200. */
   overhangMm: number;
   material: RoofMaterialKey;
+  /**
+   * Imposed or snow load on plan for the indicative timber sizes, kN/m².
+   * Absent means 0.75 kN/m².
+   */
+  loadKnM2?: number;
 }
 
 export const DEFAULT_ROOF_SETTINGS: RoofSettings = {
@@ -262,7 +267,11 @@ export interface StoredRoofSettings {
   pitchDeg?: number;
   overhangMm?: number;
   material?: string;
+  loadKnM2?: number;
 }
+
+/** The roof load a drawing may hold, kN/m² on plan. */
+export const ROOF_LOAD_SETTING_RANGE = { min: 0.25, max: 6 } as const;
 
 export function roofSettingsOf(
   raw: StoredRoofSettings | undefined,
@@ -272,6 +281,7 @@ export function roofSettingsOf(
     : DEFAULT_ROOF_SETTINGS.style;
   const pitch = Number(raw?.pitchDeg);
   const overhang = Number(raw?.overhangMm);
+  const load = Number(raw?.loadKnM2);
   const material = ROOF_MATERIAL_OPTIONS.some(
     (option) => option.key === raw?.material,
   )
@@ -289,6 +299,14 @@ export function roofSettingsOf(
         )
       : DEFAULT_ROOF_SETTINGS.overhangMm,
     material,
+    ...(raw?.loadKnM2 !== undefined && Number.isFinite(load)
+      ? {
+          loadKnM2: Math.min(
+            ROOF_LOAD_SETTING_RANGE.max,
+            Math.max(ROOF_LOAD_SETTING_RANGE.min, load),
+          ),
+        }
+      : {}),
   };
 }
 

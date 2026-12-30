@@ -60,6 +60,7 @@ import type {
   MeasuredRoof,
 } from "@/types/build-to-roof";
 import { rebarMassPerM } from "./shared/rebar-mass";
+import { TIMBER_SECTIONS, crossSectionRatio } from "@/lib/plans/timber-sections";
 import { resolveCementBag } from "@/config/cement-bag";
 import { resolveRebarStockLength } from "@/config/steel-stock";
 import {
@@ -3652,24 +3653,43 @@ export function calcMeasuredRoofing(
     input.prices.timber_2x6_per_m && input.prices.timber_2x6_per_m > 0
       ? input.prices.timber_2x6_per_m
       : input.prices.timber_per_m * 1.5;
-  const parts: [string, number, "2x4" | "2x6"][] = [
-    ["rafters", m.rafter_m, "2x4"],
-    ["purlins", m.purlin_m, "2x4"],
-    ["tie beams", m.tie_beam_m, "2x6"],
-    ["struts", m.strut_m, "2x4"],
-    ["king posts", m.king_post_m ?? 0, "2x4"],
-    ["hip rafters", m.hip_rafter_m ?? 0, "2x6"],
-    ["valley rafters", m.valley_rafter_m ?? 0, "2x6"],
-    ["ridge beam", m.ridge_beam_m, "2x6"],
-    ["wall plates", m.wall_plate_m, "2x4"],
+  const parts: [string, number, string, string][] = [
+    ["rafters", m.rafter_m, "50x100", "rafters"],
+    ["purlins", m.purlin_m, "50x100", "purlins"],
+    ["tie beams", m.tie_beam_m, "50x150", "tie-beams"],
+    ["struts", m.strut_m, "50x100", "struts"],
+    ["king posts", m.king_post_m ?? 0, "50x100", "king-posts"],
+    ["hip rafters", m.hip_rafter_m ?? 0, "50x150", "hip-rafters"],
+    ["valley rafters", m.valley_rafter_m ?? 0, "50x150", "valley-rafters"],
+    ["ridge beam", m.ridge_beam_m, "50x150", "ridge-beam"],
+    ["wall plates", m.wall_plate_m, "50x100", "wall-plate"],
   ];
-  for (const [label, length, size] of parts) {
+  // Each member in the section the take-off gave it: 50 x 100 mm at the
+  // book's timber price, 50 x 150 mm at the 2 x 6 price, any other section at
+  // the 50 x 100 mm price scaled by cross-section (timber-sections.ts).
+  const sectionPrice = (key: string) => {
+    if (key === "50x100") return input.prices.timber_per_m;
+    if (key === "50x150") return timber2x6;
+    const s = TIMBER_SECTIONS.find((item) => item.key === key);
+    return s ? input.prices.timber_per_m * crossSectionRatio(s) : 0;
+  };
+  const sizeNote = m.timber_sizes_indicative
+    ? "; indicative sizes, an engineer must confirm them"
+    : "";
+  for (const [label, length, typical, member] of parts) {
     if (!(length > 0)) continue;
-    const name = `Timber ${size === "2x6" ? "2×6" : "2×4"} (${label})`;
+    const given = m.timber_sections?.[member];
+    const sectionKey =
+      given && TIMBER_SECTIONS.some((item) => item.key === given)
+        ? given
+        : typical;
+    const section = TIMBER_SECTIONS.find((item) => item.key === sectionKey)!;
+    const size = section.imperial.replace(" x ", "×");
+    const name = `Timber ${size} (${label})`;
     quantities.push(
       qtyLine(
         name,
-        `${m.timber_basis}, ${from}`,
+        `${m.timber_basis}, ${from}, ${section.breadthMm} × ${section.depthMm} mm${sizeNote}`,
         { length_m: round(length) },
         length,
         "m",
@@ -3682,7 +3702,7 @@ export function calcMeasuredRoofing(
         "m",
         length,
         input.wastage.timber,
-        size === "2x6" ? timber2x6 : input.prices.timber_per_m,
+        sectionPrice(sectionKey),
         src,
       ),
     );

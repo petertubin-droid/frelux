@@ -17,6 +17,12 @@ import type { ParametricRoof, RoofMaterialKey } from "./roof-parametric";
 import { ROOF_MATERIAL_OPTIONS } from "./roof-parametric";
 import { roofFramingOf } from "./roof-framing";
 import {
+  DEFAULT_ROOF_LOAD_KN_M2,
+  ROOF_LOAD_RANGE,
+  sizeRoofMembers,
+  type RoofSizing,
+} from "./roof-member-sizing";
+import {
   REFERENCE_SECTION,
   TIMBER_SECTIONS,
   sectionLabel,
@@ -87,8 +93,13 @@ export interface RoofTakeoffOptions {
   wastePercent?: number;
   /** Price per unit, keyed by take-off line key. */
   rates?: Record<string, number | null | undefined>;
-  /** The section each member is priced in, over the typical one. */
+  /**
+   * The section each member is priced in. Without it the take-off sizes the
+   * members itself (roof-member-sizing.ts), indicatively.
+   */
   memberSections?: Partial<Record<RoofMemberKey, string>>;
+  /** Imposed or snow load on plan for the sizing, kN/m². */
+  roofLoadKnM2?: number;
 }
 
 export interface RoofTakeoff {
@@ -102,13 +113,20 @@ export interface RoofTakeoff {
   steps: string[];
   warnings: string[];
   assumptions: string[];
+  /** The indicative member sizes, when the take-off sized the timber. */
+  sizing: RoofSizing | null;
   settings: {
     rafterSpacingMm: number;
     purlinSpacingMm: number;
     trussSpacingMm: number;
     wastePercent: number;
+    roofLoadKnM2: number;
   };
 }
+
+/** What every sized roof says about its timber sizes. */
+export const INDICATIVE_SIZES_NOTE =
+  "Timber sizes are indicative, from a simple C16 softwood check of each member's span and load. They are not a structural design: an engineer must confirm every size, grade, joint, brace and fixing before timber is ordered. Wind uplift, water tanks, solar panels and other point loads are not checked.";
 
 export const DEFAULT_TAKEOFF: Required<
   Pick<
@@ -146,6 +164,11 @@ const round = (value: number, dp = 2) => {
 export const piecesOf = (length: number, unitLength = TRIM_LENGTH_M) =>
   Math.ceil(round(length, 4) / unitLength);
 
+const clampLoad = (value: number | undefined) =>
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.min(ROOF_LOAD_RANGE.max, Math.max(ROOF_LOAD_RANGE.min, value))
+    : DEFAULT_ROOF_LOAD_KN_M2;
+
 export function roofTakeoff(
   roof: ParametricRoof,
   options: RoofTakeoffOptions = {},
@@ -155,7 +178,9 @@ export function roofTakeoff(
     purlinSpacingMm: options.purlinSpacingMm ?? DEFAULT_TAKEOFF.purlinSpacingMm,
     trussSpacingMm: options.trussSpacingMm ?? DEFAULT_TAKEOFF.trussSpacingMm,
     wastePercent: options.wastePercent ?? DEFAULT_TAKEOFF.wastePercent,
+    roofLoadKnM2: clampLoad(options.roofLoadKnM2 ?? roof.settings?.loadKnM2),
   };
+  let sizing: RoofSizing | null = null;
   const rates = options.rates ?? {};
   const warnings: string[] = [];
   const steps: string[] = [];
@@ -176,6 +201,7 @@ export function roofTakeoff(
         roof.errors[0] ?? "The roof could not be built from this plan.",
       ],
       assumptions,
+      sizing,
       settings,
     };
   }
@@ -221,7 +247,9 @@ export function roofTakeoff(
   // none of its own.
   const sectionOf = (member: RoofMemberKey) => {
     const key =
-      options.memberSections?.[member] ?? TYPICAL_MEMBER_SECTIONS[member];
+      options.memberSections?.[member] ??
+      sizing?.sections[member] ??
+      TYPICAL_MEMBER_SECTIONS[member];
     return TIMBER_SECTIONS.some((item) => item.key === key)
       ? timberSection(key)
       : timberSection(TYPICAL_MEMBER_SECTIONS[member]);
@@ -234,6 +262,9 @@ export function roofTakeoff(
   ) => {
     const section = sectionOf(member);
     const priced = sectionRate(section, rates);
+    const sized = options.memberSections
+      ? undefined
+      : sizing?.members.find((item) => item.member === member);
     const how =
       priced.source === "derived"
         ? `; priced from the ${REFERENCE_SECTION.breadthMm} × ${REFERENCE_SECTION.depthMm} mm book price by cross-section`
@@ -243,7 +274,7 @@ export function roofTakeoff(
       label,
       quantity,
       "m",
-      `${basis}, in ${sectionLabel(section)}${how}`,
+      `${basis}, in ${sectionLabel(section)}${sized ? ` (indicative size${sized.beyondTable ? ", beyond the sawn sizes: engineer to design" : ""})` : ""}${how}`,
       section.slug,
       sectionRateKey(section),
       {
@@ -466,6 +497,25 @@ export function roofTakeoff(
   const sloped = timbered && roof.settings.pitchDeg > 0;
   if (sloped && roof.slopedAreaM2 > 0) {
     const f = roofFramingOf(roof, settings);
+    if (!options.memberSections) {
+      sizing = sizeRoofMembers({
+        pitchDeg: roof.settings.pitchDeg,
+        material: material.key,
+        rafterSpacingMm: settings.rafterSpacingMm,
+        purlinSpacingMm: settings.purlinSpacingMm,
+        trussSpacingMm: settings.trussSpacingMm,
+        roofLoadKnM2: settings.roofLoadKnM2,
+        framing: f,
+      });
+      assumptions.push(
+        `Roof load for the timber sizes: ${settings.roofLoadKnM2} kN/m² on plan (imposed or snow), plus the covering's own weight.`,
+        INDICATIVE_SIZES_NOTE,
+      );
+      if (sizing.beyondTable.length > 0)
+        warnings.push(
+          `${sizing.beyondTable.length} timber member${sizing.beyondTable.length === 1 ? " is" : "s are"} too long or too loaded for any sawn section in the list (${sizing.beyondTable.join(", ")}). They are priced at the largest, 75 × 225 mm, but need an engineer-designed member, closer truss spacing or extra supports.`,
+        );
+    }
     if (f.rafterLengthM > 0) {
       pushTimber(
         "rafters",
@@ -586,6 +636,7 @@ export function roofTakeoff(
     steps,
     warnings,
     assumptions,
+    sizing,
     settings,
   };
 }

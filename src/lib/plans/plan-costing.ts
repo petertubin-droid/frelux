@@ -43,6 +43,12 @@ import {
   type RoofMaterialKey,
 } from "./roof-parametric";
 import { PARAPET_HEIGHT_M, roofTakeoff } from "./roof-takeoff";
+import { timberSection } from "./timber-sections";
+
+const sectionArea = (key: string) => {
+  const s = timberSection(key);
+  return s.breadthMm * s.depthMm;
+};
 import { leanToTakeoff, porchRoofs } from "./roof-porch";
 
 export interface PlanCost {
@@ -195,6 +201,18 @@ export function measuredRoofOf(
   }, 0);
   const longspan = option.key.startsWith("longspan");
   const rate = options.roofCoveringRate;
+  // Each member in its indicative section; where a porch's lean-to needs a
+  // bigger one than the main roof, the bigger one, so no member is priced
+  // lighter than the heaviest of its kind.
+  const timberSections: Record<string, string> = {};
+  for (const item of allTakeoffs)
+    for (const line of item.lines) {
+      if (!line.section) continue;
+      const held = timberSections[line.key];
+      if (!held || sectionArea(line.section) > sectionArea(held))
+        timberSections[line.key] = line.section;
+    }
+  const indicative = allTakeoffs.some((item) => item.sizing !== null);
   const timberBasis = `rafters at ${takeoff.settings.rafterSpacingMm} mm, purlins at ${takeoff.settings.purlinSpacingMm} mm, trusses at ${takeoff.settings.trussSpacingMm} mm, each member measured where it lies on the roof`;
   return {
     source: "the Plan Studio roof",
@@ -229,6 +247,8 @@ export function measuredRoofOf(
     ridge_beam_m: round3(qty("ridge-beam")),
     wall_plate_m: round3(qty("wall-plate")),
     timber_basis: timberBasis,
+    timber_sections: timberSections,
+    timber_sizes_indicative: indicative,
     porch_names: porches.map((porch) => porch.roomName || "a porch"),
   };
 }

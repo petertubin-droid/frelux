@@ -652,6 +652,15 @@ export interface MeasuredRoof {
   wall_plate_m: number;
   /** Plain-language basis of the timber figures. */
   timber_basis: string;
+  /**
+   * The section each member is priced in ("50x150"), keyed by the take-off's
+   * member key (rafters, purlins, tie-beams, struts, king-posts, hip-rafters,
+   * valley-rafters, ridge-beam, wall-plate). Absent on older inputs, which
+   * keep the 2 x 4 / 2 x 6 split.
+   */
+  timber_sections?: Partial<Record<string, string>>;
+  /** True when those sections are indicative sizes, not a typical split. */
+  timber_sizes_indicative?: boolean;
   /** Lower verandas or porches whose lean-tos are included. */
   porch_names?: string[];
 }
