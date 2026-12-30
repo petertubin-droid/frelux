@@ -195,6 +195,8 @@ import {
 } from "@/components/plans/studio/StudioChrome";
 import { lazy, Suspense as LazySuspense } from "react";
 import { planCostDetailed } from "@/lib/plans/plan-costing";
+import { coveringRateKey } from "@/lib/plans/roof-takeoff";
+import { resolveRoofTakeoffRates } from "@/lib/plans/roof-rates";
 import { downloadBlob } from "@/lib/plans/plan-export";
 import { DraftNumberField } from "@/components/plans/DraftNumberField";
 import { useSearchParams } from "react-router-dom";
@@ -1204,9 +1206,27 @@ export default function PlanStudio() {
    * has no price book of its own, in which case the page says so rather than
    * printing naira in dollars.
    */
+  // The market book's rates for the roof coverings, read once per market, so
+  // a stone-coated or tiled roof is costed at its own piece price.
+  const [roofRates, setRoofRates] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let alive = true;
+    resolveRoofTakeoffRates(marketCode)
+      .then((resolved) => {
+        if (alive) setRoofRates(resolved.rates);
+      })
+      .catch(() => {
+        if (alive) setRoofRates({});
+      });
+    return () => {
+      alive = false;
+    };
+  }, [marketCode]);
+  const roofCoveringRate =
+    roofRates[coveringRateKey(roofSettingsOf(settled.roof).material)] ?? null;
   const costDetail = useMemo(
-    () => planCostDetailed(settled, marketCode),
-    [settled, marketCode],
+    () => planCostDetailed(settled, marketCode, { roofCoveringRate }),
+    [settled, marketCode, roofCoveringRate],
   );
   const cost = costDetail.cost;
   const walls = useMemo(() => wallsOf(document), [document]);

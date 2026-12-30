@@ -18,7 +18,11 @@ import {
   calculateBuildToRoof,
 } from "@/lib/estimation/build-to-roof-engine";
 import { defaultBuildToRoofInput } from "@/lib/ai-foundation/engines-registry";
-import type { BuildToRoofInput } from "@/types/build-to-roof";
+import type {
+  BuildToRoofInput,
+  MeasuredRoof,
+  RoofingMaterial,
+} from "@/types/build-to-roof";
 import {
   bayAreaBeyondExtent,
   floorCount,
@@ -32,7 +36,13 @@ import {
 import { bayWorks, type BayWorks } from "./bay-costing";
 import { wallRunLengthM } from "./partition-walls";
 import { roofOf } from "./roof-model";
-import { roofSettingsOf } from "./roof-parametric";
+import {
+  buildParametricRoof,
+  ROOF_MATERIAL_OPTIONS,
+  roofSettingsOf,
+  type RoofMaterialKey,
+} from "./roof-parametric";
+import { PARAPET_HEIGHT_M, roofTakeoff } from "./roof-takeoff";
 
 export interface PlanCost {
   /**
@@ -105,9 +115,102 @@ function unpricedBook(): BuildToRoofInput["prices"] {
  * The engine input for a drawing. Pure and exported, because a test can then
  * assert what the drawing says about itself without running the whole engine.
  */
+/** The engine's name for each roof covering the drawing can choose. */
+export function engineRoofingMaterial(
+  material: RoofMaterialKey,
+): RoofingMaterial {
+  if (material.startsWith("longspan")) return "long_span_aluminium";
+  if (material === "stone-coated") return "stone_coated";
+  if (material === "asphalt-shingle") return "shingle";
+  return "custom";
+}
+
+export interface PlanCostOptions {
+  /**
+   * The market book's price for one piece of the chosen covering, when the
+   * covering is not longspan (a stone-coated tile, a shingle bundle, a
+   * concrete tile or a slate). Without it such a covering is counted, not
+   * costed, rather than charged at the longspan sheet's price.
+   */
+  roofCoveringRate?: number | null;
+}
+
+/**
+ * The drawn roof, measured: the generated roof's sloped faces, creases and
+ * classified edges, and its take-off, in the engine's terms. Null for a roof
+ * left off or a plan the generator cannot roof.
+ */
+export function measuredRoofOf(
+  document: PresetDocument,
+  options: PlanCostOptions = {},
+): MeasuredRoof | null {
+  const stored = roofOf(document);
+  if (stored.style === "none") return null;
+  const settings = roofSettingsOf(document.roof);
+  const roof = buildParametricRoof(document.rooms, settings);
+  if (!roof.ok) return null;
+  const takeoff = roofTakeoff(roof);
+  const qty = (key: string) =>
+    takeoff.lines.find((line) => line.key === key)?.quantity ?? 0;
+  // The masonry above the eaves stands on the wall line, not out at the
+  // overhang: the gables and mono high wall of the same roof with none, or a
+  // flat roof's parapet.
+  let wallAbove = 0;
+  if (settings.style === "flat") {
+    wallAbove = roof.wallPerimeterM * PARAPET_HEIGHT_M;
+  } else if (settings.style !== "hip") {
+    const atWall = buildParametricRoof(document.rooms, {
+      ...settings,
+      overhangMm: 0,
+    });
+    wallAbove = atWall.ok
+      ? atWall.infills.reduce((sum, infill) => sum + infill.areaM2, 0)
+      : 0;
+  }
+  const option =
+    ROOF_MATERIAL_OPTIONS.find((item) => item.key === settings.material) ??
+    ROOF_MATERIAL_OPTIONS[0];
+  const covering = takeoff.lines.find((line) => line.key === "covering");
+  const longspan = option.key.startsWith("longspan");
+  const rate = options.roofCoveringRate;
+  const timberBasis = `rafters at ${takeoff.settings.rafterSpacingMm} mm, purlins at ${takeoff.settings.purlinSpacingMm} mm, trusses at ${takeoff.settings.trussSpacingMm} mm`;
+  return {
+    source: "the Plan Studio roof",
+    sloped_area_m2: round3(roof.slopedAreaM2),
+    plan_area_m2: round3(roof.planAreaM2),
+    ceiling_area_m2: round3(roof.wallAreaM2),
+    ridge_m: round3(roof.ridgeLengthM),
+    hip_m: round3(roof.hipLengthM),
+    valley_m: round3(roof.valleyLengthM),
+    gutter_m: round3(roof.gutterRunM),
+    verge_m: round3(roof.vergeLengthM),
+    top_edge_m: round3(roof.topEdgeM),
+    wall_above_eaves_m2: round3(wallAbove),
+    covering_pieces:
+      covering && covering.unit === "no" ? Math.round(covering.quantity) : 0,
+    covering_label: covering?.label ?? option.label,
+    covering_coverage_m2:
+      settings.style === "flat" || covering?.unit === "m3"
+        ? null
+        : option.coverageM2,
+    covering_priced: longspan,
+    ...(!longspan && typeof rate === "number" && rate > 0
+      ? { covering_unit_price: rate, covering_priced: true }
+      : {}),
+    rafter_m: round3(qty("rafters")),
+    purlin_m: round3(qty("purlins")),
+    tie_beam_m: round3(qty("tie-beams")),
+    strut_m: round3(qty("struts")),
+    ridge_beam_m: round3(qty("ridge-beam")),
+    wall_plate_m: round3(qty("wall-plate")),
+    timber_basis: timberBasis,
+  };
+}
+
 export function planEngineInput(
   document: PresetDocument,
   marketCode: string,
+  options: PlanCostOptions = {},
 ): BuildToRoofInput {
   const measures = measuresOf(document);
   const walls = wallsOf(document);
@@ -122,7 +225,9 @@ export function planEngineInput(
   const blockInches = Math.max(1, Math.round(walls.externalThicknessMm / 25.4));
   const namedBlock = `${blockInches}inch`;
   const roofPatch: Partial<BuildToRoofInput> = {};
-  if (document.roof) {
+  // A drawing with no roof settings shows the default hip roof in the 2D roof
+  // plan and in 3D, so it is priced as that roof, not as the engine's gable.
+  {
     const storedRoof = roofOf(document);
     const roofSettings = roofSettingsOf(storedRoof);
     if (storedRoof.style === "none" || roofSettings.style === "flat") {
@@ -139,6 +244,11 @@ export function planEngineInput(
       roofPatch.roof_pitch_degrees = roofSettings.pitchDeg;
     }
     roofPatch.roof_overhang = round3(roofSettings.overhangMm / 1000);
+    roofPatch.roofing_material = engineRoofingMaterial(roofSettings.material);
+    if (roofSettings.style === "flat")
+      roofPatch.parapet_height_m = PARAPET_HEIGHT_M;
+    const measured = measuredRoofOf(document, options);
+    if (measured) roofPatch.roof_measured = measured;
   }
 
   return {
@@ -176,6 +286,24 @@ export function planEngineInput(
     // the part outside it is handed over as floor of its own.
     ...bayEngineAreas(document),
   };
+}
+
+/** What the estimate says about the roof it priced. */
+export function roofNotes(input: BuildToRoofInput): string[] {
+  const measured = input.roof_measured;
+  if (!measured) return [];
+  const notes = [
+    `The roof is priced from the generated roof: ${measured.sloped_area_m2.toFixed(2)} m² of slope, ${measured.ridge_m.toFixed(2)} m of ridge, ${measured.hip_m.toFixed(2)} m of hip, ${measured.valley_m.toFixed(2)} m of valley and ${measured.gutter_m.toFixed(2)} m of gutter.`,
+  ];
+  if (measured.covering_coverage_m2 === null)
+    notes.push(
+      "The concrete roof deck is measured, not priced, in the roofing stage.",
+    );
+  else if (!measured.covering_priced)
+    notes.push(
+      `${measured.covering_label} have no piece price in this book, so the covering is counted, not costed.`,
+    );
+  return notes;
 }
 
 /** Bay floor outside the engine's rectangle, as the engine's inputs. */
@@ -460,8 +588,9 @@ function blockLinesFrom(
 export function planCost(
   document: PresetDocument,
   marketCode: string,
+  options: PlanCostOptions = {},
 ): PlanCost | null {
-  return planCostDetailed(document, marketCode).cost;
+  return planCostDetailed(document, marketCode, options).cost;
 }
 
 /**
@@ -471,6 +600,7 @@ export function planCost(
 export function planCostDetailed(
   document: PresetDocument,
   marketCode: string,
+  options: PlanCostOptions = {},
 ): { cost: PlanCost | null; error: string | null } {
   const measures = measuresOf(document);
   const standaloneOnly =
@@ -482,7 +612,7 @@ export function planCostDetailed(
   }
 
   try {
-    const input = planEngineInput(document, marketCode);
+    const input = planEngineInput(document, marketCode, options);
     const priced = planMarketIsPriced(marketCode);
     if (standaloneOnly) {
       // Price standalone walls through the same Build-to-Roof engine by taking
@@ -708,6 +838,7 @@ export function planCostDetailed(
           ...partitionThicknessNotes(document),
           ...bayFloorNotes(document),
           ...bay.notes,
+          ...roofNotes(input),
         ],
       },
     };

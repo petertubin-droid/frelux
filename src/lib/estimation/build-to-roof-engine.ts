@@ -57,6 +57,7 @@ import type {
   ReinforcementBreakdownItem,
   LabourConfig,
   WastageConfig,
+  MeasuredRoof,
 } from "@/types/build-to-roof";
 import { rebarMassPerM } from "./shared/rebar-mass";
 import { resolveCementBag } from "@/config/cement-bag";
@@ -2316,6 +2317,15 @@ export function roofWallArea(input: BuildToRoofInput): {
   area: number;
   basis: string;
 } {
+  if (input.roof_measured) {
+    return {
+      area: Math.max(0, input.roof_measured.wall_above_eaves_m2),
+      basis:
+        input.roof_type === "flat"
+          ? `Parapet round the wall line, measured from ${input.roof_measured.source}`
+          : `Gable and high walls at the wall line, measured from ${input.roof_measured.source}`,
+    };
+  }
   const tan = Math.tan((input.roof_pitch_degrees * Math.PI) / 180);
   const L = input.building_length;
   const W = input.building_width;
@@ -3005,6 +3015,8 @@ function calcSuspendedFloors(input: BuildToRoofInput): {
 // ── Stage E: Roofing ──
 
 function calcRoofing(input: BuildToRoofInput): StageResult {
+  if (input.roof_measured)
+    return calcMeasuredRoofing(input, input.roof_measured);
   const quantities: QuantityLine[] = [];
   const materials: MaterialLine[] = [];
   const labour: LabourLine[] = [];
@@ -3444,6 +3456,263 @@ function calcRoofing(input: BuildToRoofInput): StageResult {
   const materialsTotal = materials.reduce((s, m) => s + m.total_cost, 0);
   const labourTotal = labour.reduce((s, l) => s + l.total_cost, 0);
 
+  return {
+    stage: "roofing",
+    stage_label: "Roofing",
+    quantities,
+    materials,
+    labour,
+    materials_total: round(materialsTotal),
+    labour_total: round(labourTotal),
+    stage_total: round(materialsTotal + labourTotal),
+  };
+}
+
+/**
+ * The roofing stage priced from a measured roof: every quantity is read off
+ * the generated roof geometry (sloped faces, creases and classified edges),
+ * so the bill matches the roof the drawing shows for any plan shape. The
+ * prices are the same book entries the rectangle path uses.
+ */
+export function calcMeasuredRoofing(
+  input: BuildToRoofInput,
+  m: MeasuredRoof,
+): StageResult {
+  const quantities: QuantityLine[] = [];
+  const materials: MaterialLine[] = [];
+  const labour: LabourLine[] = [];
+  const src = input.prices.price_source;
+  const from = `measured from ${m.source}`;
+  const roofArea = Math.max(0, m.sloped_area_m2);
+
+  quantities.push(
+    qtyLine(
+      "Roof surface area",
+      `Sum of the true sloped area of every roof face, ${from}`,
+      { sloped_area: round(roofArea), plan_area: round(m.plan_area_m2) },
+      roofArea,
+      "m²",
+      0,
+    ),
+  );
+
+  // Covering: the pieces the take-off orders, waste already in them.
+  const material = normalizeRoofingMaterial(input.roofing_material);
+  const longSpan = material === "long_span_aluminium";
+  const cover = m.covering_coverage_m2;
+  if (cover !== null && m.covering_pieces > 0) {
+    quantities.push(
+      qtyLine(
+        m.covering_label,
+        `ceil(Sloped area × (1 + waste) / ${cover} m² a piece), ${from}`,
+        { sloped_area: round(roofArea), coverage: cover },
+        m.covering_pieces,
+        "pcs",
+        0,
+      ),
+    );
+    // Long span is charged by the cover area it puts on the roof; a fixed
+    // panel by the piece. A covering the book has no piece price for is
+    // counted and left at zero rather than charged at another product's rate.
+    const unitPrice = !m.covering_priced
+      ? 0
+      : m.covering_unit_price && m.covering_unit_price > 0
+        ? m.covering_unit_price
+        : longSpan
+          ? longSpanPricePerM2(input.prices) * cover
+          : 0;
+    materials.push(
+      matLine(
+        m.covering_label,
+        "pcs",
+        m.covering_pieces,
+        0,
+        round(unitPrice),
+        src,
+      ),
+    );
+    const screws = Math.ceil(m.covering_pieces * cover * SCREW_DENSITY_PER_M2);
+    if (longSpan || material === "gi_sheet" || material === "stone_coated") {
+      materials.push(
+        matLine(
+          "Roofing screws",
+          "pcs",
+          screws,
+          0,
+          input.prices.roofing_screws_per_piece,
+          src,
+        ),
+      );
+    }
+  } else if (cover === null) {
+    quantities.push(
+      qtyLine(
+        "Concrete roof deck",
+        `Sloped area × 0.15 m, ${from}`,
+        { sloped_area: round(roofArea) },
+        roofArea * 0.15,
+        "m³",
+        0,
+      ),
+    );
+  }
+
+  const trim = (
+    label: string,
+    formula: string,
+    length: number,
+    price: number,
+    wastage = TRIM_WASTAGE_PERCENT,
+  ) => {
+    if (!(length > 0)) return;
+    quantities.push(
+      qtyLine(
+        label,
+        `${formula}, ${from}`,
+        { length_m: round(length) },
+        length,
+        "m",
+        wastage,
+      ),
+    );
+    materials.push(matLine(label, "m", length, wastage, price, src));
+  };
+  const flashingPrice =
+    input.prices.flashing_per_meter && input.prices.flashing_per_meter > 0
+      ? input.prices.flashing_per_meter
+      : input.prices.ridge_cap_per_meter;
+  const fasciaWastage = input.wastage.fascia ?? TRIM_WASTAGE_PERCENT;
+  trim(
+    "Ridge caps",
+    "Ridge length along the roof",
+    m.ridge_m,
+    input.prices.ridge_cap_per_meter,
+  );
+  trim(
+    "Hip accessories",
+    "Hip length along the roof",
+    m.hip_m,
+    input.prices.ridge_cap_per_meter,
+  );
+  trim(
+    "Valley gutter",
+    "Valley length along the roof",
+    m.valley_m,
+    flashingPrice,
+  );
+  trim(
+    "Fascia board",
+    "Eaves that shed water",
+    m.gutter_m,
+    input.prices.fascia_per_meter,
+    fasciaWastage,
+  );
+  trim(
+    "Barge boards",
+    "Raked verge length",
+    m.verge_m,
+    input.prices.fascia_per_meter,
+    fasciaWastage,
+  );
+  trim(
+    m.top_edge_m > 0 ? "Flashing (top edge and verges)" : "Verge flashing",
+    "Verges plus the mono-pitch high side",
+    m.verge_m + m.top_edge_m,
+    flashingPrice,
+  );
+  if (m.gutter_m > 0) {
+    quantities.push(
+      qtyLine(
+        "Gutter length",
+        `Eaves that shed water, ${from}`,
+        { length_m: round(m.gutter_m) },
+        m.gutter_m,
+        "m",
+        TRIM_WASTAGE_PERCENT,
+      ),
+    );
+    if ((input.prices.gutter_per_meter ?? 0) > 0)
+      materials.push(
+        matLine(
+          "Gutters",
+          "m",
+          m.gutter_m,
+          TRIM_WASTAGE_PERCENT,
+          input.prices.gutter_per_meter ?? 0,
+          src,
+        ),
+      );
+  }
+
+  // Timber, member by member, from the same take-off.
+  const timber2x6 =
+    input.prices.timber_2x6_per_m && input.prices.timber_2x6_per_m > 0
+      ? input.prices.timber_2x6_per_m
+      : input.prices.timber_per_m * 1.5;
+  const parts: [string, number, "2x4" | "2x6"][] = [
+    ["rafters", m.rafter_m, "2x4"],
+    ["purlins", m.purlin_m, "2x4"],
+    ["tie beams", m.tie_beam_m, "2x6"],
+    ["struts", m.strut_m, "2x4"],
+    ["ridge beam", m.ridge_beam_m, "2x6"],
+    ["wall plates", m.wall_plate_m, "2x4"],
+  ];
+  for (const [label, length, size] of parts) {
+    if (!(length > 0)) continue;
+    const name = `Timber ${size === "2x6" ? "2×6" : "2×4"} (${label})`;
+    quantities.push(
+      qtyLine(
+        name,
+        `${m.timber_basis}, ${from}`,
+        { length_m: round(length) },
+        length,
+        "m",
+        input.wastage.timber,
+      ),
+    );
+    materials.push(
+      matLine(
+        name,
+        "m",
+        length,
+        input.wastage.timber,
+        size === "2x6" ? timber2x6 : input.prices.timber_per_m,
+        src,
+      ),
+    );
+  }
+
+  const ceiling = Math.max(0, m.ceiling_area_m2);
+  if (ceiling > 0) {
+    quantities.push(
+      qtyLine(
+        "Ceiling insulation area",
+        `Floor area inside the wall line, ${from}`,
+        { area: round(ceiling) },
+        ceiling,
+        "m²",
+        MEMBRANE_LAP_PERCENT,
+      ),
+    );
+    if ((input.prices.insulation_per_m2 ?? 0) > 0)
+      materials.push(
+        matLine(
+          "Ceiling insulation",
+          "m²",
+          ceiling,
+          MEMBRANE_LAP_PERCENT,
+          input.prices.insulation_per_m2 ?? 0,
+          src,
+        ),
+      );
+  }
+
+  labour.push(
+    labLine("Roofing labour", "m²", roofArea, input.labour.roofing_per_m2),
+  );
+
+  const materialsTotal = materials.reduce((s, line) => s + line.total_cost, 0);
+  const labourTotal = labour.reduce((s, line) => s + line.total_cost, 0);
   return {
     stage: "roofing",
     stage_label: "Roofing",

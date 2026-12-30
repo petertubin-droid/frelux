@@ -229,6 +229,13 @@ export interface BuildToRoofInput {
    * set 0 for a flat roof with no parapet.
    */
   parapet_height_m?: number;
+  /**
+   * The roof as measured from a drawn, generated roof (Plan Studio). When it
+   * is given the roofing stage and the walls above the eaves are priced from
+   * these quantities instead of the length x width rectangle, so an L, T or
+   * U plan pays for the roof it really has.
+   */
+  roof_measured?: MeasuredRoof;
 
   // Structural members (optional, from engineer's schedule)
   structural_members: StructuralMemberInput[];
@@ -599,4 +606,44 @@ export interface BuildToRoofResult {
   price_source: string;
   price_age_days: number; // days since price_date
   price_stale: boolean; // true if older than 30 days
+}
+
+/** Roof quantities measured from generated roof geometry. Metres and m². */
+export interface MeasuredRoof {
+  /** Where the figures come from, for the quantity lines. */
+  source: string;
+  /** True sloped area of every face. */
+  sloped_area_m2: number;
+  /** Plan area under the roof, overhang included. */
+  plan_area_m2: number;
+  /** Floor area inside the wall line, the ceiling under the roof. */
+  ceiling_area_m2: number;
+  ridge_m: number;
+  hip_m: number;
+  valley_m: number;
+  /** Eaves that shed water: fascia and gutter. */
+  gutter_m: number;
+  /** Raked verges: barge boards and verge flashing. */
+  verge_m: number;
+  /** High side of a mono-pitch, closed with flashing. */
+  top_edge_m: number;
+  /** Masonry above the eaves at the wall line: gables, mono high wall, parapet. */
+  wall_above_eaves_m2: number;
+  /** Covering pieces ordered (waste included) and what one piece is. */
+  covering_pieces: number;
+  covering_label: string;
+  /** Cover of one piece, m², overlap off; null for a concrete deck. */
+  covering_coverage_m2: number | null;
+  /** False for a covering the engine's book has no piece price for. */
+  covering_priced: boolean;
+  /** The market book's price for one piece, when it has one. */
+  covering_unit_price?: number;
+  rafter_m: number;
+  purlin_m: number;
+  tie_beam_m: number;
+  strut_m: number;
+  ridge_beam_m: number;
+  wall_plate_m: number;
+  /** Plain-language basis of the timber figures. */
+  timber_basis: string;
 }
