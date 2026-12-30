@@ -295,21 +295,38 @@ book's own count.
 
 ## Roofing and timber handoff (2026-12-30)
 
-Live state after roofing sheet batches 1-2 (`20261230018000`, `20261230019000`),
-applied to `nfgaaohweygwydoelxnf`. "FX" means the market still prices the item
-off the exchange-rate placeholder from the NG book, or has no row.
+Roofing sheet batches 1-2 (`20261230018000`, `20261230019000`) were applied to
+`nfgaaohweygwydoelxnf`. Batches 3-7 (`20261230020000` to `20261230024000`) are
+committed but **not yet applied**: run them in order, then recheck the book.
+"FX" means the market still prices the item off the exchange-rate placeholder
+from the NG book, or has no row.
 
 - **Roofing sheet** (`roofing-sheet-per-piece`, stored per 1.5 m2 panel, plus
-  `roofing-sheet-per-m2`): real in NG, US, GB, CA, AU, ZA, KE, DE, FR, IN, BR, MX.
-  Still FX: AE, AT, BE, CH, CI, CN, DK, EG, ES, FI, GH, ID, IE, IT, JP, KR, MY,
-  NL, NO, NZ, PH, PK, PL, PT, SA, SE, SG, TH, TR, TZ.
-- **Ridge cap** and **fascia**: real in NG only; FX in every other market.
+  `roofing-sheet-per-m2`): real in NG, US, GB, CA, AU, ZA, KE, DE, FR, IN, BR, MX
+  (batches 1-2); ES, IT, PL, SE, NL, AT, NZ, PT (3); BE, DK, NO, FI (4);
+  IE, CH, AE, PH, TZ, TR (5); PK, EG, TH (6); JP, SG (7).
+  Still FX: CI, CN, GH, ID, KR, MY, SA. Searches on 2026-12-30 found only price
+  guides or listings without a sheet width or unit (GH guides give ranges; KR
+  and MY list per metre with no cover width; ID listings omit width; SA lists
+  per piece with no size). Do not seed those from guesses.
+- **Ridge cap** (`ridge-cap-per-meter`) and **fascia** (`fascia-per-meter`):
+  real in NG only; FX in every other market.
 - **Timber 50 x 100** (`timber-per-m`): still FX in CH, CI, CN, EG, ES, ID, IN,
   IT, KR, MX, PK, PT, SA, SG, TH, TZ.
 - **Gutter, downpipe, concrete tile**: earlier batches on 2026-12-30; roughly
   half the markets are real.
 
-Next batches, in order: roofing sheet for the remaining markets, then ridge cap
-and fascia market by market, then the timber gaps. Copy the batch 1 pattern
-(capture list, FX switch-off before insert, `where not exists`, rollback by
-notes tag) and add the file to `roof-price-batches.test.ts`.
+Many captures are sheet area, not net cover (each note says which); low
+confidence rows are flagged in `scan_confidence`.
+
+`roof-price-batches.test.ts` now also checks every roofing sheet batch: the
+placeholder is switched off only in markets that batch prices, before the
+insert; panel and per-m2 rows come from one capture; each per-m2 price falls in
+a USD 3-60 band after a rough rate (catches a slipped decimal); the rollback
+names the same markets; and no market is priced by two sheet batches.
+
+Next batches, in order: the seven sheet markets above when a merchant page with
+size and price turns up, then ridge cap and fascia market by market, then the
+timber gaps. Copy the batch 3 generator pattern (capture list, FX switch-off
+before insert, `where not exists`, rollback by notes tag) and add the file to
+`roof-price-batches.test.ts`.
