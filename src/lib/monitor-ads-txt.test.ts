@@ -149,7 +149,9 @@ afterAll(() => {
 const opts = () => ({
   publisherId: pub,
   allowedHosts: ["127.0.0.1"],
-  timeoutMs: 3000,
+  // The server is local, so only a busy machine makes it slow: allow for
+  // that. The timeout case sets its own 500 ms limit below.
+  timeoutMs: 15_000,
   retries: 2,
   retryDelayMs: 10,
 });

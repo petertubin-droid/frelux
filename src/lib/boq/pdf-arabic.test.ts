@@ -142,7 +142,9 @@ describe("shaped wrapping", () => {
   });
 });
 
-describe("Arabic BOQ PDF", () => {
+// Building a real PDF with outlined glyphs takes a few seconds alone and
+// far longer when the whole suite shares the machine; 20 s was not enough.
+describe("Arabic BOQ PDF", { timeout: 90_000 }, () => {
   it("is a real PDF on the same landscape sheet as the jsPDF export", async () => {
     const bytes = await build();
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
@@ -400,7 +402,7 @@ describe("routing between the two engines", () => {
   });
 });
 
-describe("Devanagari and CJK outline BOQ PDFs", () => {
+describe("Devanagari and CJK outline BOQ PDFs", { timeout: 90_000 }, () => {
   it("renders a Devanagari document to a real hashable PDF", async () => {
     const latinNotes = {
       assumptions: ["दरें 30 दिनों के लिए मान्य हैं।"],
