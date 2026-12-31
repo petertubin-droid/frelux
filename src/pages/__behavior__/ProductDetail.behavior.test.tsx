@@ -243,8 +243,10 @@ describe("Product detail, as a buyer uses it", () => {
       target: { value: "-5" },
     });
     fireEvent.click(screen.getByRole("button", { name: /Send Inquiry/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /valid offer price/,
+    // The short-message alert is still on screen until the click is handled,
+    // so wait for the alert's wording to change rather than for any alert.
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(/valid offer price/),
     );
     expect(db.inserts).toEqual([]);
 
