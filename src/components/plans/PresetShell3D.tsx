@@ -59,6 +59,14 @@ import {
 import { roofModelFromParametric } from "@/lib/plans/roof-shell";
 import { porchRoofs } from "@/lib/plans/roof-porch";
 import PlanElevations2D from "@/components/plans/PlanElevations2D";
+import { plotOf } from "@/lib/plans/preset-document";
+import {
+  buildCompound,
+  DESIGN_STYLES,
+  designStyleOf,
+  type CompoundPiece,
+  type DesignStyleKey,
+} from "@/lib/plans/compound-scene";
 
 interface PresetShell3DProps {
   document: PresetDocument;
@@ -124,6 +132,10 @@ export default function PresetShell3D({
   const [finish, setFinish] = useState<ShellFinish>("render");
   const [lighting, setLighting] = useState<LightingMood>("morning");
   const [view, setView] = useState<ShellView>("aerial");
+  // The look of the house and the site round it: presentation only, never
+  // priced and never written into the drawing.
+  const [designKey, setDesignKey] = useState<DesignStyleKey>("modern-minimal");
+  const [compoundOn, setCompoundOn] = useState(true);
   // The whole roof setting is kept: style, pitch, overhang and material. The
   // shell is one place it is edited, the roof card is another, and both write
   // the same four values into the drawing.
@@ -190,6 +202,25 @@ export default function PresetShell3D({
   const shown = useMemo(
     () => (cutaway ? cutShell(shell) : shell),
     [shell, cutaway],
+  );
+  const design = designStyleOf(designKey);
+  const plot = plotOf(document);
+  const compound = useMemo(
+    () =>
+      compoundOn
+        ? buildCompound(shell.bounds, plot, { tree: design.tree })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      compoundOn,
+      shell.bounds.widthM,
+      shell.bounds.depthM,
+      design.tree,
+      plot?.widthM,
+      plot?.depthM,
+      plot?.sideSetbackM,
+      plot?.rearSetbackM,
+    ],
   );
 
   useEffect(() => {
@@ -516,6 +547,17 @@ export default function PresetShell3D({
             envMapIntensity: finish === "render" ? mood.envIntensity : 0.7,
           });
         }
+        if (finish === "render" && material instanceof THREE.MeshStandardMaterial) {
+          const tint =
+            box.kind === "wall" || box.kind === "lintel" || box.kind === "column"
+              ? design.wall
+              : box.kind === "door"
+                ? design.door
+                : box.kind === "frame"
+                  ? design.frame
+                  : null;
+          if (tint !== null) material.color.setHex(tint);
+        }
         materials.set(key, material);
       }
       return material;
@@ -580,6 +622,9 @@ export default function PresetShell3D({
         side: THREE.DoubleSide,
         envMapIntensity: finish === "render" ? mood.envIntensity * 0.9 : 0.7,
       });
+      if (finish === "render" && !isFlat && design.roof !== null) {
+        roofMaterial.color.setHex(design.roof);
+      }
       materials.set("roof", roofMaterial);
 
       const addTriangles = (
@@ -670,6 +715,132 @@ export default function PresetShell3D({
       }
     }
 
+    // The compound round the house: boundary wall and gate, drive, walkway,
+    // lawn, hedges, trees, garden lights and a pool where the garden takes one.
+    if (compound && finish !== "lines") {
+      const plain = finish === "white";
+      const compoundMaterial = (kind: CompoundPiece["kind"]): THREE.Material => {
+        const key = `compound:${kind}`;
+        const existing = materials.get(key);
+        if (existing) return existing;
+        const white = 0xeceae6;
+        let material: THREE.Material;
+        switch (kind) {
+          case "pool-water":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xdfe6ea : 0x3aa9d1,
+              roughness: 0.06,
+              metalness: 0.15,
+              transparent: true,
+              opacity: 0.92,
+              envMapIntensity: mood.envIntensity * 1.6,
+            });
+            break;
+          case "lamp-head":
+            material = new THREE.MeshStandardMaterial({
+              color: 0xfff3d6,
+              emissive: new THREE.Color(plain ? 0x000000 : 0xffd9a0),
+              emissiveIntensity: plain ? 0 : 0.9,
+              roughness: 0.3,
+            });
+            break;
+          case "gate":
+          case "lamp-post":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xd5d3ce : design.frame,
+              roughness: 0.38,
+              metalness: plain ? 0 : 0.6,
+            });
+            break;
+          case "driveway":
+          case "walkway":
+          case "pool-deck":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? white : design.paving,
+              map: plain ? null : (textures?.paving.map ?? null),
+              bumpMap: plain ? null : (textures?.paving.bumpMap ?? null),
+              bumpScale: 0.02,
+              roughness: 0.9,
+            });
+            break;
+          case "boundary-wall":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? white : design.fence,
+              map: plain ? null : (textures?.plaster.map ?? null),
+              bumpMap: plain ? null : (textures?.plaster.bumpMap ?? null),
+              bumpScale: 0.016,
+              roughness: 0.9,
+            });
+            break;
+          case "coping":
+          case "pier":
+          case "accent-band":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xdedbd5 : design.accent,
+              roughness: 0.7,
+            });
+            break;
+          case "lawn":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xe4e6e2 : 0x8fb36f,
+              map: plain ? null : (textures?.lawn.map ?? null),
+              roughness: 0.97,
+            });
+            break;
+          case "hedge":
+          case "tree-crown":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xe2e4e0 : kind === "hedge" ? 0x3f6b35 : 0x4d7f3c,
+              roughness: 0.95,
+              flatShading: true,
+            });
+            break;
+          case "tree-trunk":
+          default:
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xd8d4cc : 0x6b4a33,
+              roughness: 0.9,
+            });
+        }
+        materials.set(key, material);
+        return material;
+      };
+      for (const piece of compound.pieces) {
+        let geometry: THREE.BufferGeometry;
+        let position: [number, number, number];
+        if (piece.shape === "box") {
+          geometry = new THREE.BoxGeometry(piece.w, piece.h, piece.d);
+          position = [
+            piece.x + piece.w / 2,
+            piece.y + piece.h / 2,
+            piece.z + piece.d / 2,
+          ];
+        } else {
+          geometry =
+            piece.shape === "cylinder"
+              ? new THREE.CylinderGeometry(piece.w / 2, piece.w / 2, piece.h, 12)
+              : piece.shape === "cone"
+                ? new THREE.ConeGeometry(piece.w / 2, piece.h, 14)
+                : new THREE.SphereGeometry(0.5, 18, 12);
+          if (piece.shape === "sphere") geometry.scale(piece.w, piece.h, piece.w);
+          position = [piece.x, piece.y + piece.h / 2, piece.z];
+        }
+        const mesh = new THREE.Mesh(geometry, compoundMaterial(piece.kind));
+        mesh.position.set(...position);
+        const flat =
+          piece.kind === "lawn" ||
+          piece.kind === "driveway" ||
+          piece.kind === "walkway" ||
+          piece.kind === "pool-deck" ||
+          piece.kind === "pool-water";
+        mesh.castShadow = !flat;
+        mesh.receiveShadow = true;
+        mesh.userData.kind = "compound";
+        mesh.userData.part = piece.kind;
+        scene.add(mesh);
+      }
+    }
+
     // Follow the panel's size: without this a window resize or a sidebar
     // opening left the picture stretched or cropped.
     const fit = () => {
@@ -733,6 +904,8 @@ export default function PresetShell3D({
     mode,
     roofShown,
     roofModel,
+    compound,
+    design,
   ]);
 
   /** Download what the panel shows, at its full resolution. */
@@ -819,6 +992,46 @@ export default function PresetShell3D({
       )}
     </div>
   );
+
+  const designControls = shell.boxes.length > 0 &&
+    failure === null &&
+    mode === "3d" && (
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label={t("Design style")}
+          className="inline-flex flex-wrap rounded-lg bg-muted p-0.5"
+        >
+          {DESIGN_STYLES.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={designKey === option.key}
+              title={t(option.summary)}
+              onClick={() => setDesignKey(option.key)}
+              className={segmentClass(designKey === option.key)}
+            >
+              {t(option.label)}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-pressed={compoundOn}
+          onClick={() => setCompoundOn((on) => !on)}
+          title={t(
+            "Show the house in a sample compound: boundary wall, gate, drive, garden and lights",
+          )}
+          className={`rounded-lg px-2 py-1 text-xs font-medium ${
+            compoundOn
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {t("Compound")}
+        </button>
+      </div>
+    );
 
   const toolbar = shell.boxes.length > 0 &&
     failure === null &&
@@ -917,6 +1130,7 @@ export default function PresetShell3D({
     <div className={className}>
       {roofControls}
       {toolbar}
+      {designControls}
       {mode === "2d" && shell.boxes.length > 0 && (
         <PlanElevations2D document={document} roof={roofModel} />
       )}
@@ -1000,6 +1214,17 @@ export default function PresetShell3D({
             }.`}{" "}
         {t(
           "Massing only: no foundation, roof structure or members are modelled here; Live Cost reflects your chosen roof style, pitch, and overhang.",
+        )}
+        {compound && mode === "3d" && finish !== "lines" && (
+          <>
+            {" "}
+            {compound.site.fromPlot
+              ? t("The compound is drawn on your plot.")
+              : t("The compound is a sample yard; set a plot to draw it on your land.")}{" "}
+            {t(
+              "Design style and compound are a visual sample only: they are not priced or added to the takeoff.",
+            )}
+          </>
         )}
       </p>
     </div>
