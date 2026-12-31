@@ -709,7 +709,7 @@ export const ENGINE_SURFACES: EngineSurface[] = [
     route: "/quote-check",
     label: "Quote Check",
     icon: ClipboardCheck,
-    note: "QuoteCheckPage runs checkQuote on every keystroke. Reference rates come from the market price book, and a line with no rate is never given a verdict.",
+    note: "QuoteCheckPage runs checkQuote on every keystroke and auditQuote on the whole quote. Reference rates come from the market price book and stage totals from the visitor's Frelux estimate; a line with no rate is never given a verdict.",
   },
   {
     engineId: "sequence_planner",

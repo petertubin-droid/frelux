@@ -20,7 +20,7 @@ describe("catalogue routes", () => {
       (tool) => !declaredPaths.has(tool.to),
     ).map((tool) => `${tool.slug} -> ${tool.to}`);
     expect(missing).toEqual([]);
-    expect(CONSTRUCTION_TOOLS.length).toBe(115);
+    expect(CONSTRUCTION_TOOLS.length).toBe(116);
   });
 
   it("gives each tool its own address", () => {
@@ -43,7 +43,7 @@ describe("catalogue copy in every approved market", () => {
     }
     expect(gaps).toEqual([]);
     expect(ALL_MARKET_CODES.length * CONSTRUCTION_TOOLS.length).toBe(
-      115 * ALL_MARKET_CODES.length,
+      116 * ALL_MARKET_CODES.length,
     );
   });
 

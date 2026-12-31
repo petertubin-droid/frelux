@@ -18,7 +18,9 @@ export const DOCUMENTS_LONGFORM: Record<string, LongFormArticle> = {
       "Applies a fair band of 10 percent either side of the reference rate, and reports the band it used.",
       "Names lines above the band as over and lines below it as under, with both differences printed.",
       "Calculates the reference amount as quantity multiplied by the rounded reference rate, so the money gap follows the rate gap.",
-      "Reports unit mismatches without a comparison, because square metres written as m2 and as sqm are different strings.",
+      "Matches only spellings of the same unit, such as bags and bag or m2 and sqm, and reports a different unit as a mismatch without a comparison.",
+      "Reads a quote uploaded as a PDF, a photo, a spreadsheet or a WhatsApp message in your own browser, and checks its own sums, double charges, lump sums, contingency and upfront payment terms.",
+      "Compares each stage of the quote with the same stage of your Frelux estimate, and gives a question to ask the contractor for every finding.",
       "Lists lines with no reference price separately, since a market rate for an unknown item cannot be produced.",
     ],
     worked:
@@ -32,15 +34,51 @@ export const DOCUMENTS_LONGFORM: Record<string, LongFormArticle> = {
     limits: [
       "A fair line is a verdict on the rate alone. Specification, quantity, wastage, preliminaries, labour and terms are not judged.",
       "An out of date price book produces a confident wrong verdict, so the reference has to be maintained.",
-      "Unit aliases are deliberately not guessed, which means a correctly priced line can still come back as a mismatch until the units agree.",
+      "One unit is never converted into another, so a line quoted per tonne against a price book held per cubic metre comes back as a mismatch until the units agree.",
+      "A quote read from a photo or a scan can misread a figure, so the lines read have to be checked before the verdict is relied on.",
       "The check does not know what a fair profit is, and a quote inside the band can still be uncompetitive on scope.",
     ],
     answers: [
       "A rate is compared with the price book rate for the same item, and a band of 10 percent either side is treated as fair. Outside that band the line is named as over or under, and both the rate difference and the money difference are printed, so the size of the gap is visible and not only its existence.",
       "Because the price book holds no rate for that item. The line is reported as having no reference and counted apart from the judged lines. Inventing a market rate for an item the tool does not know would make every verdict suspect, so the honest answer is that this line needs a supplier conversation.",
-      "The line is reported as a unit mismatch and no comparison is made. Units are compared as strings after trimming case and spacing, so m2 and sqm are not the same unit. Guessing aliases is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice.",
+      "The line is reported as a unit mismatch and no comparison is made. Only spellings of the same unit are matched, such as bags and bag, pcs and pieces, or m2 and sqm; one unit is never converted into another. A guessed conversion is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice.",
       "Both. The rate is the figure compared against the band, because a total can hide a short quantity, and the line amount is then calculated as quantity multiplied by the rounded reference rate so the money difference sits beside the rate difference.",
+      "Yes. Upload a PDF, typed or scanned, a photo of a handwritten or printed quote, an Excel or CSV file, or paste a WhatsApp message. It is read in your own browser and is not sent anywhere. A scan or a photo can misread a figure, so the lines read are shown for you to check and correct before the verdict.",
+      "Bring your estimate from the Build-to-Roof estimator or Plan Studio and each stage of the quote is set beside the same stage of the estimate. More than 15 percent above is marked high and more than 30 percent very high. More than 25 percent below is marked low, which can mean a cheaper specification or work left out, and is worth asking about before it is welcomed.",
       "No. The check judges the rate against the market and nothing else. The specification, the quantity measured, the wastage allowed, the preliminaries, the labour rate and the payment terms all sit outside it, and a quote can pass every line and still be a poor piece of business.",
+    ],
+  },
+  "track-my-build": {
+    description:
+      "Houses are rarely abandoned because the plan was wrong. They stall because money ran ahead of the work, or ran out before the roof, and the owner found out too late to act. A budget written at the start does not warn anyone of that; a record of payments set against the work actually done does.\n\nTrack My Build keeps that record. The budget for each stage comes from your Frelux estimate, from a quote you checked and agreed in Quote Check, or from figures you type in, with a contingency held back. Every payment is recorded against its stage with a receipt. You set how far each stage's work has got, and the tracker compares what has been paid with what the finished share of the work should have cost, forecasts the final cost, and works out the money still to find and how long your funds will last.",
+    functions: [
+      "Starts the budget from your Frelux estimate, a checked and agreed quote, or figures you type in, with a contingency for spending outside the stages.",
+      "Records each payment with its date, stage, type, who was paid, how it was paid and a receipt photo or PDF.",
+      "Flags a stage as paid ahead of the work when more than a tenth of its budget has been paid beyond what the work done should have cost.",
+      "Forecasts each stage's final cost from its spending and progress, and the build's final cost from the stages and the contingency.",
+      "Works out the money still to find against the funds you recorded, and how many months they last at the pace of the last 90 days.",
+      "Shows the share of spending with no receipt, and downloads every payment as a spreadsheet.",
+    ],
+    worked:
+      "The walls are budgeted at 4,000,000. The mason has been paid 2,400,000 and the walls are 40 percent built. Forty percent of the budget is 1,600,000, so 800,000 has been paid beyond the work done, which is 20 percent of the stage's budget, above the tenth that is allowed, and the stage is flagged as paid ahead of the work. At 40 percent done the stage's pace is a fair guide: 2,400,000 divided by 0.4 is 6,000,000, so the walls are heading 2,000,000 over budget. With the rest of the build on budget at 12,000,000 and a contingency of 1,000,000, the expected final cost is 19,000,000. The owner has set aside 15,000,000, so 4,000,000 is still to find. Holding the next payment until the walls catch up is the time to act, not after the money is gone.",
+    advantages: [
+      "Payments are judged against the work done, not only the budget, so an overpaid contractor shows up while the stage is still going.",
+      "Every warning states the figures it came from, so it can be checked and discussed with the contractor.",
+      "The money still to find and the months your funds last are shown early, while there is time to raise money or slow the work.",
+      "Signed in, builds and receipts are private to your account; signed out, they stay in your browser on your device.",
+    ],
+    limits: [
+      "The progress of each stage is what you set, so the paid-ahead check is only as good as your record of the work on site.",
+      "The forecast follows the pace so far and cannot know about price rises, delays or changes still to come.",
+      "It keeps records. It does not hold money, pay contractors or certify their work.",
+      "Amounts stay in the build's own currency; money sent from abroad is recorded at what it became locally.",
+    ],
+    answers: [
+      "You set how far each stage's work has got. The finished share of a stage should have cost its budget times that share. When more than a tenth of the stage's budget has been paid beyond it, the stage is flagged as paid ahead of the work, so you can hold the next payment until the work catches up.",
+      "A finished stage costs what was paid for it. From a quarter done, the stage's spending divided by the share done shows where it is heading. Before that, the rest of the stage is assumed to cost its budget. The stages are added up with the contingency, or with the spending that has no stage if that is larger.",
+      "Yes, once you record the money you have set aside. The money still to find is the expected final cost minus your funds, and the months your money lasts is what is left divided by your average monthly spending over the last 90 days. Both appear as warnings when they become a risk.",
+      "The budget comes from your Frelux estimate, from a quote you checked and agreed in Quote Check, or from figures you type in. Signed in, your builds and receipts are saved to your account and only you can open them. Signed out, they stay in your browser on this device, and you can move them into your account when you sign in.",
+      "Yes. Attach a photo or a PDF to each payment as you record it. Signed in, the receipt is kept privately in your account; signed out, a smaller copy is kept in this browser. The tracker shows what share of the money spent has no receipt, which is worth closing before a dispute, and every payment can be downloaded as a spreadsheet.",
     ],
   },
   "photo-estimator": {

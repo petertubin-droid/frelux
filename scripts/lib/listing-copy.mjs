@@ -23,9 +23,9 @@ export const LISTING_COPY = {
   // applies this entry after hydration, so a different string here made the
   // homepage serve crawlers one title and swap to another once it loaded.
   "/": {
-    title: "Building Cost in Nigeria: 115+ Free Construction Calculators",
+    title: "Building Cost in Nigeria: 116+ Free Construction Calculators",
     description:
-      "Estimate building costs in Nigeria & 30+ countries with 115+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.",
+      "Estimate building costs in Nigeria & 30+ countries with 116+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.",
   },
   "/about": {
     title: "About FRELUXTOOLS: Construction Calculators and Estimating",

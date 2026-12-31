@@ -637,6 +637,7 @@ const routes = [
   { path: "/maintenance-planner", priority: "0.9", changefreq: "monthly" },
   { path: "/margin-calculator", priority: "0.9", changefreq: "monthly" },
   { path: "/quote-check", priority: "0.9", changefreq: "monthly" },
+  { path: "/track-my-build", priority: "0.9", changefreq: "monthly" },
   { path: "/regional-cost-index", priority: "0.9", changefreq: "monthly" },
   { path: "/warranty-certificate", priority: "0.9", changefreq: "monthly" },
   { path: "/carbon-footprint", priority: "0.9", changefreq: "monthly" },

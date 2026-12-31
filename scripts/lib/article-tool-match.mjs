@@ -68,6 +68,7 @@ export const ARTICLE_TOOL_RULES = [
   { test: /flooring|laminate|vinyl|parquet/, paths: ["/flooring"] },
   { test: /renovat|extension|remodel/, paths: ["/renovation-estimator"] },
   { test: /bill of quantit|\bboq\b|tender|\bbid\b/, paths: ["/boq-generator", "/quote-check"] },
+  { test: /overcharg|cheat|contractor (?:quote|price)|run(?:ning)? out of (?:money|funds)|track(?:ing)? (?:my |your )?(?:build|spend|expens)/, paths: ["/quote-check", "/track-my-build"] },
   { test: /cost (of|to) build|bungalow|duplex|bedroom|build in nigeria|house cost/, paths: ["/build-to-roof-estimator", "/boq-generator"] },
   { test: /labou?r/, paths: ["/labour-estimator"] },
   { test: /margin|profit/, paths: ["/margin-calculator"] },

@@ -4586,7 +4586,13 @@ const routes = [
     path: "/quote-check",
     title: "Contractor Quote Check Against Market Prices | FRELUX",
     description:
-      "Check a contractor or supplier quote line by line against the market price book, and see which lines are above market and which have no reference price.",
+      "Upload or paste a contractor's quote and see if you are being overcharged: lines checked against market prices, stages against your Frelux estimate, sums and payment terms checked.",
+  },
+  {
+    path: "/track-my-build",
+    title: "Track My Build: Construction Expense Tracker vs Budget | FRELUX",
+    description:
+      "Track site spending against your building budget stage by stage. See if a contractor is paid ahead of the work and if your money will finish the build.",
   },
   {
     path: "/plumbing",

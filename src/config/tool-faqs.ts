@@ -971,6 +971,34 @@ export const TOOL_FAQS: ToolFaqGroup[] = [
     ],
   },
   {
+    slug: "track-my-build",
+    route: "/track-my-build",
+    name: "Track My Build",
+    category: "project",
+    questions: [
+      {
+        q: "How does Track My Build know a contractor has been paid ahead of the work?",
+        a: "You set how far each stage's work has got. The finished share of a stage should have cost its budget times that share; when more than a tenth of the stage's budget has been paid beyond it, the stage is flagged as paid ahead of the work, so you can hold the next payment until the work catches up.",
+      },
+      {
+        q: "How is the expected final cost worked out?",
+        a: "A finished stage costs what was paid. From a quarter done, a stage's spending divided by its share done shows where it is heading. Before that, the rest of the stage is assumed to cost its budget. The stages are added up with the contingency, or with spending that has no stage if that is larger.",
+      },
+      {
+        q: "Will it tell me if I am going to run out of money?",
+        a: "Yes, once you record the money you have set aside. The money still to find is the expected final cost minus your funds, and the months your money lasts is what is left divided by your average monthly spending over the last 90 days. Both are shown as warnings when they become a risk.",
+      },
+      {
+        q: "Where do my budget and records come from and who can see them?",
+        a: "The budget comes from your Frelux estimate, from a quote you checked and agreed in Quote Check, or from figures you type in. Signed in, your builds and receipts are saved to your account and only you can open them; signed out, they stay in this browser on this device.",
+      },
+      {
+        q: "Can I keep receipts?",
+        a: "Yes. Attach a photo or PDF to each payment. The tracker shows what share of the money spent has no receipt, and you can download every payment as a spreadsheet.",
+      },
+    ],
+  },
+  {
     slug: "quote-check",
     route: "/quote-check",
     name: "Quote Check",
@@ -986,11 +1014,19 @@ export const TOOL_FAQS: ToolFaqGroup[] = [
       },
       {
         q: "What happens when the quote uses a different unit?",
-        a: "The line is reported as a unit mismatch and no rate comparison is made. The check compares units as strings after trimming case and spacing, so square metres written as m2 and as sqm are not treated as the same unit. That refusal is deliberate: guessing an alias is how a comparison reports a saving that does not exist.",
+        a: "The line is reported as a unit mismatch and no rate comparison is made. Only different spellings of the same unit are matched, such as bags and bag, pcs and pieces, or m2 and sqm; one unit is never converted into another, such as bags into tonnes. That refusal is deliberate: a guessed conversion is how a comparison reports a saving that does not exist.",
       },
       {
         q: "Is the comparison on the rate or on the total?",
         a: "Both. The rate per unit is the figure compared against the band, because a total hides a short quantity, and the line amount is then calculated as quantity times the rounded reference rate so the money difference can be shown beside it.",
+      },
+      {
+        q: "Can I upload the contractor's quote instead of typing it?",
+        a: "Yes. Upload a PDF (typed or scanned), a photo of a handwritten or printed quote, an Excel or CSV file, or paste a WhatsApp message. It is read in your own browser and never sent anywhere. Check the lines it read before relying on the result, especially from a photo.",
+      },
+      {
+        q: "How is the quote compared with my Frelux estimate?",
+        a: "When you bring your estimate from the Build-to-Roof estimator or Plan Studio, each stage of the quote is compared with the same stage of the estimate. A stage more than 15 percent above is marked high and more than 30 percent very high; more than 25 percent below is marked low, which can mean a cheaper specification or work left out.",
       },
       {
         q: "Does a fair verdict mean the quote is acceptable?",

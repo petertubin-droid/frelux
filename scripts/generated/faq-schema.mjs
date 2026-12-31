@@ -11,7 +11,7 @@ export const faqSchemaByPath = {
     },
     {
       "q": "What makes FRELUXTOOLS different from a standard online construction calculator?",
-      "a": "A standard calculator answers one question about one trade. FRELUXTOOLS holds 115+ calculators covering structure, formwork and props, MEP, external works and finishes, all reading from the same market price book, so the quantities from one tool can go straight into a priced Bill of Quantities, a verified quote a client can check with a QR code, and the site expense ledger. Every estimate shows its working, and a figure the product cannot verify is shown as unpriced rather than guessed."
+      "a": "A standard calculator answers one question about one trade. FRELUXTOOLS holds 116+ calculators covering structure, formwork and props, MEP, external works and finishes, all reading from the same market price book, so the quantities from one tool can go straight into a priced Bill of Quantities, a verified quote a client can check with a QR code, and the site expense ledger. Every estimate shows its working, and a figure the product cannot verify is shown as unpriced rather than guessed."
     },
     {
       "q": "How do I work out how many steel props, scaffold boards or blocks a job needs?",
@@ -4860,6 +4860,50 @@ export const faqSchemaByPath = {
       "a": "It compares the funds available with the projected cost at the timeline you set and reports how far apart they are. It is a planning signal: a currency move, a delay that adds a year of inflation, or a repriced milestone will all move it, and none of them are predictions the tracker makes."
     }
   ],
+  "/faq/track-my-build": [
+    {
+      "q": "How does Track My Build know a contractor has been paid ahead of the work?",
+      "a": "You set how far each stage's work has got. The finished share of a stage should have cost its budget times that share. When more than a tenth of the stage's budget has been paid beyond it, the stage is flagged as paid ahead of the work, so you can hold the next payment until the work catches up."
+    },
+    {
+      "q": "How is the expected final cost worked out?",
+      "a": "A finished stage costs what was paid for it. From a quarter done, the stage's spending divided by the share done shows where it is heading. Before that, the rest of the stage is assumed to cost its budget. The stages are added up with the contingency, or with the spending that has no stage if that is larger."
+    },
+    {
+      "q": "Will it tell me if I am going to run out of money?",
+      "a": "Yes, once you record the money you have set aside. The money still to find is the expected final cost minus your funds, and the months your money lasts is what is left divided by your average monthly spending over the last 90 days. Both appear as warnings when they become a risk."
+    },
+    {
+      "q": "Where do my budget and records come from and who can see them?",
+      "a": "The budget comes from your Frelux estimate, from a quote you checked and agreed in Quote Check, or from figures you type in. Signed in, your builds and receipts are saved to your account and only you can open them. Signed out, they stay in your browser on this device, and you can move them into your account when you sign in."
+    },
+    {
+      "q": "Can I keep receipts?",
+      "a": "Yes. Attach a photo or a PDF to each payment as you record it. Signed in, the receipt is kept privately in your account; signed out, a smaller copy is kept in this browser. The tracker shows what share of the money spent has no receipt, which is worth closing before a dispute, and every payment can be downloaded as a spreadsheet."
+    }
+  ],
+  "/track-my-build": [
+    {
+      "q": "How does Track My Build know a contractor has been paid ahead of the work?",
+      "a": "You set how far each stage's work has got. The finished share of a stage should have cost its budget times that share. When more than a tenth of the stage's budget has been paid beyond it, the stage is flagged as paid ahead of the work, so you can hold the next payment until the work catches up."
+    },
+    {
+      "q": "How is the expected final cost worked out?",
+      "a": "A finished stage costs what was paid for it. From a quarter done, the stage's spending divided by the share done shows where it is heading. Before that, the rest of the stage is assumed to cost its budget. The stages are added up with the contingency, or with the spending that has no stage if that is larger."
+    },
+    {
+      "q": "Will it tell me if I am going to run out of money?",
+      "a": "Yes, once you record the money you have set aside. The money still to find is the expected final cost minus your funds, and the months your money lasts is what is left divided by your average monthly spending over the last 90 days. Both appear as warnings when they become a risk."
+    },
+    {
+      "q": "Where do my budget and records come from and who can see them?",
+      "a": "The budget comes from your Frelux estimate, from a quote you checked and agreed in Quote Check, or from figures you type in. Signed in, your builds and receipts are saved to your account and only you can open them. Signed out, they stay in your browser on this device, and you can move them into your account when you sign in."
+    },
+    {
+      "q": "Can I keep receipts?",
+      "a": "Yes. Attach a photo or a PDF to each payment as you record it. Signed in, the receipt is kept privately in your account; signed out, a smaller copy is kept in this browser. The tracker shows what share of the money spent has no receipt, which is worth closing before a dispute, and every payment can be downloaded as a spreadsheet."
+    }
+  ],
   "/faq/quote-check": [
     {
       "q": "What counts as over the market on a quote?",
@@ -4871,11 +4915,19 @@ export const faqSchemaByPath = {
     },
     {
       "q": "What happens when the quote uses a different unit?",
-      "a": "The line is reported as a unit mismatch and no comparison is made. Units are compared as strings after trimming case and spacing, so m2 and sqm are not the same unit. Guessing aliases is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice."
+      "a": "The line is reported as a unit mismatch and no comparison is made. Only spellings of the same unit are matched, such as bags and bag, pcs and pieces, or m2 and sqm; one unit is never converted into another. A guessed conversion is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice."
     },
     {
       "q": "Is the comparison on the rate or on the total?",
       "a": "Both. The rate is the figure compared against the band, because a total can hide a short quantity, and the line amount is then calculated as quantity multiplied by the rounded reference rate so the money difference sits beside the rate difference."
+    },
+    {
+      "q": "Can I upload the contractor's quote instead of typing it?",
+      "a": "Yes. Upload a PDF, typed or scanned, a photo of a handwritten or printed quote, an Excel or CSV file, or paste a WhatsApp message. It is read in your own browser and is not sent anywhere. A scan or a photo can misread a figure, so the lines read are shown for you to check and correct before the verdict."
+    },
+    {
+      "q": "How is the quote compared with my Frelux estimate?",
+      "a": "Bring your estimate from the Build-to-Roof estimator or Plan Studio and each stage of the quote is set beside the same stage of the estimate. More than 15 percent above is marked high and more than 30 percent very high. More than 25 percent below is marked low, which can mean a cheaper specification or work left out, and is worth asking about before it is welcomed."
     },
     {
       "q": "Does a fair verdict mean the quote is acceptable?",
@@ -4893,11 +4945,19 @@ export const faqSchemaByPath = {
     },
     {
       "q": "What happens when the quote uses a different unit?",
-      "a": "The line is reported as a unit mismatch and no comparison is made. Units are compared as strings after trimming case and spacing, so m2 and sqm are not the same unit. Guessing aliases is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice."
+      "a": "The line is reported as a unit mismatch and no comparison is made. Only spellings of the same unit are matched, such as bags and bag, pcs and pieces, or m2 and sqm; one unit is never converted into another. A guessed conversion is how a comparison tool reports a saving that does not exist, and a refused comparison is easier to correct than a wrong verdict is to notice."
     },
     {
       "q": "Is the comparison on the rate or on the total?",
       "a": "Both. The rate is the figure compared against the band, because a total can hide a short quantity, and the line amount is then calculated as quantity multiplied by the rounded reference rate so the money difference sits beside the rate difference."
+    },
+    {
+      "q": "Can I upload the contractor's quote instead of typing it?",
+      "a": "Yes. Upload a PDF, typed or scanned, a photo of a handwritten or printed quote, an Excel or CSV file, or paste a WhatsApp message. It is read in your own browser and is not sent anywhere. A scan or a photo can misread a figure, so the lines read are shown for you to check and correct before the verdict."
+    },
+    {
+      "q": "How is the quote compared with my Frelux estimate?",
+      "a": "Bring your estimate from the Build-to-Roof estimator or Plan Studio and each stage of the quote is set beside the same stage of the estimate. More than 15 percent above is marked high and more than 30 percent very high. More than 25 percent below is marked low, which can mean a cheaper specification or work left out, and is worth asking about before it is welcomed."
     },
     {
       "q": "Does a fair verdict mean the quote is acceptable?",

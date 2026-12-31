@@ -139,6 +139,7 @@ export const TOOL_DOMAINS: Readonly<Record<string, EngineDomain>> = {
   labour: "qs-renovation",
   margin: "qs-renovation",
   "quote-check": "qs-renovation",
+  "track-my-build": "qs-renovation",
   "cash-flow": "qs-renovation",
   timeline: "qs-renovation",
   sequence: "qs-renovation",

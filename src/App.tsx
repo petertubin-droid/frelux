@@ -40,7 +40,10 @@ function RoutePage({ children }: { children: ReactNode }) {
 function LocaleAwareRoutes({ children }: { children: ReactNode }) {
   if (!routeLoadersRegistered) {
     routeLoadersRegistered = true;
-    registerRouteLoaders(collectRouteLoaders(children), stripLocaleFromPathname);
+    registerRouteLoaders(
+      collectRouteLoaders(children),
+      stripLocaleFromPathname,
+    );
   }
   const location = useLocation();
   const stripped = stripLocaleFromPathname(location.pathname);
@@ -660,6 +663,7 @@ const CashFlowTimeline = lazy(() => import("@/pages/CashFlowTimeline"));
 const LabourEstimator = lazy(() => import("@/pages/LabourEstimator"));
 const MarginCalculator = lazy(() => import("@/pages/MarginCalculator"));
 const QuoteCheck = lazy(() => import("@/pages/QuoteCheck"));
+const TrackMyBuild = lazy(() => import("@/pages/TrackMyBuild"));
 const DefectDiagnosis = lazy(() => import("@/pages/DefectDiagnosis"));
 const EstimateRefresh = lazy(() => import("@/pages/EstimateRefresh"));
 const WarrantyCertificate = lazy(() => import("@/pages/WarrantyCertificate"));
@@ -951,2596 +955,2638 @@ export default function App() {
                       {/* One boundary for the pages outside Layout; pages under
                           Layout suspend into its outlet boundary instead. */}
                       <Suspense fallback={<PageLoader />}>
-                      <LocaleAwareRoutes>
-                        {/* ─────────────────────────────────────────────────────── */}
-                        {/* PUBLIC SITE, all public-facing pages under Layout */}
-                        {/* No admin links, routes, or components appear here. */}
-                        {/* ─────────────────────────────────────────────────────── */}
+                        <LocaleAwareRoutes>
+                          {/* ─────────────────────────────────────────────────────── */}
+                          {/* PUBLIC SITE, all public-facing pages under Layout */}
+                          {/* No admin links, routes, or components appear here. */}
+                          {/* ─────────────────────────────────────────────────────── */}
 
-                        <Route element={<Layout />}>
-                          {/* Home workspace */}
-                          <Route
-                            path="/"
-                            element={
-                              <RoutePage>
-                                <Home />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/start-building"
-                            element={
-                              <RoutePage>
-                                <StartBuilding />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/construction-tools"
-                            element={
-                              <RoutePage>
-                                <ConstructionTools />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/market/:code"
-                            element={
-                              <RoutePage>
-                                <MarketLanding />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/market/:code/templates"
-                            element={
-                              <RoutePage>
-                                <MarketTemplates />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/market/:code/templates/:slug"
-                            element={
-                              <RoutePage>
-                                <TemplateDetail />
-                              </RoutePage>
-                            }
-                          />
-                          {/* 5 Core Pillars Structure (Section 1.B.1 / 2.D.2) */}
+                          <Route element={<Layout />}>
+                            {/* Home workspace */}
+                            <Route
+                              path="/"
+                              element={
+                                <RoutePage>
+                                  <Home />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/start-building"
+                              element={
+                                <RoutePage>
+                                  <StartBuilding />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/construction-tools"
+                              element={
+                                <RoutePage>
+                                  <ConstructionTools />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/market/:code"
+                              element={
+                                <RoutePage>
+                                  <MarketLanding />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/market/:code/templates"
+                              element={
+                                <RoutePage>
+                                  <MarketTemplates />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/market/:code/templates/:slug"
+                              element={
+                                <RoutePage>
+                                  <TemplateDetail />
+                                </RoutePage>
+                              }
+                            />
+                            {/* 5 Core Pillars Structure (Section 1.B.1 / 2.D.2) */}
 
-                          {/* Pillar 1: Tools & Estimators (/tools/) */}
-                          <Route
-                            path="/tools"
-                            element={
-                              <Navigate to="/construction-tools" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/:category"
-                            element={
-                              <RoutePage>
-                                <ConstructionTools />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Pillar 1 categorized tool subroutes */}
-                          <Route
-                            path="/tools/finishes/paint"
-                            element={
-                              <Navigate to="/paint-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/finishes/tiles"
-                            element={<Navigate to="/tile-calculator" replace />}
-                          />
-                          <Route
-                            path="/tools/finishes/screeding"
-                            element={
-                              <Navigate to="/screeding-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/finishes/pop"
-                            element={
-                              <Navigate to="/pop-ceiling-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/finishes/flooring"
-                            element={<Navigate to="/flooring" replace />}
-                          />
-                          <Route
-                            path="/tools/finishes/waterproofing"
-                            element={<Navigate to="/waterproofing" replace />}
-                          />
-                          <Route
-                            path="/tools/structure/build-to-roof"
-                            element={
-                              <Navigate to="/build-to-roof-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/structure/concrete"
-                            element={
-                              <Navigate to="/structural-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/structure/foundation"
-                            element={
-                              <Navigate to="/foundation-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/structure/rebar"
-                            element={<Navigate to="/reinforcement" replace />}
-                          />
-                          <Route
-                            path="/tools/services/electrical"
-                            element={<Navigate to="/electrical" replace />}
-                          />
-                          <Route
-                            path="/tools/services/plumbing"
-                            element={<Navigate to="/plumbing" replace />}
-                          />
-                          <Route
-                            path="/tools/services/solar"
-                            element={
-                              <Navigate to="/solar-pv-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/services/comfort"
-                            element={<Navigate to="/heat-comfort" replace />}
-                          />
-                          <Route
-                            path="/tools/components/doors-windows"
-                            element={<Navigate to="/doors-windows" replace />}
-                          />
-                          <Route
-                            path="/tools/project/boq"
-                            element={<Navigate to="/boq-generator" replace />}
-                          />
-                          <Route
-                            path="/tools/project/labour"
-                            element={
-                              <Navigate to="/labour-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/project/margin"
-                            element={
-                              <Navigate to="/margin-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/project/timeline"
-                            element={
-                              <Navigate to="/project-timeline" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/project/cash-flow"
-                            element={
-                              <Navigate to="/cash-flow-timeline" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/ai/photo-estimator"
-                            element={
-                              <Navigate to="/smart-calculator" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/ai/color-assistant"
-                            element={
-                              <Navigate to="/ai-color-assistant" replace />
-                            }
-                          />
-                          <Route
-                            path="/tools/ai/defects"
-                            element={
-                              <Navigate to="/defect-diagnosis" replace />
-                            }
-                          />
+                            {/* Pillar 1: Tools & Estimators (/tools/) */}
+                            <Route
+                              path="/tools"
+                              element={
+                                <Navigate to="/construction-tools" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/:category"
+                              element={
+                                <RoutePage>
+                                  <ConstructionTools />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Pillar 1 categorized tool subroutes */}
+                            <Route
+                              path="/tools/finishes/paint"
+                              element={
+                                <Navigate to="/paint-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/finishes/tiles"
+                              element={
+                                <Navigate to="/tile-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/finishes/screeding"
+                              element={
+                                <Navigate to="/screeding-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/finishes/pop"
+                              element={
+                                <Navigate
+                                  to="/pop-ceiling-calculator"
+                                  replace
+                                />
+                              }
+                            />
+                            <Route
+                              path="/tools/finishes/flooring"
+                              element={<Navigate to="/flooring" replace />}
+                            />
+                            <Route
+                              path="/tools/finishes/waterproofing"
+                              element={<Navigate to="/waterproofing" replace />}
+                            />
+                            <Route
+                              path="/tools/structure/build-to-roof"
+                              element={
+                                <Navigate
+                                  to="/build-to-roof-estimator"
+                                  replace
+                                />
+                              }
+                            />
+                            <Route
+                              path="/tools/structure/concrete"
+                              element={
+                                <Navigate to="/structural-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/structure/foundation"
+                              element={
+                                <Navigate to="/foundation-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/structure/rebar"
+                              element={<Navigate to="/reinforcement" replace />}
+                            />
+                            <Route
+                              path="/tools/services/electrical"
+                              element={<Navigate to="/electrical" replace />}
+                            />
+                            <Route
+                              path="/tools/services/plumbing"
+                              element={<Navigate to="/plumbing" replace />}
+                            />
+                            <Route
+                              path="/tools/services/solar"
+                              element={
+                                <Navigate to="/solar-pv-estimator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/services/comfort"
+                              element={<Navigate to="/heat-comfort" replace />}
+                            />
+                            <Route
+                              path="/tools/components/doors-windows"
+                              element={<Navigate to="/doors-windows" replace />}
+                            />
+                            <Route
+                              path="/tools/project/boq"
+                              element={<Navigate to="/boq-generator" replace />}
+                            />
+                            <Route
+                              path="/tools/project/labour"
+                              element={
+                                <Navigate to="/labour-estimator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/project/margin"
+                              element={
+                                <Navigate to="/margin-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/project/timeline"
+                              element={
+                                <Navigate to="/project-timeline" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/project/cash-flow"
+                              element={
+                                <Navigate to="/cash-flow-timeline" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/ai/photo-estimator"
+                              element={
+                                <Navigate to="/smart-calculator" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/ai/color-assistant"
+                              element={
+                                <Navigate to="/ai-color-assistant" replace />
+                              }
+                            />
+                            <Route
+                              path="/tools/ai/defects"
+                              element={
+                                <Navigate to="/defect-diagnosis" replace />
+                              }
+                            />
 
-                          {/* Pillar 2: Prices & Market Intelligence (/prices/) */}
-                          <Route
-                            path="/prices/trends"
-                            element={<Navigate to="/prices" replace />}
-                          />
-                          <Route
-                            path="/prices/regional-indices"
-                            element={
-                              <Navigate to="/regional-cost-index" replace />
-                            }
-                          />
+                            {/* Pillar 2: Prices & Market Intelligence (/prices/) */}
+                            <Route
+                              path="/prices/trends"
+                              element={<Navigate to="/prices" replace />}
+                            />
+                            <Route
+                              path="/prices/regional-indices"
+                              element={
+                                <Navigate to="/regional-cost-index" replace />
+                              }
+                            />
 
-                          {/* Pillar 3: Project Workspace (/projects/) */}
-                          <Route
-                            path="/projects"
-                            element={<Navigate to="/my-projects" replace />}
-                          />
-                          <Route
-                            path="/projects/templates"
-                            element={<Navigate to="/templates" replace />}
-                          />
-                          <Route
-                            path="/projects/:id"
-                            element={<ProjectIdRedirect />}
-                          />
+                            {/* Pillar 3: Project Workspace (/projects/) */}
+                            <Route
+                              path="/projects"
+                              element={<Navigate to="/my-projects" replace />}
+                            />
+                            <Route
+                              path="/projects/templates"
+                              element={<Navigate to="/templates" replace />}
+                            />
+                            <Route
+                              path="/projects/:id"
+                              element={<ProjectIdRedirect />}
+                            />
 
-                          {/* Pillar 4: Network & Commerce (/network/) */}
-                          <Route
-                            path="/network"
-                            element={<Navigate to="/pro-connect" replace />}
-                          />
-                          <Route
-                            path="/network/pros"
-                            element={<Navigate to="/pro-connect" replace />}
-                          />
-                          <Route
-                            path="/network/marketplace"
-                            element={<Navigate to="/marketplace" replace />}
-                          />
+                            {/* Pillar 4: Network & Commerce (/network/) */}
+                            <Route
+                              path="/network"
+                              element={<Navigate to="/pro-connect" replace />}
+                            />
+                            <Route
+                              path="/network/pros"
+                              element={<Navigate to="/pro-connect" replace />}
+                            />
+                            <Route
+                              path="/network/marketplace"
+                              element={<Navigate to="/marketplace" replace />}
+                            />
 
-                          {/* Pillar 5: Knowledge & Enterprise (/learn/) */}
-                          <Route
-                            path="/learn/glossary"
-                            element={<Navigate to="/learn" replace />}
-                          />
+                            {/* Pillar 5: Knowledge & Enterprise (/learn/) */}
+                            <Route
+                              path="/learn/glossary"
+                              element={<Navigate to="/learn" replace />}
+                            />
 
-                          {/* Legacy path: every internal link, WhatsApp share and
+                            {/* Legacy path: every internal link, WhatsApp share and
                         search result pointing at /calculators keeps working. */}
-                          <Route
-                            path="/calculators"
-                            element={
-                              <Navigate to="/construction-tools" replace />
-                            }
-                          />
-
-                          {/* Consolidated calculator hubs */}
-                          <Route
-                            path="/paint-calculator"
-                            element={
-                              <RoutePage>
-                                <PaintingCalculatorHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/screeding-calculator"
-                            element={
-                              <RoutePage>
-                                <ScreedingCalculatorHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pop-ceiling-calculator"
-                            element={
-                              <RoutePage>
-                                <PopCeilingCalculatorHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/wallpaper-calculator"
-                            element={
-                              <RoutePage>
-                                <WallpaperCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/tile-calculator"
-                            element={
-                              <RoutePage>
-                                <TileCalculatorHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/finish-estimator"
-                            element={
-                              <RoutePage>
-                                <FinishingCalculatorHub />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* 301 redirects from old secondary routes to consolidated hubs */}
-                          <Route
-                            path="/cost-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/paint-calculator/"
-                                mode="cost"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/painting-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/paint-calculator/"
-                                mode="room-estimate"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/screeding-cost-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/screeding-calculator/"
-                                mode="cost"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/pop-ceiling-cost-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/pop-ceiling-calculator/"
-                                mode="cost"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/tile-cost-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/tile-calculator/"
-                                mode="cost"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/tyrolene-estimator"
-                            element={
-                              <RedirectToHub
-                                to="/finish-estimator/"
-                                mode="tyrolene"
-                              />
-                            }
-                          />
-                          <Route
-                            path="/image-estimator"
-                            element={
-                              <RoutePage>
-                                <ImageEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/visual-finishing-estimator"
-                            element={
-                              <Navigate
-                                to="/tools/visual-finishing-estimator"
-                                replace
-                              />
-                            }
-                          />
-                          <Route
-                            path="/tools/visual-finishing-estimator"
-                            element={
-                              <RoutePage>
-                                <VisualFinishingEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/smart-calculator"
-                            element={
-                              <RoutePage>
-                                <SmartCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/structural-calculator"
-                            element={
-                              <RoutePage>
-                                <StructuralCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/german-floor-calculator"
-                            element={
-                              <RoutePage>
-                                <GermanFloorCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/fence-block-calculator"
-                            element={
-                              <RoutePage>
-                                <FenceBlockCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/window-blind-calculator"
-                            element={
-                              <RoutePage>
-                                <WindowBlindsEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/concrete-takeoff-calculator"
-                            element={
-                              <RoutePage>
-                                <ConcreteTakeoffPage />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/earthworks-cut-fill"
-                            element={
-                              <RoutePage>
-                                <EarthworksEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/roof-framing-calculator"
-                            element={
-                              <RoutePage>
-                                <RoofFramingEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/foundation-calculator"
-                            element={
-                              <RoutePage>
-                                <FoundationCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/project-timeline"
-                            element={
-                              <RoutePage>
-                                <ProjectTimeline />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/construction-sequence"
-                            element={
-                              <RoutePage>
-                                <ConstructionSequence />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/build-to-roof-estimator"
-                            element={
-                              <RoutePage>
-                                <BuildToRoofEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/mathematical-plan-elevation"
-                            element={
-                              <RoutePage>
-                                <MathematicalPlanElevation />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/tv-console-calculator"
-                            element={
-                              <RoutePage>
-                                <TvConsoleCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/tall-building-structure"
-                            element={
-                              <RoutePage>
-                                <TallBuildingCalculator />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Colors workspace */}
-                          <Route
-                            path="/colors"
-                            element={
-                              <RoutePage>
-                                <Colors />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/colors/compare"
-                            element={
-                              <RoutePage>
-                                <CompareColors />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/colors/paint/:slug"
-                            element={
-                              <RoutePage>
-                                <PaintColorDetail />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/colors/:slug"
-                            element={
-                              <RoutePage>
-                                <ColorDetail />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/ai-color-assistant"
-                            element={
-                              <RoutePage>
-                                <AiColorAssistant />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/color-preview"
-                            element={
-                              <RoutePage>
-                                <ColorPreview />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Projects workspace */}
-                          <Route
-                            path="/my-projects"
-                            element={
-                              <RoutePage>
-                                <MyProjects />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/templates"
-                            element={
-                              <RoutePage>
-                                <Templates />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/building-types"
-                            element={
-                              <RoutePage>
-                                <BuildingTypes />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/design-plans"
-                            element={
-                              <RoutePage>
-                                <DesignPlans />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/plan-studio"
-                            element={
-                              <RoutePage>
-                                <PlanStudio />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/floor-plan-ocr"
-                            element={
-                              <RoutePage>
-                                <FloorPlanOcr />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/building-types/:slug"
-                            element={
-                              <RoutePage>
-                                <BuildingTypeDetail />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/templates/:slug"
-                            element={
-                              <RoutePage>
-                                <TemplateDetail />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/my-templates"
-                            element={
-                              <RoutePage>
-                                <MyTemplates />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/shared/:id"
-                            element={
-                              <RoutePage>
-                                <SharedProject />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/quote/:token"
-                            element={
-                              <RoutePage>
-                                <QuoteShare />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Dashboard */}
-                          <Route
-                            path="/dashboard"
-                            element={
-                              <RoutePage>
-                                <Dashboard />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/onboarding"
-                            element={
-                              <RoutePage>
-                                <Onboarding />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/complete-registration"
-                            element={
-                              <RoutePage>
-                                <CompleteRegistration />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/profile"
-                            element={
-                              <RoutePage>
-                                <Profile />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pricing"
-                            element={
-                              <RoutePage>
-                                <Pricing />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/confirm-summary"
-                            element={
-                              <RoutePage>
-                                <ConfirmSummary />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/verify"
-                            element={
-                              <RoutePage>
-                                <Verify />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/metrics"
-                            element={
-                              <RoutePage>
-                                <Metrics />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/brand-studio"
-                            element={
-                              <RoutePage>
-                                <BrandStudio />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/document-studio"
-                            element={
-                              <RoutePage>
-                                <DocumentStudio />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/achievements"
-                            element={
-                              <RoutePage>
-                                <Achievements />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/rewards"
-                            element={
-                              <RoutePage>
-                                <Rewards />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Contractor Experience */}
-                          <Route
-                            path="/contractor"
-                            element={
-                              <RoutePage>
-                                <ContractorProjects />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/wizard"
-                            element={
-                              <RoutePage>
-                                <ProjectWizard />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/projects/:id"
-                            element={
-                              <RoutePage>
-                                <ProjectDashboard />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/predictive"
-                            element={
-                              <RoutePage>
-                                <PredictiveAnalytics />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/iot"
-                            element={
-                              <RoutePage>
-                                <IotTelemetry />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/logistics"
-                            element={
-                              <RoutePage>
-                                <LogisticsBoard />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contractor/compliance"
-                            element={
-                              <RoutePage>
-                                <ComplianceStandards />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/clients"
-                            element={
-                              <RoutePage>
-                                <ClientManagement />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/quotes"
-                            element={
-                              <RoutePage>
-                                <QuotePipeline />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/analytics"
-                            element={
-                              <RoutePage>
-                                <EstimateAnalytics />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/printables"
-                            element={
-                              <RoutePage>
-                                <Printables />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/settings/preferences"
-                            element={
-                              <RoutePage>
-                                <ProjectSettings />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/unit-converter"
-                            element={
-                              <RoutePage>
-                                <UnitConverter />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/glossary"
-                            element={
-                              <RoutePage>
-                                <Glossary />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/prices"
-                            element={
-                              <RoutePage>
-                                <MaterialPrices />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Learn workspace */}
-                          <Route
-                            path="/learn"
-                            element={
-                              <RoutePage>
-                                <Learn />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/user-guide"
-                            element={
-                              <RoutePage>
-                                <UserGuide />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/learn/category/:categorySlug"
-                            element={
-                              <RoutePage>
-                                <LearnCategory />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/learn/wall-finishing/:marketCode/:articleSlug"
-                            element={
-                              <RoutePage>
-                                <WallFinishingArticle />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/learn/wall-finishing/:marketCode"
-                            element={
-                              <RoutePage>
-                                <WallFinishingLibrary />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/learn/library"
-                            element={
-                              <RoutePage>
-                                <LearnLibrary />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/learn/:articleSlug"
-                            element={
-                              <RoutePage>
-                                <LearnArticle />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Account / About / Contact */}
-                          <Route
-                            path="/feedback"
-                            element={
-                              <RoutePage>
-                                <Feedback />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/contact"
-                            element={
-                              <RoutePage>
-                                <Contact />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/partners"
-                            element={
-                              <RoutePage>
-                                <Partners />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/engineering-standards"
-                            element={
-                              <RoutePage>
-                                <EngineeringStandards />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/editorial"
-                            element={
-                              <RoutePage>
-                                <Editorial />
-                              </RoutePage>
-                            }
-                          />
-
-                          <Route
-                            path="/about"
-                            element={
-                              <RoutePage>
-                                <About />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Legal pages */}
-                          <Route
-                            path="/privacy-policy"
-                            element={
-                              <RoutePage>
-                                <PrivacyPolicy />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/data-request"
-                            element={
-                              <RoutePage>
-                                <DataRequest />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/terms"
-                            element={
-                              <RoutePage>
-                                <Terms />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/cookie-policy"
-                            element={
-                              <RoutePage>
-                                <CookiePolicy />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/disclaimer"
-                            element={
-                              <RoutePage>
-                                <Disclaimer />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/ai-disclaimer"
-                            element={
-                              <RoutePage>
-                                <AiDisclaimer />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Phase 7, FRELUX AI API docs + key manager */}
-                          <Route
-                            path="/escrow"
-                            element={
-                              <RoutePage>
-                                <DiasporaEscrow />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pro-connect/escrow"
-                            element={<Navigate to="/escrow" replace />}
-                          />
-                          <Route
-                            path="/developers/merchant-webhooks"
-                            element={
-                              <RoutePage>
-                                <MerchantMarketplaceApi />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/marketplace/merchant-api"
-                            element={
-                              <Navigate
-                                to="/developers/merchant-webhooks"
-                                replace
-                              />
-                            }
-                          />
-                          <Route
-                            path="/compliance/data-residency"
-                            element={
-                              <RoutePage>
-                                <DataResidencyCenter />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/tools/offline-sync"
-                            element={
-                              <RoutePage>
-                                <OfflineSyncHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pro-connect/liquidity"
-                            element={
-                              <RoutePage>
-                                <MarketplaceSeedingHub />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/developers"
-                            element={
-                              <RoutePage>
-                                <DeveloperPortal />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Global 3D map: professionals, open projects, materials */}
-                          <Route
-                            path="/map"
-                            element={
-                              <RoutePage>
-                                <ExploreMap />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Pro Connect, Professional Network */}
-                          <Route
-                            path="/pro-connect"
-                            element={
-                              <RoutePage>
-                                <ProConnectDirectory />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pro-connect/register"
-                            element={
-                              <RoutePage>
-                                <ProConnectRegister />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pro-connect/dashboard"
-                            element={
-                              <RoutePage>
-                                <ProConnectDashboard />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/pro-connect/:slug"
-                            element={
-                              <RoutePage>
-                                <ProConnectProfile />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* Marketplace, wrapped in dedicated MarketplaceLayout */}
-                          <Route
-                            path="/marketplace"
-                            element={
-                              <RoutePage>
-                                <MarketplaceLayout />
-                              </RoutePage>
-                            }
-                          >
-                            <Route index element={<MarketplaceHome />} />
-                            <Route path="post" element={<PostListing />} />
                             <Route
-                              path="my-listings"
-                              element={<MyListings />}
+                              path="/calculators"
+                              element={
+                                <Navigate to="/construction-tools" replace />
+                              }
+                            />
+
+                            {/* Consolidated calculator hubs */}
+                            <Route
+                              path="/paint-calculator"
+                              element={
+                                <RoutePage>
+                                  <PaintingCalculatorHub />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="category/:categorySlug"
-                              element={<MarketplaceCategoryPage />}
+                              path="/screeding-calculator"
+                              element={
+                                <RoutePage>
+                                  <ScreedingCalculatorHub />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="sellers/:locationSlug"
-                              element={<MarketplaceLocationPage />}
+                              path="/pop-ceiling-calculator"
+                              element={
+                                <RoutePage>
+                                  <PopCeilingCalculatorHub />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path=":categorySlug/:locationSlug"
-                              element={<MarketplaceCategoryLocationPage />}
+                              path="/wallpaper-calculator"
+                              element={
+                                <RoutePage>
+                                  <WallpaperCalculator />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="products/post"
-                              element={<PostProduct />}
+                              path="/tile-calculator"
+                              element={
+                                <RoutePage>
+                                  <TileCalculatorHub />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="shops/:id/edit"
-                              element={<EditShop />}
+                              path="/finish-estimator"
+                              element={
+                                <RoutePage>
+                                  <FinishingCalculatorHub />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* 301 redirects from old secondary routes to consolidated hubs */}
+                            <Route
+                              path="/cost-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/paint-calculator/"
+                                  mode="cost"
+                                />
+                              }
                             />
                             <Route
-                              path="products/my"
-                              element={<MyProducts />}
+                              path="/painting-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/paint-calculator/"
+                                  mode="room-estimate"
+                                />
+                              }
                             />
-                            {/* The seller form and My Listings linked this older
+                            <Route
+                              path="/screeding-cost-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/screeding-calculator/"
+                                  mode="cost"
+                                />
+                              }
+                            />
+                            <Route
+                              path="/pop-ceiling-cost-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/pop-ceiling-calculator/"
+                                  mode="cost"
+                                />
+                              }
+                            />
+                            <Route
+                              path="/tile-cost-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/tile-calculator/"
+                                  mode="cost"
+                                />
+                              }
+                            />
+                            <Route
+                              path="/tyrolene-estimator"
+                              element={
+                                <RedirectToHub
+                                  to="/finish-estimator/"
+                                  mode="tyrolene"
+                                />
+                              }
+                            />
+                            <Route
+                              path="/image-estimator"
+                              element={
+                                <RoutePage>
+                                  <ImageEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/visual-finishing-estimator"
+                              element={
+                                <Navigate
+                                  to="/tools/visual-finishing-estimator"
+                                  replace
+                                />
+                              }
+                            />
+                            <Route
+                              path="/tools/visual-finishing-estimator"
+                              element={
+                                <RoutePage>
+                                  <VisualFinishingEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/smart-calculator"
+                              element={
+                                <RoutePage>
+                                  <SmartCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/structural-calculator"
+                              element={
+                                <RoutePage>
+                                  <StructuralCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/german-floor-calculator"
+                              element={
+                                <RoutePage>
+                                  <GermanFloorCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/fence-block-calculator"
+                              element={
+                                <RoutePage>
+                                  <FenceBlockCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/window-blind-calculator"
+                              element={
+                                <RoutePage>
+                                  <WindowBlindsEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/concrete-takeoff-calculator"
+                              element={
+                                <RoutePage>
+                                  <ConcreteTakeoffPage />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/earthworks-cut-fill"
+                              element={
+                                <RoutePage>
+                                  <EarthworksEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/roof-framing-calculator"
+                              element={
+                                <RoutePage>
+                                  <RoofFramingEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/foundation-calculator"
+                              element={
+                                <RoutePage>
+                                  <FoundationCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/project-timeline"
+                              element={
+                                <RoutePage>
+                                  <ProjectTimeline />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/construction-sequence"
+                              element={
+                                <RoutePage>
+                                  <ConstructionSequence />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/build-to-roof-estimator"
+                              element={
+                                <RoutePage>
+                                  <BuildToRoofEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/mathematical-plan-elevation"
+                              element={
+                                <RoutePage>
+                                  <MathematicalPlanElevation />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/tv-console-calculator"
+                              element={
+                                <RoutePage>
+                                  <TvConsoleCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/tall-building-structure"
+                              element={
+                                <RoutePage>
+                                  <TallBuildingCalculator />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Colors workspace */}
+                            <Route
+                              path="/colors"
+                              element={
+                                <RoutePage>
+                                  <Colors />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/colors/compare"
+                              element={
+                                <RoutePage>
+                                  <CompareColors />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/colors/paint/:slug"
+                              element={
+                                <RoutePage>
+                                  <PaintColorDetail />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/colors/:slug"
+                              element={
+                                <RoutePage>
+                                  <ColorDetail />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/ai-color-assistant"
+                              element={
+                                <RoutePage>
+                                  <AiColorAssistant />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/color-preview"
+                              element={
+                                <RoutePage>
+                                  <ColorPreview />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Projects workspace */}
+                            <Route
+                              path="/my-projects"
+                              element={
+                                <RoutePage>
+                                  <MyProjects />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/templates"
+                              element={
+                                <RoutePage>
+                                  <Templates />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/building-types"
+                              element={
+                                <RoutePage>
+                                  <BuildingTypes />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/design-plans"
+                              element={
+                                <RoutePage>
+                                  <DesignPlans />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/plan-studio"
+                              element={
+                                <RoutePage>
+                                  <PlanStudio />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/floor-plan-ocr"
+                              element={
+                                <RoutePage>
+                                  <FloorPlanOcr />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/building-types/:slug"
+                              element={
+                                <RoutePage>
+                                  <BuildingTypeDetail />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/templates/:slug"
+                              element={
+                                <RoutePage>
+                                  <TemplateDetail />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/my-templates"
+                              element={
+                                <RoutePage>
+                                  <MyTemplates />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/shared/:id"
+                              element={
+                                <RoutePage>
+                                  <SharedProject />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/quote/:token"
+                              element={
+                                <RoutePage>
+                                  <QuoteShare />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Dashboard */}
+                            <Route
+                              path="/dashboard"
+                              element={
+                                <RoutePage>
+                                  <Dashboard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/onboarding"
+                              element={
+                                <RoutePage>
+                                  <Onboarding />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/complete-registration"
+                              element={
+                                <RoutePage>
+                                  <CompleteRegistration />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/profile"
+                              element={
+                                <RoutePage>
+                                  <Profile />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pricing"
+                              element={
+                                <RoutePage>
+                                  <Pricing />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/confirm-summary"
+                              element={
+                                <RoutePage>
+                                  <ConfirmSummary />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/verify"
+                              element={
+                                <RoutePage>
+                                  <Verify />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/metrics"
+                              element={
+                                <RoutePage>
+                                  <Metrics />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/brand-studio"
+                              element={
+                                <RoutePage>
+                                  <BrandStudio />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/document-studio"
+                              element={
+                                <RoutePage>
+                                  <DocumentStudio />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/achievements"
+                              element={
+                                <RoutePage>
+                                  <Achievements />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/rewards"
+                              element={
+                                <RoutePage>
+                                  <Rewards />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Contractor Experience */}
+                            <Route
+                              path="/contractor"
+                              element={
+                                <RoutePage>
+                                  <ContractorProjects />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/wizard"
+                              element={
+                                <RoutePage>
+                                  <ProjectWizard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/projects/:id"
+                              element={
+                                <RoutePage>
+                                  <ProjectDashboard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/predictive"
+                              element={
+                                <RoutePage>
+                                  <PredictiveAnalytics />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/iot"
+                              element={
+                                <RoutePage>
+                                  <IotTelemetry />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/logistics"
+                              element={
+                                <RoutePage>
+                                  <LogisticsBoard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contractor/compliance"
+                              element={
+                                <RoutePage>
+                                  <ComplianceStandards />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/clients"
+                              element={
+                                <RoutePage>
+                                  <ClientManagement />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/quotes"
+                              element={
+                                <RoutePage>
+                                  <QuotePipeline />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/analytics"
+                              element={
+                                <RoutePage>
+                                  <EstimateAnalytics />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/printables"
+                              element={
+                                <RoutePage>
+                                  <Printables />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/settings/preferences"
+                              element={
+                                <RoutePage>
+                                  <ProjectSettings />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/unit-converter"
+                              element={
+                                <RoutePage>
+                                  <UnitConverter />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/glossary"
+                              element={
+                                <RoutePage>
+                                  <Glossary />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/prices"
+                              element={
+                                <RoutePage>
+                                  <MaterialPrices />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Learn workspace */}
+                            <Route
+                              path="/learn"
+                              element={
+                                <RoutePage>
+                                  <Learn />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/user-guide"
+                              element={
+                                <RoutePage>
+                                  <UserGuide />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/learn/category/:categorySlug"
+                              element={
+                                <RoutePage>
+                                  <LearnCategory />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/learn/wall-finishing/:marketCode/:articleSlug"
+                              element={
+                                <RoutePage>
+                                  <WallFinishingArticle />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/learn/wall-finishing/:marketCode"
+                              element={
+                                <RoutePage>
+                                  <WallFinishingLibrary />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/learn/library"
+                              element={
+                                <RoutePage>
+                                  <LearnLibrary />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/learn/:articleSlug"
+                              element={
+                                <RoutePage>
+                                  <LearnArticle />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Account / About / Contact */}
+                            <Route
+                              path="/feedback"
+                              element={
+                                <RoutePage>
+                                  <Feedback />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/contact"
+                              element={
+                                <RoutePage>
+                                  <Contact />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/partners"
+                              element={
+                                <RoutePage>
+                                  <Partners />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/engineering-standards"
+                              element={
+                                <RoutePage>
+                                  <EngineeringStandards />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/editorial"
+                              element={
+                                <RoutePage>
+                                  <Editorial />
+                                </RoutePage>
+                              }
+                            />
+
+                            <Route
+                              path="/about"
+                              element={
+                                <RoutePage>
+                                  <About />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Legal pages */}
+                            <Route
+                              path="/privacy-policy"
+                              element={
+                                <RoutePage>
+                                  <PrivacyPolicy />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/data-request"
+                              element={
+                                <RoutePage>
+                                  <DataRequest />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/terms"
+                              element={
+                                <RoutePage>
+                                  <Terms />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/cookie-policy"
+                              element={
+                                <RoutePage>
+                                  <CookiePolicy />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/disclaimer"
+                              element={
+                                <RoutePage>
+                                  <Disclaimer />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/ai-disclaimer"
+                              element={
+                                <RoutePage>
+                                  <AiDisclaimer />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Phase 7, FRELUX AI API docs + key manager */}
+                            <Route
+                              path="/escrow"
+                              element={
+                                <RoutePage>
+                                  <DiasporaEscrow />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pro-connect/escrow"
+                              element={<Navigate to="/escrow" replace />}
+                            />
+                            <Route
+                              path="/developers/merchant-webhooks"
+                              element={
+                                <RoutePage>
+                                  <MerchantMarketplaceApi />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/marketplace/merchant-api"
+                              element={
+                                <Navigate
+                                  to="/developers/merchant-webhooks"
+                                  replace
+                                />
+                              }
+                            />
+                            <Route
+                              path="/compliance/data-residency"
+                              element={
+                                <RoutePage>
+                                  <DataResidencyCenter />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/tools/offline-sync"
+                              element={
+                                <RoutePage>
+                                  <OfflineSyncHub />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pro-connect/liquidity"
+                              element={
+                                <RoutePage>
+                                  <MarketplaceSeedingHub />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/developers"
+                              element={
+                                <RoutePage>
+                                  <DeveloperPortal />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Global 3D map: professionals, open projects, materials */}
+                            <Route
+                              path="/map"
+                              element={
+                                <RoutePage>
+                                  <ExploreMap />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Pro Connect, Professional Network */}
+                            <Route
+                              path="/pro-connect"
+                              element={
+                                <RoutePage>
+                                  <ProConnectDirectory />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pro-connect/register"
+                              element={
+                                <RoutePage>
+                                  <ProConnectRegister />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pro-connect/dashboard"
+                              element={
+                                <RoutePage>
+                                  <ProConnectDashboard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/pro-connect/:slug"
+                              element={
+                                <RoutePage>
+                                  <ProConnectProfile />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* Marketplace, wrapped in dedicated MarketplaceLayout */}
+                            <Route
+                              path="/marketplace"
+                              element={
+                                <RoutePage>
+                                  <MarketplaceLayout />
+                                </RoutePage>
+                              }
+                            >
+                              <Route index element={<MarketplaceHome />} />
+                              <Route path="post" element={<PostListing />} />
+                              <Route
+                                path="my-listings"
+                                element={<MyListings />}
+                              />
+                              <Route
+                                path="category/:categorySlug"
+                                element={<MarketplaceCategoryPage />}
+                              />
+                              <Route
+                                path="sellers/:locationSlug"
+                                element={<MarketplaceLocationPage />}
+                              />
+                              <Route
+                                path=":categorySlug/:locationSlug"
+                                element={<MarketplaceCategoryLocationPage />}
+                              />
+                              <Route
+                                path="products/post"
+                                element={<PostProduct />}
+                              />
+                              <Route
+                                path="shops/:id/edit"
+                                element={<EditShop />}
+                              />
+                              <Route
+                                path="products/my"
+                                element={<MyProducts />}
+                              />
+                              {/* The seller form and My Listings linked this older
                               path, which had no route and 404'd. */}
+                              <Route
+                                path="my-products"
+                                element={<MyProductsLegacyRedirect />}
+                              />
+                              <Route
+                                path="supplier-portal"
+                                element={<SupplierPortal />}
+                              />
+                              <Route
+                                path="seller-dashboard"
+                                element={<SellerDashboard />}
+                              />
+                              <Route
+                                path="products/:id"
+                                element={<ProductDetail />}
+                              />
+                              <Route
+                                path="products/:id/promote"
+                                element={<PromoteProduct />}
+                              />
+                              <Route
+                                path="products"
+                                element={<MarketplaceHome />}
+                              />
+                              <Route
+                                path="orders/:id"
+                                element={<OrderDetail />}
+                              />
+                              <Route path=":id" element={<ListingDetail />} />
+                            </Route>
                             <Route
-                              path="my-products"
-                              element={<MyProductsLegacyRedirect />}
+                              path="/pro/:categorySlug/:locationSlug"
+                              element={
+                                <RoutePage>
+                                  <ProCategoryLocationPage />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="supplier-portal"
-                              element={<SupplierPortal />}
+                              path="/messages"
+                              element={
+                                <RoutePage>
+                                  <Messages />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="seller-dashboard"
-                              element={<SellerDashboard />}
+                              path="/messages/:conversationId"
+                              element={
+                                <RoutePage>
+                                  <Messages />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="products/:id"
-                              element={<ProductDetail />}
+                              path="/worker-channels"
+                              element={
+                                <RoutePage>
+                                  <WorkerChannels />
+                                </RoutePage>
+                              }
                             />
                             <Route
-                              path="products/:id/promote"
-                              element={<PromoteProduct />}
+                              path="/worker-channels/:channelSlug"
+                              element={
+                                <RoutePage>
+                                  <WorkerChannels />
+                                </RoutePage>
+                              }
                             />
-                            <Route
-                              path="products"
-                              element={<MarketplaceHome />}
-                            />
-                            <Route
-                              path="orders/:id"
-                              element={<OrderDetail />}
-                            />
-                            <Route path=":id" element={<ListingDetail />} />
-                          </Route>
-                          <Route
-                            path="/pro/:categorySlug/:locationSlug"
-                            element={
-                              <RoutePage>
-                                <ProCategoryLocationPage />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/messages"
-                            element={
-                              <RoutePage>
-                                <Messages />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/messages/:conversationId"
-                            element={
-                              <RoutePage>
-                                <Messages />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/worker-channels"
-                            element={
-                              <RoutePage>
-                                <WorkerChannels />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/worker-channels/:channelSlug"
-                            element={
-                              <RoutePage>
-                                <WorkerChannels />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Public tool/engine pages: moved under the public Layout (2026-10-04)
+                            {/* Public tool/engine pages: moved under the public Layout (2026-10-04)
                     so they get the Navbar, Footer and site chrome like every other page. */}
-                          <Route
-                            path="/paint-comparison"
-                            element={<PaintComparison />}
-                          />
-                          <Route
-                            path="/surface-assessment"
-                            element={<SurfaceAssessment />}
-                          />
-                          <Route
-                            path="/material-prices"
-                            element={<MaterialPriceTracker />}
-                          />
-                          <Route
-                            path="/price-book"
-                            element={
-                              <RoutePage>
-                                <PriceBook />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/maintenance-planner"
-                            element={<MaintenancePlanner />}
-                          />
-                          <Route
-                            path="/boq-generator"
-                            element={<BoqGenerator />}
-                          />
-                          <Route
-                            path="/boq-studio"
-                            element={
-                              <RoutePage>
-                                <BoqStudio />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/suppliers"
-                            element={
-                              <RoutePage>
-                                <SupplierDirectory />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/suppliers/compare"
-                            element={
-                              <RoutePage>
-                                <SupplierCompare />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/suppliers/register"
-                            element={
-                              <RoutePage>
-                                <SupplierRegister />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/suppliers/workspace"
-                            element={
-                              <RoutePage>
-                                <SupplierWorkspace />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Last, so the static supplier routes above win. */}
-                          <Route
-                            path="/suppliers/:slug"
-                            element={
-                              <RoutePage>
-                                <SupplierProfilePage />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/procurement"
-                            element={
-                              <RoutePage>
-                                <ProcurementHome />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/procurement/new"
-                            element={
-                              <RoutePage>
-                                <ProcurementNew />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/intelligence"
-                            element={
-                              <RoutePage>
-                                <ProjectIntelligence />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/procurement/:id"
-                            element={
-                              <RoutePage>
-                                <ProcurementRequestDetail />
-                              </RoutePage>
-                            }
-                          />
-                          {/* The roadmap carried internal release notes
+                            <Route
+                              path="/paint-comparison"
+                              element={<PaintComparison />}
+                            />
+                            <Route
+                              path="/surface-assessment"
+                              element={<SurfaceAssessment />}
+                            />
+                            <Route
+                              path="/material-prices"
+                              element={<MaterialPriceTracker />}
+                            />
+                            <Route
+                              path="/price-book"
+                              element={
+                                <RoutePage>
+                                  <PriceBook />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/maintenance-planner"
+                              element={<MaintenancePlanner />}
+                            />
+                            <Route
+                              path="/boq-generator"
+                              element={<BoqGenerator />}
+                            />
+                            <Route
+                              path="/boq-studio"
+                              element={
+                                <RoutePage>
+                                  <BoqStudio />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/suppliers"
+                              element={
+                                <RoutePage>
+                                  <SupplierDirectory />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/suppliers/compare"
+                              element={
+                                <RoutePage>
+                                  <SupplierCompare />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/suppliers/register"
+                              element={
+                                <RoutePage>
+                                  <SupplierRegister />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/suppliers/workspace"
+                              element={
+                                <RoutePage>
+                                  <SupplierWorkspace />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Last, so the static supplier routes above win. */}
+                            <Route
+                              path="/suppliers/:slug"
+                              element={
+                                <RoutePage>
+                                  <SupplierProfilePage />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/procurement"
+                              element={
+                                <RoutePage>
+                                  <ProcurementHome />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/procurement/new"
+                              element={
+                                <RoutePage>
+                                  <ProcurementNew />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/intelligence"
+                              element={
+                                <RoutePage>
+                                  <ProjectIntelligence />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/procurement/:id"
+                              element={
+                                <RoutePage>
+                                  <ProcurementRequestDetail />
+                                </RoutePage>
+                              }
+                            />
+                            {/* The roadmap carried internal release notes
                             (unshipped work, ad unit ids, verification gaps)
                             that are not for public eyes. The URL still
                             resolves so old links and search results land
                             somewhere useful. */}
-                          <Route
-                            path="/roadmap"
-                            element={<Navigate to="/user-guide" replace />}
-                          />
-                          <Route
-                            path="/global-markets"
-                            element={<GlobalMarkets />}
-                          />
-                          <Route
-                            path="/market-intelligence"
-                            element={<MarketIntelligenceOverview />}
-                          />
-                          <Route
-                            path="/market-intelligence/stocks"
-                            element={<MarketIntelligenceStocks />}
-                          />
-                          <Route
-                            path="/market-intelligence/stocks/:symbol"
-                            element={<MarketIntelligenceStockDetail />}
-                          />
-                          <Route
-                            path="/market-intelligence/materials"
-                            element={<MarketIntelligenceMaterials />}
-                          />
-                          <Route
-                            path="/market-intelligence/trends"
-                            element={<MarketIntelligenceTrends />}
-                          />
-                          <Route
-                            path="/market-intelligence/investment"
-                            element={<MarketIntelligenceInvestment />}
-                          />
-                          <Route
-                            path="/market-intelligence/news"
-                            element={<MarketIntelligenceNews />}
-                          />
-                          <Route
-                            path="/market-intelligence/companies"
-                            element={<MarketIntelligenceCompanies />}
-                          />
-                          <Route
-                            path="/market-intelligence/companies/:symbol"
-                            element={<MarketIntelligenceCompanyProfile />}
-                          />
-                          <Route
-                            path="/investor-centre"
-                            element={<InvestorCentre />}
-                          />
-                          <Route
-                            path="/regional-cost-index"
-                            element={<RegionalCostIndex />}
-                          />
-                          <Route
-                            path="/carbon-footprint"
-                            element={<CarbonFootprint />}
-                          />
-                          <Route
-                            path="/cash-flow-timeline"
-                            element={<CashFlowTimeline />}
-                          />
-                          <Route
-                            path="/labour-estimator"
-                            element={<LabourEstimator />}
-                          />
-                          <Route
-                            path="/margin-calculator"
-                            element={<MarginCalculator />}
-                          />
-                          <Route path="/quote-check" element={<QuoteCheck />} />
-                          <Route
-                            path="/defect-diagnosis"
-                            element={<DefectDiagnosis />}
-                          />
-                          <Route
-                            path="/estimate-refresh"
-                            element={<EstimateRefresh />}
-                          />
-                          <Route
-                            path="/warranty-certificate"
-                            element={<WarrantyCertificate />}
-                          />
-                          <Route
-                            path="/heat-comfort"
-                            element={<HeatComfort />}
-                          />
-                          <Route
-                            path="/material-advisor"
-                            element={<MaterialAdvisor />}
-                          />
-                          <Route
-                            path="/site-intelligence"
-                            element={<SiteIntelligence />}
-                          />
-                          <Route
-                            path="/price-index"
-                            element={
-                              <Navigate to="/material-price-index" replace />
-                            }
-                          />
-                          <Route
-                            path="/site-tracker"
-                            element={
-                              <Navigate to="/diaspora-tracker" replace />
-                            }
-                          />
-                          <Route
-                            path="/site-tracker/:projectId"
-                            element={<LegacySiteTrackerRedirect />}
-                          />
-                          <Route
-                            path="/diaspora-tracker"
-                            element={<DiasporaTracker />}
-                          />
-                          <Route
-                            path="/diaspora-tracker/invite"
-                            element={<DiasporaInvite />}
-                          />
-                          <Route
-                            path="/diaspora-tracker/:projectId"
-                            element={<DiasporaProject />}
-                          />
-                          <Route
-                            path="/code-reference"
-                            element={<CodeReference />}
-                          />
-                        </Route>
-                        <Route element={<Layout />}>
-                          <Route
-                            path="/planning-approvals"
-                            element={<PlanningApprovals />}
-                          />
-                          <Route
-                            path="/material-price-index"
-                            element={<MaterialPriceIndex />}
-                          />
-                          <Route
-                            path="/material-price-index/page/:page"
-                            element={<MaterialPriceIndex />}
-                          />
-                          <Route
-                            path="/circular-reuse"
-                            element={<CircularReuse />}
-                          />
-                          <Route
-                            path="/contractor-credit"
-                            element={<ContractorCredit />}
-                          />
-                          <Route
-                            path="/solar-pv-estimator"
-                            element={<SolarPvEstimator />}
-                          />
-                          <Route
-                            path="/bim-ifc-import"
-                            element={
-                              <RequireSession>
-                                <BimIfcImport />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/timber-frame"
-                            element={<TimberFrameEstimator />}
-                          />
-                          <Route
-                            path="/joinery-metalwork"
-                            element={<JoineryMetalworkEstimator />}
-                          />
-                          <Route
-                            path="/four-view-envelope"
-                            element={<FourViewEnvelope />}
-                          />
-                          <Route
-                            path="/conversational-estimator"
-                            element={<ConversationalEstimator />}
-                          />
-                          <Route path="/field-sync" element={<FieldSync />} />
-                          <Route
-                            path="/count-vision"
-                            element={<CountVision />}
-                          />
-                          <Route
-                            path="/electrical"
-                            element={<ElectricalEstimator />}
-                          />
-                          <Route
-                            path="/plumbing"
-                            element={<PlumbingEstimator />}
-                          />
-                          <Route
-                            path="/waterproofing"
-                            element={<WaterproofingEstimator />}
-                          />
-                          <Route
-                            path="/wall-finish-estimator"
-                            element={<WallFinishEstimator />}
-                          />
-                          {/* The finish engines were only reachable as tabs on the
+                            <Route
+                              path="/roadmap"
+                              element={<Navigate to="/user-guide" replace />}
+                            />
+                            <Route
+                              path="/global-markets"
+                              element={<GlobalMarkets />}
+                            />
+                            <Route
+                              path="/market-intelligence"
+                              element={<MarketIntelligenceOverview />}
+                            />
+                            <Route
+                              path="/market-intelligence/stocks"
+                              element={<MarketIntelligenceStocks />}
+                            />
+                            <Route
+                              path="/market-intelligence/stocks/:symbol"
+                              element={<MarketIntelligenceStockDetail />}
+                            />
+                            <Route
+                              path="/market-intelligence/materials"
+                              element={<MarketIntelligenceMaterials />}
+                            />
+                            <Route
+                              path="/market-intelligence/trends"
+                              element={<MarketIntelligenceTrends />}
+                            />
+                            <Route
+                              path="/market-intelligence/investment"
+                              element={<MarketIntelligenceInvestment />}
+                            />
+                            <Route
+                              path="/market-intelligence/news"
+                              element={<MarketIntelligenceNews />}
+                            />
+                            <Route
+                              path="/market-intelligence/companies"
+                              element={<MarketIntelligenceCompanies />}
+                            />
+                            <Route
+                              path="/market-intelligence/companies/:symbol"
+                              element={<MarketIntelligenceCompanyProfile />}
+                            />
+                            <Route
+                              path="/investor-centre"
+                              element={<InvestorCentre />}
+                            />
+                            <Route
+                              path="/regional-cost-index"
+                              element={<RegionalCostIndex />}
+                            />
+                            <Route
+                              path="/carbon-footprint"
+                              element={<CarbonFootprint />}
+                            />
+                            <Route
+                              path="/cash-flow-timeline"
+                              element={<CashFlowTimeline />}
+                            />
+                            <Route
+                              path="/labour-estimator"
+                              element={<LabourEstimator />}
+                            />
+                            <Route
+                              path="/margin-calculator"
+                              element={<MarginCalculator />}
+                            />
+                            <Route
+                              path="/quote-check"
+                              element={<QuoteCheck />}
+                            />
+                            <Route
+                              path="/track-my-build"
+                              element={<TrackMyBuild />}
+                            />
+                            <Route
+                              path="/defect-diagnosis"
+                              element={<DefectDiagnosis />}
+                            />
+                            <Route
+                              path="/estimate-refresh"
+                              element={<EstimateRefresh />}
+                            />
+                            <Route
+                              path="/warranty-certificate"
+                              element={<WarrantyCertificate />}
+                            />
+                            <Route
+                              path="/heat-comfort"
+                              element={<HeatComfort />}
+                            />
+                            <Route
+                              path="/material-advisor"
+                              element={<MaterialAdvisor />}
+                            />
+                            <Route
+                              path="/site-intelligence"
+                              element={<SiteIntelligence />}
+                            />
+                            <Route
+                              path="/price-index"
+                              element={
+                                <Navigate to="/material-price-index" replace />
+                              }
+                            />
+                            <Route
+                              path="/site-tracker"
+                              element={
+                                <Navigate to="/diaspora-tracker" replace />
+                              }
+                            />
+                            <Route
+                              path="/site-tracker/:projectId"
+                              element={<LegacySiteTrackerRedirect />}
+                            />
+                            <Route
+                              path="/diaspora-tracker"
+                              element={<DiasporaTracker />}
+                            />
+                            <Route
+                              path="/diaspora-tracker/invite"
+                              element={<DiasporaInvite />}
+                            />
+                            <Route
+                              path="/diaspora-tracker/:projectId"
+                              element={<DiasporaProject />}
+                            />
+                            <Route
+                              path="/code-reference"
+                              element={<CodeReference />}
+                            />
+                          </Route>
+                          <Route element={<Layout />}>
+                            <Route
+                              path="/planning-approvals"
+                              element={<PlanningApprovals />}
+                            />
+                            <Route
+                              path="/material-price-index"
+                              element={<MaterialPriceIndex />}
+                            />
+                            <Route
+                              path="/material-price-index/page/:page"
+                              element={<MaterialPriceIndex />}
+                            />
+                            <Route
+                              path="/circular-reuse"
+                              element={<CircularReuse />}
+                            />
+                            <Route
+                              path="/contractor-credit"
+                              element={<ContractorCredit />}
+                            />
+                            <Route
+                              path="/solar-pv-estimator"
+                              element={<SolarPvEstimator />}
+                            />
+                            <Route
+                              path="/bim-ifc-import"
+                              element={
+                                <RequireSession>
+                                  <BimIfcImport />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/timber-frame"
+                              element={<TimberFrameEstimator />}
+                            />
+                            <Route
+                              path="/joinery-metalwork"
+                              element={<JoineryMetalworkEstimator />}
+                            />
+                            <Route
+                              path="/four-view-envelope"
+                              element={<FourViewEnvelope />}
+                            />
+                            <Route
+                              path="/conversational-estimator"
+                              element={<ConversationalEstimator />}
+                            />
+                            <Route path="/field-sync" element={<FieldSync />} />
+                            <Route
+                              path="/count-vision"
+                              element={<CountVision />}
+                            />
+                            <Route
+                              path="/electrical"
+                              element={<ElectricalEstimator />}
+                            />
+                            <Route
+                              path="/plumbing"
+                              element={<PlumbingEstimator />}
+                            />
+                            <Route
+                              path="/waterproofing"
+                              element={<WaterproofingEstimator />}
+                            />
+                            <Route
+                              path="/wall-finish-estimator"
+                              element={<WallFinishEstimator />}
+                            />
+                            {/* The finish engines were only reachable as tabs on the
                             finish hub, so the URLs their breadcrumbs advertise
                             did not exist. These two give each finish its own
                             address. */}
-                          <Route
-                            path="/mineral-stone-calculator"
-                            element={
-                              <RoutePage>
-                                <MineralStoneCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/stucco-calculator"
-                            element={
-                              <RoutePage>
-                                <StuccoCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/masonry-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="masonry" />
-                            }
-                          />
-                          <Route
-                            path="/plastering-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="plastering" />
-                            }
-                          />
-                          <Route
-                            path="/drywall-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="drywall" />
-                            }
-                          />
-                          <Route
-                            path="/paving-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="paving" />
-                            }
-                          />
-                          <Route
-                            path="/drainage-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="drainage" />
-                            }
-                          />
-                          <Route
-                            path="/septic-sizing-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="septic" />
-                            }
-                          />
-                          <Route
-                            path="/temporary-works-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="temporary-works" />
-                            }
-                          />
-                          <Route
-                            path="/insulation-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="insulation" />
-                            }
-                          />
-                          <Route
-                            path="/demolition-calculator"
-                            element={
-                              <StandaloneTakeoffPage initialEngine="demolition" />
-                            }
-                          />
-                          <Route
-                            path="/blueprint-takeoff"
-                            element={
-                              <RequireSession
-                                signedOut={<BlueprintTakeoffIntro />}
-                              >
-                                <BlueprintTakeoff />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/flooring"
-                            element={<FlooringEstimator />}
-                          />
-                          <Route
-                            path="/increte-flooring-calculator"
-                            element={<IncreteFlooringEstimator />}
-                          />
-                          <Route
-                            path="/reinforcement"
-                            element={<ReinforcementEstimator />}
-                          />
-                          <Route
-                            path="/foundation"
-                            element={<FoundationEstimator />}
-                          />
-                          <Route
-                            path="/doors-windows"
-                            element={<DoorsWindowsEstimator />}
-                          />
-                          <Route path="/faq" element={<Faq />} />
-                          <Route path="/faq/:slug" element={<FaqArticle />} />
-                          <Route
-                            path="/renovation-estimator"
-                            element={
-                              <RoutePage>
-                                <RenovationEstimator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/parapet-fascia-calculator"
-                            element={
-                              <RoutePage>
-                                <ParapetFasciaCalculator />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="/retaining-wall-calculator"
-                            element={<RetainingWallEstimator />}
-                          />
-                          <Route
-                            path="/slab-prop-formwork-calculator"
-                            element={<SlabPropFormworkCalculator />}
-                          />
-                          <Route
-                            path="/external-scaffolding-calculator"
-                            element={<ExternalScaffoldingEstimator />}
-                          />
-                          <Route
-                            path="/rainwater-gutter-soffit-cost-estimator"
-                            element={<SoffitGutterEstimator />}
-                          />
-                          <Route
-                            path="/electrical-conduit-wiring-estimator"
-                            element={<ConduitWiringEstimator />}
-                          />
-                          <Route
-                            path="/water-tower-staging-estimator"
-                            element={<WaterTowerEstimator />}
-                          />
-                          <Route
-                            path="/borehole-water-system-estimator"
-                            element={<BoreholeWaterSystemEstimator />}
-                          />
-                          <Route
-                            path="/icf-wall-estimator"
-                            element={<IcfWallEstimator />}
-                          />
-                          <Route
-                            path="/icf-calculator"
-                            element={
-                              <Navigate to="/icf-wall-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/eifs-wall-estimator"
-                            element={<EifsWallEstimator />}
-                          />
-                          <Route
-                            path="/plaster-render-calculator"
-                            element={<PlasterRenderCalculator />}
-                          />
-                          <Route
-                            path="/eifs-calculator"
-                            element={
-                              <Navigate to="/eifs-wall-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/defs-calculator"
-                            element={<DefsCalculator />}
-                          />
-                          <Route
-                            path="/etics-calculator"
-                            element={
-                              <Navigate to="/eifs-wall-estimator" replace />
-                            }
-                          />
-                          <Route
-                            path="/borehole-estimator"
-                            element={
-                              <Navigate
-                                to="/borehole-water-system-estimator"
-                                replace
-                              />
-                            }
-                          />
-                          <Route
-                            path="/global-site-safety-estimator"
-                            element={<GlobalSiteSafetyEstimator />}
-                          />
-                          <Route
-                            path="/diaspora-budget-tracker"
-                            element={<DiasporaBudgetTracker />}
-                          />
-                          <Route
-                            path="/build-expense-tracker"
-                            element={<BuildExpenseTracker />}
-                          />
-                          <Route
-                            path="/diaspora-expense-tracker"
-                            element={
-                              <Navigate to="/build-expense-tracker" replace />
-                            }
-                          />
-                          <Route
-                            path="/structural-steel-i-beam-calculator"
-                            element={<SteelBeamEstimator />}
-                          />
-                          <Route
-                            path="/beam-analysis"
-                            element={<BeamAnalysis />}
-                          />
-                          <Route
-                            path="/section-properties"
-                            element={<SectionProperties />}
-                          />
-                          <Route
-                            path="/steel-weight"
-                            element={<SteelWeight />}
-                          />
-                          <Route
-                            path="/steel-framing-calculator"
-                            element={<SteelFramingCalculator />}
-                          />
-                          <Route path="/bolt-torque" element={<BoltTorque />} />
-                          <Route
-                            path="/cladding"
-                            element={<CladdingSheets />}
-                          />
-                          <Route path="/decking" element={<DeckingTakeoff />} />
-                          <Route
-                            path="/water-tank"
-                            element={<WaterTankSizing />}
-                          />
-                          <Route
-                            path="/steel-unit-converter"
-                            element={<SteelUnitConverter />}
-                          />
-                          <Route
-                            path="/rate-analysis"
-                            element={<RateAnalysis />}
-                          />
-                          <Route
-                            path="/us-framing-drywall"
-                            element={<UsFramingTakeoff />}
-                          />
-                          <Route
-                            path="/stormwater-soakaway"
-                            element={<StormwaterSoakaway />}
-                          />
-                          <Route
-                            path="/soil-bearing-pile-capacity"
-                            element={<SoilBearingPileCapacity />}
-                          />
-                          <Route
-                            path="/lift-traffic-calculator"
-                            element={<LiftTrafficCalculator />}
-                          />
-                          <Route
-                            path="/swimming-pool-calculator"
-                            element={<SwimmingPoolCalculator />}
-                          />
-                          <Route
-                            path="/air-conditioning-load-calculator"
-                            element={<AirConditioningLoad />}
-                          />
-                          <Route
-                            path="/suspended-slab-stair-takeoff"
-                            element={<SuspendedSlabStairCalculator />}
-                          />
-                          <Route
-                            path="/stair-calculator"
-                            element={<StairCalculator />}
-                          />
-                          <Route
-                            path="/roof-covering-calculator"
-                            element={<RoofCoveringCalculator />}
-                          />
-                          <Route
-                            path="/roof-geometry-editor"
-                            element={<RoofGeometryEditor3D />}
-                          />
-                          <Route
-                            path="/building-typology-comparison"
-                            element={<TypologyAssemblyComparison />}
-                          />
-                          <Route path="/excavation" element={<Excavation />} />
-                          <Route
-                            path="/site-clearance"
-                            element={<SiteClearance />}
-                          />
-                          <Route
-                            path="/scaffolding"
-                            element={<Scaffolding />}
-                          />
-                          <Route
-                            path="/mobilisation"
-                            element={<Mobilisation />}
-                          />
-                          <Route
-                            path="/preliminaries"
-                            element={<Preliminaries />}
-                          />
-                          <Route
-                            path="/generator"
-                            element={<GeneratorEstimator />}
-                          />
-                          <Route
-                            path="*"
-                            element={
-                              <RoutePage>
-                                <NotFound />
-                              </RoutePage>
-                            }
-                          />
-                        </Route>
-
-                        {/* ─────────────────────────────────────────────────────── */}
-                        {/* AUTH PAGES, standalone, no public Layout or admin chrome */}
-                        {/* ─────────────────────────────────────────────────────── */}
-                        <Route
-                          path="/admin/login"
-                          element={
-                            <RoutePage>
-                              <AdminLogin />
-                            </RoutePage>
-                          }
-                        />
-                        <Route
-                          path="/login"
-                          element={
-                            <RoutePage>
-                              <Login />
-                            </RoutePage>
-                          }
-                        />
-                        <Route
-                          path="/register"
-                          element={
-                            <RoutePage>
-                              <Register />
-                            </RoutePage>
-                          }
-                        />
-                        <Route
-                          path="/signup"
-                          element={<Navigate to="/register" replace />}
-                        />
-
-                        {/* ─────────────────────────────────────────────────────── */}
-
-                        {/* ─────────────────────────────────────────────────────── */}
-                        {/* ADMIN PANEL, completely separated from public site. */}
-                        {/* Protected by RequireAdmin. No public Layout wrapping. */}
-                        {/* ─────────────────────────────────────────────────────── */}
-                        <Route
-                          path="/admin"
-                          element={
-                            <RoutePage>
-                              <RequireAdmin>
-                                <ErrorBoundary boundaryName="admin">
-                                  <AdminLayout />
-                                </ErrorBoundary>
-                              </RequireAdmin>
-                            </RoutePage>
-                          }
-                        >
-                          {/* Dashboard */}
-                          <Route index element={<AdminOverview />} />
-
-                          {/* Worker safety: rule 4 travel approvals */}
-                          <Route
-                            path="travel-approvals"
-                            element={<AdminTravelApprovals />}
-                          />
-
-                          {/* AI Assistant */}
-                          <Route
-                            path="ai-assistant"
-                            element={<AdminAIAssistant />}
-                          />
-
-                          {/* Content */}
-                          <Route path="learn" element={<AdminLearn />} />
-                          <Route
-                            path="translations"
-                            element={<AdminTranslations />}
-                          />
-                          <Route
-                            path="learn/wall-finishing"
-                            element={<AdminWallFinishingLibrary />}
-                          />
-                          <Route
-                            path="ai-learning"
-                            element={<AdminAiLearningAssistant />}
-                          />
-                          <Route
-                            path="dictionary"
-                            element={<AdminConstructionDictionary />}
-                          />
-                          <Route path="legal" element={<AdminLegal />} />
-                          <Route
-                            path="contact"
-                            element={<AdminContactMessages />}
-                          />
-                          <Route
-                            path="partnership-inquiries"
-                            element={<AdminPartnershipInquiries />}
-                          />
-                          <Route
-                            path="marketplace-requests"
-                            element={<AdminMarketplaceRequests />}
-                          />
-                          <Route path="feedback" element={<AdminFeedback />} />
-                          <Route
-                            path="price-submissions"
-                            element={<AdminPriceSubmissions />}
-                          />
-
-                          {/* Color Library */}
-                          <Route path="colors" element={<AdminColors />} />
-
-                          {/* Media Library */}
-                          <Route path="media" element={<AdminMedia />} />
-
-                          {/* Calculators */}
-                          <Route
-                            path="estimation-config"
-                            element={<AdminEstimationConfig />}
-                          />
-                          <Route
-                            path="templates"
-                            element={<AdminTemplates />}
-                          />
-                          <Route
-                            path="estimation-products"
-                            element={<AdminEstimationProducts />}
-                          />
-                          <Route
-                            path="maintenance-profiles"
-                            element={<AdminMaintenanceProfiles />}
-                          />
-                          <Route
-                            path="macro-tracker"
-                            element={<AdminMacroTracker />}
-                          />
-                          <Route
-                            path="regional-cost-indices"
-                            element={<AdminRegionalCostIndices />}
-                          />
-                          <Route
-                            path="code-registry"
-                            element={<AdminCodeRegistry />}
-                          />
-                          <Route
-                            path="price-index"
-                            element={<AdminPriceIndex />}
-                          />
-                          <Route
-                            path="carbon-factors"
-                            element={<AdminCarbonFactors />}
-                          />
-                          <Route
-                            path="thermal-factors"
-                            element={<AdminThermalFactors />}
-                          />
-                          <Route
-                            path="reuse-factors"
-                            element={<AdminReuseFactors />}
-                          />
-                          <Route
-                            path="credit-profiles"
-                            element={<AdminCreditProfiles />}
-                          />
-                          <Route
-                            path="solar-panels"
-                            element={<AdminSolarPanels />}
-                          />
-                          <Route
-                            path="conversational-packs"
-                            element={<AdminConversationalPacks />}
-                          />
-                          <Route
-                            path="field-sync"
-                            element={<AdminFieldSync />}
-                          />
-                          <Route
-                            path="count-vision"
-                            element={<AdminCountVision />}
-                          />
-                          {/* The drafting board every visitor draws on: heights,
-                              opening size, autosave and the guided tour. */}
-                          <Route
-                            path="plan-studio"
-                            element={
-                              <RoutePage>
-                                <AdminPlanStudio />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Plan ingestion: drawing -> extraction -> verified preset */}
-                          <Route
-                            path="presets"
-                            element={<AdminPlanPresets />}
-                          />
-                          <Route
-                            path="presets/new"
-                            element={<AdminPlanPresetEditor />}
-                          />
-                          <Route
-                            path="presets/:id"
-                            element={<AdminPlanPresetEditor />}
-                          />
-                          <Route
-                            path="solar-prices"
-                            element={<AdminSolarPrices />}
-                          />
-                          <Route
-                            path="cash-flow-templates"
-                            element={<AdminCashFlowTemplates />}
-                          />
-                          <Route
-                            path="labour-rates"
-                            element={<AdminLabourRates />}
-                          />
-                          <Route
-                            path="margin-presets"
-                            element={<AdminMarginPresets />}
-                          />
-                          <Route path="defects" element={<AdminDefects />} />
-                          <Route
-                            path="estimation-materials"
-                            element={<AdminEstimationMaterials />}
-                          />
-                          <Route
-                            path="estimation-pricing"
-                            element={<AdminEstimationPricing />}
-                          />
-                          <Route
-                            path="estimation-estimates"
-                            element={<AdminEstimationEstimates />}
-                          />
-                          <Route
-                            path="estimation-audit"
-                            element={<AdminEstimationAudit />}
-                          />
-                          <Route
-                            path="learning-review"
-                            element={<AdminLearningReview />}
-                          />
-                          <Route
-                            path="intelligence-sources"
-                            element={<AdminIntelligenceSources />}
-                          />
-                          <Route
-                            path="intelligence-dashboard"
-                            element={<AdminIntelligenceDashboard />}
-                          />
-                          {/* Phase 7, FRELUX AI API key administration */}
-                          <Route path="api-keys" element={<AdminApiKeys />} />
-                          {/* ARCHIE extension, Owner Social Brand Center */}
-                          <Route
-                            path="social-brand-center"
-                            element={<AdminSocialBrandCenter />}
-                          />
-                          <Route
-                            path="estimation-production"
-                            element={
-                              <RoutePage>
-                                <AdminEstimationProduction />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="paint-engine-test"
-                            element={
-                              <RoutePage>
-                                <AdminPaintEngineTest />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="tyrolene-config"
-                            element={
-                              <RoutePage>
-                                <AdminTyroleneConfig />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Roof View imagery provider (Build-to-Roof Estimator) */}
-                          <Route
-                            path="roof-view"
-                            element={
-                              <RoutePage>
-                                <AdminRoofView />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="paint-types"
-                            element={<AdminPaintTypes />}
-                          />
-                          <Route
-                            path="screeding"
-                            element={<AdminScreedingMaterials />}
-                          />
-                          <Route
-                            path="pop-materials"
-                            element={<AdminPopMaterials />}
-                          />
-                          <Route
-                            path="tile-materials"
-                            element={<AdminTileMaterials />}
-                          />
-
-                          {/* Pricing */}
-                          <Route path="pricing" element={<AdminPricing />} />
-                          <Route
-                            path="subscription_pricing"
-                            element={<AdminSubscriptionPricing />}
-                          />
-                          <Route path="tax_rules" element={<AdminTaxRules />} />
-                          <Route
-                            path="web_vitals"
-                            element={<AdminWebVitals />}
-                          />
-                          <Route
-                            path="price-updater"
-                            element={<AdminPriceUpdater />}
-                          />
-                          <Route
-                            path="price-scan"
-                            element={<AdminPriceScan />}
-                          />
-                          <Route
-                            path="market-prices"
-                            element={<AdminMarketPrices />}
-                          />
-                          <Route
-                            path="labour-settings"
-                            element={<AdminLabourSettings />}
-                          />
-
-                          {/* AI */}
-                          <Route
-                            path="ai-monetization"
-                            element={<AdminAiMonetization />}
-                          />
-                          <Route
-                            path="ai-settings"
-                            element={<AdminAiSettings />}
-                          />
-                          <Route path="ads" element={<AdminAds />} />
-                          <Route path="network-hub" element={<NetworkHub />} />
-                          <Route
-                            path="ad-manager"
-                            element={
-                              <RoutePage>
-                                <AdManager />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="rewarded-access"
-                            element={<AdminRewardedAccess />}
-                          />
-                          <Route path="branding" element={<AdminBranding />} />
-                          <Route
-                            path="seasonal-decorations"
-                            element={<AdminSeasonalDecor />}
-                          />
-                          <Route
-                            path="header-images"
-                            element={<AdminHeaderImages />}
-                          />
-                          <Route
-                            path="pdf-branding"
-                            element={<AdminPdfBranding />}
-                          />
-
-                          {/* Users */}
-                          <Route path="users" element={<AdminUsers />} />
-                          <Route
-                            path="broadcasts"
-                            element={<AdminBroadcasts />}
-                          />
-                          <Route
-                            path="site-notifications"
-                            element={<AdminSiteNotifications />}
-                          />
-
-                          {/* Analytics */}
-                          <Route
-                            path="analytics"
-                            element={<AdminAnalytics />}
-                          />
-                          {/* Engines: what exists, what runs it, and a runner
-                            for the engines no page calls yet. */}
-                          <Route
-                            path="engine-studio"
-                            element={<AdminEngineStudio />}
-                          />
-                          <Route
-                            path="integrations"
-                            element={<AdminIntegrations />}
-                          />
-
-                          {/* Error Monitor */}
-                          <Route
-                            path="errors"
-                            element={
-                              <RoutePage>
-                                <AdminErrors />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="system-health"
-                            element={
-                              <RoutePage>
-                                <SystemHealth />
-                              </RoutePage>
-                            }
-                          />
-                          {/* Pro Connect */}
-                          <Route
-                            path="pro-connect"
-                            element={<AdminProConnect />}
-                          />
-                          <Route
-                            path="image-estimation"
-                            element={<AdminImageEstimation />}
-                          />
-                          <Route
-                            path="marketplace"
-                            element={<AdminMarketplace />}
-                          />
-                          <Route path="finance" element={<AdminFinance />} />
-                          <Route
-                            path="blockchain"
-                            element={<AdminBlockchain />}
-                          />
-                          <Route
-                            path="business-ledger"
-                            element={<AdminBusinessLedger />}
-                          />
-                          <Route
-                            path="client-statement"
-                            element={<AdminClientStatement />}
-                          />
-                          <Route
-                            path="expense-ledger"
-                            element={
-                              <RoutePage>
-                                <AdminExpenseLedger />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="supplier-ledger"
-                            element={
-                              <RoutePage>
-                                <AdminSupplierLedger />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="suppliers"
-                            element={
-                              <RoutePage>
-                                <AdminSuppliers />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="intelligence"
-                            element={
-                              <RoutePage>
-                                <PlatformAnalytics />
-                              </RoutePage>
-                            }
-                          />
-                          <Route path="markets" element={<AdminMarkets />} />
-                          <Route
-                            path="listed-markets"
-                            element={<AdminListedMarkets />}
-                          />
-                          <Route
-                            path="site-intelligence"
-                            element={<AdminSiteIntelligence />}
-                          />
-                          <Route
-                            path="market-intelligence"
-                            element={<AdminMarketIntelligence />}
-                          />
-                          <Route
-                            path="price-pipeline"
-                            element={<AdminPricePipeline />}
-                          />
-                          <Route
-                            path="coverage-rates"
-                            element={
-                              <RoutePage>
-                                <AdminCoverageRates />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="engine-config"
-                            element={
-                              <RoutePage>
-                                <AdminEngineConfig />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="seo-location"
-                            element={
-                              <RoutePage>
-                                <AdminSeoLocation />
-                              </RoutePage>
-                            }
-                          />
-                          <Route path="rewards" element={<AdminRewards />} />
-                          <Route
-                            path="credits-ads"
-                            element={<AdminCreditsAds />}
-                          />
-
-                          {/* Contractor Config */}
-                          <Route
-                            path="gallery-moderation"
-                            element={<AdminGallery />}
-                          />
-                          <Route
-                            path="case-studies"
-                            element={<AdminCaseStudies />}
-                          />
-                          <Route
-                            path="testimonials"
-                            element={<AdminTestimonials />}
-                          />
-                          <Route
-                            path="paint-comparison"
-                            element={<AdminPaintComparison />}
-                          />
-                          <Route
-                            path="material-prices"
-                            element={<AdminMaterialPrices />}
-                          />
-                          <Route
-                            path="surface-conditions"
-                            element={<AdminSurfaceConditions />}
-                          />
-                          <Route
-                            path="project-stages"
-                            element={<AdminProjectStages />}
-                          />
-                          <Route
-                            path="material-catalog"
-                            element={
-                              <RoutePage>
-                                <AdminMaterialCatalog />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="timeline-templates"
-                            element={
-                              <RoutePage>
-                                <AdminTimelineTemplates />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="quotation-settings"
-                            element={
-                              <RoutePage>
-                                <AdminQuotationSettings />
-                              </RoutePage>
-                            }
-                          />
-                          <Route
-                            path="boq-templates"
-                            element={
-                              <RoutePage>
-                                <AdminBoqTemplates />
-                              </RoutePage>
-                            }
-                          />
-
-                          {/* SEO */}
-                          <Route path="seo" element={<AdminSeo />} />
-                          <Route
-                            path="seo-performance"
-                            element={<SeoPerformance />}
-                          />
-
-                          {/* System */}
-                          <Route
-                            path="typography"
-                            element={<AdminTypography />}
-                          />
-                          <Route path="settings" element={<AdminSettings />} />
-                          <Route
-                            path="currency"
-                            element={<AdminCurrencySettings />}
-                          />
-
-                          {/* AI Developer Studio (nested) */}
-                          <Route path="studio" element={<StudioLayout />}>
-                            <Route index element={<StudioOverview />} />
-                            {/* Error analysis uses a dedicated component */}
                             <Route
-                              path="error_analysis"
+                              path="/mineral-stone-calculator"
                               element={
                                 <RoutePage>
-                                  <ErrorAnalysis />
+                                  <MineralStoneCalculator />
                                 </RoutePage>
                               }
                             />
-                            {/* All other tools, StudioDispatcher reads :toolSlug
+                            <Route
+                              path="/stucco-calculator"
+                              element={
+                                <RoutePage>
+                                  <StuccoCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/masonry-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="masonry" />
+                              }
+                            />
+                            <Route
+                              path="/plastering-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="plastering" />
+                              }
+                            />
+                            <Route
+                              path="/drywall-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="drywall" />
+                              }
+                            />
+                            <Route
+                              path="/paving-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="paving" />
+                              }
+                            />
+                            <Route
+                              path="/drainage-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="drainage" />
+                              }
+                            />
+                            <Route
+                              path="/septic-sizing-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="septic" />
+                              }
+                            />
+                            <Route
+                              path="/temporary-works-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="temporary-works" />
+                              }
+                            />
+                            <Route
+                              path="/insulation-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="insulation" />
+                              }
+                            />
+                            <Route
+                              path="/demolition-calculator"
+                              element={
+                                <StandaloneTakeoffPage initialEngine="demolition" />
+                              }
+                            />
+                            <Route
+                              path="/blueprint-takeoff"
+                              element={
+                                <RequireSession
+                                  signedOut={<BlueprintTakeoffIntro />}
+                                >
+                                  <BlueprintTakeoff />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/flooring"
+                              element={<FlooringEstimator />}
+                            />
+                            <Route
+                              path="/increte-flooring-calculator"
+                              element={<IncreteFlooringEstimator />}
+                            />
+                            <Route
+                              path="/reinforcement"
+                              element={<ReinforcementEstimator />}
+                            />
+                            <Route
+                              path="/foundation"
+                              element={<FoundationEstimator />}
+                            />
+                            <Route
+                              path="/doors-windows"
+                              element={<DoorsWindowsEstimator />}
+                            />
+                            <Route path="/faq" element={<Faq />} />
+                            <Route path="/faq/:slug" element={<FaqArticle />} />
+                            <Route
+                              path="/renovation-estimator"
+                              element={
+                                <RoutePage>
+                                  <RenovationEstimator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/parapet-fascia-calculator"
+                              element={
+                                <RoutePage>
+                                  <ParapetFasciaCalculator />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/retaining-wall-calculator"
+                              element={<RetainingWallEstimator />}
+                            />
+                            <Route
+                              path="/slab-prop-formwork-calculator"
+                              element={<SlabPropFormworkCalculator />}
+                            />
+                            <Route
+                              path="/external-scaffolding-calculator"
+                              element={<ExternalScaffoldingEstimator />}
+                            />
+                            <Route
+                              path="/rainwater-gutter-soffit-cost-estimator"
+                              element={<SoffitGutterEstimator />}
+                            />
+                            <Route
+                              path="/electrical-conduit-wiring-estimator"
+                              element={<ConduitWiringEstimator />}
+                            />
+                            <Route
+                              path="/water-tower-staging-estimator"
+                              element={<WaterTowerEstimator />}
+                            />
+                            <Route
+                              path="/borehole-water-system-estimator"
+                              element={<BoreholeWaterSystemEstimator />}
+                            />
+                            <Route
+                              path="/icf-wall-estimator"
+                              element={<IcfWallEstimator />}
+                            />
+                            <Route
+                              path="/icf-calculator"
+                              element={
+                                <Navigate to="/icf-wall-estimator" replace />
+                              }
+                            />
+                            <Route
+                              path="/eifs-wall-estimator"
+                              element={<EifsWallEstimator />}
+                            />
+                            <Route
+                              path="/plaster-render-calculator"
+                              element={<PlasterRenderCalculator />}
+                            />
+                            <Route
+                              path="/eifs-calculator"
+                              element={
+                                <Navigate to="/eifs-wall-estimator" replace />
+                              }
+                            />
+                            <Route
+                              path="/defs-calculator"
+                              element={<DefsCalculator />}
+                            />
+                            <Route
+                              path="/etics-calculator"
+                              element={
+                                <Navigate to="/eifs-wall-estimator" replace />
+                              }
+                            />
+                            <Route
+                              path="/borehole-estimator"
+                              element={
+                                <Navigate
+                                  to="/borehole-water-system-estimator"
+                                  replace
+                                />
+                              }
+                            />
+                            <Route
+                              path="/global-site-safety-estimator"
+                              element={<GlobalSiteSafetyEstimator />}
+                            />
+                            <Route
+                              path="/diaspora-budget-tracker"
+                              element={<DiasporaBudgetTracker />}
+                            />
+                            <Route
+                              path="/build-expense-tracker"
+                              element={<BuildExpenseTracker />}
+                            />
+                            <Route
+                              path="/diaspora-expense-tracker"
+                              element={
+                                <Navigate to="/build-expense-tracker" replace />
+                              }
+                            />
+                            <Route
+                              path="/structural-steel-i-beam-calculator"
+                              element={<SteelBeamEstimator />}
+                            />
+                            <Route
+                              path="/beam-analysis"
+                              element={<BeamAnalysis />}
+                            />
+                            <Route
+                              path="/section-properties"
+                              element={<SectionProperties />}
+                            />
+                            <Route
+                              path="/steel-weight"
+                              element={<SteelWeight />}
+                            />
+                            <Route
+                              path="/steel-framing-calculator"
+                              element={<SteelFramingCalculator />}
+                            />
+                            <Route
+                              path="/bolt-torque"
+                              element={<BoltTorque />}
+                            />
+                            <Route
+                              path="/cladding"
+                              element={<CladdingSheets />}
+                            />
+                            <Route
+                              path="/decking"
+                              element={<DeckingTakeoff />}
+                            />
+                            <Route
+                              path="/water-tank"
+                              element={<WaterTankSizing />}
+                            />
+                            <Route
+                              path="/steel-unit-converter"
+                              element={<SteelUnitConverter />}
+                            />
+                            <Route
+                              path="/rate-analysis"
+                              element={<RateAnalysis />}
+                            />
+                            <Route
+                              path="/us-framing-drywall"
+                              element={<UsFramingTakeoff />}
+                            />
+                            <Route
+                              path="/stormwater-soakaway"
+                              element={<StormwaterSoakaway />}
+                            />
+                            <Route
+                              path="/soil-bearing-pile-capacity"
+                              element={<SoilBearingPileCapacity />}
+                            />
+                            <Route
+                              path="/lift-traffic-calculator"
+                              element={<LiftTrafficCalculator />}
+                            />
+                            <Route
+                              path="/swimming-pool-calculator"
+                              element={<SwimmingPoolCalculator />}
+                            />
+                            <Route
+                              path="/air-conditioning-load-calculator"
+                              element={<AirConditioningLoad />}
+                            />
+                            <Route
+                              path="/suspended-slab-stair-takeoff"
+                              element={<SuspendedSlabStairCalculator />}
+                            />
+                            <Route
+                              path="/stair-calculator"
+                              element={<StairCalculator />}
+                            />
+                            <Route
+                              path="/roof-covering-calculator"
+                              element={<RoofCoveringCalculator />}
+                            />
+                            <Route
+                              path="/roof-geometry-editor"
+                              element={<RoofGeometryEditor3D />}
+                            />
+                            <Route
+                              path="/building-typology-comparison"
+                              element={<TypologyAssemblyComparison />}
+                            />
+                            <Route
+                              path="/excavation"
+                              element={<Excavation />}
+                            />
+                            <Route
+                              path="/site-clearance"
+                              element={<SiteClearance />}
+                            />
+                            <Route
+                              path="/scaffolding"
+                              element={<Scaffolding />}
+                            />
+                            <Route
+                              path="/mobilisation"
+                              element={<Mobilisation />}
+                            />
+                            <Route
+                              path="/preliminaries"
+                              element={<Preliminaries />}
+                            />
+                            <Route
+                              path="/generator"
+                              element={<GeneratorEstimator />}
+                            />
+                            <Route
+                              path="*"
+                              element={
+                                <RoutePage>
+                                  <NotFound />
+                                </RoutePage>
+                              }
+                            />
+                          </Route>
+
+                          {/* ─────────────────────────────────────────────────────── */}
+                          {/* AUTH PAGES, standalone, no public Layout or admin chrome */}
+                          {/* ─────────────────────────────────────────────────────── */}
+                          <Route
+                            path="/admin/login"
+                            element={
+                              <RoutePage>
+                                <AdminLogin />
+                              </RoutePage>
+                            }
+                          />
+                          <Route
+                            path="/login"
+                            element={
+                              <RoutePage>
+                                <Login />
+                              </RoutePage>
+                            }
+                          />
+                          <Route
+                            path="/register"
+                            element={
+                              <RoutePage>
+                                <Register />
+                              </RoutePage>
+                            }
+                          />
+                          <Route
+                            path="/signup"
+                            element={<Navigate to="/register" replace />}
+                          />
+
+                          {/* ─────────────────────────────────────────────────────── */}
+
+                          {/* ─────────────────────────────────────────────────────── */}
+                          {/* ADMIN PANEL, completely separated from public site. */}
+                          {/* Protected by RequireAdmin. No public Layout wrapping. */}
+                          {/* ─────────────────────────────────────────────────────── */}
+                          <Route
+                            path="/admin"
+                            element={
+                              <RoutePage>
+                                <RequireAdmin>
+                                  <ErrorBoundary boundaryName="admin">
+                                    <AdminLayout />
+                                  </ErrorBoundary>
+                                </RequireAdmin>
+                              </RoutePage>
+                            }
+                          >
+                            {/* Dashboard */}
+                            <Route index element={<AdminOverview />} />
+
+                            {/* Worker safety: rule 4 travel approvals */}
+                            <Route
+                              path="travel-approvals"
+                              element={<AdminTravelApprovals />}
+                            />
+
+                            {/* AI Assistant */}
+                            <Route
+                              path="ai-assistant"
+                              element={<AdminAIAssistant />}
+                            />
+
+                            {/* Content */}
+                            <Route path="learn" element={<AdminLearn />} />
+                            <Route
+                              path="translations"
+                              element={<AdminTranslations />}
+                            />
+                            <Route
+                              path="learn/wall-finishing"
+                              element={<AdminWallFinishingLibrary />}
+                            />
+                            <Route
+                              path="ai-learning"
+                              element={<AdminAiLearningAssistant />}
+                            />
+                            <Route
+                              path="dictionary"
+                              element={<AdminConstructionDictionary />}
+                            />
+                            <Route path="legal" element={<AdminLegal />} />
+                            <Route
+                              path="contact"
+                              element={<AdminContactMessages />}
+                            />
+                            <Route
+                              path="partnership-inquiries"
+                              element={<AdminPartnershipInquiries />}
+                            />
+                            <Route
+                              path="marketplace-requests"
+                              element={<AdminMarketplaceRequests />}
+                            />
+                            <Route
+                              path="feedback"
+                              element={<AdminFeedback />}
+                            />
+                            <Route
+                              path="price-submissions"
+                              element={<AdminPriceSubmissions />}
+                            />
+
+                            {/* Color Library */}
+                            <Route path="colors" element={<AdminColors />} />
+
+                            {/* Media Library */}
+                            <Route path="media" element={<AdminMedia />} />
+
+                            {/* Calculators */}
+                            <Route
+                              path="estimation-config"
+                              element={<AdminEstimationConfig />}
+                            />
+                            <Route
+                              path="templates"
+                              element={<AdminTemplates />}
+                            />
+                            <Route
+                              path="estimation-products"
+                              element={<AdminEstimationProducts />}
+                            />
+                            <Route
+                              path="maintenance-profiles"
+                              element={<AdminMaintenanceProfiles />}
+                            />
+                            <Route
+                              path="macro-tracker"
+                              element={<AdminMacroTracker />}
+                            />
+                            <Route
+                              path="regional-cost-indices"
+                              element={<AdminRegionalCostIndices />}
+                            />
+                            <Route
+                              path="code-registry"
+                              element={<AdminCodeRegistry />}
+                            />
+                            <Route
+                              path="price-index"
+                              element={<AdminPriceIndex />}
+                            />
+                            <Route
+                              path="carbon-factors"
+                              element={<AdminCarbonFactors />}
+                            />
+                            <Route
+                              path="thermal-factors"
+                              element={<AdminThermalFactors />}
+                            />
+                            <Route
+                              path="reuse-factors"
+                              element={<AdminReuseFactors />}
+                            />
+                            <Route
+                              path="credit-profiles"
+                              element={<AdminCreditProfiles />}
+                            />
+                            <Route
+                              path="solar-panels"
+                              element={<AdminSolarPanels />}
+                            />
+                            <Route
+                              path="conversational-packs"
+                              element={<AdminConversationalPacks />}
+                            />
+                            <Route
+                              path="field-sync"
+                              element={<AdminFieldSync />}
+                            />
+                            <Route
+                              path="count-vision"
+                              element={<AdminCountVision />}
+                            />
+                            {/* The drafting board every visitor draws on: heights,
+                              opening size, autosave and the guided tour. */}
+                            <Route
+                              path="plan-studio"
+                              element={
+                                <RoutePage>
+                                  <AdminPlanStudio />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Plan ingestion: drawing -> extraction -> verified preset */}
+                            <Route
+                              path="presets"
+                              element={<AdminPlanPresets />}
+                            />
+                            <Route
+                              path="presets/new"
+                              element={<AdminPlanPresetEditor />}
+                            />
+                            <Route
+                              path="presets/:id"
+                              element={<AdminPlanPresetEditor />}
+                            />
+                            <Route
+                              path="solar-prices"
+                              element={<AdminSolarPrices />}
+                            />
+                            <Route
+                              path="cash-flow-templates"
+                              element={<AdminCashFlowTemplates />}
+                            />
+                            <Route
+                              path="labour-rates"
+                              element={<AdminLabourRates />}
+                            />
+                            <Route
+                              path="margin-presets"
+                              element={<AdminMarginPresets />}
+                            />
+                            <Route path="defects" element={<AdminDefects />} />
+                            <Route
+                              path="estimation-materials"
+                              element={<AdminEstimationMaterials />}
+                            />
+                            <Route
+                              path="estimation-pricing"
+                              element={<AdminEstimationPricing />}
+                            />
+                            <Route
+                              path="estimation-estimates"
+                              element={<AdminEstimationEstimates />}
+                            />
+                            <Route
+                              path="estimation-audit"
+                              element={<AdminEstimationAudit />}
+                            />
+                            <Route
+                              path="learning-review"
+                              element={<AdminLearningReview />}
+                            />
+                            <Route
+                              path="intelligence-sources"
+                              element={<AdminIntelligenceSources />}
+                            />
+                            <Route
+                              path="intelligence-dashboard"
+                              element={<AdminIntelligenceDashboard />}
+                            />
+                            {/* Phase 7, FRELUX AI API key administration */}
+                            <Route path="api-keys" element={<AdminApiKeys />} />
+                            {/* ARCHIE extension, Owner Social Brand Center */}
+                            <Route
+                              path="social-brand-center"
+                              element={<AdminSocialBrandCenter />}
+                            />
+                            <Route
+                              path="estimation-production"
+                              element={
+                                <RoutePage>
+                                  <AdminEstimationProduction />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="paint-engine-test"
+                              element={
+                                <RoutePage>
+                                  <AdminPaintEngineTest />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="tyrolene-config"
+                              element={
+                                <RoutePage>
+                                  <AdminTyroleneConfig />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Roof View imagery provider (Build-to-Roof Estimator) */}
+                            <Route
+                              path="roof-view"
+                              element={
+                                <RoutePage>
+                                  <AdminRoofView />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="paint-types"
+                              element={<AdminPaintTypes />}
+                            />
+                            <Route
+                              path="screeding"
+                              element={<AdminScreedingMaterials />}
+                            />
+                            <Route
+                              path="pop-materials"
+                              element={<AdminPopMaterials />}
+                            />
+                            <Route
+                              path="tile-materials"
+                              element={<AdminTileMaterials />}
+                            />
+
+                            {/* Pricing */}
+                            <Route path="pricing" element={<AdminPricing />} />
+                            <Route
+                              path="subscription_pricing"
+                              element={<AdminSubscriptionPricing />}
+                            />
+                            <Route
+                              path="tax_rules"
+                              element={<AdminTaxRules />}
+                            />
+                            <Route
+                              path="web_vitals"
+                              element={<AdminWebVitals />}
+                            />
+                            <Route
+                              path="price-updater"
+                              element={<AdminPriceUpdater />}
+                            />
+                            <Route
+                              path="price-scan"
+                              element={<AdminPriceScan />}
+                            />
+                            <Route
+                              path="market-prices"
+                              element={<AdminMarketPrices />}
+                            />
+                            <Route
+                              path="labour-settings"
+                              element={<AdminLabourSettings />}
+                            />
+
+                            {/* AI */}
+                            <Route
+                              path="ai-monetization"
+                              element={<AdminAiMonetization />}
+                            />
+                            <Route
+                              path="ai-settings"
+                              element={<AdminAiSettings />}
+                            />
+                            <Route path="ads" element={<AdminAds />} />
+                            <Route
+                              path="network-hub"
+                              element={<NetworkHub />}
+                            />
+                            <Route
+                              path="ad-manager"
+                              element={
+                                <RoutePage>
+                                  <AdManager />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="rewarded-access"
+                              element={<AdminRewardedAccess />}
+                            />
+                            <Route
+                              path="branding"
+                              element={<AdminBranding />}
+                            />
+                            <Route
+                              path="seasonal-decorations"
+                              element={<AdminSeasonalDecor />}
+                            />
+                            <Route
+                              path="header-images"
+                              element={<AdminHeaderImages />}
+                            />
+                            <Route
+                              path="pdf-branding"
+                              element={<AdminPdfBranding />}
+                            />
+
+                            {/* Users */}
+                            <Route path="users" element={<AdminUsers />} />
+                            <Route
+                              path="broadcasts"
+                              element={<AdminBroadcasts />}
+                            />
+                            <Route
+                              path="site-notifications"
+                              element={<AdminSiteNotifications />}
+                            />
+
+                            {/* Analytics */}
+                            <Route
+                              path="analytics"
+                              element={<AdminAnalytics />}
+                            />
+                            {/* Engines: what exists, what runs it, and a runner
+                            for the engines no page calls yet. */}
+                            <Route
+                              path="engine-studio"
+                              element={<AdminEngineStudio />}
+                            />
+                            <Route
+                              path="integrations"
+                              element={<AdminIntegrations />}
+                            />
+
+                            {/* Error Monitor */}
+                            <Route
+                              path="errors"
+                              element={
+                                <RoutePage>
+                                  <AdminErrors />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="system-health"
+                              element={
+                                <RoutePage>
+                                  <SystemHealth />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Pro Connect */}
+                            <Route
+                              path="pro-connect"
+                              element={<AdminProConnect />}
+                            />
+                            <Route
+                              path="image-estimation"
+                              element={<AdminImageEstimation />}
+                            />
+                            <Route
+                              path="marketplace"
+                              element={<AdminMarketplace />}
+                            />
+                            <Route path="finance" element={<AdminFinance />} />
+                            <Route
+                              path="blockchain"
+                              element={<AdminBlockchain />}
+                            />
+                            <Route
+                              path="business-ledger"
+                              element={<AdminBusinessLedger />}
+                            />
+                            <Route
+                              path="client-statement"
+                              element={<AdminClientStatement />}
+                            />
+                            <Route
+                              path="expense-ledger"
+                              element={
+                                <RoutePage>
+                                  <AdminExpenseLedger />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="supplier-ledger"
+                              element={
+                                <RoutePage>
+                                  <AdminSupplierLedger />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="suppliers"
+                              element={
+                                <RoutePage>
+                                  <AdminSuppliers />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="intelligence"
+                              element={
+                                <RoutePage>
+                                  <PlatformAnalytics />
+                                </RoutePage>
+                              }
+                            />
+                            <Route path="markets" element={<AdminMarkets />} />
+                            <Route
+                              path="listed-markets"
+                              element={<AdminListedMarkets />}
+                            />
+                            <Route
+                              path="site-intelligence"
+                              element={<AdminSiteIntelligence />}
+                            />
+                            <Route
+                              path="market-intelligence"
+                              element={<AdminMarketIntelligence />}
+                            />
+                            <Route
+                              path="price-pipeline"
+                              element={<AdminPricePipeline />}
+                            />
+                            <Route
+                              path="coverage-rates"
+                              element={
+                                <RoutePage>
+                                  <AdminCoverageRates />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="engine-config"
+                              element={
+                                <RoutePage>
+                                  <AdminEngineConfig />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="seo-location"
+                              element={
+                                <RoutePage>
+                                  <AdminSeoLocation />
+                                </RoutePage>
+                              }
+                            />
+                            <Route path="rewards" element={<AdminRewards />} />
+                            <Route
+                              path="credits-ads"
+                              element={<AdminCreditsAds />}
+                            />
+
+                            {/* Contractor Config */}
+                            <Route
+                              path="gallery-moderation"
+                              element={<AdminGallery />}
+                            />
+                            <Route
+                              path="case-studies"
+                              element={<AdminCaseStudies />}
+                            />
+                            <Route
+                              path="testimonials"
+                              element={<AdminTestimonials />}
+                            />
+                            <Route
+                              path="paint-comparison"
+                              element={<AdminPaintComparison />}
+                            />
+                            <Route
+                              path="material-prices"
+                              element={<AdminMaterialPrices />}
+                            />
+                            <Route
+                              path="surface-conditions"
+                              element={<AdminSurfaceConditions />}
+                            />
+                            <Route
+                              path="project-stages"
+                              element={<AdminProjectStages />}
+                            />
+                            <Route
+                              path="material-catalog"
+                              element={
+                                <RoutePage>
+                                  <AdminMaterialCatalog />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="timeline-templates"
+                              element={
+                                <RoutePage>
+                                  <AdminTimelineTemplates />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="quotation-settings"
+                              element={
+                                <RoutePage>
+                                  <AdminQuotationSettings />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="boq-templates"
+                              element={
+                                <RoutePage>
+                                  <AdminBoqTemplates />
+                                </RoutePage>
+                              }
+                            />
+
+                            {/* SEO */}
+                            <Route path="seo" element={<AdminSeo />} />
+                            <Route
+                              path="seo-performance"
+                              element={<SeoPerformance />}
+                            />
+
+                            {/* System */}
+                            <Route
+                              path="typography"
+                              element={<AdminTypography />}
+                            />
+                            <Route
+                              path="settings"
+                              element={<AdminSettings />}
+                            />
+                            <Route
+                              path="currency"
+                              element={<AdminCurrencySettings />}
+                            />
+
+                            {/* AI Developer Studio (nested) */}
+                            <Route path="studio" element={<StudioLayout />}>
+                              <Route index element={<StudioOverview />} />
+                              {/* Error analysis uses a dedicated component */}
+                              <Route
+                                path="error_analysis"
+                                element={
+                                  <RoutePage>
+                                    <ErrorAnalysis />
+                                  </RoutePage>
+                                }
+                              />
+                              {/* All other tools, StudioDispatcher reads :toolSlug
                            and routes to StudioTool (chat/generation) or
                            StudioManagement (plugins/prompts/etc) */}
-                            <Route path=":toolSlug" element={<StudioTool />} />
+                              <Route
+                                path=":toolSlug"
+                                element={<StudioTool />}
+                              />
+                            </Route>
+                            <Route
+                              path="feature-gates"
+                              element={
+                                <RoutePage>
+                                  <AdminFeatureGates />
+                                </RoutePage>
+                              }
+                            />
+                          </Route>
+
+                          <Route element={<Layout />}>
+                            <Route
+                              path="/credits"
+                              element={
+                                <RoutePage>
+                                  <CreditsPage />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Project intelligence routes */}
+                            <Route path="/gallery" element={<Gallery />} />
+                            <Route
+                              path="/case-studies"
+                              element={<CaseStudies />}
+                            />
+                            <Route
+                              path="/learn/build-in-nigeria-from-abroad"
+                              element={<BuildInNigeriaFromAbroad />}
+                            />
+                            <Route
+                              path="/case-studies/:id"
+                              element={<CaseStudyDetail />}
+                            />
+                            <Route
+                              path="/properties"
+                              element={
+                                <RequireSession>
+                                  <PropertiesDashboard />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/gallery/new"
+                              element={
+                                <RequireSession>
+                                  <GalleryUpload />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/project-workspace"
+                              element={
+                                <RequireSession>
+                                  <ProjectWorkspace />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/project-workspace/:id"
+                              element={
+                                <RequireSession>
+                                  <ProjectDetail />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/project-workspace/:id/client-estimate/new"
+                              element={
+                                <RequireSession>
+                                  <ClientEstimateEditor />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/project-workspace/:id/client-estimate/:estimateId/edit"
+                              element={
+                                <RequireSession>
+                                  <ClientEstimateEditor />
+                                </RequireSession>
+                              }
+                            />
+                            <Route
+                              path="/workspace-settings"
+                              element={
+                                <RequireSession>
+                                  <WorkspaceSettings />
+                                </RequireSession>
+                              }
+                            />
                           </Route>
                           <Route
-                            path="feature-gates"
-                            element={
-                              <RoutePage>
-                                <AdminFeatureGates />
-                              </RoutePage>
-                            }
+                            path="/invite/:token"
+                            element={<AcceptInvitation />}
                           />
-                        </Route>
 
-                        <Route element={<Layout />}>
                           <Route
-                            path="/credits"
-                            element={
-                              <RoutePage>
-                                <CreditsPage />
-                              </RoutePage>
-                            }
+                            path="/estimate/:token"
+                            element={<ClientEstimateView />}
                           />
-                          {/* Project intelligence routes */}
-                          <Route path="/gallery" element={<Gallery />} />
-                          <Route
-                            path="/case-studies"
-                            element={<CaseStudies />}
-                          />
-                          <Route
-                            path="/learn/build-in-nigeria-from-abroad"
-                            element={<BuildInNigeriaFromAbroad />}
-                          />
-                          <Route
-                            path="/case-studies/:id"
-                            element={<CaseStudyDetail />}
-                          />
-                          <Route
-                            path="/properties"
-                            element={
-                              <RequireSession>
-                                <PropertiesDashboard />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/gallery/new"
-                            element={
-                              <RequireSession>
-                                <GalleryUpload />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/project-workspace"
-                            element={
-                              <RequireSession>
-                                <ProjectWorkspace />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/project-workspace/:id"
-                            element={
-                              <RequireSession>
-                                <ProjectDetail />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/project-workspace/:id/client-estimate/new"
-                            element={
-                              <RequireSession>
-                                <ClientEstimateEditor />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/project-workspace/:id/client-estimate/:estimateId/edit"
-                            element={
-                              <RequireSession>
-                                <ClientEstimateEditor />
-                              </RequireSession>
-                            }
-                          />
-                          <Route
-                            path="/workspace-settings"
-                            element={
-                              <RequireSession>
-                                <WorkspaceSettings />
-                              </RequireSession>
-                            }
-                          />
-                        </Route>
-                        <Route
-                          path="/invite/:token"
-                          element={<AcceptInvitation />}
-                        />
-
-                        <Route
-                          path="/estimate/:token"
-                          element={<ClientEstimateView />}
-                        />
-                        {/* Fallback for unmatched admin routes */}
-                        <Route path="/admin/*" element={<NotFound />} />
-                      </LocaleAwareRoutes>
+                          {/* Fallback for unmatched admin routes */}
+                          <Route path="/admin/*" element={<NotFound />} />
+                        </LocaleAwareRoutes>
                       </Suspense>
                     </BrowserRouter>
                   </WorkspaceProvider>

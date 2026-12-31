@@ -770,6 +770,29 @@ export const ALL_FAQ_ARTICLES: Record<string, FaqArticle> = {
       "A delay, a currency move or a repriced milestone after the projection will change the answer.",
     ],
   },
+  "track-my-build": {
+    summary:
+      "Records what you pay on site against your budget, stage by stage, and warns you before the money runs out.",
+    description:
+      "Most builds that stall do so because money ran ahead of the work, or ran out before the roof. Track My Build sets a budget for each stage from your Frelux estimate, an agreed quote or your own figures, records every payment against its stage with a receipt, and compares what has been paid with how much of the work is actually done. It forecasts the final cost, works out the money still to find and how many months your funds will last.",
+    functions: [
+      "Starts the budget from your Frelux estimate, a quote checked in Quote Check, or figures you type in, with a contingency held back.",
+      "Records each payment with its date, stage, type, who was paid, how and a receipt photo or PDF.",
+      "Flags a stage as paid ahead of the work when more than a tenth of its budget has been paid beyond the work done.",
+      "Forecasts each stage's final cost from its spending and progress, and the build's from the stages and the contingency.",
+      "Works out the money still to find against the funds you recorded and how many months they last at your recent pace.",
+    ],
+    advantages: [
+      "Payments are judged against the work done, not only against the budget, so overpaying a contractor shows up before the stage is over.",
+      "Every warning states the figures it came from, so it can be checked and acted on.",
+      "Signed in, builds and receipts are private to your account; signed out, they stay on your device. Spending downloads as a spreadsheet.",
+    ],
+    limits: [
+      "The progress of each stage is what you set, so the paid-ahead check is only as good as your record of the work.",
+      "The forecast follows the pace so far and cannot know about price rises, delays or changes still to come.",
+      "It keeps your records; it does not hold money, pay contractors or verify their work.",
+    ],
+  },
   "quote-check": {
     summary:
       "Compares each quoted line with the market rate for the same item and shows where the gaps are.",
@@ -779,7 +802,11 @@ export const ALL_FAQ_ARTICLES: Record<string, FaqArticle> = {
       "Compares the quoted rate for each line with the price book rate for the same item.",
       "Reports a line as fair when the rate sits within 10 percent either side of the reference rate.",
       "Names the lines above the band and the lines below it, with the rate difference and the money difference printed.",
-      "Refuses to compare lines whose units do not match the reference unit exactly once case and spacing are removed.",
+      "Reads a quote uploaded as a PDF, photo, spreadsheet or WhatsApp message in your own browser, or typed in line by line.",
+      "Checks the quote's own sums, double charges, vague lump sums, contingency and upfront payment terms.",
+      "Compares each stage with the same stage of your Frelux estimate when you bring one from the Build-to-Roof estimator or Plan Studio.",
+      "Gives a question to ask the contractor for every finding, ready to send on WhatsApp or download.",
+      "Refuses to compare lines in a different unit from the reference; only spellings of the same unit are matched, never converted.",
       "Lists lines with no reference price separately, because a market rate cannot be invented for an item the price book does not hold.",
     ],
     advantages: [

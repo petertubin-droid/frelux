@@ -128,7 +128,9 @@ describe("reading a quote file", () => {
         }),
       }),
     );
-    expect(read.unread.at(-1)).toMatch(/Pages 7 to 9 were not read/);
+    expect(read.unread[read.unread.length - 1]).toMatch(
+      /Pages 7 to 9 were not read/,
+    );
   });
 
   it("reads a photo of a quote", async () => {

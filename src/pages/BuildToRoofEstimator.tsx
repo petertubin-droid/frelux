@@ -87,6 +87,8 @@ import { RatesPhase } from "@/components/build-to-roof/RatesPhase";
 import { AssembliesPhase } from "@/components/build-to-roof/AssembliesPhase";
 import { EnvelopePhase } from "@/components/build-to-roof/EnvelopePhase";
 import EstimateResult from "@/components/build-to-roof/EstimateResult";
+import AuditTrackNextSteps from "@/components/audit-track/AuditTrackNextSteps";
+import { baselineFromResult } from "@/lib/quote-audit/estimate-baseline";
 
 const PHASES = [
   {
@@ -742,7 +744,10 @@ export default function BuildToRoofEstimator({
     <K extends keyof BuildToRoofInput>(key: K, value: BuildToRoofInput[K]) => {
       if (key === "prices" || key === "labour") {
         const group = key as "prices" | "labour";
-        const prevGroup = inputRef.current[group] as unknown as Record<string, unknown>;
+        const prevGroup = inputRef.current[group] as unknown as Record<
+          string,
+          unknown
+        >;
         const nextGroup = value as unknown as Record<string, unknown>;
         const typed = typedRatesRef.current[group];
         for (const k of Object.keys(nextGroup)) {
@@ -750,7 +755,8 @@ export default function BuildToRoofEstimator({
           const before = prevGroup[k];
           if (typeof next !== "number" || next === before) continue;
           typed[k] = {
-            before: typed[k]?.before ?? (typeof before === "number" ? before : 0),
+            before:
+              typed[k]?.before ?? (typeof before === "number" ? before : 0),
             typed: next,
           };
         }
@@ -1204,15 +1210,29 @@ export default function BuildToRoofEstimator({
 
             {/* Phase content */}
             {result && phase === 4 ? (
-              <EstimateResult
-                result={result}
-                embedded={embedded}
-                missingLocalPrices={missingLocalPrices}
-                onBack={() => {
-                  setResult(null);
-                  setPhase(3);
-                }}
-              />
+              <>
+                <EstimateResult
+                  result={result}
+                  embedded={embedded}
+                  missingLocalPrices={missingLocalPrices}
+                  onBack={() => {
+                    setResult(null);
+                    setPhase(3);
+                  }}
+                />
+                {!embedded && (
+                  <AuditTrackNextSteps
+                    className="mt-6"
+                    getBaseline={() =>
+                      baselineFromResult(result, {
+                        source: "build-to-roof",
+                        marketCode,
+                        currencyCode: market.currencyCode,
+                      })
+                    }
+                  />
+                )}
+              </>
             ) : (
               <>
                 <div

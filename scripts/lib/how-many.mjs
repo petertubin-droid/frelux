@@ -319,6 +319,10 @@ export const HOW_MANY = {
     q: "How much of this quote is above market?",
     a: "Each line is compared with the price book for your market: the result lists the lines that sit above market, by how much, and the lines that cannot be judged for lack of a reference price.",
   },
+  "/track-my-build": {
+    q: "How much money will I need to finish my build?",
+    a: "Each payment is recorded against its stage and each stage's progress is set as the work is done: the expected final cost, the money still to find and how many months your funds will last follow from what has been spent for the work finished so far.",
+  },
   "/unit-converter": {
     q: "How many feet, tonnes or bags is this measurement?",
     a: "Enter the number and the unit it arrived in to get the same measurement in the unit you need, with the exact ratio and any depth, density or bag weight the answer depends on.",

@@ -293,6 +293,8 @@ import {
 import { SPACE_TYPE_LABELS } from "@/lib/measurement/types";
 import { useAuthSafe } from "@/lib/auth";
 import { useMarket } from "@/lib/international/market-context";
+import AuditTrackNextSteps from "@/components/audit-track/AuditTrackNextSteps";
+import { baselineFromPlanCost } from "@/lib/quote-audit/estimate-baseline";
 import FeatureGate from "@/components/entitlements/FeatureGate";
 import FeedbackInlineNote from "@/components/FeedbackInlineNote";
 import {
@@ -4606,6 +4608,20 @@ export default function PlanStudio() {
                     marketCode={marketCode}
                   />
                 </HeldWhileDragging>
+
+                {cost?.priced && (cost.grandTotal ?? 0) > 0 && (
+                  <AuditTrackNextSteps
+                    getBaseline={() =>
+                      cost
+                        ? baselineFromPlanCost(cost, {
+                            marketCode,
+                            currencyCode: market?.currencyCode ?? "NGN",
+                            projectName: document.name,
+                          })
+                        : null
+                    }
+                  />
+                )}
 
                 {engineTotals && (
                   <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">

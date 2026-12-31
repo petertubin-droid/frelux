@@ -229,6 +229,7 @@ export const BUILD_STAGES: BuildStage[] = [
       { slug: "rate-analysis", purpose: "est" },
       { slug: "boq", purpose: "doc" },
       { slug: "quote-check", purpose: "doc" },
+      { slug: "track-my-build", purpose: "mgmt" },
       { slug: "cash-flow", purpose: "mgmt" },
       { slug: "timeline", purpose: "mgmt" },
       { slug: "sequence", purpose: "mgmt" },

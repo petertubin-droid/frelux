@@ -126,6 +126,7 @@ export const TOOL_ROUTES: ReadonlySet<string> = new Set([
   "/temporary-works-calculator",
   "/tile-calculator",
   "/timber-frame",
+  "/track-my-build",
   "/tv-console-calculator",
   "/unit-converter",
   "/us-framing-drywall",
@@ -455,6 +456,11 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
+        to: "/stair-calculator",
+        label: "Staircase Calculator",
+        benefit: "",
+      },
+      {
         to: "/doors-windows",
         label: "Doors & Windows",
         benefit: "",
@@ -566,13 +572,13 @@ export const NAV_TOOL_GROUPS: readonly NavToolGroup[] = [
         benefit: "",
       },
       {
-        to: "/construction-sequence",
-        label: "Construction Sequence",
+        to: "/track-my-build",
+        label: "Track My Build",
         benefit: "",
       },
       {
-        to: "/stair-calculator",
-        label: "Staircase Calculator",
+        to: "/construction-sequence",
+        label: "Construction Sequence",
         benefit: "",
       },
     ],
