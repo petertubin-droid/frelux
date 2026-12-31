@@ -50,6 +50,7 @@ const pay = (t: BuildTracker, id: string): BuildTracker => ({
       amount: 1000,
       kind: "material",
       paidTo: "Musa",
+      receipt: null,
       method: "cash",
     },
   ],

@@ -264,11 +264,12 @@ describe("never overwriting a newer copy of the ledger", () => {
       {
         id,
         date: "2026-03-01",
-        stage: "foundation",
+        stage: "foundation" as const,
         description: id,
         amount,
         kind: "material" as const,
         paidTo: "Musa",
+        receipt: null,
         method: "transfer" as const,
       },
     ],
