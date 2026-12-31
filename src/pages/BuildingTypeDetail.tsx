@@ -4,6 +4,7 @@
  * a search engine and an AI agent can read the same thing a contractor reads.
  */
 
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { RESIDENTIAL_QUANTITY_GUIDES } from "@/config/building-type-guides";
 import { Link, useParams } from "react-router-dom";
 import PageHeader from "@/components/ui/PageHeader";
@@ -342,6 +343,14 @@ export default function BuildingTypeDetail() {
               ))}
             </ul>
           </section>
+        )}
+
+        {type.residential && (
+          <TrackMyBuildLink
+            className="mt-10"
+            path={`/building-types/${type.key}`}
+            buildingTypeLabel={type.label}
+          />
         )}
 
         <PlanGallery plans={plans} typeKey={type.key} />

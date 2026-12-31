@@ -1,4 +1,5 @@
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import { QuoteShareButton } from "@/components/calculators/QuoteShareButton";
 import { methodologyText } from "@/lib/calculatorMethodology";
@@ -1523,6 +1524,7 @@ export default function BoqGenerator() {
           />
           <CalculatorResetButton onReset={resetInputs} />
           <HowCalculatedSection methodologyText={methodologyText("boq")} />
+          <TrackMyBuildLink path="/boq-generator" />
         </div>
         {printPaywall && (
           <PrintPaywallModal

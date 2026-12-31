@@ -117,6 +117,7 @@ import {
   normalizePath,
 } from "./lib/route-aliases.mjs";
 import { howManyHtml, howManyFaq } from "./lib/how-many.mjs";
+import { trackMyBuildHtml } from "./lib/track-my-build-links.mjs";
 
 const distDir = "dist";
 
@@ -7729,7 +7730,16 @@ for (const route of routes) {
       : baseContent.includes("</main>")
         ? baseContent.replace("</main>", `${howManyBlock}</main>`)
         : `${baseContent}${howManyBlock}`;
-  const pageContent = withHeading(route, withAnswer);
+  // Pages where a visitor has just priced a build point on to Track My Build,
+  // with the same sentence the live page shows.
+  const trackBlock = trackMyBuildHtml(route.path);
+  const withTrack =
+    !trackBlock || !withAnswer
+      ? withAnswer
+      : withAnswer.includes("</main>")
+        ? withAnswer.replace("</main>", `${trackBlock}</main>`)
+        : `${withAnswer}${trackBlock}`;
+  const pageContent = withHeading(route, withTrack);
   if (pageContent) {
     html = html.replace(
       /(<div id="root">)[\s\S]*(\n\s*<\/div>\s*<\/body>)/,

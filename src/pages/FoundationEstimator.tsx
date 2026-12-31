@@ -11,6 +11,7 @@
  * This is ESTIMATION and does NOT design foundations.
  */
 
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { currencySymbolOrCode } from "@/lib/international/currency-format";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
@@ -903,6 +904,10 @@ export default function FoundationEstimator() {
             </li>
           </ul>
         </section>
+        <TrackMyBuildLink
+          className="mt-8"
+          path="/foundation"
+        />
       </Container>
     </ToolShell>
   );

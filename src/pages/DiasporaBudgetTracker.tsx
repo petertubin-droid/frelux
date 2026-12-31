@@ -5,6 +5,7 @@
  * time-weighted compounding inflation buffer, and on-site material deviations.
  */
 
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { useState, useMemo } from "react";
 import Container from "@/components/ui/Container";
 import { Button } from "@/components/ui/shadcn/button";
@@ -776,6 +777,10 @@ export default function DiasporaBudgetTracker() {
               </div>
             </>
           )}
+          <TrackMyBuildLink
+            className="mt-8"
+            path="/diaspora-budget-tracker"
+          />
         </Container>
       </div>
       {/* One in-content ad after the tool (hidden for paid subscribers). */}

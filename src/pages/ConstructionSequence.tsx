@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { useMarket } from "@/lib/international/market-context";
 import {
   generateSequencePlan,
@@ -395,6 +396,9 @@ export default function ConstructionSequence() {
           </div>
         </div>
       </SubscriptionGate>
+      <div className="mx-auto mt-8 w-full max-w-5xl px-4 sm:px-6">
+        <TrackMyBuildLink path="/construction-sequence" />
+      </div>
       {/* One in-content ad after the tool (hidden for paid subscribers). */}
       <AdSlot
         slotKey="calculator_native"

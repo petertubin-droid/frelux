@@ -10,6 +10,7 @@
  *   This page renders; it never computes payments itself.
  */
 
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { useEffect, useState } from "react";
 import MissingFieldsNotice from "@/components/ui/MissingFieldsNotice";
 import { useCalculatorFeedback } from "@/hooks/useCalculatorFeedback";
@@ -293,6 +294,10 @@ export default function CashFlowTimeline() {
             />
           </div>
         )}
+        <TrackMyBuildLink
+          className="mt-8"
+          path="/cash-flow-timeline"
+        />
         <AdSlot slotKey="calculator_mid" className="mt-8" />
         <AdSlot slotKey="calculator_native" className="mt-8" />
       </Container>

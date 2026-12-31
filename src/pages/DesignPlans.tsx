@@ -8,6 +8,7 @@
  * the plan already loaded.
  */
 
+import TrackMyBuildLink from "@/components/build-tracker/TrackMyBuildLink";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BedDouble, DoorOpen, Ruler } from "lucide-react";
@@ -171,6 +172,10 @@ export default function DesignPlans() {
             </div>
           </section>
         ))}
+        <TrackMyBuildLink
+          className="mt-10"
+          path="/design-plans"
+        />
       </Container>
     </div>
   );

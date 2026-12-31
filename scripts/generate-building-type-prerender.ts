@@ -6,6 +6,7 @@
  * Run: npm run buildings:prerender
  */
 
+import { trackMyBuildHtml } from "./lib/track-my-build-links.mjs";
 import { RESIDENTIAL_QUANTITY_GUIDES } from "@/config/building-type-guides";
 import { mkdirSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
@@ -180,6 +181,9 @@ function typeContent(type: (typeof BUILDING_TYPE_CATALOGUE)[number]): string {
       : "") +
     `<h2>${type.label} questions</h2>` +
     faqs.map((faq) => `<h3>${faq.q}</h3><p>${faq.a}</p>`).join("") +
+    (type.residential
+      ? trackMyBuildHtml(`/building-types/${type.key}`, type.label)
+      : "") +
     `<p><a href="/building-types">All building types</a></p>`
   );
 }
