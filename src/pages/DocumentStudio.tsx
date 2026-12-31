@@ -1277,13 +1277,22 @@ export default function DocumentStudio() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={save} disabled={busy || !user || !canSave}>
-                <Save className="mr-2 h-4 w-4" />
+              <Button
+                onClick={save}
+                disabled={busy || !user || !canSave}
+                aria-busy={busy}
+              >
+                {/* The label stays while busy so the button never loses its
+                    name; only the icon turns into a spinner. */}
                 {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2
+                    className="mr-2 h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
                 ) : (
-                  "Save template"
+                  <Save className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
+                Save template
               </Button>
               <Button
                 variant="outline"

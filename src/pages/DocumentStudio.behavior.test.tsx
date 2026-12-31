@@ -152,10 +152,42 @@ describe("DocumentStudio page behavior", () => {
     });
     expect(screen.queryByTestId("sub-gate")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Save template/i }));
+    // Saving waits until the export has finished and the button is free.
+    const saveButton = screen.getByRole("button", { name: /Save template/i });
+    await waitFor(() => expect(saveButton).toBeEnabled());
+    fireEvent.click(saveButton);
     await waitFor(() => {
       expect(mockSaveStudioTemplate).toHaveBeenCalled();
     });
+  });
+
+  it("keeps the Save button named while an export is running", async () => {
+    mockUseAuth.mockReturnValue({
+      user: { id: "admin-1", email: "admin@frelux.test" },
+      isAdmin: true,
+      loading: false,
+    });
+    mockUseSubscription.mockReturnValue({ isActive: false, plan: "free" });
+    let finishExport!: () => void;
+    mockGenerateStudioPdf.mockImplementation(
+      () => new Promise<void>((resolve) => (finishExport = resolve)),
+    );
+
+    await renderStudio();
+    await waitFor(() => {
+      expect(screen.getByText("Client Quote Template")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Export PDF/i }));
+    await waitFor(() => expect(mockGenerateStudioPdf).toHaveBeenCalled());
+
+    // Mid-export: still findable by name, busy, and not clickable.
+    const saveButton = screen.getByRole("button", { name: /Save template/i });
+    expect(saveButton).toBeDisabled();
+    expect(saveButton).toHaveAttribute("aria-busy", "true");
+
+    finishExport();
+    await waitFor(() => expect(saveButton).toBeEnabled());
+    expect(saveButton).toHaveAttribute("aria-busy", "false");
   });
 
   it("archives a saved template and removes it from the list", async () => {
