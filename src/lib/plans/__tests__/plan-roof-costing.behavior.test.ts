@@ -161,6 +161,35 @@ describe("the estimate prices the generated roof", () => {
     expect(qty(stage, "Concrete roof deck")).toBeCloseTo(60 * 0.15, 2);
   });
 
+  it("a flat roof over the upstairs and a lean-to over the veranda are both priced", () => {
+    const rooms: PresetRoom[] = [
+      room("down", 0, 0, 10, 6),
+      room("up", 0, 0, 10, 6, 1),
+      { ...room("veranda", 0, 6, 10, 3), spaceType: "veranda" },
+    ];
+    const document = doc(rooms, {
+      style: "flat",
+      pitchDeg: 25,
+      overhangMm: 750,
+      material: "longspan-045",
+    });
+    const input = planEngineInput(document, "NG");
+    const measured = input.roof_measured!;
+    const main = buildParametricRoof(rooms, roofSettingsOf(document.roof));
+    expect(measured.deck_area_m2).toBeCloseTo(main.slopedAreaM2, 2);
+    const stage = roofingStage(input);
+    // The deck under the flat roof only, not the veranda.
+    expect(qty(stage, "Concrete roof deck")).toBeCloseTo(
+      main.slopedAreaM2 * 0.15,
+      2,
+    );
+    // The veranda's sheets and its gutter.
+    expect(mat(stage, measured.covering_label)?.final_quantity).toBeGreaterThan(
+      0,
+    );
+    expect(qty(stage, "Gutter length")).toBeGreaterThan(0);
+  });
+
   it("the timber on the bill is the take-off's members", () => {
     const document = doc(box(), {
       style: "hip",

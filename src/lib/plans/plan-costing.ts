@@ -201,6 +201,7 @@ export function measuredRoofOf(
   }, 0);
   const longspan = option.key.startsWith("longspan");
   const rate = options.roofCoveringRate;
+  const mainIsDeck = settings.style === "flat" || covering?.unit === "m3";
   // Each member in its indicative section; where a porch's lean-to needs a
   // bigger one than the main roof, the bigger one, so no member is priced
   // lighter than the heaviest of its kind.
@@ -220,19 +221,23 @@ export function measuredRoofOf(
     plan_area_m2: round3(total((item) => item.planAreaM2)),
     // A porch is open, so its lean-to has no insulated ceiling.
     ceiling_area_m2: round3(roof.wallAreaM2),
-    ridge_m: round3(roof.ridgeLengthM),
-    hip_m: round3(roof.hipLengthM),
-    valley_m: round3(roof.valleyLengthM),
+    ridge_m: round3(total((item) => item.ridgeLengthM)),
+    hip_m: round3(total((item) => item.hipLengthM)),
+    valley_m: round3(total((item) => item.valleyLengthM)),
     gutter_m: round3(total((item) => item.gutterRunM)),
     verge_m: round3(total((item) => item.vergeLengthM)),
     top_edge_m: round3(total((item) => item.topEdgeM)),
     wall_above_eaves_m2: round3(wallAbove),
     covering_pieces: coveringPieces,
     covering_label: covering?.label ?? option.label,
-    covering_coverage_m2:
-      settings.style === "flat" || covering?.unit === "m3"
-        ? null
-        : option.coverageM2,
+    // A flat or concrete main roof is a deck; a lean-to beside it is sheeted
+    // or tiled in the chosen covering, so the two are measured apart.
+    ...(mainIsDeck && coveringPieces > 0 && option.coverageM2 !== null
+      ? {
+          covering_coverage_m2: option.coverageM2,
+          deck_area_m2: round3(roof.slopedAreaM2),
+        }
+      : { covering_coverage_m2: mainIsDeck ? null : option.coverageM2 }),
     covering_priced: longspan,
     ...(!longspan && typeof rate === "number" && rate > 0
       ? { covering_unit_price: rate, covering_priced: true }
@@ -678,7 +683,10 @@ export function planCostDetailed(
     document.rooms.length === 0 &&
     (document.partitions?.length ?? 0) > 0 &&
     measures.internalWallM > 0;
-  if (!standaloneOnly && (document.rooms.length === 0 || !(measures.floorAreaM2 > 0))) {
+  if (
+    !standaloneOnly &&
+    (document.rooms.length === 0 || !(measures.floorAreaM2 > 0))
+  ) {
     return { cost: null, error: null };
   }
 
@@ -692,7 +700,10 @@ export function planCostDetailed(
       // tall even if placed on an upper floor tab.
       const shellLength = Math.max(1, measures.widthM);
       const shellWidth = Math.max(1, measures.depthM);
-      const singleStoreyVoid = partitionVoidAreaM2(document, input.floor_to_floor_height);
+      const singleStoreyVoid = partitionVoidAreaM2(
+        document,
+        input.floor_to_floor_height,
+      );
       const withWallsInput: BuildToRoofInput = {
         ...input,
         number_of_floors: 1,
@@ -709,8 +720,14 @@ export function planCostDetailed(
       };
       const withWalls = calculateBuildToRoof(withWallsInput);
       const withoutWalls = calculateBuildToRoof(withoutWallsInput);
-      const adjustment = thicknessAdjustment(document, marketCode, withWallsInput);
-      const openingsAreaM2 = round3(withWalls.openings_schedule?.totalAreaM2 ?? 0);
+      const adjustment = thicknessAdjustment(
+        document,
+        marketCode,
+        withWallsInput,
+      );
+      const openingsAreaM2 = round3(
+        withWalls.openings_schedule?.totalAreaM2 ?? 0,
+      );
       const plain = plainOpeningDeduction(document);
       const withLines = blockLinesFrom(withWalls.shopping_list ?? []);
       const baseMap = new Map(
@@ -722,20 +739,32 @@ export function planCostDetailed(
       const blockLines = withLines
         .map((line) => ({
           label: line.label,
-          quantity: Math.max(0, round3(line.quantity - (baseMap.get(line.label) ?? 0))),
+          quantity: Math.max(
+            0,
+            round3(line.quantity - (baseMap.get(line.label) ?? 0)),
+          ),
         }))
         .filter((line) => line.quantity > 0);
       const blocks = blockLines.length
-        ? Math.round(blockLines.reduce((total, line) => total + line.quantity, 0))
+        ? Math.round(
+            blockLines.reduce((total, line) => total + line.quantity, 0),
+          )
         : null;
       const baseStageMap = new Map(
-        (withoutWalls.stages ?? []).map((stage) => [stage.stage, stage.stage_total]),
+        (withoutWalls.stages ?? []).map((stage) => [
+          stage.stage,
+          stage.stage_total,
+        ]),
       );
-      const stageBreakdown: PlanCost["stageBreakdown"] = (withWalls.stages ?? [])
+      const stageBreakdown: PlanCost["stageBreakdown"] = (
+        withWalls.stages ?? []
+      )
         .map((stage) => ({
           stage: stage.stage,
           label: stage.stage_label,
-          total: round3(stage.stage_total - (baseStageMap.get(stage.stage) ?? 0)),
+          total: round3(
+            stage.stage_total - (baseStageMap.get(stage.stage) ?? 0),
+          ),
         }))
         .filter((stage) => Math.abs(stage.total) >= 0.01);
       if (priced) {
@@ -778,39 +807,41 @@ export function planCostDetailed(
         cost: {
           priced,
           grandTotal: priced
-          ? Math.max(
-              0,
-              withWalls.grand_total - withoutWalls.grand_total + adjustment.grandTotal,
-            )
-          : null,
-        materialsTotal: priced
-          ? Math.max(
-              0,
-              withWalls.materials_total -
-                withoutWalls.materials_total +
-                adjustment.materialsTotal,
-            )
-          : null,
-        labourTotal: priced
-          ? Math.max(
-              0,
-              withWalls.labour_total -
-                withoutWalls.labour_total +
-                adjustment.labourTotal,
-            )
-          : null,
-        bayWorks: null,
-        blocks,
-        blockLines,
-        floorAreaM2: 0,
-        grossWallAreaM2: measures.grossWallAreaM2,
-        openingsAreaM2,
-        plainOpeningAreaM2: plain.areaM2,
-        netWallAreaM2: Math.max(
-          0,
-          round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
-        ),
-        storeys: floorCount(document),
+            ? Math.max(
+                0,
+                withWalls.grand_total -
+                  withoutWalls.grand_total +
+                  adjustment.grandTotal,
+              )
+            : null,
+          materialsTotal: priced
+            ? Math.max(
+                0,
+                withWalls.materials_total -
+                  withoutWalls.materials_total +
+                  adjustment.materialsTotal,
+              )
+            : null,
+          labourTotal: priced
+            ? Math.max(
+                0,
+                withWalls.labour_total -
+                  withoutWalls.labour_total +
+                  adjustment.labourTotal,
+              )
+            : null,
+          bayWorks: null,
+          blocks,
+          blockLines,
+          floorAreaM2: 0,
+          grossWallAreaM2: measures.grossWallAreaM2,
+          openingsAreaM2,
+          plainOpeningAreaM2: plain.areaM2,
+          netWallAreaM2: Math.max(
+            0,
+            round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
+          ),
+          storeys: floorCount(document),
           stageBreakdown,
           assumptions: [
             "Standalone wall estimate: roof, floor slab and external perimeter are excluded.",
@@ -875,34 +906,36 @@ export function planCostDetailed(
       cost: {
         priced,
         grandTotal: priced
-        ? result.grand_total + adjustment.grandTotal + bay.grandTotal
-        : null,
-      materialsTotal: priced
-        ? result.materials_total + adjustment.materialsTotal + bay.materialsTotal
-        : null,
-      // The contractor's percentage on the bay works is labour paid on top,
-      // as the engine reports its own fee under labour.
-      labourTotal: priced
-        ? result.labour_total +
-          adjustment.labourTotal +
-          bay.labourTotal +
-          bay.feeTotal
-        : null,
-      bayWorks: bayShown,
-      blocks,
-      blockLines,
-      floorAreaM2: measures.floorAreaM2,
-      grossWallAreaM2: measures.grossWallAreaM2,
-      openingsAreaM2,
-      plainOpeningAreaM2: plain.areaM2,
-      // Gross less what every opening removes, doors, windows and the plain
-      // ways through alike: the wall a blocklayer actually builds, and the
-      // figure the estimator prints.
-      netWallAreaM2: Math.max(
-        0,
-        round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
-      ),
-      storeys: floorCount(document),
+          ? result.grand_total + adjustment.grandTotal + bay.grandTotal
+          : null,
+        materialsTotal: priced
+          ? result.materials_total +
+            adjustment.materialsTotal +
+            bay.materialsTotal
+          : null,
+        // The contractor's percentage on the bay works is labour paid on top,
+        // as the engine reports its own fee under labour.
+        labourTotal: priced
+          ? result.labour_total +
+            adjustment.labourTotal +
+            bay.labourTotal +
+            bay.feeTotal
+          : null,
+        bayWorks: bayShown,
+        blocks,
+        blockLines,
+        floorAreaM2: measures.floorAreaM2,
+        grossWallAreaM2: measures.grossWallAreaM2,
+        openingsAreaM2,
+        plainOpeningAreaM2: plain.areaM2,
+        // Gross less what every opening removes, doors, windows and the plain
+        // ways through alike: the wall a blocklayer actually builds, and the
+        // figure the estimator prints.
+        netWallAreaM2: Math.max(
+          0,
+          round3(measures.grossWallAreaM2 - openingsAreaM2 - plain.areaM2),
+        ),
+        storeys: floorCount(document),
         stageBreakdown,
         assumptions: [
           ...(result.assumptions ?? []),

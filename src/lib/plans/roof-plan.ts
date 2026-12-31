@@ -23,7 +23,7 @@ import {
   type SheetPaper,
 } from "./plan-sheet";
 import { roofOutline, type ParametricRoof } from "./roof-parametric";
-import { roomCorners, type PresetRoom } from "./preset-document";
+import type { PresetRoom } from "./preset-document";
 import { porchRoofs, type PorchRoof } from "./roof-porch";
 import { roofCoverage } from "./roof-parametric";
 import { ROOF_STYLE_OPTIONS } from "./roof-parametric";
@@ -104,24 +104,12 @@ export function faceArrows(roof: ParametricRoof): SlopeArrow[] {
   return arrows;
 }
 
-/** A lean-to's fall, from the house wall to its gutter. */
-export function leanToArrow(porch: PorchRoof): SlopeArrow | null {
-  const top = porch.roof.eaves.find((eave) => eave.kind === "top");
-  const low = porch.roof.eaves.find((eave) => eave.kind === "eave");
-  if (!top || !low) return null;
-  const from = { x: (top.a.x + top.b.x) / 2, y: (top.a.y + top.b.y) / 2 };
-  const to = { x: (low.a.x + low.b.x) / 2, y: (low.a.y + low.b.y) / 2 };
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const ux = dx / length;
-  const uy = dy / length;
-  return {
-    start: { x: from.x + ux * 0.2, y: from.y + uy * 0.2 },
-    tip: { x: to.x - ux * 0.12, y: to.y - uy * 0.12 },
-    ux,
-    uy,
-  };
+/**
+ * A lean-to's fall, one arrow per plane: a veranda wrapping a corner falls
+ * two ways, away from each wall.
+ */
+export function leanToArrows(porch: PorchRoof): SlopeArrow[] {
+  return faceArrows(porch.roof);
 }
 
 /**
@@ -147,18 +135,17 @@ export function roofOverlayOf(
         porch.roof.outline ? [porch.roof.outline.outer] : [],
       ),
     ].map((ring) => ring.map(pt)),
-    creases: roof.creases.map((crease) => ({
+    creases: [
+      ...roof.creases,
+      ...porches.flatMap((porch) => porch.roof.creases),
+    ].map((crease) => ({
       kind: crease.kind,
       a: pt(crease.a),
       b: pt(crease.b),
     })),
-    arrows: [
-      ...faceArrows(roof),
-      ...porches.flatMap((porch) => {
-        const arrow = leanToArrow(porch);
-        return arrow ? [arrow] : [];
-      }),
-    ].map((arrow) => ({ start: pt(arrow.start), tip: pt(arrow.tip) })),
+    arrows: [...faceArrows(roof), ...porches.flatMap(leanToArrows)].map(
+      (arrow) => ({ start: pt(arrow.start), tip: pt(arrow.tip) }),
+    ),
   };
 }
 
@@ -183,10 +170,7 @@ export function roofPlanSheet(
   const eaves = roof.outline ? [roof.outline.outer, ...roof.outline.holes] : [];
   // Lean-tos over a lower veranda or porch are drawn on the same sheet, with
   // their own wall line, eaves and fall.
-  const porchWalls = porches.map((porch) => {
-    const room = rooms.find((item) => item.id === porch.roomId);
-    return room ? roomCorners(room) : [];
-  });
+  const porchWalls = porches.map((porch) => porch.wallRing);
   const points: Pt[] = [
     ...walls.flat(),
     ...eaves.flat(),
@@ -303,18 +287,23 @@ export function roofPlanSheet(
       `<polygon data-porch-wall-line="${escapeXml(porch.roomId)}" points="${poly(porchWalls[index])}" fill="none" stroke="#0f172a" stroke-width="0.3"/>`,
       `<polygon data-porch-eaves-line="${escapeXml(porch.roomId)}" points="${poly(ring)}" fill="none" stroke="#0f172a" stroke-width="0.45" stroke-dasharray="4 1.5"/>`,
     );
-    const arrow = leanToArrow(porch);
-    if (arrow) {
+    // A wraparound lean-to's hip, where its two wings meet.
+    for (const crease of porch.roof.creases)
+      parts.push(
+        `<line data-porch-crease="${crease.kind}" x1="${n(tx(crease.a.x))}" y1="${n(ty(crease.a.y))}" x2="${n(tx(crease.b.x))}" y2="${n(ty(crease.b.y))}" stroke="#0f172a" stroke-width="0.6" stroke-linecap="round"/>`,
+      );
+    leanToArrows(porch).forEach((arrow, arrowIndex) => {
       const { start, tip, ux, uy } = arrow;
       const head = 0.16;
       parts.push(
         `<g data-porch-slope-arrow="${escapeXml(porch.roomId)}"><line x1="${n(tx(start.x))}" y1="${n(ty(start.y))}" x2="${n(tx(tip.x))}" y2="${n(ty(tip.y))}" stroke="#0f172a" stroke-width="0.35"/><polygon points="${n(tx(tip.x))},${n(ty(tip.y))} ${n(tx(tip.x - ux * head - uy * head * 0.45))},${n(ty(tip.y - uy * head + ux * head * 0.45))} ${n(tx(tip.x - ux * head + uy * head * 0.45))},${n(ty(tip.y - uy * head - ux * head * 0.45))}" fill="#0f172a"/></g>`,
       );
+      if (arrowIndex > 0) return;
       const mid = { x: (start.x + tip.x) / 2, y: (start.y + tip.y) / 2 };
       parts.push(
         `<text data-porch-label="${escapeXml(porch.roomId)}" x="${n(tx(mid.x) + 2)}" y="${n(ty(mid.y))}" font-size="2.8" font-weight="700" fill="#0f172a">Lean-to ${porch.roof.settings.pitchDeg}°</text>`,
       );
-    }
+    });
   });
 
   const description = [

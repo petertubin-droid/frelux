@@ -6,8 +6,10 @@
 import { describe, expect, it } from "vitest";
 import type { PresetDocument, PresetRoom } from "../preset-document";
 import { emptyPreset } from "../preset-document";
+import { ringArea } from "../polygon-kernel";
 import {
   LEAN_TO_MAX_PITCH_DEG,
+  SILL_CLEARANCE_M,
   leanToTakeoff,
   lowerPorches,
   porchRoofs,
@@ -225,5 +227,160 @@ describe("the roof layer over the 2D board", () => {
 
   it("no roof, no layer", () => {
     expect(roofOverlayOf(buildParametricRoof([], settings), [])).toBeNull();
+  });
+});
+
+describe("verandas that are not one plain rectangle in front of the house", () => {
+  const house = () => [
+    room("living", 0, 0, 10, 6),
+    room("upstairs", 0, 0, 10, 6, 1),
+  ];
+
+  it("a veranda half under the floor above is roofed over the exposed half only", () => {
+    // 10 x 5 m veranda from y = 4: its back 2 m is under the upstairs.
+    const rooms = [...house(), room("V", 0, 4, 10, 5, 0, "veranda")];
+    const [porch] = porchRoofs(rooms, settings);
+    expect(Math.abs(ringArea(porch.wallRing))).toBeCloseTo(30, 4);
+    expect(porch.roof.wallAreaM2).toBeCloseTo(30, 4);
+    expect(porch.roof.planAreaM2).toBeCloseTo(11.5 * 3.75, 4);
+    // It leans on the upstairs wall line at y = 6, not on the room's own edge.
+    const top = porch.roof.eaves.find((eave) => eave.kind === "top")!;
+    expect(top.a.y).toBeCloseTo(6, 6);
+  });
+
+  it("a veranda wholly under the floor above has none, and a sliver is ignored", () => {
+    expect(
+      porchRoofs([...house(), room("V", 0, 3, 10, 3, 0, "veranda")], settings),
+    ).toEqual([]);
+    expect(
+      porchRoofs(
+        [...house(), room("V", 0, 0, 10, 6.02, 0, "veranda")],
+        settings,
+      ),
+    ).toEqual([]);
+  });
+
+  it("a veranda wider than the house is flashed only where it meets the wall", () => {
+    const rooms = [...house(), room("V", -2, 6, 14, 3, 0, "veranda")];
+    const [porch] = porchRoofs(rooms, settings);
+    // Flashing along the 10 m of house wall; the 2 m stubs past each corner
+    // are overhung like any open side.
+    expect(porch.roof.topEdgeM).toBeCloseTo(10, 3);
+    expect(porch.roof.gutterRunM).toBeCloseTo(15.5, 3);
+    expect(porch.roof.planAreaM2).toBeCloseTo(15.5 * 3.75 + 2 * 2.75 * 0.75, 3);
+    const stubs = porch.roof.eaves.filter(
+      (eave) => eave.kind === "verge" && Math.abs(eave.lengthM - 2.75) < 1e-3,
+    );
+    expect(stubs).toHaveLength(2);
+  });
+
+  it("a veranda wrapping a corner falls away from both walls, with a hip", () => {
+    const rooms = [
+      ...house(),
+      room("Front", 0, 6, 12, 3, 0, "veranda"),
+      room("Side", 10, 0, 2, 6, 0, "veranda"),
+    ];
+    const porches = porchRoofs(rooms, settings);
+    expect(porches).toHaveLength(1);
+    const [porch] = porches;
+    expect(porch.roomIds).toEqual(["Front", "Side"]);
+    expect(porch.roomName).toBe("Front & Side");
+    expect(porch.roof.faces).toHaveLength(2);
+    expect(porch.roof.creases.map((crease) => crease.kind)).toEqual(["hip"]);
+    expect(porch.roof.hipLengthM).toBeGreaterThan(0);
+    // Each wing rises only across its own depth: no plane climbs along the side.
+    expect(porch.roof.riseM).toBeCloseTo(3.75 * tan(15), 4);
+    expect(porch.roof.warnings).toEqual([]);
+    // Gutters on the front and the far side; flashing on both walls.
+    expect(porch.roof.gutterRunM).toBeCloseTo(13.5 + 10.5, 3);
+    expect(porch.roof.topEdgeM).toBeGreaterThan(16);
+    // The faces tile the outline, and the sloped area follows the pitch.
+    const faceArea = porch.roof.faces.reduce((s, f) => s + f.planAreaM2, 0);
+    expect(faceArea).toBeCloseTo(porch.roof.planAreaM2, 3);
+    expect(porch.roof.slopedAreaM2).toBeCloseTo(
+      porch.roof.planAreaM2 / cos(15),
+      3,
+    );
+  });
+
+  it("the wraparound hip is drawn and costed", () => {
+    const rooms = [
+      ...house(),
+      room("Front", 0, 6, 12, 3, 0, "veranda"),
+      room("Side", 10, 0, 2, 6, 0, "veranda"),
+    ];
+    const main = buildParametricRoof(rooms, settings);
+    const sheet = roofPlanSheet(main, rooms);
+    expect(sheet.svg).toContain('data-porch-crease="hip"');
+    expect(sheet.svg.match(/data-porch-slope-arrow=/g)).toHaveLength(2);
+    expect(sheet.svg.match(/data-porch-label=/g)).toHaveLength(1);
+    const overlay = roofOverlayOf(main, rooms)!;
+    expect(overlay.creases.length).toBe(main.creases.length + 1);
+    const measured = measuredRoofOf({
+      ...emptyPreset("Wrap"),
+      rooms,
+      roof: { ...settings },
+    })!;
+    const [porch] = porchRoofs(rooms, settings);
+    expect(measured.hip_m).toBeCloseTo(
+      main.hipLengthM + porch.roof.hipLengthM,
+      2,
+    );
+  });
+
+  it("a rotated house and veranda get the same lean-to as a square one", () => {
+    const turn = (r: PresetRoom, deg: number): PresetRoom => {
+      const rad = (deg * Math.PI) / 180;
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2;
+      const x = cx * Math.cos(rad) - cy * Math.sin(rad);
+      const y = cx * Math.sin(rad) + cy * Math.cos(rad);
+      return { ...r, x: x - r.w / 2, y: y - r.h / 2, rotationDeg: deg };
+    };
+    const square = duplex();
+    const turned = square.map((r) => turn(r, 30));
+    const [a] = porchRoofs(square, settings);
+    const [b] = porchRoofs(turned, settings);
+    expect(b.roof.planAreaM2).toBeCloseTo(a.roof.planAreaM2, 2);
+    expect(b.roof.topEdgeM).toBeCloseTo(a.roof.topEdgeM, 2);
+    expect(b.roof.gutterRunM).toBeCloseTo(a.roof.gutterRunM, 2);
+    expect(b.roof.riseM).toBeCloseTo(a.roof.riseM, 3);
+  });
+
+  it("a veranda clear of the house falls away from it, on its own posts", () => {
+    const rooms = [...house(), room("V", 0, 8, 10, 3, 0, "veranda")];
+    const [porch] = porchRoofs(rooms, settings);
+    expect(porch.roof.topEdgeM).toBe(0);
+    expect(porch.roof.warnings.join(" ")).toMatch(/does not touch the house/);
+    const low = porch.roof.eaves.find((eave) => eave.kind === "eave")!;
+    expect(low.a.y).toBeCloseTo(11.75, 6);
+  });
+
+  it("a balcony slab above covers the part of the veranda under it", () => {
+    const rooms = [...duplex(), room("Balcony", 0, 6, 4, 3, 1, "balcony")];
+    const [porch] = porchRoofs(rooms, settings);
+    expect(Math.abs(ringArea(porch.wallRing))).toBeCloseTo(18, 4);
+  });
+
+  it("warns when a deep lean-to would run across the upstairs windows", () => {
+    const rooms = [...house(), room("V", 0, 6, 10, 5, 0, "veranda")];
+    const [porch] = porchRoofs(rooms, settings);
+    expect(porch.roof.riseM).toBeGreaterThan(SILL_CLEARANCE_M);
+    expect(porch.roof.warnings.join(" ")).toMatch(/clears the windows/);
+    const [standard] = porchRoofs(duplex(), settings);
+    expect(standard.roof.warnings).toEqual([]);
+  });
+
+  it("a flat main roof keeps its deck and still prices the lean-to's sheets", () => {
+    const flat = { ...settings, style: "flat" as const };
+    const measured = measuredRoofOf({
+      ...emptyPreset("Flat"),
+      rooms: duplex(),
+      roof: flat,
+    })!;
+    const main = buildParametricRoof(duplex(), flat);
+    expect(measured.covering_pieces).toBeGreaterThan(0);
+    expect(measured.covering_coverage_m2).toBeGreaterThan(0);
+    expect(measured.deck_area_m2).toBeCloseTo(main.slopedAreaM2, 2);
   });
 });

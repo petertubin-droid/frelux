@@ -623,6 +623,12 @@ export interface MeasuredRoof {
   ridge_m: number;
   hip_m: number;
   valley_m: number;
+  /**
+   * The part of the roof that is a concrete deck, when that is only part of
+   * it: a flat main roof with a sheeted lean-to over a lower veranda. Absent,
+   * the whole roof is a deck when it has no covering coverage.
+   */
+  deck_area_m2?: number;
   /** Eaves that shed water: fascia and gutter. */
   gutter_m: number;
   /** Raked verges: barge boards and verge flashing. */

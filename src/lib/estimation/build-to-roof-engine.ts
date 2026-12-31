@@ -60,7 +60,10 @@ import type {
   MeasuredRoof,
 } from "@/types/build-to-roof";
 import { rebarMassPerM } from "./shared/rebar-mass";
-import { TIMBER_SECTIONS, crossSectionRatio } from "@/lib/plans/timber-sections";
+import {
+  TIMBER_SECTIONS,
+  crossSectionRatio,
+} from "@/lib/plans/timber-sections";
 import { resolveCementBag } from "@/config/cement-bag";
 import { resolveRebarStockLength } from "@/config/steel-stock";
 import {
@@ -3545,13 +3548,22 @@ export function calcMeasuredRoofing(
         ),
       );
     }
-  } else if (cover === null) {
+  }
+  // A concrete deck: the whole roof when it has no covering, or the part the
+  // drawing says is one (a flat main roof beside a sheeted lean-to).
+  const deckArea =
+    m.deck_area_m2 !== undefined
+      ? Math.max(0, m.deck_area_m2)
+      : cover === null
+        ? roofArea
+        : 0;
+  if (deckArea > 0) {
     quantities.push(
       qtyLine(
         "Concrete roof deck",
         `Sloped area × 0.15 m, ${from}`,
-        { sloped_area: round(roofArea) },
-        roofArea * 0.15,
+        { sloped_area: round(deckArea) },
+        deckArea * 0.15,
         "m³",
         0,
       ),
