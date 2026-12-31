@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { readAmount } from "@/lib/build-tracker/read-amount";
+import { activeNumberLocale } from "@/lib/international/currency-format";
 
 interface Props {
   value: number;
@@ -17,8 +18,19 @@ interface Props {
   blankWhenZero?: boolean;
 }
 
-const show = (value: number, blankWhenZero?: boolean) =>
-  blankWhenZero && !value ? "" : String(value);
+// Grouped the way the page shows money (1,500,000 / 1.500.000 / 1 500 000),
+// which the box reads straight back.
+const show = (value: number, blankWhenZero?: boolean) => {
+  if (blankWhenZero && !value) return "";
+  try {
+    return new Intl.NumberFormat(activeNumberLocale(), {
+      maximumFractionDigits: 2,
+      useGrouping: true,
+    }).format(value);
+  } catch {
+    return String(value);
+  }
+};
 
 export default function AmountInput({
   value,

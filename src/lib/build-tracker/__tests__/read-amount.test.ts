@@ -28,6 +28,9 @@ describe("reading an amount typed anywhere in the world", () => {
     ["12,5", "fr-FR", 12.5],
     ["12.5", "en-GB", 12.5],
     ["0,250", "en-US", 0.25],
+    ["١٢٥٠٠٠", "ar", 125_000],
+    ["١٢٬٥٠٠٫٥٠ د.إ", "ar-AE", 12_500.5],
+    ["۲۵۰۰۰۰ ریال", "fa-IR", 250_000],
   ])("%s in %s is %d", (text, locale, value) => {
     expect(readAmount(text, locale)).toBe(value);
   });

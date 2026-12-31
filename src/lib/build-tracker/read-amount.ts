@@ -6,7 +6,7 @@
  * number. A German owner typing 1.250.000 has paid one and a quarter
  * million, not 1.25.
  *
- * Accepted: a currency sign or code before or after (₦, R, ₹, KSh, AED,
+ * Accepted: Western, Arabic (١٢٣) or Persian (۱۲۳) digits; a currency sign or code before or after (₦, R, ₹, KSh, AED,
  * zł, "naira"); grouping with spaces, apostrophes (Swiss 1'250), dots or
  * commas, Indian lakh grouping (1,25,000); a decimal comma or point; a k or
  * m shorthand (85k, 1.2m). A lone separator followed by exactly three
@@ -34,7 +34,14 @@ export function readAmount(
 ): number | null {
   if (text === null || text === undefined) return null;
   if (typeof text === "number") return Number.isFinite(text) ? text : null;
-  let s = text.normalize("NFKC").trim();
+  let s = text
+    .normalize("NFKC")
+    // Arabic and Persian keyboards type their own digits and marks.
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/\u066b/g, ".")
+    .replace(/\u066c/g, ",")
+    .trim();
   if (!s || /[-−]/.test(s)) return null;
   // Currency sign or code in front: ₦, R, KSh, AED, US$, Rs.
   s = s.replace(/^[\p{L}\p{Sc}.\s]+/u, "");

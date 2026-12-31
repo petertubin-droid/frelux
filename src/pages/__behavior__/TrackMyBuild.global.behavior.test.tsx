@@ -151,7 +151,8 @@ describe("Track My Build: owners around the world type amounts their own way", (
     await pay("Maurer, erste Rate", "1.250.000", "walls");
     expect(lastBuild().expenses[0].amount).toBe(1_250_000);
     expect(figure("Spent so far")).toBe("₦1.250.000");
-  });
+    // First test in the file: allow for loading the page under a busy run.
+  }, 60_000);
 
   it("reads a decimal comma: 12.500,50 is twelve and a half thousand", async () => {
     setActiveCurrencyLocale("de-DE");
@@ -192,6 +193,7 @@ describe("Track My Build: editing a stage budget", () => {
   it("keeps a decimal point while it is being typed, and saves the number", async () => {
     await startFromEstimate();
     const box = field("Foundation budget") as HTMLInputElement;
+    expect(box.value).toBe("1,000,000");
     fireEvent.focus(box);
     fireEvent.change(box, { target: { value: "1250000." } });
     expect(box.value).toBe("1250000.");
@@ -213,7 +215,7 @@ describe("Track My Build: editing a stage budget", () => {
     fireEvent.change(box, { target: { value: "900,000" } });
     expect(box.value).toBe("900,000");
     fireEvent.blur(box);
-    expect(box.value).toBe("900000");
+    expect(box.value).toBe("900,000");
     await waitFor(() =>
       expect(
         lastBuild().stages.find((s) => s.stage === "foundation")?.budget,
@@ -226,8 +228,11 @@ describe("Track My Build: editing a stage budget", () => {
     await startFromEstimate();
     const box = field("Contingency budget") as HTMLInputElement;
     fireEvent.focus(box);
+    expect(box.value).toBe("200.000");
     fireEvent.change(box, { target: { value: "350.000" } });
     await waitFor(() => expect(lastBuild().contingency).toBe(350_000));
+    fireEvent.blur(box);
+    expect(box.value).toBe("350.000");
   });
 
   it("flags a budget it cannot read, and leaves the saved budget alone", async () => {

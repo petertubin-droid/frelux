@@ -196,11 +196,11 @@ describe("Track My Build: starting", () => {
   it("starts from the Frelux estimate it was sent from, with the estimate's stages and contingency", async () => {
     await startFromEstimate();
     expect(figure("Budget")).toBe("₦3,200,000");
-    expect(screen.getByLabelText("Foundation budget")).toHaveValue("1000000");
+    expect(screen.getByLabelText("Foundation budget")).toHaveValue("1,000,000");
     expect(screen.getByLabelText("Walls (blockwork) budget")).toHaveValue(
-      "2000000",
+      "2,000,000",
     );
-    expect(screen.getByLabelText("Contingency budget")).toHaveValue("200000");
+    expect(screen.getByLabelText("Contingency budget")).toHaveValue("200,000");
     expect(screen.getByText(/Frelux estimate, 2026-12-01/)).toBeInTheDocument();
   });
 
@@ -222,7 +222,7 @@ describe("Track My Build: starting", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start tracking" }));
     await screen.findByRole("heading", { name: "Ajah house" });
     expect(figure("Budget")).toBe("₦2,200,000");
-    expect(screen.getByLabelText("Roofing budget")).toHaveValue("900000");
+    expect(screen.getByLabelText("Roofing budget")).toHaveValue("900,000");
     expect(
       localStorage.getItem(QUOTE_BUDGET_KEY) ??
         sessionStorage.getItem(QUOTE_BUDGET_KEY),
