@@ -193,9 +193,10 @@ describe("Marketplace location page (behaviour)", () => {
   it("a slug that matches only the city name still opens the location", async () => {
     fetchListings.mockResolvedValue({ listings: [], total: 0 });
     renderAt("/marketplace/sellers/aba");
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "Aba, Abia",
-    );
+    // The page shows a "Loading…" heading first: wait for the real one.
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /Aba, Abia/ }),
+    ).toBeInTheDocument();
   });
 
   it("an unknown location says so with a way back", async () => {

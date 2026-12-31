@@ -212,11 +212,23 @@ export default function SupplierProfilePage() {
     };
   }, [slug, supplierIdFromQuery, reloadKey]);
 
+  // Set once the visitor taps Save: from then on their choice is the truth, and
+  // a late answer to the "already saved?" read must not flip the button back.
+  const touchedSave = useRef(false);
   useEffect(() => {
+    touchedSave.current = false;
     if (!user || !supplier) return;
-    fetchSavedSupplierIds(user.id).then(({ ids }) =>
-      setSaved(ids.includes(supplier.id)),
-    );
+    let cancelled = false;
+    fetchSavedSupplierIds(user.id)
+      .then(({ ids, error: readError }) => {
+        if (cancelled || touchedSave.current || readError) return;
+        setSaved(ids.includes(supplier.id));
+      })
+      // An offline read leaves the button as it is instead of an unhandled error.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [user, supplier]);
 
   useSeo(
@@ -309,6 +321,7 @@ export default function SupplierProfilePage() {
     // One write at a time: a double tap used to send save and unsave together.
     if (saving.current) return;
     saving.current = true;
+    touchedSave.current = true;
     const next = !saved;
     setSaved(next);
     setSaveMessage(null);

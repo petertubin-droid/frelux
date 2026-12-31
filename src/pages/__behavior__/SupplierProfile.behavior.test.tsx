@@ -36,6 +36,7 @@ const db = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Row }[],
   deletes: [] as { table: string; filters: [string, unknown][] }[],
   holdWrites: null as Promise<void> | null,
+  holdReads: {} as Partial<Record<string, Promise<void>>>,
 }));
 
 vi.mock("@/lib/supabase", () => {
@@ -86,6 +87,7 @@ vi.mock("@/lib/supabase", () => {
         db.deletes.push({ table, filters: eqs });
         return { data: null, error: db.writeErrors[table] ?? null };
       }
+      if (db.holdReads[table]) await db.holdReads[table];
       if (db.throwOnRead) throw new Error("Failed to fetch");
       const error = db.readErrors[table] ?? null;
       if (error) return { data: null, error };
@@ -214,6 +216,7 @@ beforeEach(() => {
   db.inserts = [];
   db.deletes = [];
   db.holdWrites = null;
+  db.holdReads = {};
 });
 
 describe("Supplier profile (site-wide batch S13)", () => {
@@ -392,6 +395,36 @@ describe("Supplier profile (site-wide batch S13)", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Saved/ })).toBeInTheDocument();
+  });
+
+  it("a Save tapped before the saved-list check returns is not undone by its late answer", async () => {
+    auth.user = { id: "buyer-1" };
+    let finishRead!: () => void;
+    db.holdReads.marketplace_favorites = new Promise<void>(
+      (r) => (finishRead = r),
+    );
+    open();
+    await screen.findByRole("heading", { name: "Kumasi Build Depot" });
+    fireEvent.click(screen.getByRole("button", { name: /Save supplier/ }));
+    await waitFor(() => expect(db.inserts).toHaveLength(1));
+    expect(screen.getByRole("button", { name: /Saved/ })).toBeInTheDocument();
+
+    // The check now answers "not saved", from before the tap.
+    finishRead();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByRole("button", { name: /Saved/ })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Save supplier/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("an already-saved supplier still opens as Saved when the visitor has not tapped", async () => {
+    auth.user = { id: "buyer-1" };
+    db.tables.marketplace_favorites = [
+      { user_id: "buyer-1", item_type: "supplier", supplier_id: "sup-1" },
+    ];
+    open();
+    expect(await screen.findByRole("button", { name: /Saved/ })).toBeInTheDocument();
   });
 
   it("a failed report keeps the visitor's words; a sent one is trimmed and sent once", async () => {
