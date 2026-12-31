@@ -14,6 +14,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { useLanguage } from "@/lib/i18n";
 import type { PresetDocument } from "@/lib/plans/preset-document";
 import {
@@ -62,11 +66,21 @@ import PlanElevations2D from "@/components/plans/PlanElevations2D";
 import { plotOf } from "@/lib/plans/preset-document";
 import {
   buildCompound,
+  compoundFrame,
   DESIGN_STYLES,
   designStyleOf,
+  STREET_KINDS,
   type CompoundPiece,
   type DesignStyleKey,
+  type WallCladding,
 } from "@/lib/plans/compound-scene";
+import { TILE_SIZES, worldBoxUvs, type TileSize } from "@/lib/plans/box-uv";
+import {
+  defaultHd,
+  isCoarsePointer,
+  renderQuality,
+  saveImageSize,
+} from "@/lib/plans/render-quality";
 
 interface PresetShell3DProps {
   document: PresetDocument;
@@ -128,6 +142,9 @@ export default function PresetShell3D({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  // The post-processing chain HD draws through, when the device runs it.
+  const composerRef = useRef<EffectComposer | null>(null);
+  const [hd, setHd] = useState(() => defaultHd(isCoarsePointer()));
   const [failure, setFailure] = useState<string | null>(null);
   const [finish, setFinish] = useState<ShellFinish>("render");
   const [lighting, setLighting] = useState<LightingMood>("morning");
@@ -243,8 +260,15 @@ export default function PresetShell3D({
     const width = mount.clientWidth || 640;
     const height = mount.clientHeight || 360;
     const mood = LIGHTING_PRESETS[lighting];
-    // HD: render at the screen's own density, up to twice CSS pixels.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Standard renders at the screen's density up to twice CSS pixels; HD up
+    // to three times, with a finer shadow and ambient occlusion.
+    const quality = renderQuality({
+      hd,
+      devicePixelRatio: window.devicePixelRatio || 1,
+      softwareGl,
+      coarsePointer: isCoarsePointer(),
+    });
+    renderer.setPixelRatio(quality.pixelRatio);
     renderer.setSize(width, height, false);
     // Filmic tone mapping and sRGB output, as a camera would expose it.
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -270,7 +294,10 @@ export default function PresetShell3D({
     const maxAnisotropy = renderer.capabilities?.getMaxAnisotropy?.() ?? 1;
     const textures =
       finish === "render"
-        ? createArchitecturalTextures(maxAnisotropy, lighting)
+        ? createArchitecturalTextures(
+            Math.min(maxAnisotropy, quality.anisotropyCap),
+            lighting,
+          )
         : null;
 
     const scene = new THREE.Scene();
@@ -285,7 +312,16 @@ export default function PresetShell3D({
           heightM: Math.max(shown.bounds.heightM, roofModel.topM),
         }
       : shown.bounds;
-    const span = Math.max(bounds.widthM, bounds.depthM, 3);
+    // With the compound shown the camera stands back to take it in, still
+    // aimed at the house; the light, ground and shadow cover the same area.
+    const siteFrame =
+      compound && finish !== "lines"
+        ? compoundFrame(bounds, compound.site)
+        : null;
+    const viewBounds = siteFrame
+      ? { ...bounds, widthM: siteFrame.widthM, depthM: siteFrame.depthM }
+      : bounds;
+    const span = Math.max(viewBounds.widthM, viewBounds.depthM, 3);
     const cx = bounds.widthM / 2;
     const cz = bounds.depthM / 2;
 
@@ -297,7 +333,18 @@ export default function PresetShell3D({
       );
     }
 
-    const pose = cameraFor(view, bounds);
+    const framed = cameraFor(view, viewBounds);
+    const shift = (
+      point: [number, number, number],
+    ): [number, number, number] =>
+      siteFrame
+        ? [point[0] + siteFrame.offsetX, point[1], point[2] + siteFrame.offsetZ]
+        : point;
+    const pose = {
+      ...framed,
+      position: shift(framed.position),
+      target: shift(framed.target),
+    };
     const camera = new THREE.PerspectiveCamera(
       pose.fov,
       width / height,
@@ -354,7 +401,7 @@ export default function PresetShell3D({
     );
     sun.target.position.set(cx, 0, cz);
     sun.castShadow = finish !== "lines";
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.025;
     sun.shadow.radius = 4;
@@ -547,9 +594,14 @@ export default function PresetShell3D({
             envMapIntensity: finish === "render" ? mood.envIntensity : 0.7,
           });
         }
-        if (finish === "render" && material instanceof THREE.MeshStandardMaterial) {
+        if (
+          finish === "render" &&
+          material instanceof THREE.MeshStandardMaterial
+        ) {
           const tint =
-            box.kind === "wall" || box.kind === "lintel" || box.kind === "column"
+            box.kind === "wall" ||
+            box.kind === "lintel" ||
+            box.kind === "column"
               ? design.wall
               : box.kind === "door"
                 ? design.door
@@ -563,6 +615,55 @@ export default function PresetShell3D({
       return material;
     };
 
+    // Outer walls faced in the design style's brick, stone or boards, drawn at
+    // real unit size. A wall is an outer wall when it is built to the outer
+    // wall thickness and that is thicker than a partition; when the two are
+    // the same every wall is faced, as it cannot be told apart.
+    const externalM = shell.summary.externalThicknessMm / 1000;
+    const internalM = shell.summary.internalThicknessMm / 1000;
+    const isOuterWall = (box: ShellBox | ShellFill) => {
+      if (box.kind !== "wall") return false;
+      const thin = Math.min(box.w, box.d);
+      if (externalM <= internalM + 0.001) return true;
+      return thin >= externalM - 0.002;
+    };
+    const claddingMaps = (kind: WallCladding): SurfaceMaps | null => {
+      if (!textures) return null;
+      if (kind === "brick") return textures.brick;
+      if (kind === "stone") return textures.stone;
+      if (kind === "cladding") return textures.cladding;
+      return null;
+    };
+    const cladding: WallCladding =
+      finish === "render" ? design.wallMaterial : "plaster";
+    const cladMaps = claddingMaps(cladding);
+    const cladMaterial =
+      cladMaps?.map && cladding !== "plaster"
+        ? new THREE.MeshStandardMaterial({
+            color: design.wall ?? 0xffffff,
+            map: cladMaps.map,
+            bumpMap: cladMaps.bumpMap,
+            bumpScale: cladding === "cladding" ? 0.02 : 0.04,
+            roughness: cladding === "cladding" ? 0.78 : 0.9,
+            metalness: 0,
+            envMapIntensity: mood.envIntensity,
+          })
+        : null;
+    if (cladMaterial) materials.set(`wall-clad:${cladding}`, cladMaterial);
+    /** Give a box real-size texture coordinates for a tile. */
+    const tileUvs = (
+      geometry: THREE.BufferGeometry,
+      size: { w: number; h: number; d: number },
+      tile: TileSize,
+    ) => {
+      const uv = geometry.getAttribute("uv");
+      if (!uv || uv.array.length !== 48) return;
+      geometry.setAttribute(
+        "uv",
+        new THREE.Float32BufferAttribute(worldBoxUvs(uv.array, size, tile), 2),
+      );
+    };
+
     const edge = edgeStyle(finish);
     const edgeMaterial = new THREE.LineBasicMaterial({
       color: edge.color,
@@ -573,8 +674,13 @@ export default function PresetShell3D({
 
     for (const box of [...shown.boxes, ...shown.fills]) {
       const geometry = new THREE.BoxGeometry(box.w, box.h, box.d);
-      const material = materialFor(box);
+      const clad = cladMaterial !== null && isOuterWall(box);
+      const material = clad ? cladMaterial : materialFor(box);
+      if (clad && cladding !== "plaster") {
+        tileUvs(geometry, box, TILE_SIZES[cladding]);
+      }
       const mesh = new THREE.Mesh(geometry, material);
+      if (clad) mesh.userData.cladding = cladding;
       const placed = placeBox(box);
       mesh.position.set(...placed.position);
       mesh.rotation.y = placed.rotationY;
@@ -669,7 +775,14 @@ export default function PresetShell3D({
         const ridges = ridgeCapsOf(roofModel.slopes);
         if (ridges.length > 0) {
           const trimMat = new THREE.MeshStandardMaterial({
-            color: finish === "white" ? 0xe5e3de : 0x7c3420,
+            // The ridge tile follows the roof: a shade darker than a styled
+            // roof, the clay ridge on the plain clay roof.
+            color:
+              finish === "white"
+                ? 0xe5e3de
+                : design.roof !== null
+                  ? new THREE.Color(design.roof).multiplyScalar(0.78).getHex()
+                  : 0x7c3420,
             roughness: 0.65,
             metalness: 0.06,
           });
@@ -719,7 +832,9 @@ export default function PresetShell3D({
     // lawn, hedges, trees, garden lights and a pool where the garden takes one.
     if (compound && finish !== "lines") {
       const plain = finish === "white";
-      const compoundMaterial = (kind: CompoundPiece["kind"]): THREE.Material => {
+      const compoundMaterial = (
+        kind: CompoundPiece["kind"],
+      ): THREE.Material => {
         const key = `compound:${kind}`;
         const existing = materials.get(key);
         if (existing) return existing;
@@ -744,7 +859,98 @@ export default function PresetShell3D({
               roughness: 0.3,
             });
             break;
+          case "road":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xdcdcdc : 0xffffff,
+              map: plain ? null : (textures?.asphalt.map ?? null),
+              bumpMap: plain ? null : (textures?.asphalt.bumpMap ?? null),
+              bumpScale: 0.01,
+              roughness: 0.95,
+            });
+            break;
+          case "kerb":
+          case "street-apron":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? white : 0xd1cdc5,
+              map: plain ? null : (textures?.concrete.map ?? null),
+              roughness: 0.9,
+            });
+            break;
+          case "flower-bed":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xd8d4cc : 0x4a3426,
+              roughness: 1,
+            });
+            break;
+          case "shrub":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xe2e4e0 : 0x355f2e,
+              roughness: 0.95,
+              flatShading: true,
+            });
+            break;
+          case "flower":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xe8e6e2 : 0xd2557a,
+              roughness: 0.85,
+              flatShading: true,
+            });
+            break;
+          case "car-body":
+            material = new THREE.MeshPhysicalMaterial({
+              color: plain ? 0xe0ded9 : design.car,
+              roughness: plain ? 0.8 : 0.32,
+              metalness: plain ? 0 : 0.55,
+              clearcoat: plain ? 0 : 1,
+              clearcoatRoughness: 0.08,
+              envMapIntensity: mood.envIntensity * 1.2,
+            });
+            break;
+          case "car-glass":
+            material = new THREE.MeshPhysicalMaterial({
+              color: plain ? 0xd5dadf : 0x1c2530,
+              roughness: 0.05,
+              metalness: 0.3,
+              clearcoat: 1,
+              envMapIntensity: mood.envIntensity * 1.5,
+            });
+            break;
+          case "car-wheel":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? 0xcfcac2 : 0x1b1c1e,
+              roughness: 0.85,
+            });
+            break;
+          case "lounger":
+            material = new THREE.MeshStandardMaterial({
+              color: plain ? white : 0xf4f1ea,
+              roughness: 0.7,
+            });
+            break;
+          case "pillar":
+          case "pillar-cap":
+            material = new THREE.MeshStandardMaterial({
+              color: plain
+                ? 0xdedbd5
+                : kind === "pillar-cap"
+                  ? design.accent
+                  : design.fence,
+              map: plain
+                ? null
+                : kind === "pillar"
+                  ? (fenceMaps?.map ?? null)
+                  : null,
+              bumpMap: plain
+                ? null
+                : kind === "pillar"
+                  ? (fenceMaps?.bumpMap ?? null)
+                  : null,
+              bumpScale: 0.03,
+              roughness: 0.85,
+            });
+            break;
           case "gate":
+          case "gate-slat":
           case "lamp-post":
             material = new THREE.MeshStandardMaterial({
               color: plain ? 0xd5d3ce : design.frame,
@@ -752,7 +958,21 @@ export default function PresetShell3D({
               metalness: plain ? 0 : 0.6,
             });
             break;
-          case "driveway":
+          case "driveway": {
+            const maps = plain ? null : driveMaps;
+            material = new THREE.MeshStandardMaterial({
+              color: plain
+                ? white
+                : design.drive === "interlock"
+                  ? 0xffffff
+                  : design.paving,
+              map: maps?.map ?? null,
+              bumpMap: maps?.bumpMap ?? null,
+              bumpScale: 0.025,
+              roughness: 0.9,
+            });
+            break;
+          }
           case "walkway":
           case "pool-deck":
             material = new THREE.MeshStandardMaterial({
@@ -766,9 +986,9 @@ export default function PresetShell3D({
           case "boundary-wall":
             material = new THREE.MeshStandardMaterial({
               color: plain ? white : design.fence,
-              map: plain ? null : (textures?.plaster.map ?? null),
-              bumpMap: plain ? null : (textures?.plaster.bumpMap ?? null),
-              bumpScale: 0.016,
+              map: plain ? null : (fenceMaps?.map ?? null),
+              bumpMap: plain ? null : (fenceMaps?.bumpMap ?? null),
+              bumpScale: design.fenceMaterial === "plaster" ? 0.016 : 0.04,
               roughness: 0.9,
             });
             break;
@@ -805,11 +1025,51 @@ export default function PresetShell3D({
         materials.set(key, material);
         return material;
       };
+      const fenceMaps: SurfaceMaps | null =
+        claddingMaps(design.fenceMaterial) ?? textures?.plaster ?? null;
+      const fenceTile: TileSize =
+        design.fenceMaterial === "plaster"
+          ? TILE_SIZES.plaster
+          : TILE_SIZES[design.fenceMaterial];
+      const driveMaps: SurfaceMaps | null =
+        design.drive === "interlock"
+          ? (textures?.interlock ?? null)
+          : design.drive === "paving"
+            ? (textures?.paving ?? null)
+            : (textures?.concrete ?? null);
+      const driveTile: TileSize =
+        design.drive === "interlock"
+          ? TILE_SIZES.interlock
+          : design.drive === "paving"
+            ? TILE_SIZES.paving
+            : TILE_SIZES.plaster;
+      const pieceTile = (kind: CompoundPiece["kind"]): TileSize | null => {
+        if (plain) return null;
+        switch (kind) {
+          case "boundary-wall":
+          case "pillar":
+            return fenceTile;
+          case "driveway":
+            return driveTile;
+          case "walkway":
+          case "pool-deck":
+            return TILE_SIZES.paving;
+          case "road":
+            return TILE_SIZES.asphalt;
+          case "kerb":
+          case "street-apron":
+            return TILE_SIZES.plaster;
+          default:
+            return null;
+        }
+      };
       for (const piece of compound.pieces) {
         let geometry: THREE.BufferGeometry;
         let position: [number, number, number];
         if (piece.shape === "box") {
           geometry = new THREE.BoxGeometry(piece.w, piece.h, piece.d);
+          const tile = pieceTile(piece.kind);
+          if (tile) tileUvs(geometry, piece, tile);
           position = [
             piece.x + piece.w / 2,
             piece.y + piece.h / 2,
@@ -818,28 +1078,83 @@ export default function PresetShell3D({
         } else {
           geometry =
             piece.shape === "cylinder"
-              ? new THREE.CylinderGeometry(piece.w / 2, piece.w / 2, piece.h, 12)
+              ? new THREE.CylinderGeometry(
+                  piece.w / 2,
+                  piece.w / 2,
+                  piece.h,
+                  hd ? 28 : 14,
+                )
               : piece.shape === "cone"
-                ? new THREE.ConeGeometry(piece.w / 2, piece.h, 14)
-                : new THREE.SphereGeometry(0.5, 18, 12);
-          if (piece.shape === "sphere") geometry.scale(piece.w, piece.h, piece.w);
+                ? new THREE.ConeGeometry(piece.w / 2, piece.h, hd ? 24 : 14)
+                : new THREE.SphereGeometry(0.5, hd ? 28 : 18, hd ? 18 : 12);
+          if (piece.shape === "sphere")
+            geometry.scale(piece.w, piece.h, piece.w);
           position = [piece.x, piece.y + piece.h / 2, piece.z];
         }
         const mesh = new THREE.Mesh(geometry, compoundMaterial(piece.kind));
         mesh.position.set(...position);
+        if (piece.rot)
+          mesh.rotation.set(piece.rot[0], piece.rot[1], piece.rot[2]);
         const flat =
           piece.kind === "lawn" ||
           piece.kind === "driveway" ||
           piece.kind === "walkway" ||
           piece.kind === "pool-deck" ||
-          piece.kind === "pool-water";
+          piece.kind === "pool-water" ||
+          piece.kind === "road" ||
+          piece.kind === "street-apron";
         mesh.castShadow = !flat;
         mesh.receiveShadow = true;
         mesh.userData.kind = "compound";
         mesh.userData.part = piece.kind;
+        if (STREET_KINDS.has(piece.kind)) mesh.userData.street = true;
         scene.add(mesh);
       }
     }
+
+    // HD post-processing: a multisampled half-float target, ambient occlusion
+    // and the tone-mapped output. Any device or browser that cannot build
+    // the chain draws directly, exactly as Standard does.
+    let composer: EffectComposer | null = null;
+    if (
+      quality.ambientOcclusion &&
+      finish !== "lines" &&
+      typeof (renderer as { getRenderTarget?: unknown }).getRenderTarget ===
+        "function"
+    ) {
+      try {
+        const target = new THREE.WebGLRenderTarget(
+          width * quality.pixelRatio,
+          height * quality.pixelRatio,
+          { type: THREE.HalfFloatType, samples: quality.samples },
+        );
+        composer = new EffectComposer(renderer, target);
+        composer.setPixelRatio(quality.pixelRatio);
+        composer.setSize(width, height);
+        composer.addPass(new RenderPass(scene, camera));
+        const ao = new GTAOPass(scene, camera, width, height);
+        ao.updateGtaoMaterial({
+          radius: Math.max(0.35, Math.min(span * 0.05, 1.2)),
+          distanceExponent: 1.6,
+          thickness: 1.5,
+          scale: 1.15,
+          samples: 16,
+        });
+        ao.updatePdMaterial({
+          lumaPhi: 10,
+          depthPhi: 2,
+          normalPhi: 3,
+          radius: 6,
+        });
+        ao.blendIntensity = finish === "white" ? 1 : 0.85;
+        composer.addPass(ao);
+        composer.addPass(new OutputPass());
+      } catch {
+        composer?.dispose();
+        composer = null;
+      }
+    }
+    composerRef.current = composer;
 
     // Follow the panel's size: without this a window resize or a sidebar
     // opening left the picture stretched or cropped.
@@ -848,6 +1163,7 @@ export default function PresetShell3D({
       const h = mount.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h, false);
+      composer?.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
@@ -859,7 +1175,8 @@ export default function PresetShell3D({
     let frame = 0;
     const render = () => {
       controls.update();
-      renderer.render(scene, camera);
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
       frame = requestAnimationFrame(render);
     };
     render();
@@ -869,6 +1186,8 @@ export default function PresetShell3D({
       resizeObserver?.disconnect();
       if (!resizeObserver) window.removeEventListener("resize", fit);
       controls.dispose();
+      composer?.dispose();
+      composerRef.current = null;
       scene.traverse((object) => {
         if (
           object instanceof THREE.Mesh ||
@@ -906,26 +1225,63 @@ export default function PresetShell3D({
     roofModel,
     compound,
     design,
+    hd,
   ]);
 
-  /** Download what the panel shows, at its full resolution. */
+  /**
+   * Download the view. HD draws a 4K picture (3840 px on the long side) for
+   * the file and puts the panel back as it was; Standard saves what the
+   * panel shows at its own density.
+   */
   const saveImage = () => {
     const renderer = rendererRef.current;
     const canvas = renderer?.domElement;
-    if (!canvas) return;
-    if (sceneRef.current && cameraRef.current) {
+    if (!renderer || !canvas) return;
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+    const mount = mountRef.current;
+    const panel = {
+      width: mount?.clientWidth || canvas.clientWidth || 640,
+      height: mount?.clientHeight || canvas.clientHeight || 360,
+    };
+    const ratio =
+      typeof renderer.getPixelRatio === "function"
+        ? renderer.getPixelRatio()
+        : 1;
+    const size = saveImageSize(panel, hd, ratio);
+    const composer = composerRef.current;
+    const draw = () => {
+      if (!scene || !camera) return;
       try {
-        renderer.render(sceneRef.current, cameraRef.current);
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
       } catch {
         // Proceed with the existing buffer if render throws in a mock.
       }
-    }
-    let url: string;
+    };
+    let url: string | null = null;
+    const resized = hd && scene !== null && camera !== null;
     try {
+      if (resized) {
+        renderer.setPixelRatio?.(1);
+        renderer.setSize(size.width, size.height, false);
+        composer?.setPixelRatio(1);
+        composer?.setSize(size.width, size.height);
+      }
+      draw();
       url = canvas.toDataURL("image/png");
     } catch {
-      return;
+      url = null;
+    } finally {
+      if (resized) {
+        renderer.setPixelRatio?.(ratio);
+        renderer.setSize(panel.width, panel.height, false);
+        composer?.setPixelRatio(ratio);
+        composer?.setSize(panel.width, panel.height);
+        draw();
+      }
     }
+    if (!url) return;
     const link = window.document.createElement("a");
     link.href = url;
     const name = (document.name || "plan").trim().replace(/[^\w-]+/g, "-");
@@ -1110,6 +1466,21 @@ export default function PresetShell3D({
         </button>
         <button
           type="button"
+          aria-pressed={hd}
+          onClick={() => setHd((on) => !on)}
+          title={t(
+            "HD draws at your screen's full sharpness with soft contact shadows and saves a 4K image. Turn it off on a slow device.",
+          )}
+          className={`rounded-lg px-2 py-1 text-xs font-medium ${
+            hd
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {t("HD")}
+        </button>
+        <button
+          type="button"
           onClick={() => setResetCount((count) => count + 1)}
           className="rounded-lg bg-muted px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
@@ -1220,7 +1591,9 @@ export default function PresetShell3D({
             {" "}
             {compound.site.fromPlot
               ? t("The compound is drawn on your plot.")
-              : t("The compound is a sample yard; set a plot to draw it on your land.")}{" "}
+              : t(
+                  "The compound is a sample yard; set a plot to draw it on your land.",
+                )}{" "}
             {t(
               "Design style and compound are a visual sample only: they are not priced or added to the takeoff.",
             )}
