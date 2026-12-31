@@ -40,6 +40,11 @@ export function setActiveCurrencyLocale(locale: string | null): void {
   activeLocale = locale && locale.trim() ? locale.trim() : null;
 }
 
+/** The locale amounts are shown in now, so typed amounts can be read the same way. */
+export function activeNumberLocale(): string {
+  return displayLocale();
+}
+
 /** Grouping locale for display: explicit option > active UI language > en-US. */
 function displayLocale(explicit?: string): string {
   return explicit ?? activeLocale ?? "en-US";

@@ -21,7 +21,8 @@ import {
   type BuildStage,
   type CostKind,
 } from "@/lib/quote-audit/build-stages";
-import { readNumber } from "@/lib/quote-audit/quote-reader";
+import { readAmount } from "@/lib/build-tracker/read-amount";
+import AmountInput from "./AmountInput";
 
 export interface ReceiptHandlers {
   attach: (file: File) => Promise<ReceiptRef>;
@@ -135,7 +136,7 @@ export default function TrackerDashboard({
 
   const addExpense = async () => {
     setExpenseError(null);
-    const amount = readNumber(expense.amount);
+    const amount = readAmount(expense.amount);
     if (!expense.description.trim())
       return setExpenseError("Say what the payment was for.");
     if (!amount || amount <= 0)
@@ -178,7 +179,7 @@ export default function TrackerDashboard({
 
   const addFunding = () => {
     setFundingError(null);
-    const amount = readNumber(funding.amount);
+    const amount = readAmount(funding.amount);
     if (!amount || amount <= 0)
       return setFundingError("Enter the amount set aside.");
     update({
@@ -391,15 +392,13 @@ export default function TrackerDashboard({
                     {stage.label}
                   </th>
                   <td className="py-2 pr-2">
-                    <input
-                      type="text"
-                      inputMode="decimal"
+                    <AmountInput
                       aria-label={`${stage.label} budget`}
                       className="input-field w-32"
-                      value={tracked ? String(tracked.budget) : ""}
+                      value={tracked ? tracked.budget : 0}
+                      blankWhenZero={!tracked}
                       placeholder="0"
-                      onChange={(event) => {
-                        const budget = readNumber(event.target.value) ?? 0;
+                      onValue={(budget) => {
                         update({
                           stages: tracked
                             ? tracker.stages.map((s) =>
@@ -467,15 +466,11 @@ export default function TrackerDashboard({
                 Contingency
               </th>
               <td className="py-2 pr-2">
-                <input
-                  type="text"
-                  inputMode="decimal"
+                <AmountInput
                   aria-label="Contingency budget"
                   className="input-field w-32"
-                  value={String(tracker.contingency)}
-                  onChange={(event) =>
-                    update({ contingency: readNumber(event.target.value) ?? 0 })
-                  }
+                  value={tracker.contingency}
+                  onValue={(contingency) => update({ contingency })}
                 />
               </td>
               <td className="py-2 pr-2 text-right">

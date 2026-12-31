@@ -15,7 +15,7 @@ import {
   type BuildTracker,
 } from "@/lib/build-tracker/build-tracker";
 import type { QuoteBudgetHandoff } from "@/lib/build-tracker/tracker-store";
-import { readNumber } from "@/lib/quote-audit/quote-reader";
+import { readAmount } from "@/lib/build-tracker/read-amount";
 
 type Basis = "estimate" | "quote" | "manual";
 
@@ -51,7 +51,7 @@ export default function NewBuildForm({
   const [error, setError] = useState<string | null>(null);
 
   const manualTotal = BUILD_STAGES.reduce(
-    (sum, stage) => sum + (readNumber(budgets[stage] ?? "") ?? 0),
+    (sum, stage) => sum + (readAmount(budgets[stage] ?? "") ?? 0),
     0,
   );
   const quoteTotal = quote
@@ -83,10 +83,10 @@ export default function NewBuildForm({
     }
     const numbers: Partial<Record<BuildStage, number>> = {};
     for (const stage of BUILD_STAGES) {
-      const value = readNumber(budgets[stage] ?? "");
+      const value = readAmount(budgets[stage] ?? "");
       if (value && value > 0) numbers[stage] = value;
     }
-    const reserve = readNumber(contingency) ?? 0;
+    const reserve = readAmount(contingency) ?? 0;
     if (manualTotal <= 0 && reserve <= 0) {
       setError("Enter the budget for at least one stage.");
       return;
@@ -213,7 +213,7 @@ export default function NewBuildForm({
             />
           </label>
           <p className="self-end text-sm font-semibold text-foreground">
-            Budget: {money(manualTotal + (readNumber(contingency) ?? 0))}
+            Budget: {money(manualTotal + (readAmount(contingency) ?? 0))}
           </p>
         </div>
       )}
