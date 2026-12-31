@@ -7,12 +7,12 @@ admin's own browser.
 
 ## What can be set
 
-| Setting | Where it lands | Effect |
-| --- | --- | --- |
+| Setting                                                                        | Where it lands                                             | Effect                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Board height, per size (compact / standard / tall), on a phone and on a laptop | `boardHeights.<size>.phone`, `boardHeights.<size>.desktop` | The board is drawn that many pixels tall (`src/lib/plans/board-view.ts`). Compact ≤ Standard ≤ Tall on each screen, or the save is refused. An upright phone keeps the shipped floor and screen-height cap (42/54/66 svh); a tall portrait phone caps the laptop board at 600 px. A rotated phone, full screen, landscape and the workspace view size themselves to the screen whatever the sizes say. |
-| Board size a new visitor opens at | `defaultBoardSize` | The studio opens at that size unless the visitor already chose one on their device (that choice is kept). |
-| Autosave drafts | `autosaveEnabled` | Off, the studio writes no draft to the browser, brings no old draft back, and the toolbar says "Autosave off". |
-| Offer the guided tour | `tutorialEnabled` | Off, a first-time visitor is not invited to the tour. An explicit `?tutorial=1` link still opens it. |
+| Board size a new visitor opens at                                              | `defaultBoardSize`                                         | The studio opens at that size unless the visitor already chose one on their device (that choice is kept).                                                                                                                                                                                                                                                                                              |
+| Autosave drafts                                                                | `autosaveEnabled`                                          | Off, the studio writes no draft to the browser, brings no old draft back, and the toolbar says "Autosave off".                                                                                                                                                                                                                                                                                         |
+| Offer the guided tour                                                          | `tutorialEnabled`                                          | Off, a first-time visitor is not invited to the tour. An explicit `?tutorial=1` link still opens it.                                                                                                                                                                                                                                                                                                   |
 
 Custom heights are drawn as an inline style on the board, not as a class.
 Tailwind only generates classes written out in the source, so a class built at
@@ -59,3 +59,32 @@ the existing `site_settings_public_read` policy and written through
 - `src/pages/PlanStudio.settings.test.tsx` — the studio obeying the saved row:
   heights, opening size, the visitor's own size winning, no draft when autosave
   is off and a draft when it is on, the tour offer both ways (7 tests).
+
+## Drawing in the visitor's market (handoff, 31 Dec 2026)
+
+A new, blank Plan Studio board starts as a local building for the visitor's
+market (`src/lib/plans/market-drawing-defaults.ts`). Saved plans keep their own
+market, walls and roof; only fields a drawing does not hold are filled.
+
+| Market                    | Outer wall / partition                 | Roof                                         |
+| ------------------------- | -------------------------------------- | -------------------------------------------- |
+| US                        | 203 / 102 mm                           | gable 27°, 450 mm overhang, asphalt shingles |
+| CA                        | engineering wall profile (140 / 90 mm) | gable 27°, 450 mm, asphalt shingles          |
+| UK                        | 275 / 100 mm cavity wall               | gable 35°, 300 mm, concrete tiles            |
+| DE, FR                    | their engineering wall profiles        | tiled gable                                  |
+| AU, NZ                    | their engineering wall profiles        | tiled hip 22°, 450 mm                        |
+| NG and unverified markets | 225 / 150 mm                           | hip 25°, 750 mm, longspan sheets             |
+
+Done and pinned by tests:
+
+- Market defaults and roof covering nouns (bundles / tiles / slates):
+  `0c4fcb0`, `src/lib/plans/__tests__/market-drawing-defaults.test.ts`.
+- Feet and inches by default for a US visit; one overhang shared by the 3D
+  massing, elevations, roof plan and take-off (no fixed 600 mm): `7086f5c`.
+- Shingles, concrete tiles and slate priced from their own price-book items:
+  `a7108b8`.
+- Browser tests per market: `e2e/plan-studio-international.spec.ts`
+  (`25c0b02`), alongside `e2e/plan-studio-roof.spec.ts`.
+
+Still open: markets without a verified engineering wall profile keep the
+Nigerian defaults on purpose; add a profile there rather than a guessed figure.
