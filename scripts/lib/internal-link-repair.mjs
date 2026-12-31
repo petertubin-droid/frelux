@@ -1,6 +1,49 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
+// Search visibility (2026-12-31): every prerendered route is served at its
+// trailing-slash address, and the slash-less form answers with a 301. Search
+// Console showed Google holding both forms of the same guide (for example
+// /learn/what-is-mineral-stone-paint and .../what-is-mineral-stone-paint/),
+// splitting impressions, because page bodies linked the slash-less form.
+// Internal links to a built route therefore point at the address that is
+// actually served. Links to files, to routes that were not built, and to
+// other sites are left exactly as written; a query or fragment is kept.
+const SITE_ORIGIN_RE = /^https:\/\/(?:www\.)?freluxtools\.com(?=\/|$)/i;
+
+export function canonicalHref(href, isBuiltRoute) {
+  if (typeof href !== "string" || href === "") return href;
+  let origin = "";
+  let rest = href;
+  const m = SITE_ORIGIN_RE.exec(href);
+  if (m) {
+    origin = "https://freluxtools.com";
+    rest = href.slice(m[0].length) || "/";
+  }
+  if (!rest.startsWith("/") || rest.startsWith("//")) return href;
+  const cut = rest.search(/[#?]/);
+  const path = cut === -1 ? rest : rest.slice(0, cut);
+  const tail = cut === -1 ? "" : rest.slice(cut);
+  if (path === "/" || path.endsWith("/")) return href;
+  const last = path.slice(path.lastIndexOf("/") + 1);
+  if (last.includes(".")) return href; // a file such as /sitemap.xml
+  if (!isBuiltRoute(path)) return href;
+  return `${origin}${path}/${tail}`;
+}
+
+export function canonicaliseAnchorHrefs(html, isBuiltRoute) {
+  let changed = 0;
+  const out = html.replace(/<a\b[^>]*>/gi, (tag) =>
+    tag.replace(/\bhref="([^"]*)"/i, (attr, href) => {
+      const next = canonicalHref(href, isBuiltRoute);
+      if (next === href) return attr;
+      changed++;
+      return `href="${next}"`;
+    }),
+  );
+  return { html: out, changed };
+}
+
 export function repairInternalLinks(dir, { quiet = false } = {}) {
   const norm = (s) =>
     s
@@ -96,6 +139,7 @@ export function repairInternalLinks(dir, { quiet = false } = {}) {
     byAlias: 0,
     byAncestor: 0,
     left: 0,
+    slashed: 0,
   };
   const unresolved = new Set();
 
@@ -143,8 +187,14 @@ export function repairInternalLinks(dir, { quiet = false } = {}) {
         return `href="${next}"${attrs}>${inner}</a>`;
       },
     );
+    const builtRoute = (path) => routes.has(path);
+    const slashed = canonicaliseAnchorHrefs(out, builtRoute);
+    if (slashed.changed) {
+      stats.slashed += slashed.changed;
+      changed = true;
+    }
     if (changed) {
-      writeFileSync(file, out);
+      writeFileSync(file, slashed.html);
       stats.files++;
     }
   }
@@ -153,7 +203,7 @@ export function repairInternalLinks(dir, { quiet = false } = {}) {
     console.log(
       ` link repair: ${stats.rewrote} links rewritten in ${stats.files} pages ` +
         `(anchor ${stats.byAnchor}, alias ${stats.byAlias}, ancestor ${stats.byAncestor}), ` +
-        `${stats.left} unresolved`,
+        `${stats.left} unresolved, ${stats.slashed} links pointed at the served trailing-slash address`,
     );
   if (!quiet && unresolved.size) {
     console.log(

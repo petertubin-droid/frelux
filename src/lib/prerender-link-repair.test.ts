@@ -51,7 +51,8 @@ describe("repairInternalLinks", () => {
       join(root, "es/learn/como-planificar/index.html"),
       "utf8",
     );
-    expect(html).toContain('href="/es/learn/paso-a-paso"');
+    // Repaired, then pointed at the served trailing-slash address.
+    expect(html).toContain('href="/es/learn/paso-a-paso/"');
     expect(html).not.toContain("/aprender/");
   });
 
@@ -67,7 +68,7 @@ describe("repairInternalLinks", () => {
 
     expect(stats.byAlias).toBe(1);
     const html = readFileSync(join(root, "es/learn/a/index.html"), "utf8");
-    expect(html).toContain('href="/construction-tools"');
+    expect(html).toContain('href="/construction-tools/"');
   });
 
   it("falls back to the nearest existing ancestor", () => {
@@ -82,7 +83,7 @@ describe("repairInternalLinks", () => {
 
     expect(stats.byAncestor).toBe(1);
     const html = readFileSync(join(root, "learn/hub/index.html"), "utf8");
-    expect(html).toContain('href="/learn/hub"');
+    expect(html).toContain('href="/learn/hub/"');
   });
 
   it("leaves an unresolvable link alone instead of pointing it at the home page", () => {
@@ -103,6 +104,9 @@ describe("repairInternalLinks", () => {
     const stats = repairInternalLinks(root, { quiet: true });
 
     expect(stats.rewrote).toBe(0);
-    expect(stats.files).toBe(0);
+    // The only change is the served trailing slash, never another target.
+    expect(stats.slashed).toBe(1);
+    const html = readFileSync(join(root, "learn/a/index.html"), "utf8");
+    expect(html).toContain('href="/learn/"');
   });
 });
