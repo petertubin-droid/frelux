@@ -42,8 +42,12 @@ describe("every public tool count is the registry's count", () => {
     expect(counts(HOME_SEO_TITLE)).toEqual([N]);
     expect(counts(read("scripts/lib/home-seo.mjs")).length).toBeGreaterThan(0);
     expect(new Set(counts(read("scripts/lib/home-seo.mjs")))).toEqual(new Set([N]));
-    expect(counts(read("scripts/lib/listing-copy.mjs"))).toContain(N);
-    expect(new Set(counts(read("scripts/lib/listing-copy.mjs")))).toEqual(new Set([N]));
+    // The homepage listing entry now reads HOME_SEO_TITLE from home-seo.mjs
+    // instead of restating it, so the file may carry no count at all; any
+    // count it does carry must still be the registry's.
+    const listing = new Set(counts(read("scripts/lib/listing-copy.mjs")));
+    expect([...listing].every((n) => n === N)).toBe(true);
+    expect(read("scripts/lib/listing-copy.mjs")).toContain("title: HOME_SEO_TITLE");
     expect(new Set(counts(read("scripts/generated/faq-schema.mjs")))).toEqual(new Set([N]));
     const html = counts(read("index.html"));
     expect(html.length).toBeGreaterThan(0);

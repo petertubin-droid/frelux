@@ -17,6 +17,7 @@ import {
   SAMPLE_BOQ_SUBTOTAL,
 } from "@/lib/sample-boq";
 import { HOME_SAMPLES } from "../../../scripts/lib/home-samples.mjs";
+import { LISTING_COPY } from "../../../scripts/lib/listing-copy.mjs";
 
 /**
  * The homepage is the most visited URL and it used to carry two titles: the app
@@ -42,6 +43,14 @@ describe("homepage title and description", () => {
     expect(prerender).not.toContain("Calculate Materials & Estimate");
     expect(prerender).toContain("ogDescription: HOME_SEO_DESCRIPTION");
     expect(prerender).not.toContain("Blockchain - verified");
+  });
+
+  it("are the same in the listing copy useSeo applies after hydration", () => {
+    // A crawler and a visitor must read one homepage description, not two.
+    expect(LISTING_COPY["/"]).toEqual({
+      title: SHARED_TITLE,
+      description: SHARED_DESCRIPTION,
+    });
   });
 
   it("fit in a search result without being cut off", () => {

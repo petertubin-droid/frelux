@@ -11,6 +11,8 @@
  * sentence is true in every market the site serves.
  */
 
+import { HOME_SEO_DESCRIPTION, HOME_SEO_TITLE } from "./home-seo.mjs";
+
 /** @type {Record<string, {title: string, description: string}>} */
 export const LISTING_COPY = {
   "/verify": {
@@ -22,10 +24,12 @@ export const LISTING_COPY = {
   // Must equal HOME_SEO_TITLE / HOME_SEO_DESCRIPTION in ./home-seo.mjs. useSeo
   // applies this entry after hydration, so a different string here made the
   // homepage serve crawlers one title and swap to another once it loaded.
+  // Read from home-seo.mjs rather than restated: the restated description had
+  // drifted, so crawlers were served one homepage description and the browser
+  // set another after hydration (seen on the live page 2026-12-31).
   "/": {
-    title: "Building Cost in Nigeria: 116+ Free Construction Calculators",
-    description:
-      "Estimate building costs in Nigeria & 30+ countries with 116+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.",
+    title: HOME_SEO_TITLE,
+    description: HOME_SEO_DESCRIPTION,
   },
   "/about": {
     title: "About FRELUXTOOLS: Construction Calculators and Estimating",
