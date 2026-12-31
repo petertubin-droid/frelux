@@ -31,6 +31,14 @@ import {
 } from "@/lib/quote-audit/build-stages";
 import { readAmount } from "@/lib/build-tracker/read-amount";
 import AmountInput from "./AmountInput";
+import { useLanguage } from "@/lib/i18n";
+import {
+  trackAlertPhrase,
+  trackCount,
+  trackSourceLabel,
+  trackStage,
+  trackText,
+} from "@/lib/build-tracker/track-text";
 
 export interface ReceiptHandlers {
   attach: (file: File) => Promise<ReceiptRef>;
@@ -41,6 +49,11 @@ export interface ReceiptHandlers {
 interface Props {
   tracker: BuildTracker;
   onChange: (tracker: BuildTracker) => void;
+  /**
+   * A change typed into a budget box or dragged on a progress slider: shown at
+   * once, saved after a short pause. Falls back to `onChange`.
+   */
+  onTyping?: (tracker: BuildTracker) => void;
   onDelete: () => void;
   money: (value: number) => string;
   receipts: ReceiptHandlers;
@@ -49,30 +62,30 @@ interface Props {
 
 const HEALTH: Record<string, { label: string; className: string }> = {
   not_started: {
-    label: "Not started",
+    label: "track.health.not_started",
     className: "bg-muted text-muted-foreground",
   },
   on_track: {
-    label: "On track",
+    label: "track.health.on_track",
     className:
       "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   },
   paid_ahead: {
-    label: "Paid ahead of work",
+    label: "track.health.paid_ahead",
     className:
       "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300",
   },
   over_budget: {
-    label: "Over budget",
+    label: "track.health.over_budget",
     className: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
   },
   done: {
-    label: "Done",
+    label: "track.health.done",
     className:
       "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
   },
   no_budget: {
-    label: "No budget",
+    label: "track.health.no_budget",
     className:
       "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300",
   },
@@ -86,17 +99,17 @@ const ALERT_STYLE: Record<string, string> = {
 };
 
 const KIND_LABELS: Record<CostKind, string> = {
-  material: "Materials",
-  labour: "Labour",
-  plant: "Equipment hire",
-  fees: "Fees and transport",
+  material: "track.kind.material",
+  labour: "track.kind.labour",
+  plant: "track.kind.plant",
+  fees: "track.kind.fees",
 };
 const METHOD_LABELS: Record<TrackerExpense["method"], string> = {
-  cash: "Cash",
-  transfer: "Bank transfer",
-  pos: "POS / card",
-  cheque: "Cheque",
-  other: "Other",
+  cash: "track.method.cash",
+  transfer: "track.method.transfer",
+  pos: "track.method.pos",
+  cheque: "track.method.cheque",
+  other: "track.method.other",
 };
 
 const emptyExpense = (today: string) => ({
@@ -112,11 +125,17 @@ const emptyExpense = (today: string) => ({
 export default function TrackerDashboard({
   tracker,
   onChange,
+  onTyping,
   onDelete,
   money,
   receipts,
   today = isoDate(new Date()),
 }: Props) {
+  const { t } = useLanguage();
+  const tt = (key: string, vars?: Record<string, string | number>) =>
+    trackText(t, key, vars);
+  const stageName = (stage: string, saved?: string) =>
+    trackStage(t, stage, saved);
   const summary = useMemo(
     () => summarizeTracker(tracker, today, money),
     [tracker, today, money],
@@ -174,6 +193,8 @@ export default function TrackerDashboard({
 
   const update = (patch: Partial<BuildTracker>) =>
     onChange({ ...tracker, ...patch });
+  const updateTyping = (patch: Partial<BuildTracker>) =>
+    (onTyping ?? onChange)({ ...tracker, ...patch });
   const stageOptions = BUILD_STAGES.filter(
     (stage) => !tracker.stages.some((s) => s.stage === stage),
   );
@@ -182,10 +203,10 @@ export default function TrackerDashboard({
     setExpenseError(null);
     const amount = readAmount(expense.amount);
     if (!expense.description.trim())
-      return setExpenseError("Say what the payment was for.");
+      return setExpenseError(tt("track.pay.need_description"));
     if (!amount || amount <= 0)
-      return setExpenseError("Enter the amount paid.");
-    if (!expense.date) return setExpenseError("Enter the date of the payment.");
+      return setExpenseError(tt("track.pay.need_amount"));
+    if (!expense.date) return setExpenseError(tt("track.pay.need_date"));
     setBusy(true);
     try {
       const previous = editing?.receipt ?? null;
@@ -219,7 +240,7 @@ export default function TrackerDashboard({
       setExpenseError(
         caught instanceof Error
           ? caught.message
-          : "The receipt could not be attached.",
+          : tt("track.pay.attach_failed"),
       );
     } finally {
       setBusy(false);
@@ -237,14 +258,14 @@ export default function TrackerDashboard({
     setFundingError(null);
     const amount = readAmount(funding.amount);
     if (!amount || amount <= 0)
-      return setFundingError("Enter the amount set aside.");
+      return setFundingError(tt("track.fund.need_amount"));
     update({
       funding: [
         {
           id: newId("f"),
           date: funding.date || today,
           amount,
-          source: funding.source.trim() || "Savings",
+          source: funding.source.trim() || tt("track.fund.default_source"),
         },
         ...tracker.funding,
       ],
@@ -259,9 +280,7 @@ export default function TrackerDashboard({
       window.open(url, "_blank", "noopener,noreferrer");
     } catch (caught) {
       setReceiptError(
-        caught instanceof Error
-          ? caught.message
-          : "The receipt could not be opened.",
+        caught instanceof Error ? caught.message : tt("track.pay.open_failed"),
       );
     }
   };
@@ -296,47 +315,59 @@ export default function TrackerDashboard({
     <div className="space-y-6">
       <section aria-labelledby="money-now">
         <h2 id="money-now" className="sr-only">
-          Where the money stands
+          {tt("track.money_now")}
         </h2>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {figure("Budget", money(summary.budget))}
-          {figure("Spent so far", money(summary.spent))}
-          {figure("Work done", `${Math.round(summary.progress)}%`)}
+          {figure(tt("track.fig.budget"), money(summary.budget))}
+          {figure(tt("track.fig.spent"), money(summary.spent))}
           {figure(
-            "Expected final cost",
+            tt("track.fig.work_done"),
+            `${Math.round(summary.progress)}%`,
+          )}
+          {figure(
+            tt("track.fig.forecast"),
             money(summary.forecast),
             summary.overrun > 0
               ? "text-red-700 dark:text-red-300"
               : "text-emerald-700 dark:text-emerald-300",
           )}
-          {figure("Money set aside", money(summary.funds))}
+          {figure(tt("track.fig.funds"), money(summary.funds))}
           {figure(
-            "Money left",
+            tt("track.fig.funds_left"),
             money(summary.fundsLeft),
             summary.fundsLeft < 0 ? "text-red-700 dark:text-red-300" : "",
           )}
           {figure(
-            "Still to find",
+            tt("track.fig.gap"),
             money(summary.fundingGap),
             summary.fundingGap > 0 ? "text-red-700 dark:text-red-300" : "",
           )}
           {figure(
-            "Money lasts",
+            tt("track.fig.runway"),
             summary.runwayMonths === null
               ? "—"
-              : `${summary.runwayMonths < 1 ? "under 1" : Math.floor(summary.runwayMonths)} ${summary.runwayMonths >= 1 && summary.runwayMonths < 2 ? "month" : "months"}`,
+              : summary.runwayMonths < 1
+                ? tt("track.runway.under_one")
+                : trackCount(
+                    t,
+                    "track.runway.months",
+                    Math.floor(summary.runwayMonths),
+                  ),
           )}
         </dl>
         <div className="mt-3">
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>
-              Spent{" "}
-              {summary.budget > 0
-                ? Math.round((summary.spent / summary.budget) * 100)
-                : 0}
-              % of the budget
+              {tt("track.bar.spent", {
+                pct:
+                  summary.budget > 0
+                    ? Math.round((summary.spent / summary.budget) * 100)
+                    : 0,
+              })}
             </span>
-            <span>Work {Math.round(summary.progress)}% done</span>
+            <span>
+              {tt("track.bar.work", { pct: Math.round(summary.progress) })}
+            </span>
           </div>
           <div
             className="mt-1 h-2 overflow-hidden rounded-full bg-muted"
@@ -361,8 +392,7 @@ export default function TrackerDashboard({
         </div>
         {summary.funds === 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
-            Record the money you have set aside for the build below to see
-            whether it is enough, and how long it lasts.
+            {tt("track.funds_hint")}
           </p>
         )}
       </section>
@@ -370,28 +400,41 @@ export default function TrackerDashboard({
       <section aria-labelledby="attention">
         <h2 id="attention" className="text-base font-semibold text-foreground">
           {summary.alerts.length
-            ? `Needs your attention (${summary.alerts.length})`
-            : "Nothing needs your attention"}
+            ? tt("track.attention", { n: summary.alerts.length })
+            : tt("track.attention_none")}
         </h2>
         {summary.alerts.length === 0 ? (
           <p className="mt-1 text-sm text-muted-foreground">
             {tracker.expenses.length
-              ? "Spending is in step with the work and the budget."
-              : "Record your first payment and update each stage's progress as the work goes on."}
+              ? tt("track.in_step")
+              : tt("track.first_payment")}
           </p>
         ) : (
           <ul className="mt-2 space-y-2">
-            {summary.alerts.map((alert) => (
-              <li
-                key={alert.id}
-                className={`rounded-lg border p-3 text-sm ${ALERT_STYLE[alert.severity]}`}
-              >
-                <p className="flex items-center gap-2 font-semibold">
-                  <AlertTriangle className="h-4 w-4 shrink-0" /> {alert.title}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed">{alert.detail}</p>
-              </li>
-            ))}
+            {summary.alerts.map((alert) => {
+              const named = alert.stage
+                ? stageName(
+                    alert.stage,
+                    tracker.stages.find((s) => s.stage === alert.stage)?.label,
+                  )
+                : "";
+              return (
+                <li
+                  key={alert.id}
+                  className={`rounded-lg border p-3 text-sm ${ALERT_STYLE[alert.severity]}`}
+                >
+                  <p className="flex items-center gap-2 font-semibold">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />{" "}
+                    {trackAlertPhrase(t, alert.text.title, named)}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed">
+                    {alert.text.detail
+                      .map((phrase) => trackAlertPhrase(t, phrase, named))
+                      .join(" ")}
+                  </p>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -401,33 +444,31 @@ export default function TrackerDashboard({
         className="overflow-x-auto rounded-xl border border-border bg-card p-5"
       >
         <h2 id="stages" className="text-base font-semibold text-foreground">
-          Stages
+          {tt("track.stages")}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Budget from {tracker.budgetSource.label}. Move each stage's progress
-          as the work is finished, so payments are judged against the work
-          actually done.
+          {tt("track.stages_intro", {
+            source: trackSourceLabel(t, tracker.budgetSource.label),
+          })}
         </p>
         <table className="mt-3 w-full min-w-[640px] text-left text-sm">
-          <caption className="sr-only">
-            Each stage's budget, spending and progress
-          </caption>
+          <caption className="sr-only">{tt("track.stages_caption")}</caption>
           <thead className="text-xs text-muted-foreground">
             <tr>
               <th scope="col" className="py-1.5 font-medium">
-                Stage
+                {tt("track.col.stage")}
               </th>
               <th scope="col" className="py-1.5 font-medium">
-                Budget
+                {tt("track.col.budget")}
               </th>
               <th scope="col" className="py-1.5 text-right font-medium">
-                Spent
+                {tt("track.col.spent")}
               </th>
               <th scope="col" className="py-1.5 font-medium">
-                Work done
+                {tt("track.col.work_done")}
               </th>
               <th scope="col" className="py-1.5 text-right font-medium">
-                Status
+                {tt("track.col.status")}
               </th>
             </tr>
           </thead>
@@ -436,6 +477,7 @@ export default function TrackerDashboard({
               const tracked = tracker.stages.find(
                 (s) => s.stage === stage.stage,
               );
+              const label = stageName(stage.stage, stage.label);
               return (
                 <tr
                   key={stage.stage}
@@ -445,17 +487,17 @@ export default function TrackerDashboard({
                     scope="row"
                     className="py-2 pr-2 font-medium text-foreground"
                   >
-                    {stage.label}
+                    {label}
                   </th>
                   <td className="py-2 pr-2">
                     <AmountInput
-                      aria-label={`${stage.label} budget`}
+                      aria-label={tt("track.stage_budget", { stage: label })}
                       className="input-field w-32"
                       value={tracked ? tracked.budget : 0}
                       blankWhenZero={!tracked}
                       placeholder="0"
                       onValue={(budget) => {
-                        update({
+                        updateTyping({
                           stages: tracked
                             ? tracker.stages.map((s) =>
                                 s.stage === stage.stage ? { ...s, budget } : s,
@@ -481,11 +523,13 @@ export default function TrackerDashboard({
                         min={0}
                         max={100}
                         step={5}
-                        aria-label={`${stage.label} work done`}
+                        aria-label={tt("track.stage_work_done", {
+                          stage: label,
+                        })}
                         value={stage.progress}
                         onChange={(event) => {
                           const progress = Number(event.target.value);
-                          update({
+                          updateTyping({
                             stages: tracked
                               ? tracker.stages.map((s) =>
                                   s.stage === stage.stage
@@ -511,7 +555,9 @@ export default function TrackerDashboard({
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${HEALTH[stage.health]?.className ?? ""}`}
                     >
-                      {HEALTH[stage.health]?.label ?? stage.health}
+                      {HEALTH[stage.health]
+                        ? tt(HEALTH[stage.health].label)
+                        : stage.health}
                     </span>
                   </td>
                 </tr>
@@ -519,22 +565,23 @@ export default function TrackerDashboard({
             })}
             <tr className="border-t border-border">
               <th scope="row" className="py-2 pr-2 font-medium text-foreground">
-                Contingency
+                {tt("track.contingency")}
               </th>
               <td className="py-2 pr-2">
                 <AmountInput
-                  aria-label="Contingency budget"
+                  aria-label={tt("track.contingency_budget")}
                   className="input-field w-32"
                   value={tracker.contingency}
-                  onValue={(contingency) => update({ contingency })}
+                  onValue={(contingency) => updateTyping({ contingency })}
                 />
               </td>
               <td className="py-2 pr-2 text-right">
                 {money(summary.unassignedSpent)}
               </td>
               <td className="py-2 text-xs text-muted-foreground" colSpan={2}>
-                {money(summary.contingencyLeft)} left, for spending with no
-                stage
+                {tt("track.contingency_left", {
+                  amount: money(summary.contingencyLeft),
+                })}
               </td>
             </tr>
           </tbody>
@@ -542,16 +589,16 @@ export default function TrackerDashboard({
         {stageOptions.length > 0 && (
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <label className="block text-xs font-medium text-muted-foreground">
-              Add a stage
+              {tt("track.add_stage_label")}
               <select
                 className="input-field mt-1"
                 value={newStage}
                 onChange={(event) => setNewStage(event.target.value)}
               >
-                <option value="">Pick a stage</option>
+                <option value="">{tt("track.pick_stage")}</option>
                 {stageOptions.map((stage) => (
                   <option key={stage} value={stage}>
-                    {BUILD_STAGE_LABELS[stage]}
+                    {stageName(stage)}
                   </option>
                 ))}
               </select>
@@ -576,7 +623,7 @@ export default function TrackerDashboard({
               }}
               className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50"
             >
-              Add stage
+              {tt("track.add_stage")}
             </button>
           </div>
         )}
@@ -590,24 +637,24 @@ export default function TrackerDashboard({
           id="record-payment"
           className="text-base font-semibold text-foreground"
         >
-          {editing ? "Correct a payment" : "Record a payment"}
+          {editing ? tt("track.pay.correct") : tt("track.pay.record")}
         </h2>
         {editing && (
           <p className="mt-1 text-xs text-muted-foreground">
-            Changing “{editing.description}”.{" "}
+            {tt("track.pay.changing", { name: editing.description })}{" "}
             {editing.receipt
-              ? "Its receipt stays with it unless you choose a new one."
-              : "It has no receipt yet: you can add one now."}
+              ? tt("track.pay.keeps_receipt")
+              : tt("track.pay.no_receipt_yet")}
           </p>
         )}
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block text-xs font-medium text-muted-foreground">
-            What it was for
+            {tt("track.pay.for")}
             <input
               ref={formStart}
               type="text"
               className="input-field mt-1 w-full"
-              placeholder="50 bags of cement"
+              placeholder={tt("track.pay.for_placeholder")}
               value={expense.description}
               onChange={(e) =>
                 setExpense({ ...expense, description: e.target.value })
@@ -615,7 +662,7 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Amount paid
+            {tt("track.pay.amount")}
             <input
               type="text"
               inputMode="decimal"
@@ -628,7 +675,7 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Date paid
+            {tt("track.pay.date")}
             <input
               type="date"
               className="input-field mt-1 w-full"
@@ -637,7 +684,7 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Stage
+            {tt("track.pay.stage")}
             <select
               className="input-field mt-1 w-full"
               value={expense.stage}
@@ -645,16 +692,16 @@ export default function TrackerDashboard({
                 setExpense({ ...expense, stage: e.target.value })
               }
             >
-              <option value="">No stage (comes out of contingency)</option>
+              <option value="">{tt("track.pay.no_stage_option")}</option>
               {BUILD_STAGES.map((stage) => (
                 <option key={stage} value={stage}>
-                  {BUILD_STAGE_LABELS[stage]}
+                  {stageName(stage)}
                 </option>
               ))}
             </select>
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Type
+            {tt("track.pay.type")}
             <select
               className="input-field mt-1 w-full"
               value={expense.kind}
@@ -664,17 +711,17 @@ export default function TrackerDashboard({
             >
               {(Object.keys(KIND_LABELS) as CostKind[]).map((kind) => (
                 <option key={kind} value={kind}>
-                  {KIND_LABELS[kind]}
+                  {tt(KIND_LABELS[kind])}
                 </option>
               ))}
             </select>
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Paid to
+            {tt("track.pay.paid_to")}
             <input
               type="text"
               className="input-field mt-1 w-full"
-              placeholder="Supplier or worker"
+              placeholder={tt("track.pay.paid_to_placeholder")}
               value={expense.paidTo}
               onChange={(e) =>
                 setExpense({ ...expense, paidTo: e.target.value })
@@ -682,7 +729,7 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            How
+            {tt("track.pay.how")}
             <select
               className="input-field mt-1 w-full"
               value={expense.method}
@@ -696,14 +743,14 @@ export default function TrackerDashboard({
               {(Object.keys(METHOD_LABELS) as TrackerExpense["method"][]).map(
                 (method) => (
                   <option key={method} value={method}>
-                    {METHOD_LABELS[method]}
+                    {tt(METHOD_LABELS[method])}
                   </option>
                 ),
               )}
             </select>
           </label>
           <label className="block text-xs font-medium text-muted-foreground sm:col-span-2">
-            Receipt (photo or PDF)
+            {tt("track.pay.receipt")}
             <input
               ref={fileInput}
               type="file"
@@ -728,10 +775,11 @@ export default function TrackerDashboard({
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
           {editing ? (
-            <>{busy ? "Saving…" : "Save changes"}</>
+            <>{busy ? tt("track.saving") : tt("track.pay.save_changes")}</>
           ) : (
             <>
-              <Plus className="h-4 w-4" /> {busy ? "Saving…" : "Add payment"}
+              <Plus className="h-4 w-4" />{" "}
+              {busy ? tt("track.saving") : tt("track.pay.add")}
             </>
           )}
         </button>
@@ -742,7 +790,7 @@ export default function TrackerDashboard({
             disabled={busy}
             className="ml-2 mt-4 inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
           >
-            Cancel
+            {tt("track.cancel")}
           </button>
         )}
       </section>
@@ -753,7 +801,7 @@ export default function TrackerDashboard({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="payments" className="text-base font-semibold text-foreground">
-            Payments ({tracker.expenses.length})
+            {tt("track.payments", { n: tracker.expenses.length })}
           </h2>
           {tracker.expenses.length > 0 && (
             <button
@@ -761,7 +809,7 @@ export default function TrackerDashboard({
               onClick={downloadCsv}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
             >
-              <Download className="h-3.5 w-3.5" /> Download spending (CSV)
+              <Download className="h-3.5 w-3.5" /> {tt("track.download_csv")}
             </button>
           )}
         </div>
@@ -774,7 +822,9 @@ export default function TrackerDashboard({
           </p>
         )}
         {tracker.expenses.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No payments yet.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tt("track.no_payments")}
+          </p>
         ) : (
           <ul className="mt-3 divide-y divide-border">
             {expensesSorted.map((entry) => (
@@ -794,11 +844,14 @@ export default function TrackerDashboard({
                   </span>
                   <span className="block text-xs text-muted-foreground">
                     {entry.stage
-                      ? BUILD_STAGE_LABELS[entry.stage as BuildStage]
-                      : "No stage"}{" "}
-                    · {KIND_LABELS[entry.kind]}
+                      ? stageName(
+                          entry.stage,
+                          BUILD_STAGE_LABELS[entry.stage as BuildStage],
+                        )
+                      : tt("track.no_stage")}{" "}
+                    · {tt(KIND_LABELS[entry.kind])}
                     {entry.paidTo ? ` · ${entry.paidTo}` : ""} ·{" "}
-                    {METHOD_LABELS[entry.method]}
+                    {tt(METHOD_LABELS[entry.method])}
                   </span>
                 </span>
                 <span className="font-semibold text-foreground">
@@ -810,17 +863,19 @@ export default function TrackerDashboard({
                     onClick={() => void openReceipt(entry.receipt!)}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                   >
-                    <Paperclip className="h-3.5 w-3.5" /> Receipt
+                    <Paperclip className="h-3.5 w-3.5" /> {tt("track.receipt")}
                   </button>
                 ) : (
                   <span className="text-xs text-amber-700 dark:text-amber-300">
-                    No receipt
+                    {tt("track.no_receipt")}
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={() => startEdit(entry)}
-                  aria-label={`Edit payment: ${entry.description}`}
+                  aria-label={tt("track.edit_payment", {
+                    name: entry.description,
+                  })}
                   aria-pressed={entry.id === editingId}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
@@ -829,7 +884,9 @@ export default function TrackerDashboard({
                 <button
                   type="button"
                   onClick={() => void removeExpense(entry)}
-                  aria-label={`Delete payment: ${entry.description}`}
+                  aria-label={tt("track.delete_payment", {
+                    name: entry.description,
+                  })}
                   className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -845,15 +902,14 @@ export default function TrackerDashboard({
         className="rounded-xl border border-border bg-card p-5"
       >
         <h2 id="funding" className="text-base font-semibold text-foreground">
-          Money set aside for the build
+          {tt("track.fund.title")}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Savings, transfers from family abroad, a loan: record each sum as it
-          becomes available.
+          {tt("track.fund.intro")}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <label className="block text-xs font-medium text-muted-foreground">
-            Amount set aside
+            {tt("track.fund.amount")}
             <input
               type="text"
               inputMode="decimal"
@@ -865,11 +921,11 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            From
+            {tt("track.fund.from")}
             <input
               type="text"
               className="input-field mt-1 w-full"
-              placeholder="Savings, salary, transfer from abroad"
+              placeholder={tt("track.fund.from_placeholder")}
               value={funding.source}
               onChange={(e) =>
                 setFunding({ ...funding, source: e.target.value })
@@ -877,7 +933,7 @@ export default function TrackerDashboard({
             />
           </label>
           <label className="block text-xs font-medium text-muted-foreground">
-            Date received
+            {tt("track.fund.date")}
             <input
               type="date"
               className="input-field mt-1 w-full"
@@ -899,7 +955,7 @@ export default function TrackerDashboard({
           onClick={addFunding}
           className="mt-3 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted"
         >
-          Add money set aside
+          {tt("track.fund.add")}
         </button>
         {tracker.funding.length > 0 && (
           <ul className="mt-3 divide-y divide-border text-sm">
@@ -917,7 +973,7 @@ export default function TrackerDashboard({
                 </span>
                 <button
                   type="button"
-                  aria-label={`Delete money set aside: ${entry.source}`}
+                  aria-label={tt("track.fund.delete", { name: entry.source })}
                   onClick={() =>
                     update({
                       funding: tracker.funding.filter((f) => f.id !== entry.id),
@@ -937,22 +993,21 @@ export default function TrackerDashboard({
         {confirmDelete ? (
           <>
             <p className="text-sm text-foreground">
-              Delete “{tracker.name}” and all its payments and receipts? This
-              cannot be undone.
+              {tt("track.delete.confirm", { name: tracker.name })}
             </p>
             <button
               type="button"
               onClick={onDelete}
               className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
             >
-              Delete for good
+              {tt("track.delete.for_good")}
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
             >
-              Keep it
+              {tt("track.delete.keep")}
             </button>
           </>
         ) : (
@@ -961,7 +1016,7 @@ export default function TrackerDashboard({
             onClick={() => setConfirmDelete(true)}
             className="text-xs font-semibold text-red-700 hover:underline dark:text-red-300"
           >
-            Delete this build
+            {tt("track.delete.start")}
           </button>
         )}
       </section>

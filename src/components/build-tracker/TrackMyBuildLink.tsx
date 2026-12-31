@@ -5,6 +5,8 @@
  */
 import { Link } from "react-router-dom";
 import { Wallet } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
+import { trackText } from "@/lib/build-tracker/track-text";
 import {
   TRACK_MY_BUILD_PATH,
   trackMyBuildLeadFor,
@@ -23,11 +25,12 @@ export default function TrackMyBuildLink({
   buildingTypeLabel,
   className = "",
 }: Props) {
+  const { t } = useLanguage();
   const lead = trackMyBuildLeadFor(path, buildingTypeLabel);
   if (!lead) return null;
   return (
     <aside
-      aria-label="Track your build spending"
+      aria-label={trackText(t, "track.link.aside")}
       data-testid="track-my-build-link"
       className={`flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm ${className}`}
     >
@@ -38,7 +41,7 @@ export default function TrackMyBuildLink({
           to={TRACK_MY_BUILD_PATH}
           className="font-semibold text-primary underline underline-offset-2 hover:opacity-80"
         >
-          Track My Build
+          {trackText(t, "track.link.name")}
         </Link>
         .
       </p>

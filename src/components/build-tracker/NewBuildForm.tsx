@@ -3,11 +3,7 @@
  * estimate, the quote they agreed, or figures they type in.
  */
 import { useState } from "react";
-import {
-  BUILD_STAGES,
-  BUILD_STAGE_LABELS,
-  type BuildStage,
-} from "@/lib/quote-audit/build-stages";
+import { BUILD_STAGES, type BuildStage } from "@/lib/quote-audit/build-stages";
 import type { EstimateBaseline } from "@/lib/quote-audit/estimate-baseline";
 import {
   trackerFromBaseline,
@@ -16,6 +12,8 @@ import {
 } from "@/lib/build-tracker/build-tracker";
 import type { QuoteBudgetHandoff } from "@/lib/build-tracker/tracker-store";
 import { readAmount } from "@/lib/build-tracker/read-amount";
+import { useLanguage } from "@/lib/i18n";
+import { trackStage, trackText } from "@/lib/build-tracker/track-text";
 
 type Basis = "estimate" | "quote" | "manual";
 
@@ -38,6 +36,9 @@ export default function NewBuildForm({
   onCreate,
   onCancel,
 }: Props) {
+  const { t } = useLanguage();
+  const tt = (key: string, vars?: Record<string, string | number>) =>
+    trackText(t, key, vars);
   const [basis, setBasis] = useState<Basis>(
     quote ? "quote" : baseline ? "estimate" : "manual",
   );
@@ -70,7 +71,7 @@ export default function NewBuildForm({
         trackerFromBudgets(
           quote.budgets as Partial<Record<BuildStage, number>>,
           {
-            name: name || "My build",
+            name: name || tt("track.default_name"),
             currencyCode: quote.currencyCode,
             marketCode: quote.marketCode,
             source: "quote",
@@ -88,12 +89,12 @@ export default function NewBuildForm({
     }
     const reserve = readAmount(contingency) ?? 0;
     if (manualTotal <= 0 && reserve <= 0) {
-      setError("Enter the budget for at least one stage.");
+      setError(tt("track.new.need_budget"));
       return;
     }
     onCreate(
       trackerFromBudgets(numbers, {
-        name: name || "My build",
+        name: name || tt("track.default_name"),
         currencyCode,
         marketCode,
         source: "manual",
@@ -134,47 +135,49 @@ export default function NewBuildForm({
       className="rounded-xl border border-border bg-card p-5"
     >
       <h2 id="new-build" className="text-lg font-semibold text-foreground">
-        Start tracking a build
+        {tt("track.new.title")}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        Set the budget once. Then record each payment as you make it, and how
-        far each stage has got, to see early if money is running ahead of the
-        work or the build is heading over budget.
+        {tt("track.new.intro")}
       </p>
       <label className="mt-4 block text-xs font-medium text-muted-foreground">
-        Name of the build
+        {tt("track.new.name")}
         <input
           type="text"
           className="input-field mt-1 w-full"
-          placeholder="My 4-bedroom duplex, Ibeju-Lekki"
+          placeholder={tt("track.new.name_placeholder")}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
       </label>
       <fieldset className="mt-4 space-y-2">
         <legend className="text-xs font-medium text-muted-foreground">
-          Where the budget comes from
+          {tt("track.new.basis")}
         </legend>
         {option(
           "estimate",
-          "My Frelux estimate",
+          tt("track.new.estimate"),
           baseline
-            ? `${baseline.projectName}: ${money(baseline.grandTotal)}, ${baseline.stages.length} stages`
-            : "No estimate yet. Get one with the Build-to-Roof estimator or Plan Studio.",
+            ? tt("track.new.estimate_detail", {
+                project: baseline.projectName,
+                total: money(baseline.grandTotal),
+                n: baseline.stages.length,
+              })
+            : tt("track.new.no_estimate"),
           !baseline,
         )}
         {option(
           "quote",
-          "The contractor's quote I agreed",
+          tt("track.new.quote"),
           quote
             ? `${quote.label}: ${money(quoteTotal)}`
-            : "Check a quote first in the Quote Checker, then send it here.",
+            : tt("track.new.no_quote"),
           !quote,
         )}
         {option(
           "manual",
-          "I'll type the budget in",
-          "Enter what you plan to spend on each stage.",
+          tt("track.new.manual"),
+          tt("track.new.manual_detail"),
         )}
       </fieldset>
 
@@ -185,7 +188,7 @@ export default function NewBuildForm({
               key={stage}
               className="block text-xs font-medium text-muted-foreground"
             >
-              {BUILD_STAGE_LABELS[stage]}
+              {trackStage(t, stage)}
               <input
                 type="text"
                 inputMode="decimal"
@@ -202,18 +205,20 @@ export default function NewBuildForm({
             </label>
           ))}
           <label className="block text-xs font-medium text-muted-foreground">
-            Contingency held back
+            {tt("track.new.contingency")}
             <input
               type="text"
               inputMode="decimal"
               className="input-field mt-1 w-full"
-              placeholder="About 10% of the budget"
+              placeholder={tt("track.new.contingency_placeholder")}
               value={contingency}
               onChange={(event) => setContingency(event.target.value)}
             />
           </label>
           <p className="self-end text-sm font-semibold text-foreground">
-            Budget: {money(manualTotal + (readAmount(contingency) ?? 0))}
+            {tt("track.new.budget_total", {
+              total: money(manualTotal + (readAmount(contingency) ?? 0)),
+            })}
           </p>
         </div>
       )}
@@ -228,7 +233,7 @@ export default function NewBuildForm({
           onClick={create}
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
-          Start tracking
+          {tt("track.new.start")}
         </button>
         {onCancel && (
           <button
@@ -236,7 +241,7 @@ export default function NewBuildForm({
             onClick={onCancel}
             className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
           >
-            Cancel
+            {tt("track.cancel")}
           </button>
         )}
       </div>

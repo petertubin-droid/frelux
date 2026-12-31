@@ -36,12 +36,17 @@ import {
 } from "@/lib/build-tracker/tracker-store";
 import { useBuildTrackers } from "@/components/build-tracker/useBuildTrackers";
 import NewBuildForm from "@/components/build-tracker/NewBuildForm";
+import { useLanguage } from "@/lib/i18n";
+import { trackCount, trackText } from "@/lib/build-tracker/track-text";
 import TrackerDashboard, {
   type ReceiptHandlers,
 } from "@/components/build-tracker/TrackerDashboard";
 
 export default function TrackMyBuild() {
   const { market, marketCode } = useMarket();
+  const { t } = useLanguage();
+  const tt = (key: string, vars?: Record<string, string | number>) =>
+    trackText(t, key, vars);
   const auth = useOptionalAuth();
   const userId = auth?.user?.id ?? null;
   const [searchParams] = useSearchParams();
@@ -121,30 +126,29 @@ export default function TrackMyBuild() {
           >
             {store.where === "account" ? (
               <>
-                <Cloud className="h-3.5 w-3.5" /> Saved to your account, with
-                receipts kept private
+                <Cloud className="h-3.5 w-3.5" /> {tt("track.saved_account")}
               </>
             ) : (
               <>
-                <Smartphone className="h-3.5 w-3.5" /> Saved on this device
-                only.{" "}
+                <Smartphone className="h-3.5 w-3.5" />{" "}
+                {tt("track.saved_device")}{" "}
                 <Link
                   to="/login?redirect=/track-my-build"
                   className="font-semibold text-primary hover:underline"
                 >
-                  Sign in
+                  {tt("track.sign_in")}
                 </Link>{" "}
-                to keep it safe and open it on any device.
+                {tt("track.sign_in_tail")}
               </>
             )}
-            {store.saveState === "saving" && " · Saving…"}
-            {store.saveState === "saved" && " · Saved"}
+            {store.saveState === "saving" && ` · ${tt("track.saving")}`}
+            {store.saveState === "saved" && ` · ${tt("track.saved")}`}
           </p>
           {store.trackers.length > 0 && !showForm && (
             <div className="flex flex-wrap items-center gap-2">
               {store.trackers.length > 1 && (
                 <label className="text-xs text-muted-foreground">
-                  <span className="sr-only">Build</span>
+                  <span className="sr-only">{tt("track.build")}</span>
                   <select
                     className="input-field"
                     value={selected?.id ?? ""}
@@ -163,7 +167,7 @@ export default function TrackMyBuild() {
                 onClick={() => setCreating(true)}
                 className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted"
               >
-                Track another build
+                {tt("track.track_another")}
               </button>
             </div>
           )}
@@ -181,22 +185,17 @@ export default function TrackMyBuild() {
         {store.deviceCount > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
             <p className="flex-1 text-foreground">
-              {store.deviceCount}{" "}
-              {store.deviceCount === 1 ? "build is" : "builds are"} saved on
-              this device but not in your account.
+              {trackCount(t, "track.device_builds", store.deviceCount)}
             </p>
             <button
               type="button"
               onClick={async () => {
                 const moved = await store.moveDeviceBuilds();
-                if (moved)
-                  setMoveNote(
-                    `Moved ${moved} ${moved === 1 ? "build" : "builds"} into your account.`,
-                  );
+                if (moved) setMoveNote(trackCount(t, "track.moved", moved));
               }}
               className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
             >
-              Move into my account
+              {tt("track.move_into_account")}
             </button>
           </div>
         )}
@@ -209,7 +208,7 @@ export default function TrackMyBuild() {
         <div className="mt-6">
           {store.loading ? (
             <p role="status" className="text-sm text-muted-foreground">
-              Loading your builds…
+              {tt("track.loading")}
             </p>
           ) : showForm ? (
             <NewBuildForm
@@ -234,6 +233,7 @@ export default function TrackMyBuild() {
                 money={money}
                 receipts={receipts}
                 onChange={(next) => void store.save(next)}
+                onTyping={store.saveSoon}
                 onDelete={() => void store.remove(selected)}
               />
             </>
@@ -244,25 +244,23 @@ export default function TrackMyBuild() {
 
         <div className="mt-10">
           <HowCalculatedSection
-            methodologyText="Each stage's budget comes from your Frelux estimate, the quote you agreed, or what you typed in. Payments are added up by stage; a payment with no stage comes out of the contingency. You set how much of each stage's work is done. What the finished share of a stage should have cost is its budget times its progress: if more than a tenth of the stage's budget has been paid beyond that, the stage is paid ahead of the work. A stage's expected final cost is what it actually cost once finished; from a quarter done, what has been spent divided by the share done; before that, what has been spent plus the budget for the work still to do. The build's expected cost adds up the stages and the contingency (or the unstaged spending, if more). Money still to find is the expected cost minus the money you recorded as set aside. How long the money lasts is the money left divided by the average monthly spending over the last 90 days."
+            methodologyText={tt("track.methodology")}
             assumptions={[
               {
-                label: "Paid ahead",
-                value:
-                  "More than 10% of a stage's budget paid beyond the work done",
+                label: tt("track.assume.paid_ahead"),
+                value: tt("track.assume.paid_ahead_value"),
               },
               {
-                label: "Spending pace",
-                value: "Average of the last 90 days of payments",
+                label: tt("track.assume.pace"),
+                value: tt("track.assume.pace_value"),
               },
               {
-                label: "Currency",
-                value: "Every amount stays in the build's own currency",
+                label: tt("track.assume.currency"),
+                value: tt("track.assume.currency_value"),
               },
               {
-                label: "Privacy",
-                value:
-                  "Signed in: only you can open your builds and receipts. Signed out: they stay in this browser",
+                label: tt("track.assume.privacy"),
+                value: tt("track.assume.privacy_value"),
               },
             ]}
           />

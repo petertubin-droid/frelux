@@ -102,6 +102,18 @@ export interface TrackerAlert {
   title: string;
   detail: string;
   stage: BuildStage | null;
+  /**
+   * The same alert as `track.*` phrases, for the page to show in the visitor's
+   * language. `{stage}` is filled with the stage's translated name.
+   */
+  text: { title: AlertPhrase; detail: AlertPhrase[] };
+}
+
+export interface AlertPhrase {
+  key: string;
+  vars?: Record<string, string | number>;
+  /** A counted phrase: the key gets `.one` or `.other`. */
+  count?: number;
 }
 
 export interface TrackerSummary {
@@ -332,6 +344,22 @@ export function summarizeTracker(
         title: `${stage.label} has gone over its budget`,
         detail: `Spent ${money(stage.spent)} against a budget of ${money(stage.budget)}${stage.progress < 100 ? `, with ${100 - stage.progress}% of the work still to do` : ""}.`,
         stage: stage.stage,
+        text: {
+          title: { key: "track.alert.over.title" },
+          detail: [
+            {
+              key:
+                stage.progress < 100
+                  ? "track.alert.over.detail_open"
+                  : "track.alert.over.detail",
+              vars: {
+                spent: money(stage.spent),
+                budget: money(stage.budget),
+                pct: 100 - stage.progress,
+              },
+            },
+          ],
+        },
       });
     else if (stage.health === "over_budget")
       alerts.push({
@@ -340,6 +368,18 @@ export function summarizeTracker(
         title: `${stage.label} is heading over budget`,
         detail: `At the rate it is going it will cost about ${money(stage.forecast)}, against a budget of ${money(stage.budget)}.`,
         stage: stage.stage,
+        text: {
+          title: { key: "track.alert.pace.title" },
+          detail: [
+            {
+              key: "track.alert.pace.detail",
+              vars: {
+                forecast: money(stage.forecast),
+                budget: money(stage.budget),
+              },
+            },
+          ],
+        },
       });
     else if (stage.health === "paid_ahead")
       alerts.push({
@@ -348,6 +388,21 @@ export function summarizeTracker(
         title: `${stage.label}: paid ahead of the work`,
         detail: `${money(stage.aheadOfWork)} has been paid for work not yet done (${stage.progress}% done, ${Math.round((stage.spent / Math.max(stage.budget, 1)) * 100)}% of the budget spent). Hold the next payment until the work catches up.`,
         stage: stage.stage,
+        text: {
+          title: { key: "track.alert.ahead.title" },
+          detail: [
+            {
+              key: "track.alert.ahead.detail",
+              vars: {
+                ahead: money(stage.aheadOfWork),
+                done: stage.progress,
+                spentPct: Math.round(
+                  (stage.spent / Math.max(stage.budget, 1)) * 100,
+                ),
+              },
+            },
+          ],
+        },
       });
     else if (stage.health === "no_budget")
       alerts.push({
@@ -356,6 +411,10 @@ export function summarizeTracker(
         title: `${stage.label} has spending but no budget`,
         detail: `Give ${stage.label.toLowerCase()} a budget so its spending can be tracked.`,
         stage: stage.stage,
+        text: {
+          title: { key: "track.alert.nobudget.title" },
+          detail: [{ key: "track.alert.nobudget.detail" }],
+        },
       });
   }
   if (budget > 0 && forecast > budget * 1.03)
@@ -365,6 +424,18 @@ export function summarizeTracker(
       title: `The build is heading ${Math.round(((forecast - budget) / budget) * 100)}% over budget`,
       detail: `Expected final cost about ${money(forecast)} against a budget of ${money(budget)}.`,
       stage: null,
+      text: {
+        title: {
+          key: "track.alert.overrun.title",
+          vars: { pct: Math.round(((forecast - budget) / budget) * 100) },
+        },
+        detail: [
+          {
+            key: "track.alert.overrun.detail",
+            vars: { forecast: money(forecast), budget: money(budget) },
+          },
+        ],
+      },
     });
   if (fundingGap > 0)
     alerts.push({
@@ -373,6 +444,22 @@ export function summarizeTracker(
       title: "The money set aside will not finish the build",
       detail: `About ${money(fundingGap)} more is needed to finish at the current forecast.${runwayMonths !== null ? ` At the current pace the money left lasts about ${runwayMonths < 1 ? "less than a month" : `${Math.floor(runwayMonths)} month${Math.floor(runwayMonths) === 1 ? "" : "s"}`}.` : ""}`,
       stage: null,
+      text: {
+        title: { key: "track.alert.gap.title" },
+        detail: [
+          { key: "track.alert.gap.detail", vars: { gap: money(fundingGap) } },
+          ...(runwayMonths === null
+            ? []
+            : runwayMonths < 1
+              ? [{ key: "track.alert.gap.lasts_under_one" }]
+              : [
+                  {
+                    key: "track.alert.gap.lasts",
+                    count: Math.floor(runwayMonths),
+                  },
+                ]),
+        ],
+      },
     });
   else if (runwayMonths !== null && runwayMonths < 2 && progress < 100)
     alerts.push({
@@ -381,6 +468,18 @@ export function summarizeTracker(
       title: "The money left runs out within two months at this pace",
       detail: `About ${money(Math.max(0, fundsLeft))} left, spending about ${money(monthlyBurn)} a month.`,
       stage: null,
+      text: {
+        title: { key: "track.alert.runway.title" },
+        detail: [
+          {
+            key: "track.alert.runway.detail",
+            vars: {
+              left: money(Math.max(0, fundsLeft)),
+              burn: money(monthlyBurn),
+            },
+          },
+        ],
+      },
     });
   if (funds > 0 && fundsLeft < 0)
     alerts.push({
@@ -389,6 +488,15 @@ export function summarizeTracker(
       title: "More has been spent than the money recorded",
       detail: `Spent ${money(spent)} against ${money(funds)} set aside. Record the extra money, or check the expenses.`,
       stage: null,
+      text: {
+        title: { key: "track.alert.overspent.title" },
+        detail: [
+          {
+            key: "track.alert.overspent.detail",
+            vars: { spent: money(spent), funds: money(funds) },
+          },
+        ],
+      },
     });
   if (unassignedSpent > 0 && unassignedSpent > contingency)
     alerts.push({
@@ -397,6 +505,15 @@ export function summarizeTracker(
       title: "Some spending has no stage and has used up the contingency",
       detail: `${money(unassignedSpent)} is recorded without a stage. Put each expense in its stage to see where the money goes.`,
       stage: null,
+      text: {
+        title: { key: "track.alert.unassigned.title" },
+        detail: [
+          {
+            key: "track.alert.unassigned.detail",
+            vars: { amount: money(unassignedSpent) },
+          },
+        ],
+      },
     });
   const unreceiptedShare = spent > 0 ? unreceipted / spent : 0;
   if (spent > 0 && unreceiptedShare > 0.2)
@@ -407,6 +524,13 @@ export function summarizeTracker(
       detail:
         "A receipt for every payment is your proof if a supplier or contractor disputes what was paid.",
       stage: null,
+      text: {
+        title: {
+          key: "track.alert.receipts.title",
+          vars: { pct: Math.round(unreceiptedShare * 100) },
+        },
+        detail: [{ key: "track.alert.receipts.detail" }],
+      },
     });
   const future = tracker.expenses.filter((expense) => expense.date > today);
   if (future.length)
@@ -416,6 +540,10 @@ export function summarizeTracker(
       title: `${future.length} expense${future.length === 1 ? " is" : "s are"} dated in the future`,
       detail: "Check the dates: a future date is usually a typing slip.",
       stage: null,
+      text: {
+        title: { key: "track.alert.future.title", count: future.length },
+        detail: [{ key: "track.alert.future.detail" }],
+      },
     });
   const order = { high: 0, medium: 1, low: 2 } as const;
   alerts.sort((a, b) => order[a.severity] - order[b.severity]);
