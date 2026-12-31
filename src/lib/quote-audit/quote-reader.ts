@@ -169,7 +169,13 @@ export function readQuoteRows(rows: string[][]): ReadQuote {
     }
     if (row.every((cell) => !cell || HEADER_WORDS.test(cell))) continue;
 
-    if (columns) {
+    // A row with fewer cells than the header has lost its blank cells (a PDF
+    // or a photo keeps no empty columns), so its cells no longer sit under
+    // their headings: read it by the shape of its numbers instead.
+    const width = columns
+      ? Math.max(...Object.values(columns).map((index) => index ?? 0)) + 1
+      : 0;
+    if (columns && row.length >= width) {
       const cell = (column: Column) =>
         columns && columns[column] !== undefined
           ? (row[columns[column]!] ?? "")

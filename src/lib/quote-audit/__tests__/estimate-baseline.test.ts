@@ -93,3 +93,46 @@ describe("the estimate baseline", () => {
     expect(loadBaseline()).toBeNull();
   });
 });
+
+describe("the Plan Studio drawing as a baseline", () => {
+  it("takes its stages and puts the rest of the total in contingency", async () => {
+    const { baselineFromPlanCost } = await import("../estimate-baseline");
+    const b = baselineFromPlanCost(
+      {
+        priced: true,
+        grandTotal: 9e6,
+        materialsTotal: 6e6,
+        labourTotal: 2e6,
+        floorAreaM2: 90,
+        storeys: 1,
+        stageBreakdown: [
+          { stage: "foundation", label: "Foundation", total: 3e6 },
+          { stage: "walls", label: "Walls", total: 5e6 },
+          { stage: "mystery", label: "?", total: 1 },
+        ],
+      },
+      { marketCode: "ng", currencyCode: "ngn" },
+    )!;
+    expect(b.source).toBe("plan-studio");
+    expect(b.stages.map((s) => s.stage)).toEqual(["foundation", "walls"]);
+    expect(b.contingency).toBe(1e6);
+  });
+
+  it("gives no baseline for a drawing measured but not priced", async () => {
+    const { baselineFromPlanCost } = await import("../estimate-baseline");
+    expect(
+      baselineFromPlanCost(
+        {
+          priced: false,
+          grandTotal: null,
+          materialsTotal: null,
+          labourTotal: null,
+          floorAreaM2: 90,
+          storeys: 1,
+          stageBreakdown: [],
+        },
+        { marketCode: "GH", currencyCode: "GHS" },
+      ),
+    ).toBeNull();
+  });
+});

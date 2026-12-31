@@ -182,3 +182,54 @@ export function loadBaseline(): EstimateBaseline | null {
 export function clearBaseline(): void {
   storage()?.removeItem(BASELINE_STORAGE_KEY);
 }
+
+/**
+ * The Plan Studio drawing's live cost as a baseline. The studio keeps stage
+ * totals and the grand total, not the shopping list, so a quote is checked
+ * against it stage by stage and overall, and line rates against the price book.
+ */
+export function baselineFromPlanCost(
+  cost: {
+    priced: boolean;
+    grandTotal: number | null;
+    materialsTotal: number | null;
+    labourTotal: number | null;
+    floorAreaM2: number;
+    storeys: number;
+    stageBreakdown: { stage: string; label: string; total: number }[];
+  },
+  meta: {
+    marketCode: string;
+    currencyCode: string;
+    projectName?: string;
+    now?: Date;
+  },
+): EstimateBaseline | null {
+  if (!cost.priced || !(finite(cost.grandTotal) > 0)) return null;
+  const stages: BaselineStage[] = cost.stageBreakdown
+    .filter((stage) => isBuildStage(stage.stage) && finite(stage.total) > 0)
+    .map((stage) => ({
+      stage: stage.stage as BuildStage,
+      label: stage.label || BUILD_STAGE_LABELS[stage.stage as BuildStage],
+      materials: 0,
+      labour: 0,
+      total: finite(stage.total),
+    }));
+  const stageSum = stages.reduce((sum, stage) => sum + stage.total, 0);
+  return {
+    version: 1,
+    source: "plan-studio",
+    projectName: meta.projectName?.trim() || "My Plan Studio drawing",
+    marketCode: meta.marketCode.toUpperCase(),
+    currencyCode: meta.currencyCode.toUpperCase(),
+    createdAt: (meta.now ?? new Date()).toISOString(),
+    floorAreaM2: finite(cost.floorAreaM2) || null,
+    floors: finite(cost.storeys) || null,
+    stages,
+    materials: [],
+    labourTotal: finite(cost.labourTotal),
+    materialsTotal: finite(cost.materialsTotal),
+    contingency: Math.max(0, finite(cost.grandTotal) - stageSum),
+    grandTotal: finite(cost.grandTotal),
+  };
+}
