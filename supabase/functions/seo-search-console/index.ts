@@ -17,11 +17,12 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { serveWithCors } from "../_shared/serve.ts";
 import { getGoogleAuth } from "../_shared/google-auth.ts";
+import { readPerformance } from "../_shared/gsc-performance.ts";
 
 const API = "https://www.googleapis.com/webmasters/v3";
 const PROPERTY = Deno.env.get("GSC_PROPERTY") ?? "https://freluxtools.com/";
 
-type Action = "status" | "query" | "sitemaps";
+type Action = "status" | "query" | "sitemaps" | "performance";
 
 interface QueryBody {
   action?: Action;
@@ -29,6 +30,10 @@ interface QueryBody {
   endDate?: string;
   dimensions?: string[];
   rowLimit?: number;
+  /** performance: "24h" | "7d" | "28d" | "3m" */
+  range?: string;
+  /** performance: "4h" | "daily" */
+  breakdown?: string;
 }
 
 const isoDaysAgo = (days: number) => {
@@ -75,7 +80,7 @@ serveWithCors(async (req) => {
     if (req.method === "POST") {
       body = (await req.json().catch(() => ({}))) as QueryBody;
     }
-    const validActions: Action[] = ["status", "query", "sitemaps"];
+    const validActions: Action[] = ["status", "query", "sitemaps", "performance"];
     const action = (body.action ?? "status") as string;
     if (!validActions.includes(action as Action)) {
       return Response.json(
@@ -121,6 +126,31 @@ serveWithCors(async (req) => {
         return notConnected("google_rejected_request", { google_status: res.status });
       }
       return Response.json({ connected: true, property: PROPERTY, sitemaps: res.body });
+    }
+
+    if (action === "performance") {
+      const result = await readPerformance(
+        (query) =>
+          gsc(token, `/sites/${encoded}/searchAnalytics/query`, {
+            method: "POST",
+            body: JSON.stringify(query),
+          }),
+        body.range,
+        body.breakdown,
+      );
+      if (!result.ok) {
+        return notConnected("google_rejected_request", {
+          google_status: result.google_status,
+          google_error: result.google_error,
+        });
+      }
+      const { ok: _ok, ...data } = result;
+      return Response.json({
+        connected: true,
+        property: PROPERTY,
+        fetchedAt: new Date().toISOString(),
+        ...data,
+      });
     }
 
     const startDate = body.startDate ?? isoDaysAgo(28);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSeo } from "@/lib/seo";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -43,7 +43,37 @@ type GscResponse = {
   };
   startDate?: string;
   endDate?: string;
+  range?: Range;
+  breakdown?: Breakdown;
+  breakdownNote?: string;
+  timezone?: string;
+  trend?: TrendBucket[];
+  queriesNote?: string;
+  incompleteFrom?: string;
+  fetchedAt?: string;
 };
+
+type Range = "24h" | "7d" | "28d" | "3m";
+type Breakdown = "4h" | "daily";
+type TrendBucket = GscRow & { start: string; label: string };
+
+const RANGES: { value: Range; label: string }[] = [
+  { value: "24h", label: "24 hours" },
+  { value: "7d", label: "7 days" },
+  { value: "28d", label: "28 days" },
+  { value: "3m", label: "3 months" },
+];
+const BREAKDOWNS: { value: Breakdown; label: string }[] = [
+  { value: "4h", label: "Every 4 hours" },
+  { value: "daily", label: "Daily" },
+];
+/** Google keeps hourly data for about 10 days. */
+const HOURLY_RANGES: Range[] = ["24h", "7d"];
+/** While the page stays open it reads Google again on this cadence. */
+export const SEO_AUTO_REFRESH_MS = 4 * 60 * 60 * 1000;
+
+const timeOf = (iso: string) =>
+  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 type TrackerEntry = {
   path: string;
@@ -70,6 +100,9 @@ export default function SeoPerformance() {
   const [filter, setFilter] = useState<
     "all" | "tool" | "market-template" | "colour" | "article"
   >("all");
+  const [range, setRange] = useState<Range>("24h");
+  const [breakdown, setBreakdown] = useState<Breakdown>("4h");
+  const hasRead = useRef(false);
 
   useSeo({
     title: "SEO Performance | FRELUX",
@@ -86,13 +119,17 @@ export default function SeoPerformance() {
     [entries, filter],
   );
 
-  async function readDirectlyFromSupabase(
-    payload: { action: "query"; dimensions: string[]; rowLimit: number },
-  ): Promise<GscResponse | null> {
+  async function readDirectlyFromSupabase(payload: {
+    action: "performance";
+    range: Range;
+    breakdown: Breakdown;
+  }): Promise<GscResponse | null> {
     const projectUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)
       ?.trim()
       .replace(/\/+$/, "");
-    const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+    const anonKey = (
+      import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+    )?.trim();
     if (!projectUrl || !anonKey) return null;
     try {
       const parsed = new URL(projectUrl);
@@ -102,18 +139,15 @@ export default function SeoPerformance() {
       const session = await supabase.auth?.getSession?.();
       const accessToken = session?.data?.session?.access_token;
       if (!accessToken) return null;
-      const res = await fetch(
-        `${projectUrl}/functions/v1/seo-search-console`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: anonKey,
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify(payload),
+      const res = await fetch(`${projectUrl}/functions/v1/seo-search-console`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: anonKey,
+          Authorization: `Bearer ${accessToken}`,
         },
-      );
+        body: JSON.stringify(payload),
+      });
       if (!res.ok) return null;
       const data = (await res.json()) as GscResponse;
       return data && typeof data.connected === "boolean" ? data : null;
@@ -122,12 +156,13 @@ export default function SeoPerformance() {
     }
   }
 
-  async function load() {
+  const load = useCallback(async (forRange: Range, forBreakdown: Breakdown) => {
+    hasRead.current = true;
     setState({ kind: "loading" });
     const payload = {
-      action: "query" as const,
-      dimensions: ["query"],
-      rowLimit: 50,
+      action: "performance" as const,
+      range: forRange,
+      breakdown: forBreakdown,
     };
     const { data, error } = await supabase.functions.invoke(
       "seo-search-console",
@@ -143,12 +178,38 @@ export default function SeoPerformance() {
     // are mirrored or before redeploy), read directly from Supabase.
     if (primary && !primary.connected && primary.reason === "no_credential") {
       const fallback = await readDirectlyFromSupabase(payload);
-      if (fallback && (fallback.connected || fallback.reason !== "no_credential")) {
+      if (
+        fallback &&
+        (fallback.connected || fallback.reason !== "no_credential")
+      ) {
         setState({ kind: "ready", gsc: fallback, failure: null });
         return;
       }
     }
     setState({ kind: "ready", gsc: primary, failure: null });
+  }, []);
+
+  // After the first read, changing the period or breakdown reads again.
+  useEffect(() => {
+    if (hasRead.current) void load(range, breakdown);
+  }, [range, breakdown, load]);
+
+  // Like Search Console's own report, keep the numbers current: while the page
+  // is open and connected, read Google again every 4 hours.
+  const connected = state.kind === "ready" && state.gsc?.connected === true;
+  useEffect(() => {
+    if (!connected) return;
+    const id = setInterval(
+      () => void load(range, breakdown),
+      SEO_AUTO_REFRESH_MS,
+    );
+    return () => clearInterval(id);
+  }, [connected, range, breakdown, load]);
+
+  function pickRange(next: Range) {
+    setRange(next);
+    if (!HOURLY_RANGES.includes(next) && breakdown === "4h")
+      setBreakdown("daily");
   }
 
   if (loading)
@@ -199,9 +260,14 @@ export default function SeoPerformance() {
       <section className="mt-8 rounded-lg border border-border p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium text-foreground">
-            Search Console (last 28 days)
+            Search Console (last {RANGES.find((r) => r.value === range)?.label},{" "}
+            {breakdown === "4h" ? "every 4 hours" : "daily"})
           </h2>
-          <Button size="sm" onClick={load} disabled={state.kind === "loading"}>
+          <Button
+            size="sm"
+            onClick={() => void load(range, breakdown)}
+            disabled={state.kind === "loading"}
+          >
             {state.kind === "loading"
               ? "Reading Google…"
               : gsc?.connected
@@ -209,6 +275,60 @@ export default function SeoPerformance() {
                 : "Connect and read"}
           </Button>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div
+            role="group"
+            aria-label="Period"
+            className="flex flex-wrap gap-2"
+          >
+            {RANGES.map((r) => (
+              <Button
+                key={r.value}
+                size="sm"
+                variant={range === r.value ? "default" : "outline"}
+                aria-pressed={range === r.value}
+                disabled={state.kind === "loading"}
+                onClick={() => pickRange(r.value)}
+              >
+                {r.label}
+              </Button>
+            ))}
+          </div>
+          <div
+            role="group"
+            aria-label="Breakdown"
+            className="flex flex-wrap gap-2"
+          >
+            {BREAKDOWNS.map((b) => {
+              const unavailable =
+                b.value === "4h" && !HOURLY_RANGES.includes(range);
+              return (
+                <Button
+                  key={b.value}
+                  size="sm"
+                  variant={breakdown === b.value ? "default" : "outline"}
+                  aria-pressed={breakdown === b.value}
+                  disabled={state.kind === "loading" || unavailable}
+                  title={
+                    unavailable
+                      ? "Google keeps hourly data for about 10 days, so 4-hour blocks are available for 24 hours and 7 days."
+                      : undefined
+                  }
+                  onClick={() => setBreakdown(b.value)}
+                >
+                  {b.label}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+        {!HOURLY_RANGES.includes(range) && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Google keeps hourly data for about 10 days, so 4-hour blocks are
+            available for 24 hours and 7 days.
+          </p>
+        )}
 
         {state.kind === "idle" && (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -259,8 +379,32 @@ export default function SeoPerformance() {
         {state.kind === "ready" && gsc?.connected && gsc.totals && (
           <>
             <p className="mt-3 text-xs text-muted-foreground">
-              {gsc.startDate} to {gsc.endDate} · property {gsc.property}
+              {gsc.startDate} to {gsc.endDate}
+              {gsc.timezone
+                ? " · Pacific Time, as Search Console reports it"
+                : ""}{" "}
+              · property {gsc.property}
             </p>
+            {gsc.fetchedAt && (
+              <p
+                className="mt-1 text-xs text-muted-foreground"
+                data-testid="gsc-read-at"
+              >
+                Read from Google at {timeOf(gsc.fetchedAt)}. Reads again
+                automatically every 4 hours while this page is open.
+              </p>
+            )}
+            {gsc.breakdownNote && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {gsc.breakdownNote}
+              </p>
+            )}
+            {gsc.incompleteFrom && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Google is still processing data from {gsc.incompleteFrom}; those
+                figures can still rise.
+              </p>
+            )}
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {[
                 ["Impressions", gsc.totals.impressions.toLocaleString()],
@@ -281,7 +425,78 @@ export default function SeoPerformance() {
                 </div>
               ))}
             </dl>
+            {gsc.trend && (
+              <div className="mt-5 overflow-x-auto">
+                <h3 className="text-sm font-medium text-foreground">
+                  {gsc.breakdown === "4h" ? "Every 4 hours" : "Daily"}
+                </h3>
+                <table
+                  className="mt-2 w-full text-left text-sm"
+                  aria-label="Performance over time"
+                >
+                  <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="py-2 pr-4">
+                        {gsc.breakdown === "4h" ? "Hours (PT)" : "Day"}
+                      </th>
+                      <th className="py-2 pr-4">Impr.</th>
+                      <th className="py-2 pr-4">Clicks</th>
+                      <th className="py-2 pr-4">CTR</th>
+                      <th className="py-2">Pos.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(() => {
+                      const peak = Math.max(
+                        1,
+                        ...gsc.trend.map((b) => b.impressions),
+                      );
+                      return [...gsc.trend].reverse().map((b) => (
+                        <tr key={b.start} className="border-t border-border">
+                          <td className="py-2 pr-4 whitespace-nowrap text-foreground">
+                            {b.label}
+                          </td>
+                          <td className="py-2 pr-4 text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <span className="w-14 tabular-nums">
+                                {b.impressions.toLocaleString()}
+                              </span>
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 rounded bg-brand-purple/60"
+                                style={{
+                                  width: `${Math.round((b.impressions / peak) * 80)}px`,
+                                }}
+                              />
+                            </div>
+                          </td>
+                          <td className="py-2 pr-4 text-muted-foreground">
+                            {b.clicks.toLocaleString()}
+                          </td>
+                          <td className="py-2 pr-4 text-muted-foreground">
+                            {pct(b.ctr)}
+                          </td>
+                          <td className="py-2 text-muted-foreground">
+                            {b.position.toFixed(1)}
+                          </td>
+                        </tr>
+                      ));
+                    })()}
+                  </tbody>
+                </table>
+                {!gsc.trend.length && (
+                  <p className="py-4 text-sm text-muted-foreground">
+                    Google has no data for this period yet.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-5 overflow-x-auto">
+              {gsc.queriesNote && (
+                <p className="mb-2 text-xs text-muted-foreground">
+                  {gsc.queriesNote}
+                </p>
+              )}
               <table className="w-full text-left text-sm">
                 <thead className="text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>

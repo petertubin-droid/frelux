@@ -9,10 +9,11 @@
 // =========================================================
 
 import { type EdgeContext, type EdgeEnv, json } from "./runtime";
+import { readPerformance } from "../../../supabase/functions/_shared/gsc-performance.ts";
 
 const GSC_API = "https://www.googleapis.com/webmasters/v3";
 
-type Action = "status" | "query" | "sitemaps";
+type Action = "status" | "query" | "sitemaps" | "performance";
 
 interface QueryBody {
   action?: Action;
@@ -20,6 +21,8 @@ interface QueryBody {
   endDate?: string;
   dimensions?: string[];
   rowLimit?: number;
+  range?: string;
+  breakdown?: string;
 }
 
 const isoDaysAgo = (days: number) => {
@@ -223,6 +226,30 @@ export async function handleSeoSearchConsole(
     const res = await gsc(token, `/sites/${encoded}/sitemaps`);
     if (!res.ok) return notConnected("google_rejected_request", cors, property, { google_status: res.status });
     return json({ connected: true, property, sitemaps: res.body }, 200, cors);
+  }
+
+  if (action === "performance") {
+    const result = await readPerformance(
+      (query) =>
+        gsc(token, `/sites/${encoded}/searchAnalytics/query`, {
+          method: "POST",
+          body: JSON.stringify(query),
+        }),
+      body.range,
+      body.breakdown,
+    );
+    if (!result.ok) {
+      return notConnected("google_rejected_request", cors, property, {
+        google_status: result.google_status,
+        google_error: result.google_error,
+      });
+    }
+    const { ok: _ok, ...data } = result;
+    return json(
+      { connected: true, property, fetchedAt: new Date().toISOString(), ...data },
+      200,
+      cors,
+    );
   }
 
   const startDate = body.startDate ?? isoDaysAgo(28);
