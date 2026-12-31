@@ -85,6 +85,10 @@ import { PlotSection } from "@/components/plans/studio/PlotSection";
 import { RoomListSection } from "@/components/plans/studio/RoomListSection";
 import { SelectedRoomSection } from "@/components/plans/studio/SelectedRoomSection";
 import { StartFromSection } from "@/components/plans/studio/StartFromSection";
+import {
+  buildNigerianTemplateDocument,
+  listNigerianTemplateSummaries,
+} from "@/lib/plans/nigerian-house-templates";
 import { AccountLibrarySection } from "@/components/plans/studio/AccountLibrarySection";
 import {
   StudioAboutThisTool,
@@ -1540,9 +1544,10 @@ export default function PlanStudio() {
   const startFromType = (typeKey: string) => {
     const type = BUILDING_TYPE_CATALOGUE.find((entry) => entry.key === typeKey);
     if (!type) return;
+    const templateDoc = buildNigerianTemplateDocument(typeKey, marketCode);
     const plan = buildPlanSpecifications(type, marketCode)[0];
-    loadDrawing(documentFromPlan(plan));
-    setStatus(`Started from ${type.label}, ${plan.name}.`);
+    loadDrawing(templateDoc ?? documentFromPlan(plan));
+    setStatus(`Started from ${templateDoc?.name ?? `${type.label}, ${plan.name}`}.`);
   };
 
   const patchSelected = (
@@ -3921,8 +3926,10 @@ export default function PlanStudio() {
                           <EmptyBoardCard
                             floorNumber={floor + 1}
                             firstFloor={document.rooms.length === 0}
+                            marketCode={marketCode}
                             onAddRoom={addRoomAndSelect}
                             onPublishedPlan={goToPublishedPlans}
+                            onPickTemplate={startFromType}
                             onTour={() => openTutorial(0)}
                           />
                         }
@@ -4861,6 +4868,7 @@ export default function PlanStudio() {
                     <StartFromSection
                       boardView={boardView}
                       startFromType={startFromType}
+                      marketCode={marketCode}
                     />
 
                     {/* Reading a drawing the visitor already has: the plan comes in as
@@ -4988,16 +4996,25 @@ export default function PlanStudio() {
 function EmptyBoardCard({
   floorNumber,
   firstFloor,
+  marketCode = "NG",
   onAddRoom,
   onPublishedPlan,
+  onPickTemplate,
   onTour,
 }: {
   floorNumber: number;
   firstFloor: boolean;
+  marketCode?: string;
   onAddRoom: () => void;
   onPublishedPlan: () => void;
+  onPickTemplate: (typeKey: string) => void;
   onTour: () => void;
 }) {
+  const isNigeria = marketCode === "NG";
+  const starterTemplates = useMemo(
+    () => (firstFloor ? listNigerianTemplateSummaries(marketCode) : []),
+    [firstFloor, marketCode],
+  );
   return (
     <div
       role="region"
@@ -5046,8 +5063,42 @@ function EmptyBoardCard({
           </div>
         ) : null}
       </div>
+      {firstFloor && starterTemplates.length > 0 ? (
+        <div
+          role="region"
+          aria-label={
+            isNigeria ? "Nigerian house templates" : "Starter house templates"
+          }
+          data-testid="empty-board-templates"
+          className="mt-3 border-t border-slate-200 pt-2.5 text-left"
+        >
+          <p className="mb-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">
+            {isNigeria
+              ? "Or load a Nigerian house template"
+              : "Or load a starter house template"}
+          </p>
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {starterTemplates.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                data-testid={`empty-template-${template.typeKey}`}
+                onClick={() => onPickTemplate(template.typeKey)}
+                className="min-h-9 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="block truncate text-[11px] font-semibold text-slate-900">
+                  {template.displayLabel}
+                </span>
+                <span className="block text-[10px] text-slate-600">
+                  {Math.round(template.floorAreaM2)} m² · {template.storeys}F
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {firstFloor ? (
-        <p className="mt-3.5 hidden border-t border-slate-200 pt-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-500 sm:block">
+        <p className="mt-3 hidden border-t border-slate-200 pt-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-slate-500 sm:block">
           50 mm grid · Snap to wall · Instant quantities
         </p>
       ) : null}
