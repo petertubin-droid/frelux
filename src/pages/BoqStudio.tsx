@@ -1781,7 +1781,7 @@ export default function BoqStudio() {
                   </div>
 
                   <div className="mt-4 space-y-1 text-sm">
-                    {compiled &&
+                    {exportStandard &&
                       (
                         [
                           [
@@ -2165,7 +2165,7 @@ export default function BoqStudio() {
 
         <ShareEstimateButton
           estimate={
-            compiled
+            exportStandard
               ? {
                   kind: "Bill of Quantities",
                   summaryLines: [],

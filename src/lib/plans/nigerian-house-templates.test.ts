@@ -21,10 +21,10 @@ function toScheduleKind(spaceType: string, name: string): RoomKind {
   if (spaceType === "bathroom" || spaceType === "ensuite") return "bathroom";
   if (spaceType === "toilet" || spaceType === "wc") return "toilet";
   if (spaceType === "kitchen") return "kitchen";
-  if (spaceType === "living" || spaceType === "living_room") return "living";
+  if (spaceType === "living" || spaceType === "living_room") return "living_room";
   if (spaceType === "dining") return "dining";
   if (spaceType === "corridor" || spaceType === "hallway") return "corridor";
-  return "other";
+  return "custom";
 }
 
 describe("nigerian-house-templates", () => {
@@ -55,7 +55,7 @@ describe("nigerian-house-templates", () => {
       const doc = buildNigerianTemplateDocument(def.typeKey, "NG");
       expect(doc, `${def.typeKey} should build a document`).not.toBeNull();
       const errors = validatePreset(doc!).filter(
-        (issue) => issue.severity === "error",
+        (issue) => issue.level === "error",
       );
       expect(
         errors,
