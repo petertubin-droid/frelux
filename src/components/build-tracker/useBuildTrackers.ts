@@ -3,7 +3,7 @@
  * device otherwise. Every save says where it went, and a failure is shown, not
  * swallowed.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { BuildTracker } from "@/lib/build-tracker/build-tracker";
 import {
   deleteAccountTracker,
@@ -12,6 +12,7 @@ import {
   moveLocalTrackersToAccount,
   removeLocalTracker,
   saveAccountTracker,
+  TrackerConflictError,
   upsertLocalTracker,
 } from "@/lib/build-tracker/tracker-store";
 
@@ -23,6 +24,10 @@ export function useBuildTrackers(userId: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [deviceCount, setDeviceCount] = useState(0);
+  /** The account version of each build this tab last loaded or saved. */
+  const versions = useRef(new Map<string, string>());
+  /** Saves run one after another, so each starts from the last one's version. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -35,7 +40,9 @@ export function useBuildTrackers(userId: string | null) {
       return;
     }
     try {
-      setTrackers(await loadAccountTrackers(userId));
+      const account = await loadAccountTrackers(userId);
+      versions.current = new Map(account.map((t) => [t.id, t.updatedAt]));
+      setTrackers(account);
       setDeviceCount(local.length);
     } catch (caught) {
       // The account can't be reached: show what is on this device so the
@@ -62,29 +69,47 @@ export function useBuildTrackers(userId: string | null) {
         ...current.filter((t) => t.id !== next.id),
       ]);
       setSaveState("saving");
-      try {
-        if (userId) await saveAccountTracker(userId, next);
-        else upsertLocalTracker(next);
-        setSaveState("saved");
-        setError(null);
-      } catch (caught) {
-        setSaveState("error");
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : "The change could not be saved.",
-        );
-      }
+      const run = queue.current.then(async () => {
+        try {
+          if (userId) {
+            await saveAccountTracker(
+              userId,
+              next,
+              versions.current.get(next.id),
+            );
+            versions.current.set(next.id, next.updatedAt);
+          } else upsertLocalTracker(next);
+          setSaveState("saved");
+          setError(null);
+        } catch (caught) {
+          setSaveState("error");
+          if (caught instanceof TrackerConflictError) {
+            // Someone else's save won. Show theirs, never ours on top of it.
+            await reload();
+            setError(caught.message);
+            return;
+          }
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "The change could not be saved.",
+          );
+        }
+      });
+      queue.current = run;
+      await run;
       return next;
     },
-    [userId],
+    [userId, reload],
   );
 
   const remove = useCallback(
     async (tracker: BuildTracker) => {
       try {
-        if (userId) await deleteAccountTracker(userId, tracker);
-        else removeLocalTracker(tracker.id);
+        if (userId) {
+          await deleteAccountTracker(userId, tracker);
+          versions.current.delete(tracker.id);
+        } else removeLocalTracker(tracker.id);
         setTrackers((current) => current.filter((t) => t.id !== tracker.id));
         setError(null);
       } catch (caught) {

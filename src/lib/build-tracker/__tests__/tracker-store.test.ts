@@ -11,7 +11,17 @@ const h = vi.hoisted(() => ({
   uploads: [] as string[],
   removed: [] as string[],
   fail: null as null | string,
+  deleteFail: null as null | string,
 }));
+
+/** The column a filter names, read the way PostgREST reads `doc->>key`. */
+const valueOf = (row: Record<string, unknown>, column: string) => {
+  const [col, key] = column.split("->>");
+  const value = row[col];
+  return key === undefined
+    ? value
+    : String((value as Record<string, unknown> | null)?.[key] ?? "");
+};
 
 vi.mock("@/lib/supabase", () => {
   const table = () => {
@@ -33,22 +43,44 @@ vi.mock("@/lib/supabase", () => {
               ),
               error: null,
             },
-      upsert: async (row: {
+      insert: async (row: {
         id: string;
         user_id: string;
         name: string;
         doc: unknown;
       }) => {
         if (h.fail) return { error: { message: h.fail } };
-        h.rows = [
-          { ...row, updated_at: new Date().toISOString() },
-          ...h.rows.filter((r) => r.id !== row.id),
-        ];
+        // A primary key: any row with this id, whoever owns it, blocks the insert.
+        if (h.rows.some((r) => r.id === row.id))
+          return { error: { code: "23505", message: "duplicate key" } };
+        h.rows = [{ ...row, updated_at: new Date().toISOString() }, ...h.rows];
         return { error: null };
+      },
+      update: (patch: { name: string; doc: unknown }) => {
+        const where: [string, unknown][] = [];
+        const chain = {
+          eq: (column: string, value: unknown) => {
+            where.push([column, value]);
+            return chain;
+          },
+          select: async () => {
+            if (h.fail) return { data: null, error: { message: h.fail } };
+            const hit = h.rows.filter((r) =>
+              where.every(
+                ([c, v]) =>
+                  valueOf(r as unknown as Record<string, unknown>, c) === v,
+              ),
+            );
+            for (const r of hit) Object.assign(r, patch);
+            return { data: hit.map((r) => ({ id: r.id })), error: null };
+          },
+        };
+        return chain;
       },
       delete: () => ({
         eq: (_c: string, id: string) => ({
           eq: async (_c2: string, user: string) => {
+            if (h.deleteFail) return { error: { message: h.deleteFail } };
             h.rows = h.rows.filter((r) => !(r.id === id && r.user_id === user));
             return { error: null };
           },
@@ -109,6 +141,7 @@ beforeEach(() => {
   h.uploads = [];
   h.removed = [];
   h.fail = null;
+  h.deleteFail = null;
 });
 
 describe("trackers on this device", () => {
@@ -219,6 +252,110 @@ describe("trackers in the owner's account", () => {
     const result = await store.moveLocalTrackersToAccount("u1");
     expect(result.moved).toEqual([]);
     expect(store.loadLocalTrackers()).toHaveLength(1);
+  });
+});
+
+describe("never overwriting a newer copy of the ledger", () => {
+  const paid = (t: ReturnType<typeof tracker>, id: string, amount: number) => ({
+    ...t,
+    updatedAt: new Date(Date.parse(t.updatedAt) + amount).toISOString(),
+    expenses: [
+      ...t.expenses,
+      {
+        id,
+        date: "2026-03-01",
+        stage: "foundation",
+        description: id,
+        amount,
+        kind: "material" as const,
+        paidTo: "Musa",
+        method: "transfer" as const,
+      },
+    ],
+  });
+  const stored = () => h.rows[0].doc as ReturnType<typeof tracker>;
+
+  it("refuses a save from a tab that loaded an older version, and keeps the other device's payment", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u1", v0);
+    // The phone records a payment.
+    const phone = paid(v0, "cement-on-phone", 90_000);
+    await store.saveAccountTracker("u1", phone, v0.updatedAt);
+    // Yesterday's laptop tab still holds v0 and records a different payment.
+    const laptop = paid(v0, "sand-on-laptop", 40_000);
+    await expect(
+      store.saveAccountTracker("u1", laptop, v0.updatedAt),
+    ).rejects.toBeInstanceOf(store.TrackerConflictError);
+    expect(stored().expenses.map((e) => e.id)).toEqual(["cement-on-phone"]);
+  });
+
+  it("lets only one of two saves racing from the same version win", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u1", v0);
+    const results = await Promise.allSettled([
+      store.saveAccountTracker("u1", paid(v0, "a", 1), v0.updatedAt),
+      store.saveAccountTracker("u1", paid(v0, "b", 2), v0.updatedAt),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(stored().expenses).toHaveLength(1);
+  });
+
+  it("accepts saves in sequence, each from the version before it", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u1", v0);
+    const v1 = paid(v0, "a", 1);
+    await store.saveAccountTracker("u1", v1, v0.updatedAt);
+    const v2 = paid(v1, "b", 2);
+    await store.saveAccountTracker("u1", v2, v1.updatedAt);
+    expect(stored().expenses.map((e) => e.id)).toEqual(["a", "b"]);
+  });
+
+  it("treats a new build whose id is already in the account as a conflict, not an overwrite", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u1", paid(v0, "kept", 5));
+    await expect(store.saveAccountTracker("u1", v0)).rejects.toBeInstanceOf(
+      store.TrackerConflictError,
+    );
+    expect(stored().expenses.map((e) => e.id)).toEqual(["kept"]);
+  });
+
+  it("cannot touch another owner's build with the same id", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u2", v0);
+    await expect(
+      store.saveAccountTracker("u1", paid(v0, "x", 1), v0.updatedAt),
+    ).rejects.toBeInstanceOf(store.TrackerConflictError);
+    expect(h.rows[0].user_id).toBe("u2");
+    expect(stored().expenses).toEqual([]);
+  });
+
+  it("moving a device build never overwrites the account's copy; the device keeps it", async () => {
+    const v0 = tracker();
+    await store.saveAccountTracker("u1", paid(v0, "account-payment", 7));
+    store.upsertLocalTracker(v0);
+    const result = await store.moveLocalTrackersToAccount("u1");
+    expect(result).toEqual({ moved: [], failed: [v0.id] });
+    expect(stored().expenses.map((e) => e.id)).toEqual(["account-payment"]);
+    expect(store.loadLocalTrackers()).toHaveLength(1);
+  });
+
+  it("keeps every receipt when deleting the build fails", async () => {
+    const t = {
+      ...tracker(),
+      expenses: [
+        {
+          ...paid(tracker(), "e1", 5).expenses[0],
+          receipt: { name: "r", type: "image/jpeg", path: "u1/b/r.jpg" },
+        },
+      ],
+    };
+    await store.saveAccountTracker("u1", t);
+    h.deleteFail = "offline";
+    await expect(store.deleteAccountTracker("u1", t)).rejects.toThrow(
+      /Could not delete this build/,
+    );
+    expect(h.removed).toEqual([]);
+    expect(h.rows).toHaveLength(1);
   });
 });
 

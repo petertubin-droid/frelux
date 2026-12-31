@@ -120,20 +120,56 @@ export async function loadAccountTrackers(
     .filter((t): t is BuildTracker => t !== null);
 }
 
+/**
+ * Thrown when the build in the account is no longer the version this tab
+ * last saw: another device or tab saved it first. Nothing was overwritten.
+ */
+export class TrackerConflictError extends Error {
+  constructor() {
+    super(
+      "This build was changed on another device or tab, so your last change was not saved over it. The latest version is now showing: please record that change again.",
+    );
+    this.name = "TrackerConflictError";
+  }
+}
+
+/**
+ * Saves a build to the account without ever overwriting a newer copy.
+ *
+ * The ledger is one document, so a blind overwrite from a stale tab would
+ * erase every payment recorded elsewhere since that tab loaded. Instead:
+ * - `baseVersion` undefined: the build is new to the account, so it is
+ *   inserted, and an existing row with the same id is a conflict.
+ * - `baseVersion` set: the row is updated only while its stored version
+ *   (doc.updatedAt) still equals it. The check runs inside the UPDATE, so two
+ *   writers racing cannot both win.
+ */
 export async function saveAccountTracker(
   userId: string,
   tracker: BuildTracker,
+  baseVersion?: string,
 ): Promise<void> {
-  const { error } = await supabase.from(TRACKER_TABLE).upsert(
-    {
-      id: tracker.id,
-      user_id: userId,
-      name: tracker.name.slice(0, 200) || "My build",
-      doc: tracker,
-    },
-    { onConflict: "id" },
-  );
+  const row = {
+    name: tracker.name.slice(0, 200) || "My build",
+    doc: tracker,
+  };
+  if (baseVersion === undefined) {
+    const { error } = await supabase
+      .from(TRACKER_TABLE)
+      .insert({ id: tracker.id, user_id: userId, ...row });
+    if (error?.code === "23505") throw new TrackerConflictError();
+    if (error) throw accountError("save this build to", error.message);
+    return;
+  }
+  const { data, error } = await supabase
+    .from(TRACKER_TABLE)
+    .update(row)
+    .eq("id", tracker.id)
+    .eq("user_id", userId)
+    .eq("doc->>updatedAt", baseVersion)
+    .select("id");
   if (error) throw accountError("save this build to", error.message);
+  if (!data || data.length === 0) throw new TrackerConflictError();
 }
 
 export async function deleteAccountTracker(
@@ -143,13 +179,15 @@ export async function deleteAccountTracker(
   const paths = tracker.expenses
     .map((expense) => expense.receipt?.path)
     .filter((path): path is string => !!path);
-  if (paths.length) await supabase.storage.from(RECEIPT_BUCKET).remove(paths);
+  // The row goes first: if that fails the build and every receipt are still
+  // there. Receipts are removed only once nothing points at them.
   const { error } = await supabase
     .from(TRACKER_TABLE)
     .delete()
     .eq("id", tracker.id)
     .eq("user_id", userId);
   if (error) throw accountError("delete this build from", error.message);
+  if (paths.length) await supabase.storage.from(RECEIPT_BUCKET).remove(paths);
 }
 
 /**
@@ -175,6 +213,8 @@ export async function moveLocalTrackersToAccount(
           expenses.push({ ...expense, receipt });
         } else expenses.push(expense);
       }
+      // Inserted, never upserted: if the account already holds this build,
+      // the device copy stays put rather than overwrite the account's.
       await saveAccountTracker(userId, {
         ...tracker,
         expenses,
