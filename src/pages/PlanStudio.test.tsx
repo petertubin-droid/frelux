@@ -192,7 +192,10 @@ describe("Plan Studio", () => {
     fireEvent.change(screen.getByLabelText("Start from a building type"), {
       target: { value: "3br-bungalow" },
     });
-    expect(screen.getByText(/Started from 3 Bedroom Bungalow/)).toBeDefined();
+    // The pre-loaded starter template for this type, not the generic plan.
+    expect(
+      screen.getByText(/Started from 3BR Bungalow \(Starter\)/),
+    ).toBeDefined();
     // The board now holds that plan's ground floor.
     const floor = areaText();
     expect(floor).toMatch(/\d+\.\d+ m² floor/);
