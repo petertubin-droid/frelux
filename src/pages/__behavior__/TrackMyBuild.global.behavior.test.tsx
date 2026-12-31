@@ -241,3 +241,102 @@ describe("Track My Build: editing a stage budget", () => {
     );
   });
 });
+
+const photo = (name: string) =>
+  new File([new Uint8Array([1, 2, 3])], name, { type: "image/png" });
+
+describe("Track My Build: correcting a payment", () => {
+  it("fixes a mistyped amount and stage in place, keeping its receipt", async () => {
+    await startFromEstimate();
+    await pay("Cement, 50 bags", "45,000", "walls", photo("cement.png"));
+    const before = lastBuild().expenses[0];
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit payment: Cement, 50 bags" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Correct a payment" }),
+    ).toBeInTheDocument();
+    expect(field("What it was for")).toHaveValue("Cement, 50 bags");
+    expect(field("Amount paid")).toHaveValue("45000");
+    type("Amount paid", "450,000");
+    fireEvent.change(screen.getByLabelText("Stage", { selector: "select" }), {
+      target: { value: "foundation" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await screen.findByRole("heading", { name: "Record a payment" });
+    await waitFor(() => expect(lastBuild().expenses[0].amount).toBe(450_000));
+    const after = lastBuild().expenses;
+    expect(after).toHaveLength(1);
+    expect(after[0].id).toBe(before.id);
+    expect(after[0].stage).toBe("foundation");
+    expect(after[0].receipt?.name).toBe("cement.png");
+    expect(figure("Spent so far")).toBe("₦450,000");
+    expect(screen.getByText("Payments (1)")).toBeInTheDocument();
+  });
+
+  it("adds a receipt to a payment recorded without one", async () => {
+    await startFromEstimate();
+    await pay("Sand, one trip", "80,000", "foundation");
+    expect(lastBuild().expenses[0].receipt).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit payment: Sand, one trip" }),
+    );
+    expect(screen.getByText(/It has no receipt yet/)).toBeInTheDocument();
+    fireEvent.change(field("Receipt (photo or PDF)"), {
+      target: { files: [photo("sand.png")] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(lastBuild().expenses[0].receipt?.name).toBe("sand.png"),
+    );
+    expect(lastBuild().expenses).toHaveLength(1);
+  });
+
+  it("explains what is missing instead of saving a broken correction", async () => {
+    await startFromEstimate();
+    await pay("Iron rods", "300,000", "foundation");
+    fireEvent.click(screen.getByRole("button", { name: "Edit payment: Iron rods" }));
+    type("Amount paid", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Enter the amount paid.")).toBeInTheDocument();
+    expect(lastBuild().expenses[0].amount).toBe(300_000);
+  });
+
+  it("leaves the payment as it was when the correction is cancelled", async () => {
+    await startFromEstimate();
+    await pay("Labour, week 1", "120,000", "walls");
+    fireEvent.click(screen.getByRole("button", { name: "Edit payment: Labour, week 1" }));
+    type("Amount paid", "999,999");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole("heading", { name: "Record a payment" }),
+    ).toBeInTheDocument();
+    expect(field("Amount paid")).toHaveValue("");
+    expect(lastBuild().expenses[0].amount).toBe(120_000);
+  });
+
+  it("goes back to recording a new payment when the one being corrected is deleted", async () => {
+    await startFromEstimate();
+    await pay("Plumber deposit", "50,000", "walls");
+    fireEvent.click(screen.getByRole("button", { name: "Edit payment: Plumber deposit" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete payment: Plumber deposit" }),
+    );
+    await screen.findByRole("heading", { name: "Record a payment" });
+    await waitFor(() => expect(lastBuild().expenses).toHaveLength(0));
+  });
+});
+
+describe("Track My Build: dates in the visitor's own format", () => {
+  it.each([
+    [null, "20 Dec 2026"],
+    ["en-US", "Dec 20, 2026"],
+    ["de-DE", "20. Dez. 2026"],
+  ])("shows a payment date for %s as %s", async (locale, shown) => {
+    setActiveCurrencyLocale(locale);
+    await startFromEstimate();
+    await pay("Gravel", "10,000", "foundation");
+    const date = screen.getByText(shown, { selector: "time" });
+    expect(date).toHaveAttribute("dateTime", "2026-12-20");
+  });
+});

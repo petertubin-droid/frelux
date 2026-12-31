@@ -4,7 +4,15 @@
  * and funding records with their receipts.
  */
 import { useMemo, useRef, useState } from "react";
-import { AlertTriangle, Download, Paperclip, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Download,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { showDate } from "@/lib/build-tracker/show-date";
 import {
   isoDate,
   newId,
@@ -127,6 +135,42 @@ export default function TrackerDashboard({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [newStage, setNewStage] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const formStart = useRef<HTMLInputElement>(null);
+  /** The payment being corrected, or null when recording a new one. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId
+    ? (tracker.expenses.find((e) => e.id === editingId) ?? null)
+    : null;
+
+  const clearForm = (keepFrom = expense) => {
+    setExpense({ ...emptyExpense(keepFrom.date), stage: keepFrom.stage });
+    setReceiptFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+  };
+
+  const startEdit = (entry: TrackerExpense) => {
+    setExpenseError(null);
+    setEditingId(entry.id);
+    setExpense({
+      date: entry.date,
+      stage: entry.stage ?? "",
+      description: entry.description,
+      amount: String(entry.amount),
+      kind: entry.kind,
+      paidTo: entry.paidTo,
+      method: entry.method,
+    });
+    setReceiptFile(null);
+    if (fileInput.current) fileInput.current.value = "";
+    formStart.current?.scrollIntoView?.({ block: "center" });
+    formStart.current?.focus();
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setExpenseError(null);
+    clearForm(emptyExpense(today));
+  };
 
   const update = (patch: Partial<BuildTracker>) =>
     onChange({ ...tracker, ...patch });
@@ -144,9 +188,12 @@ export default function TrackerDashboard({
     if (!expense.date) return setExpenseError("Enter the date of the payment.");
     setBusy(true);
     try {
-      const receipt = receiptFile ? await receipts.attach(receiptFile) : null;
+      const previous = editing?.receipt ?? null;
+      const receipt = receiptFile
+        ? await receipts.attach(receiptFile)
+        : previous;
       const entry: TrackerExpense = {
-        id: newId("e"),
+        id: editing?.id ?? newId("e"),
         date: expense.date,
         stage: isBuildStage(expense.stage) ? expense.stage : null,
         description: expense.description.trim(),
@@ -156,10 +203,18 @@ export default function TrackerDashboard({
         method: expense.method,
         receipt,
       };
-      update({ expenses: [entry, ...tracker.expenses] });
-      setExpense({ ...emptyExpense(expense.date), stage: expense.stage });
-      setReceiptFile(null);
-      if (fileInput.current) fileInput.current.value = "";
+      if (editing) {
+        update({
+          expenses: tracker.expenses.map((e) =>
+            e.id === editing.id ? entry : e,
+          ),
+        });
+        // A replaced receipt in the account is no longer anyone's proof.
+        if (receiptFile && previous?.path)
+          await receipts.discard(previous).catch(() => undefined);
+        setEditingId(null);
+      } else update({ expenses: [entry, ...tracker.expenses] });
+      clearForm();
     } catch (caught) {
       setExpenseError(
         caught instanceof Error
@@ -172,6 +227,7 @@ export default function TrackerDashboard({
   };
 
   const removeExpense = async (entry: TrackerExpense) => {
+    if (entry.id === editingId) cancelEdit();
     if (entry.receipt?.path)
       await receipts.discard(entry.receipt).catch(() => undefined);
     update({ expenses: tracker.expenses.filter((e) => e.id !== entry.id) });
@@ -534,12 +590,21 @@ export default function TrackerDashboard({
           id="record-payment"
           className="text-base font-semibold text-foreground"
         >
-          Record a payment
+          {editing ? "Correct a payment" : "Record a payment"}
         </h2>
+        {editing && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Changing “{editing.description}”.{" "}
+            {editing.receipt
+              ? "Its receipt stays with it unless you choose a new one."
+              : "It has no receipt yet: you can add one now."}
+          </p>
+        )}
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block text-xs font-medium text-muted-foreground">
             What it was for
             <input
+              ref={formStart}
               type="text"
               className="input-field mt-1 w-full"
               placeholder="50 bags of cement"
@@ -662,8 +727,24 @@ export default function TrackerDashboard({
           disabled={busy}
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
-          <Plus className="h-4 w-4" /> {busy ? "Saving…" : "Add payment"}
+          {editing ? (
+            <>{busy ? "Saving…" : "Save changes"}</>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" /> {busy ? "Saving…" : "Add payment"}
+            </>
+          )}
         </button>
+        {editing && (
+          <button
+            type="button"
+            onClick={cancelEdit}
+            disabled={busy}
+            className="ml-2 mt-4 inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            Cancel
+          </button>
+        )}
       </section>
 
       <section
@@ -701,9 +782,12 @@ export default function TrackerDashboard({
                 key={entry.id}
                 className="flex flex-wrap items-center gap-3 py-2.5 text-sm"
               >
-                <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                  {entry.date}
-                </span>
+                <time
+                  dateTime={entry.date}
+                  className="w-24 shrink-0 text-xs text-muted-foreground"
+                >
+                  {showDate(entry.date)}
+                </time>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-foreground">
                     {entry.description}
@@ -733,6 +817,15 @@ export default function TrackerDashboard({
                     No receipt
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => startEdit(entry)}
+                  aria-label={`Edit payment: ${entry.description}`}
+                  aria-pressed={entry.id === editingId}
+                  className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={() => void removeExpense(entry)}
@@ -812,9 +905,12 @@ export default function TrackerDashboard({
           <ul className="mt-3 divide-y divide-border text-sm">
             {tracker.funding.map((entry) => (
               <li key={entry.id} className="flex items-center gap-3 py-2">
-                <span className="w-24 text-xs text-muted-foreground">
-                  {entry.date}
-                </span>
+                <time
+                  dateTime={entry.date}
+                  className="w-24 text-xs text-muted-foreground"
+                >
+                  {showDate(entry.date)}
+                </time>
                 <span className="flex-1 text-foreground">{entry.source}</span>
                 <span className="font-semibold text-foreground">
                   {money(entry.amount)}

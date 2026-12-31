@@ -45,6 +45,11 @@ export function activeNumberLocale(): string {
   return displayLocale();
 }
 
+/** The language the visitor chose, or null when none is active yet. */
+export function activeLanguageLocale(): string | null {
+  return activeLocale;
+}
+
 /** Grouping locale for display: explicit option > active UI language > en-US. */
 function displayLocale(explicit?: string): string {
   return explicit ?? activeLocale ?? "en-US";
