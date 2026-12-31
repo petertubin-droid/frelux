@@ -70,12 +70,13 @@ export const FLAGSHIP_CARDS: FlagshipCard[] = [
   },
   {
     id: "prices",
-    title: "Live Material Price Index & Quote Checker",
+    title: "Live Prices, Quote Checker & Build Tracker",
     description:
-      "Compare local market rates for your materials, then audit a contractor's quote line by line against them.",
+      "Compare local market rates, check a contractor's quote against them and your estimate before you agree, then track every site payment against your budget.",
     links: [
       { slug: "material-price-index", label: "Open the price index" },
       { slug: "quote-check", label: "Check a quote" },
+      { slug: "track-my-build", label: "Track my build" },
     ],
   },
 ];
