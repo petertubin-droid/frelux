@@ -8,6 +8,7 @@ import {
 import {
   ArrowDownRight,
   ArrowUpRight,
+  Calendar,
   MapPin,
   Search,
   Send,
@@ -15,6 +16,19 @@ import {
 import { useSeo } from "@/lib/seo";
 import { formatByCode } from "@/lib/international/currency-format";
 import { useMarket } from "@/lib/international/market-context";
+import {
+  PRICE_VERIFICATION_SCANNED_AT,
+  getMarketPriceVerification,
+} from "@/lib/international/price-verification";
+import {
+  ALL_NG_REGIONS,
+  NIGERIA_REGION_GROUPS,
+  cityMatchesNigeriaRegion,
+  formatPublicDate,
+  getNigeriaRegionByKey,
+  latestEffectiveDate,
+  writeNigeriaRegionPreference,
+} from "@/lib/price-index/nigeria-regions";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -85,6 +99,7 @@ export default function MaterialPriceIndex() {
   const { toast } = useToast();
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [city, setCity] = useState<string>(NATIONAL);
+  const [region, setRegion] = useState<string>(ALL_NG_REGIONS);
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [verificationFilter, setVerificationFilter] =
@@ -142,6 +157,7 @@ export default function MaterialPriceIndex() {
 
   useEffect(() => {
     setCity(NATIONAL);
+    setRegion(ALL_NG_REGIONS);
     setSelectedMaterial("");
     setHistory([]);
   }, [marketCode]);
@@ -154,6 +170,42 @@ export default function MaterialPriceIndex() {
     () => (state.kind === "ready" ? state.cities : []),
     [state],
   );
+  const isNigeria = marketCode === "NG";
+  const activeRegion = useMemo(
+    () => (isNigeria ? getNigeriaRegionByKey(region) : null),
+    [isNigeria, region],
+  );
+  const visibleCities = useMemo(() => {
+    if (!activeRegion) return cities;
+    return cities.filter((entry) =>
+      cityMatchesNigeriaRegion(entry.slug, activeRegion.key),
+    );
+  }, [cities, activeRegion]);
+  const marketVerification = useMemo(
+    () => getMarketPriceVerification(marketCode),
+    [marketCode],
+  );
+  const handleRegionChange = (nextRegion: string) => {
+    setRegion(nextRegion);
+    writeNigeriaRegionPreference(nextRegion);
+    const group = getNigeriaRegionByKey(nextRegion);
+    if (group && group.citySlugs.length === 1) {
+      setCity(group.citySlugs[0]);
+    } else {
+      setCity(NATIONAL);
+    }
+  };
+  const handleCityChange = (nextCity: string) => {
+    setCity(nextCity);
+    if (
+      nextCity !== NATIONAL &&
+      activeRegion &&
+      !cityMatchesNigeriaRegion(nextCity, activeRegion.key)
+    ) {
+      setRegion(ALL_NG_REGIONS);
+      writeNigeriaRegionPreference(ALL_NG_REGIONS);
+    }
+  };
   const grouped = useMemo(() => groupByMaterial(listings), [listings]);
 
   /** Rows for the table: one per material, priced for the chosen market. */
@@ -165,7 +217,7 @@ export default function MaterialPriceIndex() {
       currency: string;
       saleUnit: string | null;
       stats: ReturnType<typeof computeStats>;
-      basis: "city" | "national";
+      basis: "city" | "region" | "national";
       kind: PriceKind | null;
       source: string | null;
       lastObserved: string | null;
@@ -179,28 +231,33 @@ export default function MaterialPriceIndex() {
       if (category !== "all" && sample.category !== category) continue;
       if (needle && !sample.name.toLowerCase().includes(needle)) continue;
 
-      const cityScoped =
-        city === NATIONAL
-          ? materialListings
-          : materialListings.filter((listing) => listing.city_slug === city);
-      const cityStats =
-        city === NATIONAL
-          ? null
-          : computeStats(toSamples(cityScoped), { allowEstimatedRange: true });
+      const isCityMode = city !== NATIONAL;
+      const isRegionMode = !isCityMode && activeRegion !== null;
+      const scoped = isCityMode
+        ? materialListings.filter((listing) => listing.city_slug === city)
+        : isRegionMode && activeRegion
+          ? materialListings.filter((listing) =>
+              cityMatchesNigeriaRegion(listing.city_slug, activeRegion.key),
+            )
+          : materialListings;
+      const scopedStats =
+        isCityMode || isRegionMode
+          ? computeStats(toSamples(scoped), { allowEstimatedRange: true })
+          : null;
       const nationalStats = computeStats(toSamples(materialListings), {
         allowEstimatedRange: true,
       });
-      // A city figure is preferred once it has three independent sources. A
-      // single city quote does not displace a national figure that has them;
-      // it is used only when the national figure is no firmer.
-      const useCity =
-        cityStats?.status === "ok" &&
-        (cityStats.badge !== "Estimated Range" ||
+      // A city or region figure is preferred once it has three independent
+      // sources. A single local quote does not displace a firmer national
+      // figure; it is used only when the national figure is no firmer.
+      const useScoped =
+        (isCityMode || isRegionMode) &&
+        scopedStats?.status === "ok" &&
+        (scopedStats.badge !== "Estimated Range" ||
           nationalStats.status !== "ok" ||
           nationalStats.badge === "Estimated Range");
-      const pool = useCity ? cityScoped : materialListings;
-
-      const stats = useCity && cityStats ? cityStats : nationalStats;
+      const pool = useScoped ? scoped : materialListings;
+      const stats = useScoped && scopedStats ? scopedStats : nationalStats;
       if (stats.status !== "ok") continue;
 
       if (
@@ -233,7 +290,7 @@ export default function MaterialPriceIndex() {
         currency: latest?.currency ?? sample.currency ?? currencyCode,
         saleUnit: latest?.sale_unit ?? sample.sale_unit,
         stats,
-        basis: useCity ? "city" : "national",
+        basis: useScoped ? (isCityMode ? "city" : "region") : "national",
         kind: latest?.price_kind ?? null,
         source: latest?.supplier_name ?? latest?.price_source ?? null,
         lastObserved: latest?.effective_date ?? null,
@@ -247,7 +304,7 @@ export default function MaterialPriceIndex() {
         CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category);
       return byCategory !== 0 ? byCategory : a.name.localeCompare(b.name);
     });
-  }, [grouped, category, search, city, verificationFilter, currencyCode]);
+  }, [grouped, category, search, city, activeRegion, verificationFilter, currencyCode]);
 
   // Pagination is a link, not a client-only "load more": a crawler follows
   // ?page=2 the same way a visitor does, and each page gets its own canonical.
@@ -264,7 +321,7 @@ export default function MaterialPriceIndex() {
 
   // A filter change starts a new result set, so it starts on its first page.
   // A page opened directly at ?page=2 keeps it: only a change moves the reader.
-  const filterKey = `${category}|${search}|${city}|${verificationFilter}`;
+  const filterKey = `${category}|${search}|${region}|${city}|${verificationFilter}`;
   const lastFilterKey = useRef(filterKey);
   useEffect(() => {
     if (lastFilterKey.current === filterKey) return;
@@ -294,9 +351,13 @@ export default function MaterialPriceIndex() {
 
   const cityIndexLevel = useMemo(() => {
     const pool =
-      city === NATIONAL
-        ? listings
-        : listings.filter((listing) => listing.city_slug === city);
+      city !== NATIONAL
+        ? listings.filter((listing) => listing.city_slug === city)
+        : activeRegion
+          ? listings.filter((listing) =>
+              cityMatchesNigeriaRegion(listing.city_slug, activeRegion.key),
+            )
+          : listings;
     if (pool.length === 0) {
       return computeIndexLevel([{ slug: "none", samples: [] as Sample[] }]);
     }
@@ -307,7 +368,7 @@ export default function MaterialPriceIndex() {
         samples: toSamples(group),
       })),
     );
-  }, [listings, city]);
+  }, [listings, city, activeRegion]);
 
   const coverage = useMemo(() => {
     const byMaterial = groupByMaterial(listings);
@@ -326,15 +387,13 @@ export default function MaterialPriceIndex() {
     const cityCount = new Set(
       listings.map((listing) => listing.city_slug).filter(Boolean),
     ).size;
-    const dates = listings
-      .map((listing) => listing.effective_date)
-      .filter((date): date is string => Boolean(date))
-      .sort();
     return {
       materials: priced,
       threeSource,
       cities: cityCount,
-      latest: dates[dates.length - 1] ?? null,
+      latest: latestEffectiveDate(
+        listings.map((listing) => listing.effective_date),
+      ),
     };
   }, [listings]);
 
@@ -349,8 +408,14 @@ export default function MaterialPriceIndex() {
     }[] = [];
     for (const [materialId, group] of grouped) {
       const pool =
-        city === NATIONAL ? group : group.filter((l) => l.city_slug === city);
-      const national = city === NATIONAL || pool.length < 3;
+        city !== NATIONAL
+          ? group.filter((l) => l.city_slug === city)
+          : activeRegion
+            ? group.filter((l) =>
+                cityMatchesNigeriaRegion(l.city_slug, activeRegion.key),
+              )
+            : group;
+      const national = (city === NATIONAL && !activeRegion) || pool.length < 3;
       const samples = toSamples(national ? group : pool);
       const recent = computeMovement(withinDays(samples, 7), samples);
       if (recent.status === "ok") {
@@ -366,7 +431,7 @@ export default function MaterialPriceIndex() {
     return out
       .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
       .slice(0, 4);
-  }, [grouped, city]);
+  }, [grouped, city, activeRegion]);
 
   const comparison = useMemo(() => {
     if (!selectedMaterial) return null;
@@ -461,6 +526,42 @@ export default function MaterialPriceIndex() {
 
         {state.kind === "ready" ? (
           <>
+            <div
+              role="region"
+              aria-label="Price database freshness"
+              data-testid="price-last-updated-bar"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-2.5 text-xs text-foreground"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
+                  <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
+                  Last updated:{" "}
+                  {coverage.latest ? (
+                    <time dateTime={coverage.latest}>
+                      {formatPublicDate(coverage.latest) ?? coverage.latest}
+                    </time>
+                  ) : (
+                    <span>No verified observation yet</span>
+                  )}
+                </span>
+                <span className="text-muted-foreground">
+                  Catalog scan:{" "}
+                  <time dateTime={PRICE_VERIFICATION_SCANNED_AT.slice(0, 10)}>
+                    {formatPublicDate(PRICE_VERIFICATION_SCANNED_AT) ??
+                      PRICE_VERIFICATION_SCANNED_AT.slice(0, 10)}
+                  </time>
+                </span>
+              </div>
+              {marketVerification ? (
+                <span className="text-muted-foreground">
+                  {marketVerification.local_verified} of{" "}
+                  {marketVerification.total} {countryName} prices verified local
+                  {marketVerification.stale > 0
+                    ? ` (${marketVerification.stale} aging)`
+                    : ""}
+                </span>
+              ) : null}
+            </div>
             <StatGrid>
               <Stat
                 label="Index level"
@@ -492,17 +593,42 @@ export default function MaterialPriceIndex() {
             </StatGrid>
 
             <FilterRow>
+              {isNigeria ? (
+                <label className="block">
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">
+                    Region (Nigeria)
+                  </span>
+                  <select
+                    aria-label="Region (Nigeria)"
+                    data-testid="ng-region-select"
+                    value={region}
+                    onChange={(event) => handleRegionChange(event.target.value)}
+                    className={filterControlClass}
+                  >
+                    <option value={ALL_NG_REGIONS}>All regions</option>
+                    {NIGERIA_REGION_GROUPS.map((group) => (
+                      <option key={group.key} value={group.key}>
+                        {group.label} ({group.statesLabel})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <label className="block">
                 <span className="mb-1 block text-xs font-medium text-muted-foreground">
                   Market city
                 </span>
                 <select
                   value={city}
-                  onChange={(event) => setCity(event.target.value)}
+                  onChange={(event) => handleCityChange(event.target.value)}
                   className={filterControlClass}
                 >
-                  <option value={NATIONAL}>National, {countryName}</option>
-                  {cities.map((entry) => (
+                  <option value={NATIONAL}>
+                    {activeRegion
+                      ? `All ${activeRegion.label} cities`
+                      : `National, ${countryName}`}
+                  </option>
+                  {visibleCities.map((entry) => (
                     <option key={entry.slug} value={entry.slug}>
                       {entry.name}
                       {entry.state ? `, ${entry.state}` : ""}
@@ -574,6 +700,20 @@ export default function MaterialPriceIndex() {
               </label>
             </FilterRow>
 
+            {activeRegion &&
+            city === NATIONAL &&
+            rows.length > 0 &&
+            rows.every((row) => row.basis === "national") ? (
+              <p
+                role="status"
+                data-testid="ng-region-fallback-note"
+                className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-300"
+              >
+                No city inside {activeRegion.label} ({activeRegion.statesLabel})
+                has three independent prices yet, so the national median is
+                shown instead.
+              </p>
+            ) : null}
             {rows.length === 0 ? (
               <div className="mt-8 rounded-xl border border-border/70 bg-card p-6 text-center">
                 <MapPin
@@ -655,7 +795,7 @@ export default function MaterialPriceIndex() {
                         <span className="text-xs">
                           <span
                             className={
-                              row.basis === "city"
+                              row.basis === "city" || row.basis === "region"
                                 ? "rounded-full bg-primary/10 px-2 py-0.5 text-primary"
                                 : "rounded-full bg-muted px-2 py-0.5 text-muted-foreground"
                             }
@@ -663,7 +803,9 @@ export default function MaterialPriceIndex() {
                             {row.basis === "city"
                               ? (cities.find((entry) => entry.slug === city)
                                   ?.name ?? "City")
-                              : "National median"}
+                              : row.basis === "region"
+                                ? (activeRegion?.label ?? "Region")
+                                : "National median"}
                           </span>
                           {row.kind ? (
                             <span className="ml-1 text-muted-foreground">
@@ -844,7 +986,7 @@ export default function MaterialPriceIndex() {
                     >
                       <span className="text-sm text-foreground">
                         {mover.name}
-                        {mover.national && city !== NATIONAL ? (
+                        {mover.national && (city !== NATIONAL || activeRegion !== null) ? (
                           <span className="ml-1 text-xs text-muted-foreground">
                             (national)
                           </span>

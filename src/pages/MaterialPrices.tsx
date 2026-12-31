@@ -7,6 +7,7 @@ import {
   Minus,
   TrendingUp,
   TrendingDown,
+  Calendar,
   Search,
 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
@@ -20,6 +21,10 @@ import { formatByCode } from "@/lib/international/currency-format";
 import { resolvePriceCurrency } from "@/lib/international/price-currency";
 import SmartMarketCurrencyFilter from "@/components/ui/SmartMarketCurrencyFilter";
 import { useLanguage } from "@/lib/i18n";
+import {
+  formatPublicDate,
+  latestEffectiveDate,
+} from "@/lib/price-index/nigeria-regions";
 import {
   classifyEvidence,
   type EvidenceClass,
@@ -301,6 +306,10 @@ export default function MaterialPrices() {
   }, [visible]);
 
   const hasHistory = Object.keys(movements).length > 0;
+  const lastUpdatedDate = useMemo(
+    () => latestEffectiveDate(visible.map((r) => r.effective_date)),
+    [visible],
+  );
 
   if (status === "loading")
     return (
@@ -383,6 +392,31 @@ export default function MaterialPrices() {
           </div>
         </div>
 
+        {/* Public freshness & regional transparency bar */}
+        <div
+          role="region"
+          aria-label="Price book last updated"
+          data-testid="price-book-last-updated"
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 px-4 py-2.5 text-xs text-foreground"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
+            <Calendar aria-hidden="true" className="h-3.5 w-3.5" />
+            Last updated:{" "}
+            {lastUpdatedDate ? (
+              <time dateTime={lastUpdatedDate}>
+                {formatPublicDate(lastUpdatedDate) ?? lastUpdatedDate}
+              </time>
+            ) : (
+              <span>No effective date recorded</span>
+            )}
+          </span>
+          <Link
+            to="/material-price-index"
+            className="font-medium text-emerald-800 underline underline-offset-2 hover:text-emerald-950 dark:text-emerald-300 dark:hover:text-emerald-200"
+          >
+            Filter by Nigerian state or city (Lagos, Abuja, South-East)
+          </Link>
+        </div>
         {/* Honesty note */}
         <p className="mb-3 text-xs leading-relaxed text-muted-foreground dark:text-muted-foreground">
           Every row states where its price came from and the date it took
