@@ -10,11 +10,16 @@
  *    range shown.
  *  - Costs no API call unless asked: the UI passes an action.
  *
+ *  - Only signed-in admins may read it, the same check as ga4-report: no
+ *    bearer token → 401, a token that is not an admin → 403. The check runs
+ *    before any Google credential is touched.
+ *
  * Credential: resolved by _shared/google-auth.ts from a service account key, an
  * OAuth refresh token, or a static access token, for an account that can read
  * the property (webmasters.readonly is enough for everything here).
  */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { serveWithCors } from "../_shared/serve.ts";
 import { getGoogleAuth } from "../_shared/google-auth.ts";
 import { readPerformance } from "../_shared/gsc-performance.ts";
@@ -75,7 +80,35 @@ function notConnected(reason: string, extra: Record<string, unknown> = {}) {
   );
 }
 
+/**
+ * Search data is private to the site owner. Mirror ga4-report: the caller must
+ * send a user access token whose user is an admin. Returns a Response to send
+ * back when the caller may not read, or null when they may.
+ */
+async function denyUnlessAdmin(req: Request): Promise<Response | null> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) return Response.json({ error: "Unauthorized" }, { status: 401 });
+
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  if (!url || !anon) return Response.json({ error: "Not configured" }, { status: 500 });
+
+  const asUser = createClient(url, anon, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  const { data: isAdmin, error } = await asUser.rpc("is_admin");
+  if (error) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (isAdmin !== true) return Response.json({ error: "Forbidden" }, { status: 403 });
+  return null;
+}
+
 serveWithCors(async (req) => {
+    if (req.method === "OPTIONS") return new Response(null, { status: 204 });
+
+    const denied = await denyUnlessAdmin(req);
+    if (denied) return denied;
+
     let body: QueryBody = {};
     if (req.method === "POST") {
       body = (await req.json().catch(() => ({}))) as QueryBody;
