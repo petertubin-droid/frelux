@@ -13,10 +13,16 @@
  * Shapes vary tree to tree from a seed (its place in the yard), so a row of
  * them does not look stamped, yet the same yard always draws the same trees.
  * Leaf colour is per vertex: deeper inside and under the crown, lighter at the
- * sunny top. Visual only: never priced or added to the takeoff.
+ * sunny top. Crowns are welded and smooth-shaded, and carry hundreds to
+ * thousands of single folded leaf blades (more in HD), so a tree reads as
+ * leaves rather than as faceted balls. Visual only: never priced or added to
+ * the takeoff.
  */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  mergeGeometries,
+  mergeVertices,
+} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export type TreeSpecies = "round" | "palm" | "cypress";
 
@@ -30,6 +36,12 @@ export interface TreeModel {
   fruit: THREE.BufferGeometry | null;
   /** Fronds on a palm, leaf clusters otherwise. */
   leafUnits: number;
+  /**
+   * Single leaves (broadleaf), scale-leaf sprays (cypress) or folded leaflets
+   * (palm) drawn as their own blades, so the crown reads as leaves rather than
+   * as faceted balls.
+   */
+  leafBlades: number;
   heightM: number;
   /** Widest reach of the crown from the trunk, metres. */
   radiusM: number;
@@ -107,7 +119,7 @@ function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
  * One cluster of leaves: a lumpy, slightly flattened ball. The lumps come from
  * the vertex position, so the seams of the polyhedron stay closed.
  */
-function cluster(
+export function cluster(
   centre: THREE.Vector3,
   radius: number,
   detail: number,
@@ -124,6 +136,91 @@ function cluster(
     pos.setXYZ(i, x * radius * bump, y * radius * bump * squash, z * radius * bump);
   }
   g.translate(centre.x, centre.y, centre.z);
+  return smooth(g);
+}
+
+/**
+ * Weld the polyhedron's duplicated corners and recompute the normals, so a
+ * cluster is lit as one rounded mass instead of showing every flat facet.
+ */
+function smooth(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  g.deleteAttribute("normal");
+  g.deleteAttribute("uv");
+  const welded = mergeVertices(g, 1e-4);
+  welded.computeVertexNormals();
+  return welded;
+}
+
+interface LeafSpec {
+  /** Blade length and widest width, metres. */
+  length: number;
+  width: number;
+  /** How far the two halves fold up from the midrib, as a share of width. */
+  fold: number;
+}
+
+/**
+ * Scatter single leaf blades over the outside of a cluster: each blade is a
+ * pointed oval folded along its midrib (four triangles), lying roughly along
+ * the crown's surface and turned at random about it. Blades crowd the sunny
+ * top and thin out underneath, as a real crown does.
+ */
+function leafBlades(
+  centre: THREE.Vector3,
+  radius: number,
+  count: number,
+  rand: () => number,
+  spec: LeafSpec,
+  squash = 0.82,
+  out: number[],
+): number {
+  const normal = new THREE.Vector3();
+  const axis = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  const helper = new THREE.Vector3();
+  let made = 0;
+  for (let i = 0; i < count; i += 1) {
+    // A direction on the sphere, biased upward (fewer leaves on the shaded underside).
+    const y = 1 - 2 * Math.pow(rand(), 0.75);
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const a = rand() * Math.PI * 2;
+    normal.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    const reach = radius * (0.92 + rand() * 0.2);
+    const base = new THREE.Vector3(
+      centre.x + normal.x * reach,
+      centre.y + normal.y * reach * squash,
+      centre.z + normal.z * reach,
+    );
+    // An axis in the surface plane, tipped outward a little so blades stand off.
+    helper.set(rand() - 0.5, rand() - 0.5, rand() - 0.5);
+    axis.crossVectors(normal, helper);
+    if (axis.lengthSq() < 1e-8) axis.set(1, 0, 0);
+    axis.normalize().addScaledVector(normal, 0.35 + rand() * 0.3).normalize();
+    across.crossVectors(axis, normal).normalize();
+    const len = spec.length * (0.75 + rand() * 0.5);
+    const half = (spec.width * (0.8 + rand() * 0.4)) / 2;
+    const lift = half * spec.fold;
+    const tip = base.clone().addScaledVector(axis, len);
+    const mid = base.clone().addScaledVector(axis, len * 0.42);
+    const left = mid.clone().addScaledVector(across, half).addScaledVector(normal, lift);
+    const right = mid.clone().addScaledVector(across, -half).addScaledVector(normal, lift);
+    const rib = base.clone().addScaledVector(axis, len * 0.5);
+    for (const [p, q, w] of [
+      [base, left, rib],
+      [rib, left, tip],
+      [base, rib, right],
+      [rib, tip, right],
+    ] as const) {
+      out.push(p.x, p.y, p.z, q.x, q.y, q.z, w.x, w.y, w.z);
+    }
+    made += 1;
+  }
+  return made;
+}
+
+function bladeGeometry(positions: number[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   g.computeVertexNormals();
   return g;
 }
@@ -183,6 +280,24 @@ function broadleaf(options: TreeOptions): TreeModel {
   const trunkM = options.trunkM ?? 2.2;
   const bark: THREE.BufferGeometry[] = [];
   const leaves: THREE.BufferGeometry[] = [];
+  // Leaves draw from their own stream, so the branching stays as it was.
+  const leafRand = seededRandom(options.seed + 991);
+  const blades: number[] = [];
+  let bladeCount = 0;
+  const perCluster = hd ? 110 : 40;
+  const broadLeaf: LeafSpec = { length: 0.17, width: 0.08, fold: 0.35 };
+  const crownAt = (centre: THREE.Vector3, radius: number, seed: number) => {
+    leaves.push(cluster(centre, radius, hd ? 2 : 1, seed));
+    bladeCount += leafBlades(
+      centre,
+      radius,
+      Math.round(perCluster * radius * radius * 1.6),
+      leafRand,
+      broadLeaf,
+      0.82,
+      blades,
+    );
+  };
 
   // Root flare into the trunk, leaning a touch.
   const lean = new THREE.Vector3((rand() - 0.5) * 0.25, 0, (rand() - 0.5) * 0.25);
@@ -193,7 +308,7 @@ function broadleaf(options: TreeOptions): TreeModel {
   // The leader carries on up through the crown.
   const leaderTop = new THREE.Vector3(lean.x * 1.3, trunkM + 1.7, lean.z * 1.3);
   bark.push(limb(fork, leaderTop, 0.13, 0.05, sides));
-  leaves.push(cluster(new THREE.Vector3(leaderTop.x, leaderTop.y + 0.35, leaderTop.z), 0.95, hd ? 2 : 1, options.seed));
+  crownAt(new THREE.Vector3(leaderTop.x, leaderTop.y + 0.35, leaderTop.z), 0.95, options.seed);
 
   const limbs = 5 + Math.floor(rand() * 2);
   let units = 1;
@@ -219,12 +334,13 @@ function broadleaf(options: TreeOptions): TreeModel {
       ).normalize();
       const tipAt = to.clone().addScaledVector(tw, 0.35 + rand() * 0.3);
       bark.push(limb(to, tipAt, 0.035, 0.015, 5));
-      leaves.push(cluster(tipAt, 0.62 + rand() * 0.28, hd ? 2 : 1, options.seed + i * 13 + t));
+      crownAt(tipAt, 0.62 + rand() * 0.28, options.seed + i * 13 + t);
       units += 1;
     }
-    leaves.push(cluster(to, 0.7 + rand() * 0.25, hd ? 2 : 1, options.seed + i * 31));
+    crownAt(to, 0.7 + rand() * 0.25, options.seed + i * 31);
     units += 1;
   }
+  leaves.push(bladeGeometry(blades));
   const foliage = merge(leaves);
   const fb = bounds(foliage);
   paintFoliage(
@@ -241,6 +357,7 @@ function broadleaf(options: TreeOptions): TreeModel {
     foliage,
     fruit: null,
     leafUnits: units,
+    leafBlades: bladeCount,
     heightM: Math.round(fb.top * 100) / 100,
     radiusM: Math.round(fb.radius * 100) / 100,
   };
@@ -289,6 +406,7 @@ function palm(options: TreeOptions): TreeModel {
   const fronds = hd ? 16 : 12;
   const steps = hd ? 30 : 18;
   const positions: number[] = [];
+  let leaflets = 0;
   const crown = top.clone().add(new THREE.Vector3(0, 0.22, 0));
   for (let f = 0; f < fronds; f += 1) {
     const az = (f / fronds) * Math.PI * 2 + (rand() - 0.5) * 0.3;
@@ -327,12 +445,19 @@ function palm(options: TreeOptions): TreeModel {
           .addScaledVector(side, sign * leaflet * 0.9)
           .addScaledVector(tangent, leaflet * 0.45)
           .addScaledVector(UP, -leaflet * 0.35);
-        const w = 0.045;
+        // A folded, lance-shaped leaflet: two halves meeting on a raised
+        // midrib, widest a third of the way out, rather than one flat sliver.
+        const w = hd ? 0.05 : 0.045;
+        const root2 = p0.clone().addScaledVector(tangent, w * 2);
+        const keel = new THREE.Vector3()
+          .lerpVectors(p0, tip, 0.38)
+          .addScaledVector(tangent, w * 1.2)
+          .addScaledVector(UP, 0.03);
         positions.push(
-          p0.x, p0.y, p0.z,
-          p0.x + tangent.x * w * 2, p0.y + tangent.y * w * 2, p0.z + tangent.z * w * 2,
-          tip.x, tip.y, tip.z,
+          p0.x, p0.y, p0.z, keel.x, keel.y, keel.z, tip.x, tip.y, tip.z,
+          keel.x, keel.y, keel.z, root2.x, root2.y, root2.z, tip.x, tip.y, tip.z,
         );
+        leaflets += 1;
       }
     }
   }
@@ -365,6 +490,7 @@ function palm(options: TreeOptions): TreeModel {
     foliage,
     fruit: merge(nuts),
     leafUnits: fronds,
+    leafBlades: leaflets,
     heightM: Math.round(Math.max(fb.top, top.y) * 100) / 100,
     radiusM: Math.round(fb.radius * 100) / 100,
   };
@@ -379,6 +505,10 @@ function cypress(options: TreeOptions): TreeModel {
   const bark = merge([limb(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, height * 0.8, 0), 0.14, 0.05, 7)]);
   const leaves: THREE.BufferGeometry[] = [];
   const start = trunkM * 0.55;
+  const leafRand = seededRandom(options.seed + 991);
+  const blades: number[] = [];
+  let bladeCount = 0;
+  const spray: LeafSpec = { length: 0.12, width: 0.045, fold: 0.5 };
   const levels = hd ? 18 : 12;
   let units = 0;
   for (let l = 0; l < levels; l += 1) {
@@ -399,9 +529,21 @@ function cypress(options: TreeOptions): TreeModel {
           1.35,
         ),
       );
+      // Flat sprays of scale leaves standing off the column.
+      const sprayR = r * (around === 1 ? 1 : 0.8);
+      bladeCount += leafBlades(
+        new THREE.Vector3(Math.cos(a) * off, y, Math.sin(a) * off),
+        sprayR,
+        Math.round((hd ? 120 : 45) * sprayR),
+        leafRand,
+        spray,
+        1.35,
+        blades,
+      );
       units += 1;
     }
   }
+  leaves.push(bladeGeometry(blades));
   const foliage = merge(leaves);
   const fb = bounds(foliage);
   paintFoliage(
@@ -418,6 +560,7 @@ function cypress(options: TreeOptions): TreeModel {
     foliage,
     fruit: null,
     leafUnits: units,
+    leafBlades: bladeCount,
     heightM: Math.round(fb.top * 100) / 100,
     radiusM: Math.round(fb.radius * 100) / 100,
   };

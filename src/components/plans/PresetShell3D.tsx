@@ -1379,6 +1379,7 @@ export default function PresetShell3D({
             mesh.userData.part = part;
             mesh.userData.species = model.species;
             mesh.userData.leafUnits = model.leafUnits;
+            mesh.userData.leafBlades = model.leafBlades;
             scene.add(mesh);
           }
           continue;
