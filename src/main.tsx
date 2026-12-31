@@ -24,6 +24,7 @@ import { shouldUnregisterWorker } from "@/lib/sw-cleanup";
 import { startPwaLifecycle } from "@/lib/pwa-lifecycle";
 import "./index.css";
 import { isNativeApp } from "@/lib/native/platform";
+import { installCanonicalLinkHrefs } from "@/lib/canonical-link-hrefs";
 
 // Initialize FRELUX error monitoring, global error listeners
 initErrorMonitor();
@@ -60,6 +61,10 @@ function mount() {
 // renders in Spanish straight away rather than flashing English. English needs
 // no fetch at all, and a failed fetch still mounts (curated strings render).
 ensureLanguageLoaded(detectInitialLanguage()).finally(mount);
+
+// In-app links carry the trailing-slash address the site serves, so Google
+// stops finding the redirecting form. See src/lib/canonical-link-hrefs.ts.
+if (!isNativeApp()) installCanonicalLinkHrefs(document);
 
 // Register Service Worker for PWA, only in production
 // Not in the native store app: it ships its files inside the app, and the

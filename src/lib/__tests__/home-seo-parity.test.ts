@@ -62,11 +62,14 @@ describe("homepage title and description", () => {
   });
 
   it("lead with the brand and still carry what a visitor searches for", () => {
-    // 2026-12-28: the owner led the title with the Nigeria building cost search
-    // and kept the calculator count. The brand was dropped to stay inside 62
-    // characters. What must not drift is that the searched nouns survive.
-    expect(HOME_SEO_TITLE).toMatch(/^Building Cost in Nigeria/);
-    expect(HOME_SEO_TITLE).toMatch(/\d+\+ Free Construction Calculators/);
+    // 2026-12-31: the owner put the brand back in front. Search Console showed
+    // the query "frelux" landing on the homepage at position 6, behind pages
+    // that carried the name. The Nigeria building cost search and the
+    // calculator count stay; "construction calculators" moved to the
+    // description to keep the title inside 62 characters.
+    expect(HOME_SEO_TITLE).toMatch(/^FRELUX: Building Cost in Nigeria/);
+    expect(HOME_SEO_TITLE).toMatch(/\d+\+ Free Calculators/);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/free construction calculators/);
     expect(HOME_SEO_DESCRIPTION).toMatch(/30\+ countries/);
     expect(HOME_SEO_DESCRIPTION).toMatch(/BOQs/);
   });
@@ -86,7 +89,7 @@ describe("homepage crawler content", () => {
     // The H1 is the hero headline the visitor reads, so it no longer prefixes a
     // brand-led title. It must still name the same subject as the title.
     expect(h1).toMatch(/Construction/);
-    expect(HOME_SEO_TITLE).toMatch(/Construction/);
+    expect(HOME_SEO_DESCRIPTION).toMatch(/construction/);
   });
 
   it("has enough real content to answer the questions it is found for", () => {

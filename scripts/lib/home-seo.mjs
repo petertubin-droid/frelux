@@ -15,7 +15,7 @@
  * description to 160 so neither is cut off in a result.
  */
 export const HOME_SEO_TITLE =
-  "Building Cost in Nigeria: 116+ Free Construction Calculators";
+  "FRELUX: Building Cost in Nigeria & 116+ Free Calculators";
 
 export const HOME_SEO_DESCRIPTION =
   "Estimate building costs in Nigeria & 30+ countries with 116+ free construction calculators, live Naira prices, Plan Studio, BOQs & a build budget tracker.";
