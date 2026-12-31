@@ -12,6 +12,12 @@ import { useSeo } from "@/lib/seo";
 import { getSafeError } from "@/lib/safeError";
 import { formatByCode } from "@/lib/international/currency-format";
 import { exportBoqToCsv, type BoqStandard } from "@/lib/finance/boq-standard";
+import {
+  BESMM4_QS_NOTE,
+  formatAsBesmm4Qs,
+  readBesmm4Preference,
+  writeBesmm4Preference,
+} from "@/lib/boq/besmm4-format";
 import { convertSurveyToPriced } from "@/lib/boq/survey";
 import {
   buildQuoteShareMessage,
@@ -166,7 +172,24 @@ export default function BoqStudio() {
     Record<string, boolean>
   >({});
 
+  const [besmm4Format, setBesmm4Format] = useState<boolean>(readBesmm4Preference);
+  const toggleBesmm4Format = () => {
+    setBesmm4Format((prev) => {
+      const next = !prev;
+      writeBesmm4Preference(next);
+      return next;
+    });
+  };
   const compiled = useMemo(() => (doc ? compileBoq(doc) : null), [doc]);
+  const exportStandard = useMemo(
+    () =>
+      compiled
+        ? besmm4Format
+          ? formatAsBesmm4Qs(compiled.standard)
+          : compiled.standard
+        : null,
+    [compiled, besmm4Format],
+  );
 
   /** A survey becomes an offer by keeping its captured rates and restoring the
    *  commercial layer, so the quantities never have to be re-entered. */
@@ -497,7 +520,7 @@ export default function BoqStudio() {
   };
 
   const exportSummaryPdf = async () => {
-    if (!doc || !compiled || !guardExport()) return;
+    if (!doc || !compiled || !exportStandard || !guardExport()) return;
     if (!canExportBoqSummary({ isRegistered: Boolean(user) })) {
       requireFreeAccount();
       return;
@@ -506,8 +529,8 @@ export default function BoqStudio() {
     try {
       // Complex scripts (Arabic, Indic, CJK) are drawn by the outline renderer:
       // the jsPDF engine cannot shape them, and a printed page cannot be hashed or sealed.
-      if (needsOutlineRenderer(compiled.standard, compiled.document)) {
-        await downloadOutlineBoqPdf(compiled.standard, compiled.document, {
+      if (needsOutlineRenderer(exportStandard, compiled.document)) {
+        await downloadOutlineBoqPdf(exportStandard, compiled.document, {
           summaryOnly: true,
           stampOnBlockchain: false,
         });
@@ -518,7 +541,7 @@ export default function BoqStudio() {
         );
         return;
       }
-      await downloadBoqPdf(compiled.standard, compiled.document, {
+      await downloadBoqPdf(exportStandard, compiled.document, {
         summaryOnly: true,
         verify: false,
         stampOnBlockchain: false,
@@ -529,11 +552,11 @@ export default function BoqStudio() {
         ),
       );
     } catch (error) {
-      if (error instanceof UnrenderableScriptError && compiled) {
+      if (error instanceof UnrenderableScriptError && compiled && exportStandard) {
         // The PDF engine cannot draw this script; the browser can. Same
         // figures, printed from HTML, with no claim that a PDF was produced.
         const opened = openPrintHtml(
-          boqSummaryPrintHtml(compiled.standard, compiled.document),
+          boqSummaryPrintHtml(exportStandard, compiled.document),
         );
         toast.error(
           opened
@@ -553,7 +576,7 @@ export default function BoqStudio() {
   };
 
   const exportPdf = async (verified = false) => {
-    if (!doc || !compiled || !guardExport()) return;
+    if (!doc || !compiled || !exportStandard || !guardExport()) return;
     if (!requireFreeAccount()) return;
     if (verified && !canExportDocuments(auth)) {
       setShowDocumentGate(true);
@@ -581,9 +604,9 @@ export default function BoqStudio() {
           // The BOQ contractor identity remains the safe branded fallback.
         }
       }
-      if (needsOutlineRenderer(compiled.standard, compiled.document)) {
+      if (needsOutlineRenderer(exportStandard, compiled.document)) {
         const outlineRes = await downloadOutlineBoqPdf(
-          compiled.standard,
+          exportStandard,
           compiled.document,
           {
             showMaterialRate: template?.show_material_rate ?? true,
@@ -608,7 +631,7 @@ export default function BoqStudio() {
         }
         return;
       }
-      const res = await downloadBoqPdf(compiled.standard, compiled.document, {
+      const res = await downloadBoqPdf(exportStandard, compiled.document, {
         showMaterialRate: template?.show_material_rate ?? true,
         showLabourRate: template?.show_labour_rate ?? true,
         verify: verified,
@@ -632,12 +655,12 @@ export default function BoqStudio() {
         );
       }
     } catch (error) {
-      if (error instanceof UnrenderableScriptError && compiled) {
+      if (error instanceof UnrenderableScriptError && compiled && exportStandard) {
         // A verified PDF cannot be produced for this script (the engine has no
         // shaping), so the document is printed instead. Nothing is claimed
         // about a blockchain anchor, because none was created.
         const opened = openPrintHtml(
-          boqStudioPrintHtml(compiled.standard, compiled.document),
+          boqStudioPrintHtml(exportStandard, compiled.document),
         );
         toast.error(
           opened
@@ -657,7 +680,7 @@ export default function BoqStudio() {
   };
 
   const exportEditableSchedule = () => {
-    if (!doc || !compiled || !guardExport()) return;
+    if (!doc || !compiled || !exportStandard || !guardExport()) return;
     if (!user) {
       requireFreeAccount();
       return;
@@ -666,11 +689,11 @@ export default function BoqStudio() {
       setShowDocumentGate(true);
       return;
     }
-    downloadBoqXlsx(compiled.standard, compiled.document);
+    downloadBoqXlsx(exportStandard, compiled.document);
   };
 
   const exportCsvSchedule = () => {
-    if (!doc || !compiled || !guardExport()) return;
+    if (!doc || !compiled || !exportStandard || !guardExport()) return;
     if (!user) {
       requireFreeAccount();
       return;
@@ -679,13 +702,13 @@ export default function BoqStudio() {
       setShowDocumentGate(true);
       return;
     }
-    const blob = new Blob([exportBoqToCsv(compiled.standard)], {
+    const blob = new Blob([exportBoqToCsv(exportStandard)], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${(doc.reference || doc.title || "boq").replace(/[^a-z0-9-_]+/gi, "-")}-R${doc.revision}.csv`;
+    link.download = `${(doc.reference || doc.title || "boq").replace(/[^a-z0-9-_]+/gi, "-")}-R${doc.revision}${besmm4Format ? "-BESMM4" : ""}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -693,20 +716,20 @@ export default function BoqStudio() {
   };
 
   const exportPrint = () => {
-    if (!compiled || !guardExport()) return;
+    if (!compiled || !exportStandard || !guardExport()) return;
     const docRef = doc?.reference || documentId || "boq-studio-doc";
     if (!canPrintDocument(auth, docRef)) {
       setPrintDocId(docRef);
       setShowPrintPaywall(true);
       return;
     }
-    void openBoqPrint(compiled.standard, compiled.document, {
+    void openBoqPrint(exportStandard, compiled.document, {
       verify: false,
     });
   };
 
   const shareQuotation = async () => {
-    if (!doc || !compiled || !guardExport()) return;
+    if (!doc || !compiled || !exportStandard || !guardExport()) return;
     if (!documentId) {
       toast.error(
         t("Save the document first, so the link points at a stored quotation."),
@@ -1763,36 +1786,36 @@ export default function BoqStudio() {
                         [
                           [
                             "Measured works",
-                            compiled.standard.summary.measuredWorksTotal,
+                            exportStandard.summary.measuredWorksTotal,
                           ],
                           [
                             "Preliminaries",
-                            compiled.standard.summary.preliminariesAmount,
+                            exportStandard.summary.preliminariesAmount,
                           ],
                           [
                             "Overhead & profit",
-                            compiled.standard.summary.overheadProfitAmount,
+                            exportStandard.summary.overheadProfitAmount,
                           ],
                           [
                             "Contingency",
-                            compiled.standard.summary.contingencyAmount,
+                            exportStandard.summary.contingencyAmount,
                           ],
                           [
                             "Subtotal before tax",
-                            compiled.standard.summary.subtotalBeforeTax,
+                            exportStandard.summary.subtotalBeforeTax,
                           ],
                           [
-                            compiled.standard.summary.taxCategory,
-                            compiled.standard.summary.taxAmount,
+                            exportStandard.summary.taxCategory,
+                            exportStandard.summary.taxAmount,
                           ],
-                          ["Gross total", compiled.standard.summary.grossTotal],
+                          ["Gross total", exportStandard.summary.grossTotal],
                           [
                             "Retention",
-                            compiled.standard.summary.retentionAmount,
+                            exportStandard.summary.retentionAmount,
                           ],
                           [
                             "Net payable",
-                            compiled.standard.summary.netPayableTotal,
+                            exportStandard.summary.netPayableTotal,
                           ],
                         ] as Array<[string, number]>
                       ).map(([label, value]) => (
@@ -1908,9 +1931,42 @@ export default function BoqStudio() {
             </section>
 
             <section className={CARD}>
-              <h2 className="mb-3 text-sm font-semibold text-slate-900">
-                Export
-              </h2>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Export
+                </h2>
+                <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-medium text-emerald-950">
+                  <button
+                    id="boq-studio-besmm4-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={besmm4Format}
+                    aria-label={t("BESMM4 QS Format")}
+                    data-testid="boq-besmm4-toggle"
+                    onClick={toggleBesmm4Format}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ${besmm4Format ? "bg-emerald-600" : "bg-slate-300"}`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${besmm4Format ? "translate-x-[18px]" : "translate-x-1"}`}
+                    />
+                  </button>
+                  <label
+                    htmlFor="boq-studio-besmm4-toggle"
+                    className="cursor-pointer select-none"
+                  >
+                    {t("BESMM4 QS Format")}
+                  </label>
+                </div>
+              </div>
+              {besmm4Format && (
+                <p
+                  role="status"
+                  data-testid="boq-besmm4-note"
+                  className="mb-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900"
+                >
+                  {BESMM4_QS_NOTE}
+                </p>
+              )}
               <p className="mb-3 text-xs text-slate-600">
                 {t(
                   "Free accounts can download a FRELUX-branded summary PDF. The",
@@ -2118,16 +2174,16 @@ export default function BoqStudio() {
                     {
                       label: "Measured works",
                       value: money(
-                        compiled.standard.summary.measuredWorksTotal,
+                        exportStandard.summary.measuredWorksTotal,
                       ),
                     },
                     {
                       label: "Before tax",
-                      value: money(compiled.standard.summary.subtotalBeforeTax),
+                      value: money(exportStandard.summary.subtotalBeforeTax),
                     },
                     {
                       label: "Gross total",
-                      value: money(compiled.standard.summary.grossTotal),
+                      value: money(exportStandard.summary.grossTotal),
                       emphasized: true,
                     },
                   ],
@@ -2185,8 +2241,8 @@ export default function BoqStudio() {
           documentTitle={doc?.title || "BOQ Studio Document"}
           userCurrency={userCurrency}
           onPrintUnlocked={() => {
-            if (compiled) {
-              void openBoqPrint(compiled.standard, compiled.document, {
+            if (compiled && exportStandard) {
+              void openBoqPrint(exportStandard, compiled.document, {
                 verify: false,
               });
             }
@@ -2250,11 +2306,11 @@ export default function BoqStudio() {
                   : requestDocumentEmail(payload);
               }}
               onFreeExport={() => {
-                if (!compiled) return;
+                if (!compiled || !exportStandard) return;
                 // One free copy, watermarked, so the visitor can judge the
                 // document before paying for the clean one.
                 setShowDocumentGate(false);
-                void openBoqPrint(compiled.standard, compiled.document, {
+                void openBoqPrint(exportStandard, compiled.document, {
                   verify: true,
                   freeExport: true,
                 });

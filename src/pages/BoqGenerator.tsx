@@ -29,7 +29,7 @@ import {
   getActiveDisplayCurrency,
   isConverting,
 } from "@/lib/international/fx-display";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {} from "@/lib/seo";
 import { track } from "@/lib/analytics";
@@ -62,6 +62,12 @@ import {
 } from "@/lib/finance/boq-standard";
 import { boqTaxLabel } from "@/lib/estimation/boq-tax-label";
 import { standardCommercialsFromQuote } from "@/lib/estimation/boq-standard-commercials";
+import {
+  BESMM4_QS_NOTE,
+  formatAsBesmm4Qs,
+  readBesmm4Preference,
+  writeBesmm4Preference,
+} from "@/lib/boq/besmm4-format";
 import { ALL_20_MARKETS } from "@/lib/international/engine-inventory-types";
 import type {
   BoqRevision,
@@ -150,14 +156,39 @@ export default function BoqGenerator() {
   const [clientContact, setClientContact] = useState("");
   const [projectLocation, setProjectLocation] = useState("");
   const [marketCode, setMarketCode] = useState<string>(defaultMarketCode);
-  const [selectedStandard, setSelectedStandard] = useState<BoqStandard>(
-    resolveMarketBoqStandard(defaultMarketCode()),
+  const marketNativeStandard = useMemo(
+    () => resolveMarketBoqStandard(marketCode),
+    [marketCode],
+  );
+  const previousStandardRef = useRef<BoqStandard>(marketNativeStandard);
+  const [selectedStandard, setSelectedStandard] = useState<BoqStandard>(() =>
+    readBesmm4Preference() ? "BESMM4" : resolveMarketBoqStandard(defaultMarketCode()),
   );
 
-  // Synchronize dialect standard when the market changes
+  // Synchronize dialect standard when the market changes unless BESMM4 QS mode is explicitly pinned.
   useEffect(() => {
-    setSelectedStandard(resolveMarketBoqStandard(marketCode));
-  }, [marketCode]);
+    previousStandardRef.current = marketNativeStandard;
+    if (!readBesmm4Preference()) {
+      setSelectedStandard(marketNativeStandard);
+    }
+  }, [marketNativeStandard]);
+
+  const toggleBesmm4Format = () => {
+    if (selectedStandard === "BESMM4") {
+      writeBesmm4Preference(false);
+      const restore =
+        previousStandardRef.current && previousStandardRef.current !== "BESMM4"
+          ? previousStandardRef.current
+          : marketNativeStandard !== "BESMM4"
+            ? marketNativeStandard
+            : "NRM2";
+      setSelectedStandard(restore);
+    } else {
+      previousStandardRef.current = selectedStandard;
+      writeBesmm4Preference(true);
+      setSelectedStandard("BESMM4");
+    }
+  };
 
   const [items, setItems] = useState<BoqLineItem[]>([]);
   const [result, setResult] = useState<BoqResult | null>(null);
@@ -591,7 +622,9 @@ export default function BoqGenerator() {
       sections,
     });
 
-    const printHtml = exportBoqToPrintHtml(standardDoc);
+    const formattedDoc =
+      selectedStandard === "BESMM4" ? formatAsBesmm4Qs(standardDoc) : standardDoc;
+    const printHtml = exportBoqToPrintHtml(formattedDoc);
     const w = window.open("", "_blank");
     if (!w) return;
     w.document.write(printHtml);
@@ -755,12 +788,15 @@ export default function BoqGenerator() {
                   aria-label="Draft WBS / measurement framework"
                   className="rounded-lg border border-border bg-background px-3 py-2 font-normal"
                   value={selectedStandard}
-                  onChange={(e) =>
-                    setSelectedStandard(e.target.value as BoqStandard)
-                  }
+                  onChange={(e) => {
+                    const next = e.target.value as BoqStandard;
+                    if (next !== "BESMM4") previousStandardRef.current = next;
+                    writeBesmm4Preference(next === "BESMM4");
+                    setSelectedStandard(next);
+                  }}
                 >
                   <option value="BESMM4">
-                    BESMM4 classification aid (NIQS Nigeria)
+                    BESMM4 QS Format (NIQS Nigeria)
                   </option>
                   <option value="SMM7">
                     SMM7 classification aid (Commonwealth legacy)
@@ -774,6 +810,15 @@ export default function BoqGenerator() {
                   <option value="Commercial">Commercial WBS</option>
                 </select>
               </label>
+              {selectedStandard === "BESMM4" && (
+                <p
+                  role="status"
+                  data-testid="boq-besmm4-note"
+                  className="text-xs font-normal text-emerald-700 dark:text-emerald-300 sm:col-span-2"
+                >
+                  {BESMM4_QS_NOTE}
+                </p>
+              )}
               <label className="grid gap-1 text-sm font-medium">
                 Tax scheme ({tax.short})
                 <select
@@ -1012,6 +1057,28 @@ export default function BoqGenerator() {
                       Pro
                     </span>
                   </button>
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <button
+                      id="boq-generator-besmm4-toggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={selectedStandard === "BESMM4"}
+                      aria-label="BESMM4 QS Format"
+                      data-testid="boq-besmm4-toggle"
+                      onClick={toggleBesmm4Format}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ${selectedStandard === "BESMM4" ? "bg-emerald-600" : "bg-muted-foreground/40"}`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${selectedStandard === "BESMM4" ? "translate-x-[18px]" : "translate-x-1"}`}
+                      />
+                    </button>
+                    <label
+                      htmlFor="boq-generator-besmm4-toggle"
+                      className="cursor-pointer select-none"
+                    >
+                      BESMM4 QS Format
+                    </label>
+                  </div>
                   <button
                     type="button"
                     onClick={exportStandardBoq}
