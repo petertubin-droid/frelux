@@ -34,6 +34,8 @@ export interface AuditInput {
   baseline?: EstimateBaseline | null;
   /** Band either side of a reference that still counts as fair. Default 15%. */
   fairBand?: number;
+  /** Formats money in findings and questions; plain numbers by default. */
+  money?: (value: number) => string;
 }
 
 export type RateStatus = "fair" | "over" | "under" | "none";
@@ -289,6 +291,8 @@ const statusOf = (delta: number): "fair" | "high" | "very_high" | "low" =>
         : "fair";
 
 export function auditQuote(input: AuditInput): QuoteAudit {
+  const M = (value: number | null | undefined) =>
+    input.money ? input.money(value ?? 0) : String(round2(value ?? 0));
   const band =
     input.fairBand !== undefined && input.fairBand >= 0
       ? input.fairBand
@@ -393,10 +397,10 @@ export function auditQuote(input: AuditInput): QuoteAudit {
         gap > 0
           ? `"${line.description}" charges more than its own quantity × rate`
           : `"${line.description}" charges less than its own quantity × rate`,
-      detail: `${line.quantity} ${line.unit || "units"} × ${line.rate} is ${audited.computed}, but the line says ${line.amount}.`,
+      detail: `${line.quantity} ${line.unit || "units"} × ${M(line.rate)} is ${M(audited.computed)}, but the line says ${M(line.amount)}.`,
       amount: round2(Math.abs(gap)),
       lineKeys: [line.key],
-      question: `For "${line.description}", ${line.quantity} × ${line.rate} comes to ${audited.computed}, not ${line.amount}. Which figure is right?`,
+      question: `For "${line.description}", ${line.quantity} × ${M(line.rate)} comes to ${M(audited.computed)}, not ${M(line.amount)}. Which figure is right?`,
     });
   });
 
@@ -415,13 +419,13 @@ export function auditQuote(input: AuditInput): QuoteAudit {
           gap > 0
             ? "The quote's total is more than its lines add up to"
             : "The quote's total is less than its lines add up to",
-        detail: `The lines add up to ${charged}; the quote's total says ${statedTotal}.`,
+        detail: `The lines add up to ${M(charged)}; the quote's total says ${M(statedTotal)}.`,
         amount: round2(Math.abs(gap)),
         lineKeys: [],
         question:
           gap > 0
-            ? `The items add up to ${charged}, but the total is ${statedTotal}. What is the extra ${round2(gap)} for?`
-            : `The items add up to ${charged}, but the total is ${statedTotal}. Is something left out of the items, or is the total wrong?`,
+            ? `The items add up to ${M(charged)}, but the total is ${M(statedTotal)}. What is the extra ${M(gap)} for?`
+            : `The items add up to ${M(charged)}, but the total is ${M(statedTotal)}. Is something left out of the items, or is the total wrong?`,
       });
     }
   }
@@ -441,7 +445,7 @@ export function auditQuote(input: AuditInput): QuoteAudit {
         id: `duplicate-${line.key}`,
         severity: "high",
         title: `"${line.description}" appears twice`,
-        detail: `The same item is charged on two lines (${earlier.charged} and ${line.charged}).`,
+        detail: `The same item is charged on two lines (${M(earlier.charged)} and ${M(line.charged)}).`,
         amount: line.charged,
         lineKeys: [earlier.key, line.key],
         question: `"${line.description}" is on the quote twice. Is that two different things, or a double charge?`,
@@ -564,7 +568,7 @@ export function auditQuote(input: AuditInput): QuoteAudit {
       id: `rate-${line.key}`,
       severity: (line.rateDeltaFraction ?? 0) > 0.3 ? "high" : "medium",
       title: `"${line.description}" is priced ${pct}% above ${line.reference.source === "estimate" ? "your estimate" : "the market price book"}`,
-      detail: `${line.rate} per ${line.unit} against ${line.reference.rate} per ${line.reference.unit} for ${line.reference.label}.`,
+      detail: `${M(line.rate)} per ${line.unit} against ${M(line.reference.rate)} per ${line.reference.unit} for ${line.reference.label}.`,
       amount: round2(excess),
       lineKeys: [line.key],
       question: `You have "${line.description}" at ${line.rate} per ${line.unit}. I am seeing about ${line.reference.rate}. Can you match that, or tell me what makes yours different?`,
@@ -675,7 +679,7 @@ export function auditQuote(input: AuditInput): QuoteAudit {
         id: `missing-${stage.stage}`,
         severity: "medium",
         title: `Nothing in the quote is for ${stage.label.toLowerCase()}`,
-        detail: `Your estimate puts ${stage.estimated} on ${stage.label.toLowerCase()}. If the quote leaves it out, it can come back later as an extra bill.`,
+        detail: `Your estimate puts ${M(stage.estimated)} on ${stage.label.toLowerCase()}. If the quote leaves it out, it can come back later as an extra bill.`,
         amount: stage.estimated,
         lineKeys: [],
         question: `I don't see ${stage.label.toLowerCase()} in the quote. Is it included somewhere, or will it be charged separately?`,
@@ -688,12 +692,12 @@ export function auditQuote(input: AuditInput): QuoteAudit {
         id: `stage-${stage.stage}`,
         severity: stage.status === "very_high" ? "high" : "medium",
         title: `${stage.label} is ${Math.round((stage.deltaFraction ?? 0) * 100)}% above your estimate`,
-        detail: `Quoted ${stage.quoted} against an estimate of ${stage.estimated}.`,
+        detail: `Quoted ${M(stage.quoted)} against an estimate of ${M(stage.estimated)}.`,
         amount: round2(stage.quoted - (stage.estimated ?? 0)),
         lineKeys: lines
           .filter((line) => line.stage === stage.stage)
           .map((line) => line.key),
-        question: `${stage.label} comes to ${stage.quoted}; my estimate is about ${stage.estimated}. Can you walk me through the quantities for it?`,
+        question: `${stage.label} comes to ${M(stage.quoted)}; my estimate is about ${M(stage.estimated)}. Can you walk me through the quantities for it?`,
       });
     }
     const quoteLabourShare = byKind.labour / base;
@@ -767,7 +771,7 @@ export function auditQuote(input: AuditInput): QuoteAudit {
   ) {
     level = "overpriced";
     headline = `About ${Math.round(overall.deltaFraction * 100)}% above your estimate`;
-    summary = `The quote charges ${overall.quoted} for work your estimate puts at ${overall.estimated}. ${high + medium > 0 ? "Go through the findings below before you agree a price." : "Ask the contractor to explain the difference."}`;
+    summary = `The quote charges ${M(overall.quoted)} for work your estimate puts at ${M(overall.estimated)}. ${high + medium > 0 ? "Go through the findings below before you agree a price." : "Ask the contractor to explain the difference."}`;
   } else if (overall && overall.status === "low") {
     level = "too_low";
     headline = `About ${Math.round(-overall.deltaFraction * 100)}% below your estimate`;
@@ -778,7 +782,7 @@ export function auditQuote(input: AuditInput): QuoteAudit {
     headline = `${high + medium} ${high + medium === 1 ? "thing" : "things"} to ask before you agree`;
     summary =
       arithmeticExcess > 0
-        ? `The quote's own sums charge ${round2(arithmeticExcess)} more than its items support.`
+        ? `The quote's own sums charge ${M(arithmeticExcess)} more than its items support.`
         : "The price may be fine, but these points need an answer first.";
   } else if (comparable) {
     level = "fair";

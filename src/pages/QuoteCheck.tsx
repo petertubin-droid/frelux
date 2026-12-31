@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Trash2, AlertTriangle, MessageSquare } from "lucide-react";
 import Container from "@/components/ui/Container";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
@@ -36,7 +37,36 @@ import {
 import AdSlot from "@/components/ui/AdSlot";
 import ToolShell from "@/components/tools/ToolShell";
 import WhatsAppQuoteImportModal from "@/components/quote-check/WhatsAppQuoteImportModal";
-import type { ParsedQuoteItem } from "@/lib/estimation/whatsapp-quote-parser";
+import {
+  inferMaterialRole,
+  type ParsedQuoteItem,
+} from "@/lib/estimation/whatsapp-quote-parser";
+import QuoteFileImport, {
+  type QuoteReadResult,
+} from "@/components/quote-check/QuoteFileImport";
+import QuoteAuditPanel from "@/components/quote-check/QuoteAuditPanel";
+import EstimateBaselineCard, {
+  baselineLabel,
+} from "@/components/audit-track/EstimateBaselineCard";
+import {
+  auditQuote,
+  sameUnit,
+  type AuditLineInput,
+} from "@/lib/quote-audit/quote-audit";
+import { quoteBudgetFromAudit } from "@/lib/quote-audit/audit-report";
+import {
+  clearBaseline,
+  loadBaseline,
+  type EstimateBaseline,
+} from "@/lib/quote-audit/estimate-baseline";
+import {
+  BUILD_STAGES,
+  BUILD_STAGE_LABELS,
+  isBuildStage,
+  stageOfText,
+} from "@/lib/quote-audit/build-stages";
+import { readNumber, type StatedTotal } from "@/lib/quote-audit/quote-reader";
+import { saveQuoteBudget } from "@/lib/build-tracker/tracker-store";
 
 interface QuoteRow {
   key: string;
@@ -45,6 +75,10 @@ interface QuoteRow {
   quantity: string;
   unit: string;
   quotedRate: string;
+  /** Build stage the line is for; "" reads it from the words. */
+  stage: string;
+  /** The line's stated amount, for a lump sum or to check the sum. */
+  amount: string;
 }
 
 const newRow = (): QuoteRow => ({
@@ -54,7 +88,15 @@ const newRow = (): QuoteRow => ({
   quantity: "",
   unit: "",
   quotedRate: "",
+  stage: "",
+  amount: "",
 });
+
+const numberOrNull = (value: string) => {
+  if (value.trim() === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+};
 
 const statusStyles: Record<string, string> = {
   fair: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30",
@@ -96,6 +138,22 @@ export default function QuoteCheck() {
   const [isWhatsAppImportOpen, setIsWhatsAppImportOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [baseline, setBaseline] = useState<EstimateBaseline | null>(() =>
+    loadBaseline(),
+  );
+  const [statedTotal, setStatedTotal] = useState("");
+  const [subtotals, setSubtotals] = useState<StatedTotal[]>([]);
+  const [paymentTerms, setPaymentTerms] = useState("");
+  const [contractorName, setContractorName] = useState("");
+  const [projectName, setProjectName] = useState(
+    () => loadBaseline()?.projectName ?? "",
+  );
+  const [sourceLabel, setSourceLabel] = useState("typed in");
+  const [readNotice, setReadNotice] = useState<string | null>(null);
+  const [trackError, setTrackError] = useState<string | null>(null);
+  const cameFromEstimate = searchParams.get("from") === "estimate";
 
   useEffect(() => {
     let active = true;
@@ -200,7 +258,10 @@ export default function QuoteCheck() {
       quantity: String(item.quantity),
       unit: item.unit,
       quotedRate: String(item.quotedRate),
+      stage: "",
+      amount: "",
     }));
+    setSourceLabel("WhatsApp message");
     setRows((current) => {
       const hasOnlyEmptyRow =
         current.length === 1 &&
@@ -208,6 +269,167 @@ export default function QuoteCheck() {
         !current[0].quotedRate;
       return hasOnlyEmptyRow ? importedRows : [...current, ...importedRows];
     });
+  };
+
+  const hasOnlyEmptyRows = (current: QuoteRow[]) =>
+    current.every(
+      (row) => !row.description && !row.quotedRate && !row.amount && !row.role,
+    );
+
+  const importReadQuote = (read: QuoteReadResult) => {
+    // The WhatsApp matcher knows the common brand and trade names; past that,
+    // a line names a price book item when it says the item's own name.
+    const roleOf = (text: string) => {
+      const role = inferMaterialRole(text).role;
+      if (role && mappings.some((item) => item.role === role)) return role;
+      const words = text.toLowerCase();
+      const named = mappings.find((item) =>
+        [item.role.replace(/-/g, " "), item.display_name.toLowerCase()]
+          .map((name) => name.split(/\s+/).filter((w) => w.length >= 4))
+          .some(
+            (parts) =>
+              parts.length > 0 &&
+              parts.every((part) =>
+                new RegExp(`\\b${part.replace(/[^a-z0-9]/g, "")}`).test(words),
+              ),
+          ),
+      );
+      return named?.role ?? "";
+    };
+    const importedRows: QuoteRow[] = read.lines.map((line) => {
+      const role = roleOf(line.description);
+      // "bags" on the quote is the price book's "bag": written the price
+      // book's way so the line is compared. A different unit stays as quoted.
+      const bookUnit = role
+        ? (mappings.find((item) => item.role === role)?.unit_label ?? "")
+        : "";
+      const unit =
+        !line.unit || (bookUnit && sameUnit(line.unit, bookUnit))
+          ? bookUnit || line.unit
+          : line.unit;
+      return {
+        key: `read-${Math.random().toString(36).slice(2, 9)}`,
+        role,
+        description: line.description,
+        quantity: line.quantity !== null ? String(line.quantity) : "",
+        unit,
+        quotedRate: line.rate !== null ? String(line.rate) : "",
+        stage: "",
+        amount: line.amount !== null ? String(line.amount) : "",
+      };
+    });
+    setRows((current) =>
+      hasOnlyEmptyRows(current) ? importedRows : [...current, ...importedRows],
+    );
+    const grand = read.statedTotals.filter((total) => total.kind === "total");
+    if (grand.length) setStatedTotal(String(grand[grand.length - 1].amount));
+    setSubtotals(
+      read.statedTotals.filter((total) => total.kind === "subtotal"),
+    );
+    if (read.paymentTerms.length)
+      setPaymentTerms((current) =>
+        [current, ...read.paymentTerms].filter(Boolean).join("\n"),
+      );
+    setSourceLabel(read.sourceLabel);
+    const notes: string[] = [
+      `Read ${read.lines.length} ${read.lines.length === 1 ? "line" : "lines"} from ${read.sourceLabel}. Check them against the quote before relying on the result.`,
+    ];
+    if (read.confidence !== null && read.confidence < 70)
+      notes.push(
+        "The picture was hard to read, so some figures may be wrong. Compare each line with the paper quote.",
+      );
+    if (read.unread.length)
+      notes.push(
+        `${read.unread.length} ${read.unread.length === 1 ? "line has" : "lines have"} no price and ${read.unread.length === 1 ? "was" : "were"} left out: ${read.unread.slice(0, 3).join("; ")}${read.unread.length > 3 ? "…" : ""}`,
+      );
+    if (
+      read.currency &&
+      read.currency.toUpperCase() !== market.currencyCode.toUpperCase()
+    )
+      notes.push(
+        `The quote shows ${read.currency}, but this page is set to ${market.currencyCode}. Switch market so the prices compare.`,
+      );
+    setReadNotice(notes.join(" "));
+  };
+
+  const auditLines: AuditLineInput[] = rows
+    .filter(
+      (row) =>
+        row.description.trim() ||
+        row.role ||
+        row.quotedRate !== "" ||
+        row.amount !== "",
+    )
+    .map((row) => {
+      const reference = row.role ? toReference(row.role) : null;
+      const description =
+        row.description ||
+        mappings.find((mapping) => mapping.role === row.role)?.display_name ||
+        "Custom line";
+      return {
+        key: row.key,
+        description,
+        quantity: numberOrNull(row.quantity),
+        unit: row.unit,
+        rate: numberOrNull(row.quotedRate),
+        amount: numberOrNull(row.amount),
+        raw: description,
+        stage: isBuildStage(row.stage) ? row.stage : undefined,
+        priceBook: reference
+          ? { rate: reference.rate, unit: reference.unit, name: reference.name }
+          : null,
+      };
+    });
+
+  const statedTotalValue = readNumber(statedTotal);
+  const audit = auditLines.length
+    ? auditQuote({
+        lines: auditLines,
+        statedTotals: [
+          ...subtotals,
+          ...(statedTotalValue && statedTotalValue > 0
+            ? [
+                {
+                  label: "Total",
+                  amount: statedTotalValue,
+                  kind: "total" as const,
+                },
+              ]
+            : []),
+        ],
+        paymentTerms: paymentTerms
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+        baseline:
+          baseline &&
+          baseline.currencyCode.toUpperCase() ===
+            market.currencyCode.toUpperCase()
+            ? baseline
+            : null,
+        fairBand: 0.1,
+        money,
+      })
+    : null;
+
+  const trackWithQuote = () => {
+    if (!audit) return;
+    const { budgets, unassigned } = quoteBudgetFromAudit(audit);
+    const saved = saveQuoteBudget({
+      label: `${contractorName.trim() ? `${contractorName.trim()}'s quote` : "Contractor's quote"} (${sourceLabel})`,
+      currencyCode: market.currencyCode,
+      marketCode,
+      budgets,
+      unassigned,
+      projectName: projectName.trim(),
+    });
+    if (!saved) {
+      setTrackError(
+        "This browser would not pass the quote on. Open Track My Build and enter the budget there.",
+      );
+      return;
+    }
+    navigate("/track-my-build?from=quote");
   };
 
   const resultFor = (key: string) =>
@@ -218,6 +440,76 @@ export default function QuoteCheck() {
       <Container className="py-10">
         <div className="mt-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section aria-labelledby="quote-lines" className="space-y-4">
+            <QuoteFileImport onRead={importReadQuote} />
+            {cameFromEstimate && baseline && (
+              <p
+                role="status"
+                className="rounded-lg bg-primary/5 p-3 text-xs text-foreground"
+              >
+                Your estimate is attached. Bring in the contractor's quote and
+                it is checked against it, stage by stage.
+              </p>
+            )}
+            <EstimateBaselineCard
+              baseline={baseline}
+              money={money}
+              marketCode={marketCode}
+              onClear={() => {
+                clearBaseline();
+                setBaseline(null);
+              }}
+              emptyText="Without an estimate, each line is still checked against market prices and the quote's own sums. Attach an estimate to see whether each stage, and the whole quote, is priced fairly."
+            />
+            {readNotice && (
+              <p
+                role="status"
+                className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground"
+              >
+                {readNotice}
+              </p>
+            )}
+            <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-muted-foreground">
+                Contractor's name
+                <input
+                  type="text"
+                  className="input-field mt-1 w-full"
+                  placeholder="Who sent the quote"
+                  value={contractorName}
+                  onChange={(event) => setContractorName(event.target.value)}
+                />
+              </label>
+              <label className="block text-xs font-medium text-muted-foreground">
+                Project name
+                <input
+                  type="text"
+                  className="input-field mt-1 w-full"
+                  placeholder="My 3-bedroom bungalow"
+                  value={projectName}
+                  onChange={(event) => setProjectName(event.target.value)}
+                />
+              </label>
+              <label className="block text-xs font-medium text-muted-foreground">
+                Quote's own total{currencySymbol ? ` (${currencySymbol})` : ""}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="input-field mt-1 w-full"
+                  placeholder="The grand total written on the quote"
+                  value={statedTotal}
+                  onChange={(event) => setStatedTotal(event.target.value)}
+                />
+              </label>
+              <label className="block text-xs font-medium text-muted-foreground">
+                Payment terms
+                <textarea
+                  className="input-field mt-1 min-h-[42px] w-full"
+                  placeholder="e.g. 60% deposit, balance on completion"
+                  value={paymentTerms}
+                  onChange={(event) => setPaymentTerms(event.target.value)}
+                />
+              </label>
+            </div>
             <div className="flex items-baseline justify-between gap-3">
               <h2
                 id="quote-lines"
@@ -384,6 +676,50 @@ export default function QuoteCheck() {
                         }
                       />
                     </label>
+                    <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+                      <label className="block text-xs font-medium text-muted-foreground">
+                        Line amount
+                        {currencySymbol ? ` (${currencySymbol})` : ""}
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="any"
+                          className="input-field mt-1 w-full"
+                          placeholder="For a lump sum"
+                          value={row.amount}
+                          onChange={(event) =>
+                            updateRow(row.key, { amount: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="block text-xs font-medium text-muted-foreground">
+                        Stage of the build
+                        <select
+                          className="input-field mt-1 w-full"
+                          value={row.stage}
+                          onChange={(event) =>
+                            updateRow(row.key, { stage: event.target.value })
+                          }
+                        >
+                          <option value="">
+                            {(() => {
+                              const read = stageOfText(
+                                row.description || mapping?.display_name || "",
+                              );
+                              return read
+                                ? `${BUILD_STAGE_LABELS[read]} (from the words)`
+                                : "No stage";
+                            })()}
+                          </option>
+                          {BUILD_STAGES.map((stage) => (
+                            <option key={stage} value={stage}>
+                              {BUILD_STAGE_LABELS[stage]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                   </div>
 
                   {pending && touched && (
@@ -444,6 +780,26 @@ export default function QuoteCheck() {
                 the comparison becomes available.
               </p>
             )}
+
+            {audit ? (
+              <QuoteAuditPanel
+                audit={audit}
+                money={money}
+                projectName={projectName}
+                contractorName={contractorName}
+                sourceLabel={sourceLabel}
+                baselineLabel={baseline ? baselineLabel(baseline) : null}
+                onTrack={trackWithQuote}
+              />
+            ) : null}
+            {trackError && (
+              <p
+                role="alert"
+                className="text-xs text-red-700 dark:text-red-300"
+              >
+                {trackError}
+              </p>
+            )}
           </section>
 
           <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
@@ -491,7 +847,7 @@ export default function QuoteCheck() {
             </div>
 
             <HowCalculatedSection
-              methodologyText="Each line is quantity multiplied by the quoted rate. The reference amount is the same quantity at the price book rate for this market, compared only when the units match exactly. A line within 10% either side of the market rate is fair, above the band is marked above market, below the band is marked below market. Lines with no price book rate, or quoted in a different unit, are reported but never included in the comparison totals or the amount above market."
+              methodologyText="The quote audit reads every line, checks that quantity times rate gives each line's amount and that the lines add up to the quote's own total, and looks for repeated items, lump sums, lines with no unit or no clear item, contingency above 10%, and money asked before the work starts. With a Frelux estimate attached, each stage and the whole quote are compared with it over the same scope, and labour's share of the quote with the estimate's; a quote far below the estimate is flagged too, because it often means extras later. Each line is quantity multiplied by the quoted rate. The reference amount is the same quantity at the price book rate for this market, compared only when the units match exactly. A line within 10% either side of the market rate is fair, above the band is marked above market, below the band is marked below market. Lines with no price book rate, or quoted in a different unit, are reported but never included in the comparison totals or the amount above market."
               assumptions={[
                 {
                   label: "Fair band",
@@ -500,6 +856,11 @@ export default function QuoteCheck() {
                 {
                   label: "Reference source",
                   value: `${market.countryName} price book, with the evidence class shown on each line`,
+                },
+                {
+                  label: "Estimate comparison",
+                  value:
+                    "Up to 15% above the estimate is in line, more than 15% above is high, more than 30% above is far too high, more than 25% below is low",
                 },
                 {
                   label: "Currency",

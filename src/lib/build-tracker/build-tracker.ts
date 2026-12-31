@@ -222,6 +222,7 @@ export function trackerFromBudgets(
 export function summarizeTracker(
   tracker: BuildTracker,
   today: string = isoDate(new Date()),
+  format?: (value: number) => string,
 ): TrackerSummary {
   const spentByStage = new Map<BuildStage, number>();
   let unassignedSpent = 0;
@@ -322,7 +323,7 @@ export function summarizeTracker(
     funds > 0 && monthlyBurn > 0 ? Math.max(0, fundsLeft) / monthlyBurn : null;
 
   const alerts: TrackerAlert[] = [];
-  const money = (value: number) => round2(value);
+  const money = (value: number) => (format ? format(value) : round2(value));
   for (const stage of stages) {
     if (stage.health === "over_budget" && stage.spent > stage.budget)
       alerts.push({

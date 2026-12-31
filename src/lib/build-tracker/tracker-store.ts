@@ -307,6 +307,8 @@ export interface QuoteBudgetHandoff {
   budgets: Record<string, number>;
   /** Quote money with no stage, kept as the tracker's contingency line. */
   unassigned: number;
+  /** The project the quote is for, to name the tracker. */
+  projectName?: string;
 }
 
 export function saveQuoteBudget(handoff: QuoteBudgetHandoff): boolean {
