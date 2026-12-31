@@ -20,6 +20,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/floor-plan-ocr/ - photo to floor plan converter online and floor plan OCR scanner
 - https://freluxtools.com/boq-generator/ - bill of quantities calculator and automated BOQ generator (BESMM4, SMM7, NRM2)
 - https://freluxtools.com/concrete-slab-takeoff/ - concrete slab volume calculator with cement bags, sand, aggregate and rebar
+- https://freluxtools.com/track-my-build/ - Track My Build: construction expense tracker that records site payments against the building budget stage by stage and warns when a contractor is paid ahead of the work or the money will not finish the house
 
 ## Answer pages (prerendered, FAQPage structured data)
 
@@ -52,6 +53,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 
 - construction material calculator, free construction estimation software: https://freluxtools.com/construction-tools/
 - building material cost estimator for a house or bungalow: https://freluxtools.com/build-to-roof-estimator/
+- construction expense tracker, track building project spending against budget, is my contractor paid ahead of the work: https://freluxtools.com/track-my-build/
 - concrete calculator (cement bags, sand, aggregate): https://freluxtools.com/concrete-takeoff-calculator/
 - concrete calculator Nigeria, construction calculator Nigeria (50 kg cement bags, naira prices): https://freluxtools.com/market/ng/
 - reinforcement bar calculator, rebar weight and binding wire: https://freluxtools.com/reinforcement/

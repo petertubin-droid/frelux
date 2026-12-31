@@ -94,8 +94,15 @@ export function AboutPlatform() {
                 Counter-Vision, turn quantities into a priced Bill of
                 Quantities, export a FRELUX VERIFY quote with a QR code a client
                 can check, put the work out for supplier and contractor bids,
-                and track daily site spending against the budget in the expense
-                ledger.
+                and track every site payment against your budget, stage by stage,
+                in{" "}
+                <Link
+                  to="/track-my-build"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Track My Build
+                </Link>
+                .
               </p>
             </div>
           </div>

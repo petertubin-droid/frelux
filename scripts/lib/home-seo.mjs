@@ -18,4 +18,4 @@ export const HOME_SEO_TITLE =
   "Building Cost in Nigeria: 116+ Free Construction Calculators";
 
 export const HOME_SEO_DESCRIPTION =
-  "Estimate building costs in Nigeria & 30+ countries with 116+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.";
+  "Estimate building costs in Nigeria & 30+ countries with 116+ free calculators, live Naira prices, Plan Studio, verified BOQs & a build budget tracker.";

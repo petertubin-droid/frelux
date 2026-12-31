@@ -69,7 +69,7 @@ function SectionSkeleton({ minHeight }: { minHeight: number }) {
 export const HOME_SEO_TITLE =
   "Building Cost in Nigeria: 116+ Free Construction Calculators";
 export const HOME_SEO_DESCRIPTION =
-  "Estimate building costs in Nigeria & 30+ countries with 116+ free construction calculators, live Naira material prices, 2D Plan Studio & verified BOQs.";
+  "Estimate building costs in Nigeria & 30+ countries with 116+ free calculators, live Naira prices, Plan Studio, verified BOQs & a build budget tracker.";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -148,6 +148,7 @@ export default function Home() {
           "FRELUX VERIFY: QR-coded and Bitcoin-timestamped tamper-proof BOQs",
           "FRELUX PAY: Borderless multi-cryptocurrency subscription payments via NOWPayments",
           "40+ localized project templates across global markets",
+          "Track My Build: site payments tracked against the building budget stage by stage, with warnings when a contractor is paid ahead of the work or the money will not finish the build",
         ],
       },
       {
