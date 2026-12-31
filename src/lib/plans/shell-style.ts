@@ -145,6 +145,9 @@ export function materialSpec(
         metalness: 0.9,
         edges: false,
       };
+    case "architrave":
+      // Painted timber casing, satin white.
+      return { ...base, color: 0xfbfaf6, roughness: 0.55 };
     case "sill":
       // Precast concrete sill.
       return { ...base, color: 0xd9d4cb, roughness: 0.8 };

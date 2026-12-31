@@ -201,7 +201,14 @@ describe("house in its compound", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mediterranean modern" }));
     const crowns = latest().filter((m) => m.userData.part === "tree-crown");
     expect(crowns.length).toBeGreaterThan(0);
-    expect(crowns.every((m) => m.geometry instanceof THREE.ConeGeometry)).toBe(true);
+    // Modelled cypresses: a dense column of leaf clusters, not a cone.
+    expect(crowns.every((m) => m.userData.species === "cypress")).toBe(true);
+    expect(crowns.some((m) => m.geometry instanceof THREE.ConeGeometry)).toBe(false);
+    expect(crowns.every((m) => (m.userData.leafUnits as number) >= 20)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Tropical contemporary" }));
+    const palms = latest().filter((m) => m.userData.part === "tree-crown");
+    expect(palms.length).toBeGreaterThan(0);
+    expect(palms.every((m) => m.userData.species === "palm")).toBe(true);
   });
 
   it("draws the compound on the drawing's plot and says so", () => {

@@ -33,7 +33,6 @@ import {
   materialKey,
   materialSpec,
   placeBox,
-  ridgeCapsOf,
   roofUvs,
   SHELL_FINISHES,
   SHELL_VIEWS,
@@ -61,6 +60,13 @@ import {
   type RoofSettings,
 } from "@/lib/plans/roof-parametric";
 import { roofModelFromParametric } from "@/lib/plans/roof-shell";
+import {
+  DOWNPIPE,
+  FASCIA,
+  GUTTER,
+  roofDressing,
+} from "@/lib/plans/roof-dressing";
+import { buildTree, seedAt } from "@/lib/plans/tree-models";
 import { porchRoofs } from "@/lib/plans/roof-porch";
 import PlanElevations2D from "@/components/plans/PlanElevations2D";
 import { plotOf } from "@/lib/plans/preset-document";
@@ -770,46 +776,302 @@ export default function PresetShell3D({
         false,
       );
 
-      // Ridge cap trim on pitched roofs (tagged "trim" so flat roof count stays 5).
-      if (!isFlat && finish !== "lines") {
-        const ridges = ridgeCapsOf(roofModel.slopes);
-        if (ridges.length > 0) {
-          const trimMat = new THREE.MeshStandardMaterial({
-            // The ridge tile follows the roof: a shade darker than a styled
-            // roof, the clay ridge on the plain clay roof.
-            color:
-              finish === "white"
-                ? 0xe5e3de
-                : design.roof !== null
-                  ? new THREE.Color(design.roof).multiplyScalar(0.78).getHex()
-                  : 0x7c3420,
-            roughness: 0.65,
-            metalness: 0.06,
+      // The roof as a builder finishes it: half-round caps on the ridge and
+      // hips, a fascia and gutter along every eave, a boxed soffit under the
+      // overhang, barge boards up the gable verges, downpipes at the outer
+      // corners, and a coping on flat-roof parapets. Found from the roof's
+      // own triangles (see roof-dressing.ts). Caps stay tagged "trim" and the
+      // rest "roof-detail", so the roof's own surfaces count as before.
+      if (finish !== "lines") {
+        const dressing = roofDressing(roofModel, {
+          overhangM: isFlat ? 0 : roof.overhangMm / 1000,
+          groundY: -0.24,
+        });
+        const plainModel = finish === "white";
+        const detailMaterial = (
+          name: string,
+          color: number,
+          extra: Partial<THREE.MeshStandardMaterialParameters> = {},
+        ) => {
+          const key = `roof-detail:${name}`;
+          const existing = materials.get(key);
+          if (existing) return existing as THREE.MeshStandardMaterial;
+          const material = new THREE.MeshStandardMaterial({
+            color: plainModel ? 0xeeece8 : color,
+            roughness: 0.6,
+            metalness: 0.05,
+            ...extra,
           });
-          materials.set("roof-trim", trimMat);
-          for (const seg of ridges) {
+          materials.set(key, material);
+          return material;
+        };
+        const add = (
+          geometry: THREE.BufferGeometry,
+          material: THREE.Material,
+          kind: "trim" | "roof-detail",
+          part: string,
+        ) => {
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.kind = kind;
+          mesh.userData.part = part;
+          scene.add(mesh);
+          return mesh;
+        };
+        /** A straight member from a to b, of a given cross-section. */
+        const member = (
+          start: [number, number, number],
+          end: [number, number, number],
+          section: THREE.BufferGeometry,
+        ) => {
+          const a = new THREE.Vector3(...start);
+          const b = new THREE.Vector3(...end);
+          const dir = new THREE.Vector3().subVectors(b, a);
+          section.applyQuaternion(
+            new THREE.Quaternion().setFromUnitVectors(
+              new THREE.Vector3(0, 1, 0),
+              dir.clone().normalize(),
+            ),
+          );
+          section.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+          return section;
+        };
+
+        if (!isFlat) {
+          const capMat = detailMaterial(
+            "cap",
+            design.roof !== null
+              ? new THREE.Color(design.roof).multiplyScalar(0.78).getHex()
+              : 0x7c3420,
+            { roughness: 0.65, metalness: 0.06 },
+          );
+          materials.set("roof-trim", capMat);
+          for (const crest of dressing.crests) {
             const len = Math.hypot(
-              seg.end[0] - seg.start[0],
-              seg.end[1] - seg.start[1],
-              seg.end[2] - seg.start[2],
+              crest.end[0] - crest.start[0],
+              crest.end[1] - crest.start[1],
+              crest.end[2] - crest.start[2],
             );
-            const alongX =
-              Math.abs(seg.end[0] - seg.start[0]) >=
-              Math.abs(seg.end[2] - seg.start[2]);
-            const capGeo = alongX
-              ? new THREE.BoxGeometry(len + 0.08, 0.09, 0.22)
-              : new THREE.BoxGeometry(0.22, 0.09, len + 0.08);
-            const cap = new THREE.Mesh(capGeo, trimMat);
-            cap.position.set(
-              (seg.start[0] + seg.end[0]) / 2,
-              (seg.start[1] + seg.end[1]) / 2 + 0.03,
-              (seg.start[2] + seg.end[2]) / 2,
+            if (len < 0.05) continue;
+            // A half-round capping tile, its flat side down on the crest.
+            const section = new THREE.CylinderGeometry(
+              0.13,
+              0.13,
+              len + 0.06,
+              hd ? 18 : 10,
+              1,
+              false,
+              -Math.PI / 2,
+              Math.PI,
             );
-            cap.castShadow = true;
-            cap.receiveShadow = true;
-            cap.userData.kind = "trim";
-            scene.add(cap);
+            add(member(crest.start, crest.end, section), capMat, "trim", "ridge-cap");
           }
+
+          const fasciaMat = detailMaterial(
+            "fascia",
+            design.accent,
+            { roughness: 0.55 },
+          );
+          const gutterMat = detailMaterial("gutter", 0x3a3f46, {
+            roughness: 0.4,
+            metalness: 0.5,
+            side: THREE.DoubleSide,
+          });
+          for (const eave of dressing.eaves) {
+            const dx = eave.end[0] - eave.start[0];
+            const dz = eave.end[2] - eave.start[2];
+            const len = Math.hypot(dx, dz);
+            if (len < 0.05) continue;
+            const angle = Math.atan2(-dz, dx);
+            const [ox, oz] = eave.outward;
+            const mx = (eave.start[0] + eave.end[0]) / 2;
+            const mz = (eave.start[2] + eave.end[2]) / 2;
+            const y = eave.start[1];
+            // Fascia board under the tile edge.
+            const fascia = new THREE.BoxGeometry(
+              len,
+              FASCIA.depthM,
+              FASCIA.thicknessM,
+            );
+            fascia.rotateY(angle);
+            fascia.translate(
+              mx + ox * (FASCIA.thicknessM / 2),
+              y - FASCIA.depthM / 2 + 0.02,
+              mz + oz * (FASCIA.thicknessM / 2),
+            );
+            add(fascia, fasciaMat, "roof-detail", "fascia");
+            // A half-round gutter hung on the fascia, open to the sky.
+            const gutter = new THREE.CylinderGeometry(
+              GUTTER.radiusM,
+              GUTTER.radiusM,
+              len,
+              hd ? 16 : 10,
+              1,
+              true,
+              Math.PI / 2,
+              Math.PI,
+            );
+            gutter.rotateZ(Math.PI / 2);
+            gutter.rotateY(angle);
+            const reach = FASCIA.thicknessM + GUTTER.radiusM;
+            gutter.translate(mx + ox * reach, y - 0.06, mz + oz * reach);
+            add(gutter, gutterMat, "roof-detail", "gutter");
+          }
+
+          if (dressing.soffits.length > 0) {
+            const soffit = new THREE.BufferGeometry();
+            soffit.setAttribute(
+              "position",
+              new THREE.Float32BufferAttribute(dressing.soffits, 3),
+            );
+            soffit.computeVertexNormals();
+            add(
+              soffit,
+              detailMaterial("soffit", 0xf6f4ef, {
+                roughness: 0.85,
+                side: THREE.DoubleSide,
+              }),
+              "roof-detail",
+              "soffit",
+            );
+          }
+
+          for (const verge of dressing.verges) {
+            const len = Math.hypot(
+              verge.end[0] - verge.start[0],
+              verge.end[1] - verge.start[1],
+              verge.end[2] - verge.start[2],
+            );
+            if (len < 0.05) continue;
+            // The barge board: a plank on edge just under the verge tiles.
+            const board = new THREE.BoxGeometry(0.03, len, FASCIA.depthM);
+            const a: [number, number, number] = [
+              verge.start[0],
+              verge.start[1] - FASCIA.depthM / 2 + 0.02,
+              verge.start[2],
+            ];
+            const b: [number, number, number] = [
+              verge.end[0],
+              verge.end[1] - FASCIA.depthM / 2 + 0.02,
+              verge.end[2],
+            ];
+            // The board's face lies in the gable's plane: its thickness
+            // runs across the verge in plan, its depth down the gable.
+            const along = new THREE.Vector3(
+              b[0] - a[0],
+              b[1] - a[1],
+              b[2] - a[2],
+            ).normalize();
+            const across = new THREE.Vector3(along.x, 0, along.z)
+              .normalize()
+              .cross(new THREE.Vector3(0, 1, 0))
+              .normalize();
+            const down = new THREE.Vector3().crossVectors(across, along);
+            board.applyMatrix4(
+              new THREE.Matrix4().makeBasis(across, along, down),
+            );
+            board.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+            add(board, fasciaMat, "roof-detail", "barge-board");
+          }
+
+          // Valley flashing: a strip of metal down each inside fold.
+          for (const valley of dressing.valleys) {
+            const len = Math.hypot(
+              valley.end[0] - valley.start[0],
+              valley.end[1] - valley.start[1],
+              valley.end[2] - valley.start[2],
+            );
+            if (len < 0.05) continue;
+            const strip = new THREE.BoxGeometry(0.3, len, 0.012);
+            const along = new THREE.Vector3(
+              valley.end[0] - valley.start[0],
+              valley.end[1] - valley.start[1],
+              valley.end[2] - valley.start[2],
+            ).normalize();
+            const across = new THREE.Vector3(along.x, 0, along.z)
+              .normalize()
+              .cross(new THREE.Vector3(0, 1, 0))
+              .normalize();
+            strip.applyMatrix4(
+              new THREE.Matrix4().makeBasis(
+                across,
+                along,
+                new THREE.Vector3().crossVectors(across, along),
+              ),
+            );
+            strip.translate(
+              (valley.start[0] + valley.end[0]) / 2,
+              (valley.start[1] + valley.end[1]) / 2 + 0.012,
+              (valley.start[2] + valley.end[2]) / 2,
+            );
+            add(strip, gutterMat, "roof-detail", "valley");
+          }
+
+          for (const pipe of dressing.downpipes) {
+            // A swan neck from the gutter outlet back under the eaves to the
+            // wall, then the pipe straight down the wall to the ground.
+            const neckDrop = 0.35;
+            const h = pipe.topY - neckDrop - pipe.bottomY;
+            if (h < 0.3) continue;
+            const radial = hd ? 14 : 8;
+            const g = new THREE.CylinderGeometry(
+              DOWNPIPE.radiusM,
+              DOWNPIPE.radiusM,
+              h,
+              radial,
+            );
+            g.translate(pipe.x, pipe.bottomY + h / 2, pipe.z);
+            add(g, gutterMat, "roof-detail", "downpipe");
+            const from = new THREE.Vector3(pipe.outletX, pipe.topY, pipe.outletZ);
+            const to = new THREE.Vector3(pipe.x, pipe.topY - neckDrop, pipe.z);
+            const neckLen = from.distanceTo(to);
+            if (neckLen > 0.02) {
+              const neck = new THREE.CylinderGeometry(
+                DOWNPIPE.radiusM,
+                DOWNPIPE.radiusM,
+                neckLen + DOWNPIPE.radiusM,
+                radial,
+              );
+              neck.applyQuaternion(
+                new THREE.Quaternion().setFromUnitVectors(
+                  new THREE.Vector3(0, 1, 0),
+                  to.clone().sub(from).normalize(),
+                ),
+              );
+              neck.translate(
+                (from.x + to.x) / 2,
+                (from.y + to.y) / 2,
+                (from.z + to.z) / 2,
+              );
+              add(neck, gutterMat, "roof-detail", "downpipe");
+            }
+            // The shoe at the foot, turned out over the gully.
+            const shoe = new THREE.CylinderGeometry(
+              DOWNPIPE.radiusM * 1.15,
+              DOWNPIPE.radiusM,
+              0.18,
+              hd ? 14 : 8,
+            );
+            shoe.rotateX(Math.PI / 3);
+            shoe.translate(pipe.x, pipe.bottomY + 0.12, pipe.z);
+            add(shoe, gutterMat, "roof-detail", "downpipe");
+          }
+        }
+
+        for (const coping of dressing.copings) {
+          const g = new THREE.BoxGeometry(coping.w, coping.h, coping.d);
+          g.translate(
+            coping.x + coping.w / 2,
+            coping.y + coping.h / 2,
+            coping.z + coping.d / 2,
+          );
+          add(
+            g,
+            detailMaterial("coping", 0xd8d3ca, { roughness: 0.8 }),
+            "roof-detail",
+            "coping",
+          );
         }
       }
 
@@ -1063,7 +1325,64 @@ export default function PresetShell3D({
             return null;
         }
       };
+      // Trees are modelled plants (tree-models.ts): the compound's trunk piece
+      // says where one stands and how tall its trunk is; its crown pieces are
+      // the old primitive stand-ins and are not drawn.
+      const treeMaterials = () => {
+        const existing = materials.get("compound:tree-foliage");
+        if (existing)
+          return {
+            foliage: existing,
+            bark: materials.get("compound:tree-bark")!,
+            fruit: materials.get("compound:tree-fruit")!,
+          };
+        const foliage = new THREE.MeshStandardMaterial({
+          color: plain ? 0xe2e4e0 : 0xffffff,
+          vertexColors: !plain,
+          roughness: 0.92,
+          side: THREE.DoubleSide,
+        });
+        const bark = new THREE.MeshStandardMaterial({
+          color: plain ? 0xd8d4cc : design.tree === "palm" ? 0x8a7a62 : 0x5e4330,
+          roughness: 0.95,
+        });
+        const fruit = new THREE.MeshStandardMaterial({
+          color: plain ? 0xdcd9d2 : 0x6b7a2e,
+          roughness: 0.7,
+        });
+        materials.set("compound:tree-foliage", foliage);
+        materials.set("compound:tree-bark", bark);
+        materials.set("compound:tree-fruit", fruit);
+        return { foliage, bark, fruit };
+      };
       for (const piece of compound.pieces) {
+        if (piece.kind === "tree-crown") continue;
+        if (piece.kind === "tree-trunk") {
+          const model = buildTree(design.tree, {
+            seed: seedAt(piece.x, piece.z),
+            trunkM: piece.h,
+            hd,
+          });
+          const mats = treeMaterials();
+          const parts: [THREE.BufferGeometry | null, THREE.Material, string][] = [
+            [model.bark, mats.bark, "tree-trunk"],
+            [model.foliage, mats.foliage, "tree-crown"],
+            [model.fruit, mats.fruit, "tree-fruit"],
+          ];
+          for (const [geometry, material, part] of parts) {
+            if (!geometry) continue;
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(piece.x, piece.y, piece.z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData.kind = "compound";
+            mesh.userData.part = part;
+            mesh.userData.species = model.species;
+            mesh.userData.leafUnits = model.leafUnits;
+            scene.add(mesh);
+          }
+          continue;
+        }
         let geometry: THREE.BufferGeometry;
         let position: [number, number, number];
         if (piece.shape === "box") {
@@ -1223,6 +1542,7 @@ export default function PresetShell3D({
     mode,
     roofShown,
     roofModel,
+    roof.overhangMm,
     compound,
     design,
     hd,

@@ -97,7 +97,12 @@ export type ShellFillKind =
   /** Lever, pull or flush grip: metal, on both faces. */
   | "handle"
   /** The weathered sill under a window, proud of both faces of the wall. */
-  | "sill";
+  | "sill"
+  /**
+   * The moulded casing round a door or window on each face of the wall,
+   * covering the joint between frame and plaster (2026-12-31).
+   */
+  | "architrave";
 
 export interface ShellFill extends Omit<ShellBox, "kind" | "spaceType"> {
   kind: ShellFillKind;
@@ -234,6 +239,8 @@ const HANDLE_H = 0.025;
 const HANDLE_PROUD = 0.06;
 /** Louvre blades: depth of one blade seen face-on, and the pitch they repeat at. */
 export const LOUVRE_BLADE_M = 0.085;
+/** Architrave face width round a window and a door, and its projection, metres. */
+export const ARCHITRAVE_M = { window: 0.06, door: 0.07, proud: 0.02 } as const;
 export const LOUVRE_PITCH_M = 0.1;
 
 type JoineryBox = (
@@ -298,6 +305,19 @@ function joinery(
     return;
   }
   const frameDepth = Math.min(thickness, 0.1);
+  // The architrave: a casing round the opening on both faces of the wall,
+  // jambs and a head. A window stands on its sill, so it has no bottom piece.
+  {
+    const face = category === "window" ? ARCHITRAVE_M.window : ARCHITRAVE_M.door;
+    const proud = ARCHITRAVE_M.proud;
+    const across = thickness / 2 + proud / 2;
+    for (const side of [-1, 1]) {
+      const off = side * across;
+      box("architrave", from - face, from, sill, height + face, proud, off);
+      box("architrave", to, to + face, sill, height + face, proud, off);
+      box("architrave", from, to, top, face, proud, off);
+    }
+  }
   const inFrom = from + FRAME_M;
   const inTo = to - FRAME_M;
   const inner = inTo - inFrom;

@@ -174,7 +174,11 @@ describe("doors and windows are filled with joinery", () => {
       (f) => f.kind === "frame" && (f.w === FRAME_M || f.h === FRAME_M),
     );
     expect(outer.length).toBeGreaterThanOrEqual(4);
-    for (const piece of fills.filter((f) => f.kind !== "sill")) {
+    // The sill and the architrave sit on the faces of the wall, round the
+    // hole; everything else sits inside it.
+    for (const piece of fills.filter(
+      (f) => f.kind !== "sill" && f.kind !== "architrave",
+    )) {
       expect(piece.x).toBeGreaterThanOrEqual(1 - 1e-6);
       expect(piece.x + piece.w).toBeLessThanOrEqual(2.2 + 1e-6);
       expect(piece.y).toBeGreaterThanOrEqual(0.9 - 1e-6);

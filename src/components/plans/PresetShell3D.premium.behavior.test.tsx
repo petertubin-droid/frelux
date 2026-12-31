@@ -264,9 +264,18 @@ describe("the richer compound", () => {
   it("arches palm fronds for Tropical", () => {
     render(<PresetShell3D document={doc} marketCode="GB" />);
     fireEvent.click(screen.getByRole("button", { name: "Tropical contemporary" }));
-    const fronds = part(latest(), "tree-crown").filter((m) => m.rotation.x > 0);
-    expect(fronds.length).toBeGreaterThan(0);
-    expect(fronds.length % 8).toBe(0);
+    const crowns = part(latest(), "tree-crown");
+    expect(crowns.length).toBeGreaterThan(0);
+    for (const crown of crowns) {
+      // A head of a dozen or more pinnate fronds, arching out and down
+      // below the crown, with coconuts under it.
+      expect(crown.userData.species).toBe("palm");
+      expect(crown.userData.leafUnits as number).toBeGreaterThanOrEqual(12);
+      crown.geometry.computeBoundingBox();
+      const box = crown.geometry.boundingBox!;
+      expect(box.max.x - box.min.x).toBeGreaterThan(3);
+    }
+    expect(part(latest(), "tree-fruit").length).toBe(crowns.length);
   });
 
   it("switches all of it off with the compound", () => {
