@@ -66,7 +66,7 @@ beforeEach(() => {
 describe("ProviderKeyCards", () => {
   it("renders a paste slot for every registered provider", async () => {
     render(<ProviderKeyCards />);
-    await waitFor(() => expect(listMock).toHaveBeenCalled());
+    await screen.findByLabelText(`${PROVIDER_REGISTRY[0].label} API key`);
     for (const p of PROVIDER_REGISTRY) {
       expect(screen.getByLabelText(`${p.label} API key`)).toBeTruthy();
       expect(screen.getByText(p.label)).toBeTruthy();
@@ -88,7 +88,11 @@ describe("ProviderKeyCards", () => {
     const live = PROVIDER_REGISTRY.filter(
       (p) => p.consumption === "live",
     ).length;
-    expect(screen.getAllByText("Server-side only").length).toBe(serverSide);
+    // The cards replace a loading state once the list arrives, not when it is
+    // requested: wait for them, or a slow run reads the spinner.
+    expect((await screen.findAllByText("Server-side only")).length).toBe(
+      serverSide,
+    );
     expect(screen.getAllByText("Client-safe key").length).toBe(clientSafe);
     expect(screen.getByText("Slot ready")).toBeTruthy();
     expect(screen.getAllByText("Live").length).toBe(live);
