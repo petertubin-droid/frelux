@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -89,5 +89,15 @@ describe("ConstructionSequence", () => {
 
     fireEvent.click(stepBtn);
     expect(screen.getByText(/1 of/i)).toBeDefined();
+  });
+});
+
+describe("ConstructionSequence: Track My Build link", () => {
+  it("ties each paid stage of the sequence to Track My Build", async () => {
+    await renderPage();
+    const box = await screen.findByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/Each stage in this sequence is one you pay for/);
   });
 });

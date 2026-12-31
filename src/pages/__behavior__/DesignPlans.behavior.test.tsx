@@ -79,3 +79,13 @@ describe("Design plans page behaviour", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });
+
+describe("Design plans: Track My Build link", () => {
+  it("after choosing a plan, the visitor is pointed to tracking the build's spending", async () => {
+    renderPage();
+    const box = await screen.findByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/Chosen a plan and started building\?/);
+  });
+});

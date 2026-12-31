@@ -9,7 +9,7 @@
  * Template 50 / 40 sums to 90% and must be refused, never stretched to 100.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { setDisplayCurrencyState } from "@/lib/international/fx-display";
 import CashFlowTimeline from "@/pages/CashFlowTimeline";
@@ -176,5 +176,15 @@ describe("CashFlowTimeline behaviour", () => {
     expect(
       screen.getByText(/project total must be a positive number/i),
     ).toBeInTheDocument();
+  });
+});
+
+describe("CashFlowTimeline: Track My Build link", () => {
+  it("sends a visitor with a payment schedule on to recording what they actually pay", async () => {
+    await renderPage();
+    const box = await screen.findByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/Record what you actually pay against them, stage by stage/);
   });
 });

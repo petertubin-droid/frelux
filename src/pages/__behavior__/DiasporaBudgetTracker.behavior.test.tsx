@@ -141,3 +141,22 @@ describe("Diaspora Budget Tracker: FX forecaster", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Diaspora Budget Tracker: Track My Build link", () => {
+  it("offers a sponsor abroad the stage-by-stage payment tracker on both views", () => {
+    render(
+      <MemoryRouter>
+        <DiasporaBudgetTracker />
+      </MemoryRouter>,
+    );
+    const check = () => {
+      const box = screen.getByTestId("track-my-build-link");
+      const link = within(box).getByRole("link", { name: "Track My Build" });
+      expect(link.getAttribute("href")).toBe("/track-my-build");
+      expect(box.textContent).toMatch(/Paying for a build from abroad\? Record each payment and receipt/);
+    };
+    check();
+    fireEvent.click(screen.getByRole("button", { name: /Cross-Border Inflation/i }));
+    check();
+  });
+});

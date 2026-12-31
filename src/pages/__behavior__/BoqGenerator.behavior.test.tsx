@@ -12,7 +12,7 @@
  *    its Naira number under a dollar sign.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import BoqGenerator from "../BoqGenerator";
 import { setDisplayCurrencyState } from "@/lib/international/fx-display";
@@ -368,5 +368,15 @@ describe("BoqGenerator: print access", () => {
     expect(await screen.findByRole("dialog", { name: /Document Print Access/i })).toBeInTheDocument();
     expect(openSpy).not.toHaveBeenCalled();
     openSpy.mockRestore();
+  });
+});
+
+describe("BoqGenerator: Track My Build link", () => {
+  it("once the bill is built, points the visitor on to tracking what they pay against it", async () => {
+    renderPage();
+    const box = await screen.findByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/track what you actually pay against this bill, stage by stage/);
   });
 });

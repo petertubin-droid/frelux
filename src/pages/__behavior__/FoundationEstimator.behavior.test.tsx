@@ -7,7 +7,7 @@
  *   blocks = area ÷ ((L + 12 mm joint) × (H + 12 mm joint)), rounded up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 const market = vi.hoisted(() => ({ code: "NG" }));
@@ -211,5 +211,15 @@ describe("Foundation estimator: what a visitor sees", () => {
     calculate();
     expect(page()).toMatch(/enter the foundation concrete volume/);
     expect(page()).toMatch(/enter the wall area to DPC/);
+  });
+});
+
+describe("Foundation estimator: Track My Build link", () => {
+  it("tells the visitor the foundation is the first big payment and where to track it", async () => {
+    await renderPage();
+    const box = await screen.findByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/foundation is the first big payment on site/);
   });
 });

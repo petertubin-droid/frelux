@@ -212,3 +212,24 @@ describe("Building type page behaviour", () => {
     expect(screen.queryByRole("heading", { name: /cost of building/i })).toBeNull();
   });
 });
+
+describe("Building type page: Track My Build link", () => {
+  beforeEach(() => {
+    state.unit = "sqm";
+    state.planAreas = [60, 75, 90, 110, 130, 150];
+    state.seo = null;
+  });
+
+  it("asks a visitor on a house page if they are building one and links to Track My Build", () => {
+    render(page("3br-bungalow"));
+    const box = screen.getByTestId("track-my-build-link");
+    const link = within(box).getByRole("link", { name: "Track My Build" });
+    expect(link.getAttribute("href")).toBe("/track-my-build");
+    expect(box.textContent).toMatch(/^Building a 3 bedroom bungalow\? Once work starts/);
+  });
+
+  it("leaves the homeowner tracker off a non-residential type", () => {
+    render(page("office-suite"));
+    expect(screen.queryByTestId("track-my-build-link")).toBeNull();
+  });
+});
