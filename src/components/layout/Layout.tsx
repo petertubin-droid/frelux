@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
+import { useScrollableRegionsFocusable } from "@/lib/a11y/scrollable-regions";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 const GuideMount = lazy(() => import("@/components/calculators/GuideMount"));
@@ -72,7 +73,9 @@ const MonetagInPagePush = lazy(() =>
 );
 // The floating unit converter opens on demand, so it loads after first paint
 // (it renders inside the dock's own Suspense below).
-const ConversionDock = lazy(() => import("@/components/convert/ConversionDock"));
+const ConversionDock = lazy(
+  () => import("@/components/convert/ConversionDock"),
+);
 import { useWidgetSettings } from "@/lib/widget-settings";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { trackVisit } from "@/lib/achievements";
@@ -173,6 +176,12 @@ export default function Layout() {
   const location = useLocation();
   const { open: cmdOpen, setOpen: setCmdOpen } = useCommandPalette();
   const { bottomNavEnabled, liveChatEnabled } = useWidgetSettings();
+  // Wide tables in sideways-scrolling boxes get a Tab stop so keyboard users
+  // can scroll them too (audit item 19).
+  useScrollableRegionsFocusable(
+    () => document.getElementById("main-content"),
+    [location.pathname],
+  );
 
   // Start a page's download when the visitor aims at its link, so selecting a
   // screen does not wait on the network. Every route is a lazy chunk, so this
@@ -948,8 +957,8 @@ export default function Layout() {
               <p className="mt-1">
                 Local standards, methods, product sizes, and prices may be
                 unverified. Confirm project-specific requirements and current
-                supplier pricing locally; structural and safety-critical
-                results require review by a licensed local professional.
+                supplier pricing locally; structural and safety-critical results
+                require review by a licensed local professional.
               </p>
             </details>
           )}

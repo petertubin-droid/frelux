@@ -23,7 +23,11 @@ import {
 import { useMarket } from "@/lib/international/market-context";
 import UnitToggle from "@/components/measurement/UnitToggle";
 import AreaUnitToggle from "@/components/measurement/AreaUnitToggle";
-import { useAreaUnit, useLengthUnit, useMarketAreaUnit } from "@/lib/use-length-unit";
+import {
+  useAreaUnit,
+  useLengthUnit,
+  useMarketAreaUnit,
+} from "@/lib/use-length-unit";
 import BuildingSurfacesPanel from "@/components/estimators/BuildingSurfacesPanel";
 import OpeningsEditor, {
   rowsDeductionM2,
@@ -132,7 +136,8 @@ export default function PlasterRenderCalculator() {
       typeof data[key] === "string" || typeof data[key] === "number"
         ? String(data[key])
         : fallback;
-    if (typeof data.system === "string") setSystem(data.system as PlasterSystem);
+    if (typeof data.system === "string")
+      setSystem(data.system as PlasterSystem);
     if (typeof data.substrate === "string")
       setSubstrate(data.substrate as PlasterSubstrate);
     setAreaM2(text("areaM2", "100"));
@@ -142,7 +147,8 @@ export default function PlasterRenderCalculator() {
     setCornerM(text("cornerM", "0"));
     setPerimeterM(text("perimeterM", "0"));
     setWastePercent(text("wastePercent", "10"));
-    if (typeof data.grainMm === "number") setGrainMm(data.grainMm as RenderGrainMm);
+    if (typeof data.grainMm === "number")
+      setGrainMm(data.grainMm as RenderGrainMm);
     if (typeof data.wetZone === "boolean") setWetZone(data.wetZone);
     if (Array.isArray(data.openingRows))
       setOpeningRows(data.openingRows as OpeningRow[]);
@@ -280,7 +286,9 @@ export default function PlasterRenderCalculator() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">Area units</span>
+                <span className="text-xs text-muted-foreground">
+                  Area units
+                </span>
                 <AreaUnitToggle
                   value={areaUnit.unit === "sqm" ? "m2" : "ft2"}
                   onChange={(unit) =>
@@ -288,20 +296,42 @@ export default function PlasterRenderCalculator() {
                   }
                 />
               </div>
-              <Field label={`Wall area, including openings (${areaUnit.label})`}>
+              <Field
+                label={`Wall area, including openings (${areaUnit.label})`}
+              >
                 <input
                   className={inputClass}
                   inputMode="decimal"
-                  value={areaM2 === "" ? "" : String(areaUnit.fromSqm(Number(areaM2) || 0))}
-                  onChange={(e) => setAreaM2(e.target.value === "" ? "" : String(areaUnit.toSqm(e.target.value)))}
+                  value={
+                    areaM2 === ""
+                      ? ""
+                      : String(areaUnit.fromSqm(Number(areaM2) || 0))
+                  }
+                  onChange={(e) =>
+                    setAreaM2(
+                      e.target.value === ""
+                        ? ""
+                        : String(areaUnit.toSqm(e.target.value)),
+                    )
+                  }
                 />
               </Field>
               <Field label={`Openings deducted (${areaUnit.label})`}>
                 <input
                   className={inputClass}
                   inputMode="decimal"
-                  value={openingAreaM2 === "" ? "" : String(areaUnit.fromSqm(Number(openingAreaM2) || 0))}
-                  onChange={(e) => setOpeningAreaM2(e.target.value === "" ? "" : String(areaUnit.toSqm(e.target.value)))}
+                  value={
+                    openingAreaM2 === ""
+                      ? ""
+                      : String(areaUnit.fromSqm(Number(openingAreaM2) || 0))
+                  }
+                  onChange={(e) =>
+                    setOpeningAreaM2(
+                      e.target.value === ""
+                        ? ""
+                        : String(areaUnit.toSqm(e.target.value)),
+                    )
+                  }
                 />
               </Field>
             </div>
@@ -437,24 +467,49 @@ export default function PlasterRenderCalculator() {
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Length units</span>
-              <UnitToggle value={lengthUnit.unit} onChange={lengthUnit.setUnit} />
+              <span className="text-xs text-muted-foreground">
+                Length units
+              </span>
+              <UnitToggle
+                value={lengthUnit.unit}
+                onChange={lengthUnit.setUnit}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label={`External corners (${lengthUnit.label})`}>
                 <input
                   className={inputClass}
                   inputMode="decimal"
-                  value={cornerM === "" ? "" : String(lengthUnit.fromMetres(Number(cornerM) || 0))}
-                  onChange={(e) => setCornerM(e.target.value === "" ? "" : String(lengthUnit.toMetres(e.target.value)))}
+                  value={
+                    cornerM === ""
+                      ? ""
+                      : String(lengthUnit.fromMetres(Number(cornerM) || 0))
+                  }
+                  onChange={(e) =>
+                    setCornerM(
+                      e.target.value === ""
+                        ? ""
+                        : String(lengthUnit.toMetres(e.target.value)),
+                    )
+                  }
                 />
               </Field>
               <Field label={`Reveal perimeter (${lengthUnit.label})`}>
                 <input
                   className={inputClass}
                   inputMode="decimal"
-                  value={perimeterM === "" ? "" : String(lengthUnit.fromMetres(Number(perimeterM) || 0))}
-                  onChange={(e) => setPerimeterM(e.target.value === "" ? "" : String(lengthUnit.toMetres(e.target.value)))}
+                  value={
+                    perimeterM === ""
+                      ? ""
+                      : String(lengthUnit.fromMetres(Number(perimeterM) || 0))
+                  }
+                  onChange={(e) =>
+                    setPerimeterM(
+                      e.target.value === ""
+                        ? ""
+                        : String(lengthUnit.toMetres(e.target.value)),
+                    )
+                  }
                 />
               </Field>
             </div>
@@ -490,9 +545,22 @@ export default function PlasterRenderCalculator() {
                   {result.netAreaDisplay.unit} net
                   {result.openingsDeductedM2 > 0 ? (
                     <span className="block text-xs">
-                      {areaUnit.fromSqm(Number(areaM2) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
+                      {areaUnit
+                        .fromSqm(Number(areaM2) || 0)
+                        .toLocaleString(undefined, {
+                          maximumFractionDigits: 2,
+                        })}{" "}
                       {areaUnit.label} wall −{" "}
-                      {areaUnit.fromSqm(Math.min(Number(openingAreaM2) || 0, Number(areaM2) || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
+                      {areaUnit
+                        .fromSqm(
+                          Math.min(
+                            Number(openingAreaM2) || 0,
+                            Number(areaM2) || 0,
+                          ),
+                        )
+                        .toLocaleString(undefined, {
+                          maximumFractionDigits: 2,
+                        })}{" "}
                       {areaUnit.label} openings
                     </span>
                   ) : null}
@@ -626,7 +694,9 @@ export default function PlasterRenderCalculator() {
               </div>
             )}
 
-            <HowCalculatedSection methodologyText={methodologyText("plaster-render")} />
+            <HowCalculatedSection
+              methodologyText={methodologyText("plaster-render")}
+            />
 
             <p className="text-xs text-muted-foreground">
               Rates are published manufacturer figures (Knauf MP 75, Baumit
@@ -634,7 +704,7 @@ export default function PlasterRenderCalculator() {
               model on the{" "}
               <Link
                 to="/bim-ifc-import"
-                className="text-brand-purple hover:underline"
+                className="text-brand-purple underline underline-offset-2 hover:no-underline"
               >
                 BIM takeoff page
               </Link>{" "}

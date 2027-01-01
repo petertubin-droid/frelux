@@ -39,7 +39,7 @@ interface BottomAdSlotProps {
 export default function BottomAdSlot({
   slotKey = "adsense_bottom",
 }: BottomAdSlotProps) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -92,7 +92,8 @@ export default function BottomAdSlot({
   }, []);
 
   return (
-    <div
+    // An <aside> may carry a name; a plain <div> may not (audit item 18).
+    <aside
       ref={hostRef}
       data-testid="bottom-ad-slot"
       // Until an ad is showing, the empty slot still has a box (its padding and
@@ -111,6 +112,6 @@ export default function BottomAdSlot({
           />
         </div>
       </div>
-    </div>
+    </aside>
   );
 }
