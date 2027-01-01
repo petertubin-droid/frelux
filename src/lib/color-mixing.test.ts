@@ -4,6 +4,9 @@ import {
   colourDescription,
   colourFaq,
   colourFaqJsonLd,
+  articleFor,
+  lrvFromHex,
+  toneWordForLrv,
   colourProfile,
   colourSeo,
   hexToRgb,
@@ -120,5 +123,30 @@ describe("colour mixing", () => {
       recipeCaveat(mixRecipe("#D27176")!),
     ].join(" ");
     expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+});
+
+describe("shared LRV and tone bands", () => {
+  it("uses CIE luminance for LRV, so mid greens are not inflated", () => {
+    // The static page once used a gamma-encoded average (71) while the FAQ
+    // said 49 for the same HEX. Both now read the same value.
+    expect(lrvFromHex("#9DC847")).toBe(49);
+    expect(lrvFromHex("#FFFFFF")).toBe(100);
+    expect(lrvFromHex("#000000")).toBe(0);
+    expect(lrvFromHex("not a colour")).toBeNull();
+  });
+
+  it("names tone bands on the same 62 / 40 / 24 cut-offs as the room advice", () => {
+    expect(toneWordForLrv(80)).toBe("light");
+    expect(toneWordForLrv(62)).toBe("pale");
+    expect(toneWordForLrv(49)).toBe("mid tone");
+    expect(toneWordForLrv(30)).toBe("strong mid tone");
+    expect(toneWordForLrv(10)).toBe("deep");
+    expect(toneWordForLrv(null)).toBeNull();
+  });
+
+  it("picks 'an' before a vowel", () => {
+    expect(articleFor("off white")).toBe("an");
+    expect(articleFor("pale")).toBe("a");
   });
 });

@@ -68,8 +68,12 @@ import {
 } from "./lib/market-publishing.mjs";
 import { TEMPLATE_CATALOG } from "./lib/template-catalog.mjs";
 import {
+  articleFor,
   colourFaq,
   colourFaqJsonLd,
+  lrvFromHex,
+  rgbToHex,
+  toneWordForLrv,
   colourSeo,
   mixRecipe,
   recipeCaveat,
@@ -5682,21 +5686,9 @@ const hueFamilyOf = (h) => {
   return "magenta and plum";
 };
 
-const lrvPercent = (rgb) =>
-  rgb
-    ? Math.round(
-        ((0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255) * 100,
-      )
-    : null;
+const lrvPercent = (rgb) => (rgb ? lrvFromHex(rgbToHex(rgb)) : null);
 
-const toneWord = (lrv) => {
-  if (lrv === null) return null;
-  if (lrv >= 78) return "light";
-  if (lrv >= 62) return "off white to pale";
-  if (lrv >= 46) return "mid tone";
-  if (lrv >= 30) return "strong mid tone";
-  return "deep";
-};
+const toneWord = toneWordForLrv;
 
 const roomAdvice = (lrv, warm) => {
   if (lrv === null)
@@ -5705,9 +5697,9 @@ const roomAdvice = (lrv, warm) => {
     return "At this lightness it carries a whole room, including a small one, and it is the safer choice for a north facing space that never gets direct sun. It also works on ceilings, where a light tone keeps the ceiling feeling higher.";
   if (lrv >= 62)
     return "It suits a full room in good light and a single feature wall in a darker one. Paired with a whiter trim it stays calm; paired with a deeper tone from the same family it lifts the scheme.";
-  if (lrv >= 46)
+  if (lrv >= 40)
     return `It reads as a considered mid tone rather than a neutral, so it suits a living room, a dining room or a bedroom used in the evening. In a ${warm ? "south or west facing" : "north facing"} room expect it to ${warm ? "warm further as the afternoon light comes in" : "cool down noticeably after midday"}.`;
-  if (lrv >= 30)
+  if (lrv >= 24)
     return "Use it on one or two walls, an alcove or the wall behind a bed or a fireplace. All four walls in this depth shrink a room, and the effect is strongest in a space with low ceilings.";
   return "At this depth it is a feature colour, not a wall colour for a whole room. It works on joinery, a chimney breast, a door or a single panel, and it needs plenty of light around it to show its true hue.";
 };
@@ -5856,7 +5848,7 @@ for (const c of paintColors) {
     (undertone || tone
       ? `<h2>How ${escapeHtml(c.name)} reads on a wall</h2><p>${undertone}${
           tone
-            ? ` With an estimated light reflectance value of about ${lrv}, it is a ${escapeHtml(tone)} colour.`
+            ? ` With an estimated light reflectance value of about ${lrv}, it is ${articleFor(tone)} ${escapeHtml(tone)} colour.`
             : ""
         } ${neutralNote}</p><p>Light reflectance matters more than the swatch for a wall colour: it decides how bright the room feels and how much of the ceiling bounce comes back into the space. The figure above is worked out from the stored RGB values, so treat it as a close estimate rather than a lab measurement.</p>`
       : "") +

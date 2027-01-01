@@ -83,6 +83,27 @@ export const relativeLuminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
+/** Light reflectance value (0-100) from CIE luminance, the basis LRV is defined on. */
+export const lrvFromHex = (hex) =>
+  hexToRgb(hex) ? Math.round(relativeLuminance(hex) * 100) : null;
+
+/**
+ * One tone word per LRV band. The bands match the ones the room advice uses
+ * (62 / 40 / 24), so a page never calls a colour "pale" and "mid range" at once.
+ */
+export const toneWordForLrv = (lrv) => {
+  if (lrv === null || lrv === undefined || Number.isNaN(lrv)) return null;
+  if (lrv >= 78) return "light";
+  if (lrv >= 62) return "pale";
+  if (lrv >= 40) return "mid tone";
+  if (lrv >= 24) return "strong mid tone";
+  return "deep";
+};
+
+/** "an" before a vowel sound, "a" otherwise. */
+export const articleFor = (word) =>
+  /^[aeiou]/i.test(String(word ?? "").trim()) ? "an" : "a";
+
 /**
  * A standard tinting set. These are pigment classes, not retail products: the
  * names describe what a tinting machine actually adds to a base.
@@ -314,7 +335,7 @@ export function colourProfile(hex) {
   const rgb = hexToRgb(hex);
   if (!rgb) return null;
   const { hue, saturation, lightness } = hueOf(rgb);
-  const lrv = Math.round(relativeLuminance(hex) * 100);
+  const lrv = lrvFromHex(hex);
   const family = (() => {
     if (saturation < 8) return lightness > 90 ? "white" : lightness < 20 ? "black" : "grey";
     if (hue < 15 || hue >= 345) return "red";
@@ -327,17 +348,7 @@ export function colourProfile(hex) {
     if (hue < 285) return "violet";
     return "magenta and plum";
   })();
-  const light = rgbToLab(rgb)[0];
-  const toneWord =
-    light >= 85
-      ? "light"
-      : light >= 70
-        ? "off white to pale"
-        : light >= 55
-          ? "mid tone"
-          : light >= 40
-            ? "strong mid tone"
-            : "deep";
+  const toneWord = toneWordForLrv(lrv);
   return {
     hex: normalizeHex(hex),
     rgb,
@@ -360,8 +371,8 @@ export function colourDescription(name, hex) {
   if (!p) return "";
   const recipe = mixRecipe(hex);
   const familyLine = p.neutral
-    ? `${name} is a ${p.toneWord} neutral, so it holds its own without reading as a colour.`
-    : `${name} is a ${p.toneWord} ${p.family}${p.warm ? " with a warm cast" : " with a cool cast"}.`;
+    ? `${name} is ${articleFor(p.toneWord)} ${p.toneWord} neutral, so it holds its own without reading as a colour.`
+    : `${name} is ${articleFor(p.toneWord)} ${p.toneWord} ${p.family}${p.warm ? " with a warm cast" : " with a cool cast"}.`;
   const lrvLine = `Its light reflectance works out at about ${p.lrv} of 100, ${
     p.lrv >= 62
       ? "so a wall in it throws daylight back into the room and the space reads brighter than the swatch suggests"
@@ -383,13 +394,17 @@ export function colourFaq(name, hex) {
   const recipe = mixRecipe(hex);
   if (!p || !recipe) return [];
   const build = recipe.components
-    .map((c) => `${c.parts} parts ${c.name.toLowerCase()} (${c.millilitresPerLitre} ml per litre)`)
+    .map((c) => `${dose(c.millilitresPerLitre)} of ${c.name.toLowerCase()}`)
     .join(", ");
+  const mixAnswer =
+    recipe.components.length === 1
+      ? `${name} needs no tinter: use ${recipe.components[0].name.toLowerCase()} straight from the can.`
+      : `For one litre of mixed paint, measure ${build}.`;
 
   const answers = [
     {
       question: `What colours do you mix to get ${name}?`,
-      answer: `For one litre of mixed paint, measure ${build}. The doses are worked out from the colour's own HEX value against a standard tinter set, so treat them as a tint build for a machine or a test pot rather than a manufacturer formula.${
+      answer: `${mixAnswer} The doses are worked out from the colour's own HEX value against a standard tinter set, so treat them as a tint build for a machine or a test pot rather than a manufacturer formula.${
         recipe.reachable
           ? ""
           : " This shade sits outside what a white base and standard tinters can reach, so the painted result is best bought ready mixed."
@@ -405,7 +420,7 @@ export function colourFaq(name, hex) {
     },
     {
       question: `How bright will ${name} look on a wall?`,
-      answer: `The estimated light reflectance value is ${p.lrv} of 100, which makes it a ${p.toneWord} colour. ${
+      answer: `The estimated light reflectance value is ${p.lrv} of 100, which makes it ${articleFor(p.toneWord)} ${p.toneWord} colour. ${
         p.lrv >= 62
           ? "That is bright enough to carry a whole room, including a small one that gets little direct sun."
           : p.lrv >= 40
