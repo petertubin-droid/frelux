@@ -37,6 +37,15 @@ import {
 } from "./lib/pricing-seo.mjs";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import {
+  NG_PRICE_GUIDE_PATH,
+  NG_PRICE_GUIDE_SLUGS,
+  buildGuideRows,
+  formatNaira,
+  guideUpdatedOn,
+  monthYear,
+  renderGuideHtml,
+} from "./lib/ng-material-prices.mjs";
+import {
   FULL_BOOK_MIN_ROWS,
   hasFullBook,
   loadMarketBookDepth,
@@ -7502,6 +7511,38 @@ for (const route of routes) {
   console.log(
     `  ✅ Price index: ${published.length} prices (${marketFigures} market figures) across ${paged.pageCount} static page(s)`,
   );
+}
+
+// ── Nigeria building material prices guide (2027-01-01) ──
+// Same price-book rows the React page reads, baked into plain HTML so search
+// engines and people quoting the figures see them without JavaScript.
+{
+  const materials = await dbRows(
+    "estimation_materials",
+    `select=id,slug,name&is_active=eq.true&slug=in.(${NG_PRICE_GUIDE_SLUGS.join(",")})`,
+  );
+  const ids = materials.map((m) => m.id);
+  const prices = ids.length
+    ? await dbRows(
+        "estimation_prices",
+        `select=ref_id,price,currency,market,effective_date,is_active,price_type,verification_status,origin,price_source&market=eq.NG&is_active=eq.true&price_type=eq.material&ref_id=in.(${ids.join(",")})`,
+      )
+    : [];
+  const rows = buildGuideRows(materials, prices);
+  const updated = guideUpdatedOn(rows);
+  const cement = rows.find((r) => r.slug === "cement-per-bag");
+  contentMap[NG_PRICE_GUIDE_PATH] = renderGuideHtml({ rows, siteUrl: SITE_URL });
+  const entry = {
+    path: NG_PRICE_GUIDE_PATH,
+    title: `Building Material Prices in Nigeria${updated ? `, ${monthYear(updated)}` : ""}: Cement, Blocks, Iron Rods`,
+    description: `Current Nigerian prices for cement${cement ? ` (${formatNaira(cement.price)} a 50 kg bag)` : ""}, sandcrete blocks, iron rods, sand, granite and roofing sheets, from the FRELUX price book, each with its unit and date.`,
+    priority: "0.9",
+    changefreq: "weekly",
+  };
+  const existing = routes.find((route) => route.path === NG_PRICE_GUIDE_PATH);
+  if (existing) Object.assign(existing, entry);
+  else routes.push(entry);
+  console.log(`  ✅ Nigeria price guide: ${rows.length} priced material(s)`);
 }
 
 {
