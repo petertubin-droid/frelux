@@ -51,6 +51,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
   const [leaving, setLeaving] = useState(false);
   const [bgReady, setBgReady] = useState(false);
   const ctaRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
 
   // Staggered rise-in helper: every element fades+rises once, holding its
@@ -72,6 +73,58 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
     setLeaving(true);
     window.setTimeout(onComplete, reduced ? 0 : 460);
   }, [onComplete]);
+
+  // A modal dialog must own focus: the homepage keeps rendering underneath,
+  // so everything outside the overlay is made inert (no Tab stop, no screen
+  // reader cursor) until the visitor enters, then restored exactly.
+  useEffect(() => {
+    const root = dialogRef.current;
+    if (!root) return;
+    const touched: Array<{ el: Element; inert: boolean; hidden: string | null }> = [];
+    let node: Element | null = root;
+    while (node && node.parentElement && node !== document.body) {
+      for (const sibling of Array.from(node.parentElement.children)) {
+        if (sibling === node || sibling.tagName === "SCRIPT") continue;
+        touched.push({
+          el: sibling,
+          inert: (sibling as HTMLElement).inert === true || sibling.hasAttribute("inert"),
+          hidden: sibling.getAttribute("aria-hidden"),
+        });
+        sibling.setAttribute("inert", "");
+        sibling.setAttribute("aria-hidden", "true");
+      }
+      node = node.parentElement;
+    }
+    return () => {
+      for (const { el, inert, hidden } of touched) {
+        if (!inert) el.removeAttribute("inert");
+        if (hidden === null) el.removeAttribute("aria-hidden");
+        else el.setAttribute("aria-hidden", hidden);
+      }
+    };
+  }, []);
+
+  // Belt and braces for browsers without `inert`: Tab stays on the one
+  // control in the dialog, and focus that lands outside is pulled back.
+  useEffect(() => {
+    const onKeyTrap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      ctaRef.current?.focus({ preventScroll: true });
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      const root = dialogRef.current;
+      if (root && e.target instanceof Node && !root.contains(e.target)) {
+        ctaRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("keydown", onKeyTrap, true);
+    document.addEventListener("focusin", onFocusIn);
+    return () => {
+      document.removeEventListener("keydown", onKeyTrap, true);
+      document.removeEventListener("focusin", onFocusIn);
+    };
+  }, []);
 
   // Keyboard: Escape enters too. Focus the CTA shortly after mount so
   // keyboard users can enter with a single Enter press.
@@ -95,6 +148,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={t("Welcome to FRELUX SMART CALC")}
@@ -110,7 +164,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
         {/* Architectural image: quiet, right-weighted on wide screens */}
         <img
           src="/assets/entry/entry-bg.jpg"
-          alt="Architectural concrete and glass facade"
+          alt=""
           onLoad={() => setBgReady(true)}
           onError={() => setBgReady(true)}
           className={`absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-1000 ease-out ${
@@ -142,7 +196,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
       </div>
 
       {/* Content */}
-      <main
+      <div
         className="relative flex h-full w-full flex-col items-center justify-center overflow-y-auto px-6 text-center"
         style={{
           paddingTop: "max(1.5rem, var(--frelux-safe-top))",
@@ -220,10 +274,10 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
             )}
           </span>
         </div>
-      </main>
+      </div>
 
       {/* Secondary brand signal: subtle, near the base, safe-area aware */}
-      <footer
+      <div
         className="entry-rise pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-6 pb-4 text-center"
         style={{
           paddingBottom: "max(1rem, var(--frelux-safe-bottom))",
@@ -233,7 +287,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
         <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400/80 sm:text-xs">
           {t("Construction intelligence, built for real projects.")}
         </p>
-      </footer>
+      </div>
     </div>
   );
 }
