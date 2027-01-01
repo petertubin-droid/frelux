@@ -255,7 +255,10 @@ export interface SnippetOptions extends EmbedDisplayOptions {
 /**
  * The HTML a publisher pastes. The credit link sits in the publisher's own page,
  * outside the frame, because a link inside an iframe belongs to FRELUX's page,
- * not theirs.
+ * not theirs. It is rel="nofollow": the publisher did not choose its wording,
+ * and Google treats followed links distributed through widgets as unnatural
+ * links (Search Central, "A reminder about widget links", 2016). It still
+ * credits FRELUX and brings readers; it just passes no ranking signal.
  */
 export function buildEmbedSnippet(options: SnippetOptions = {}): string {
   const market = resolveEmbedMarket(options.market);
@@ -264,7 +267,7 @@ export function buildEmbedSnippet(options: SnippetOptions = {}): string {
   const credit = attributionUrl(market, "snippet", resolveEmbedCalc(options.calc ?? null, calcs));
   const lines = [
     `<iframe id="${EMBED_IFRAME_ID}" src="${escapeAttr(embedSrc(market, options))}" title="${escapeAttr(title)} by FRELUX" width="100%" height="${EMBED_DEFAULT_HEIGHT}" style="border:0;max-width:520px;width:100%" loading="lazy" allow="clipboard-write"></iframe>`,
-    `<p style="font:14px/1.4 sans-serif;margin:4px 0 0"><a href="${escapeAttr(credit)}">${escapeAttr(title)}</a> by FRELUX</p>`,
+    `<p style="font:14px/1.4 sans-serif;margin:4px 0 0"><a href="${escapeAttr(credit)}" rel="nofollow">${escapeAttr(title)}</a> by FRELUX</p>`,
   ];
   if (options.autoResize !== false) {
     lines.push(
