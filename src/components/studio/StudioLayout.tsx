@@ -84,11 +84,11 @@ export default function StudioLayout() {
         )}
 
         {/* Main content */}
-        <main className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1">
           <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
             <Outlet />
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );
@@ -110,7 +110,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </p>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3">
+      <nav aria-label="Studio" className="flex-1 overflow-y-auto p-3">
         {TOOL_CATEGORIES.map((cat) => (
           <div key={cat} className="mb-4">
             <p className="mb-1 px-3 text-xs font-bold uppercase tracking-widest text-muted-foreground dark:text-muted-foreground">

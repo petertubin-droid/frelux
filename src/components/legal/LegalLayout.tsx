@@ -149,7 +149,7 @@ export default function LegalLayout({
           <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
             {/* Sticky Table of Contents */}
             <aside className="hidden lg:block">
-              <nav className="sticky top-24 space-y-1">
+              <nav aria-label={t("Contents")} className="sticky top-24 space-y-1">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
                   {t("Contents")}
                 </p>

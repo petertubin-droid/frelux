@@ -362,7 +362,7 @@ export default function DisplaySettings() {
               />
             </div>
 
-            <footer className="border-t border-border/60 px-3 py-2.5 dark:border-white/10">
+            <div className="border-t border-border/60 px-3 py-2.5 dark:border-white/10">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 text-xs leading-4 text-muted-foreground">
                   Display only. Browser zoom and calculations are untouched.
@@ -377,7 +377,7 @@ export default function DisplaySettings() {
                   Reset
                 </button>
               </div>
-            </footer>
+            </div>
           </section>,
           document.body,
         )}

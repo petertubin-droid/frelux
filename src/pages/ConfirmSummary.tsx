@@ -91,7 +91,7 @@ export default function ConfirmSummary() {
   const copy = COPY[state];
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+    <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 text-center">
       <div className="mb-4">
         {state === "checking" ? (
           <Loader2
@@ -118,6 +118,6 @@ export default function ConfirmSummary() {
       >
         See what a subscription adds
       </UpgradeLink>
-    </main>
+    </div>
   );
 }

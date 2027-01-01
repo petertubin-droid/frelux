@@ -286,7 +286,7 @@ export default function PlanningApprovals() {
         ]}
       />
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16">
         <div className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-5">
           <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Country
@@ -484,7 +484,7 @@ export default function PlanningApprovals() {
         </section>
 
         <AdSlot slotKey="calculator_native" className="mt-8" />
-      </main>
+      </div>
     </>
   );
 }

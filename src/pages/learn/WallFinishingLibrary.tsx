@@ -138,7 +138,7 @@ export default function WallFinishingLibrary() {
         backLabel="Learn"
         variant="data"
       />
-      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
         <section className="rounded-3xl border border-border bg-card p-5 shadow-sm sm:p-7">
           <div className="grid gap-5 md:grid-cols-[1fr_auto] md:items-end">
             <label className="grid gap-2 text-sm font-semibold">
@@ -292,7 +292,7 @@ export default function WallFinishingLibrary() {
               </div>
             </section>
           ))}
-      </main>
+      </div>
     </>
   );
 }

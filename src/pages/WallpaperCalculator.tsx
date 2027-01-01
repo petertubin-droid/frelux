@@ -419,7 +419,7 @@ export default function WallpaperCalculator() {
   return (
     <ToolShell route="/wallpaper-calculator">
       <>
-        <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
           <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(330px,0.9fr)]">
             <section
               className="min-w-0 space-y-5"
@@ -1331,7 +1331,7 @@ Drops per roll are worked out from the cut length, and rolls are rounded up to w
               </li>
             </ol>
           </section>
-        </main>
+        </div>
         <div className="mt-8">
           <CalculatorGuideBlock guide={wallpaperCalculatorGuide} />
         </div>

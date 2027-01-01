@@ -81,7 +81,7 @@ export default function MarketplaceLayout() {
       {/* No Navbar/Footer here: this layout renders inside the public Layout
           (see App.tsx route tree), which already provides the site chrome.
           Rendering them here duplicated the footer on every marketplace page. */}
-      <main className="w-full flex-1 pt-16 pb-16 md:pb-0">
+      <div className="w-full flex-1 pt-16 pb-16 md:pb-0">
         {/* Marketplace sub-nav */}
         <div className="sticky top-16 z-30 border-b border-border/50 bg-white/80 backdrop-blur dark:border-white/5 dark:bg-background/80">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -150,7 +150,7 @@ export default function MarketplaceLayout() {
         </div>
 
         <Outlet />
-      </main>
+      </div>
     </div>
   );
 }

@@ -369,7 +369,7 @@ export default function BuildingTypeDetail() {
           </dl>
         </section>
 
-        <nav className="mt-10 text-sm">
+        <nav aria-label="Building types" className="mt-10 text-sm">
           <Link
             to="/building-types"
             className="text-foreground underline underline-offset-2"

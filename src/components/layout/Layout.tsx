@@ -877,12 +877,7 @@ export default function Layout() {
           }}
         />
       </div>
-      <a
-        href="#main-content"
-        className="sr-only sr-only-focusable absolute left-4 top-4 z-[100] rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-      >
-        {t("Skip to main content")}
-      </a>
+      {/* The skip link is rendered once, first in the page, by App. */}
       <Suspense fallback={null}>
         <AppRail variant="public" />
       </Suspense>

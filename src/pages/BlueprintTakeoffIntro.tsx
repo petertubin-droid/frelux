@@ -50,7 +50,7 @@ export default function BlueprintTakeoffIntro() {
       backTo="/construction-tools"
       backLabel="All tools"
     >
-      <Container as="main" className="space-y-6 py-6 sm:py-8">
+      <Container className="space-y-6 py-6 sm:py-8">
         <section
           aria-labelledby="takeoff-sign-in"
           className="rounded-xl border border-primary/20 bg-primary/5 p-5"

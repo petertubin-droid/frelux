@@ -143,7 +143,7 @@ export default function PageHeader({
           </Link>
         )}
         {breadcrumbs && breadcrumbs.length > 0 && (
-          <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground dark:text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground dark:text-muted-foreground">
             {breadcrumbs.map((crumb, i) => (
               <span key={i} className="flex items-center gap-1.5">
                 {i > 0 && (

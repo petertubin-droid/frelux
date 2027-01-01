@@ -74,7 +74,7 @@ export default function DesignPlans() {
         backTo="/"
         backLabel="Home"
       />
-      <Container as="main" className="space-y-10 py-8">
+      <Container className="space-y-10 py-8">
         <p className="max-w-3xl text-sm text-muted-foreground">
           {BUILDING_TYPE_CATALOGUE.length} building types,{" "}
           {BUILDING_TYPE_CATALOGUE.length * 6} plans. Every plan is a real room

@@ -2429,7 +2429,7 @@ export default function PlanStudio() {
         />
       </HeldWhileDragging>
 
-      <Container as="main" className="space-y-6 py-8">
+      <Container className="space-y-6 py-8">
         <HeldWhileDragging held={dragUnderWay}>
           <SectionJumpNav
             label="Jump to a part of this page"

@@ -502,7 +502,7 @@ export default function TvConsoleCalculator() {
 
   return (
     <ToolShell route="/tv-console-calculator">
-      <main className="container mx-auto max-w-7xl space-y-8 px-4 py-8">
+      <div className="container mx-auto max-w-7xl space-y-8 px-4 py-8">
         <div className="grid gap-7 lg:grid-cols-[1.15fr_0.85fr]">
           <section
             aria-labelledby="templates-title"
@@ -1297,7 +1297,7 @@ export default function TvConsoleCalculator() {
           faqs={CONSOLE_FAQS}
           title="TV console calculator: frequently asked questions"
         />
-      </main>
+      </div>
     </ToolShell>
   );
 }

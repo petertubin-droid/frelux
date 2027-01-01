@@ -4929,5 +4929,7 @@
   "track.delete.keep": "Conserver",
   "track.delete.start": "Supprimer ce chantier",
   "track.link.aside": "Suivez les dépenses de votre chantier",
-  "track.link.name": "Track My Build"
+  "track.link.name": "Track My Build",
+  "Main navigation": "Navigation principale",
+  "More articles": "Autres articles"
 }

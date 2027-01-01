@@ -828,7 +828,7 @@ export default function BlueprintTakeoff() {
       backLabel="All tools"
     >
       <div className="min-h-screen bg-background pb-14">
-        <Container as="main" className="space-y-5 py-6 sm:py-8">
+        <Container className="space-y-5 py-6 sm:py-8">
           {savedDraft && marks.length === 0 && (
             <div
               role="region"

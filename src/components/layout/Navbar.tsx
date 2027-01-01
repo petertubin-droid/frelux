@@ -495,6 +495,7 @@ export default function Navbar() {
         style={{ paddingTop: "var(--frelux-safe-top)" }}
       >
         <nav
+          aria-label={t("Main navigation")}
           ref={navRef}
           className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:h-16 lg:max-w-none lg:gap-4 lg:px-6"
         >

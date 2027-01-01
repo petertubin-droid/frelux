@@ -337,7 +337,7 @@ export default function IntelligenceDashboard() {
           </div>
         ) : null}
 
-        <nav className="mt-6 flex gap-1 overflow-x-auto rounded-lg border p-1">
+        <nav aria-label="Dashboard sections" className="mt-6 flex gap-1 overflow-x-auto rounded-lg border p-1">
           {sections.map((section) => (
             <a
               key={section}

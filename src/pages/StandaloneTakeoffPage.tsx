@@ -1214,7 +1214,7 @@ export default function StandaloneTakeoffPage({
       disclaimerText="Confirm product datasheets, site measurements, local requirements, soil conditions, and waste assumptions with the responsible professional. Drainage, sanitation, and temporary-works quantities are planning takeoffs, not engineered designs."
     >
       <div className="min-h-screen bg-background pb-16">
-        <Container as="main" className="space-y-6 py-6 sm:py-8">
+        <Container className="space-y-6 py-6 sm:py-8">
           <div className="rounded-2xl border border-border bg-card p-2 shadow-sm">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {ENGINES.map((item) => (

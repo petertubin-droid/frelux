@@ -606,7 +606,7 @@ export default function SupplierWorkspace() {
           </div>
         ) : null}
 
-        <nav className="mt-5 flex flex-wrap gap-1 border-b border-slate-200">
+        <nav aria-label="Workspace sections" className="mt-5 flex flex-wrap gap-1 border-b border-slate-200">
           {TABS.map((entry) => {
             const Icon = entry.icon;
             const active = tab === entry.key;

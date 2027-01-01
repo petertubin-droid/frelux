@@ -492,7 +492,7 @@ export default function LearnArticle() {
                 <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                   <BookOpen className="h-3.5 w-3.5" /> Contents
                 </div>
-                <nav className="space-y-1 border-l border-border dark:border-white/10">
+                <nav aria-label="Contents" className="space-y-1 border-l border-border dark:border-white/10">
                   {tableOfContents.map((h) => (
                     <a
                       key={h.id}
