@@ -274,7 +274,7 @@ export function calculateFinish(input: FinishCalcInput): FinishCalcResult {
 
   if (area > 0 && coats > 0 && materialConfigs.length === 0) {
     configWarnings.push(
-      "No materials are configured for this finish type. Configure materials in FRELUX before an accurate estimate is possible.",
+      "No materials are configured for this finish type yet, so material quantities and costs cannot be worked out. The wall area above is still correct.",
     );
   }
 

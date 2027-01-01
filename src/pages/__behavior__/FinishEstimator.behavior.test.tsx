@@ -48,6 +48,16 @@ const paint = {
   sort_order: 1,
 };
 
+function renderPage() {
+  render(
+    <MemoryRouter>
+      <ToastProvider>
+        <FinishEstimator />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
 async function calculateRoom(length: string, width: string, height: string) {
   render(
     <MemoryRouter>
@@ -104,5 +114,30 @@ describe("FinishEstimator behaviour", () => {
     expect(
       await screen.findByText(/no materials are configured/i),
     ).toBeTruthy();
+  });
+
+  it("explains calmly, without the raw error, when product data fails to load", async () => {
+    fetchFinishTypes.mockResolvedValue({
+      data: [],
+      error: 'Could not find the table "public.finish_types" in the schema cache',
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    renderPage();
+    expect(
+      await screen.findByText(/product coverage and prices are not available right now/i),
+    ).toBeTruthy();
+    expect(text()).not.toMatch(/schema cache|finish_types|couldn't load/i);
+    expect(screen.getByRole("link", { name: /wall finish estimator/i }).getAttribute("href")).toBe(
+      "/wall-finish-estimator",
+    );
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("does not tell visitors to configure anything in FRELUX", async () => {
+    fetchFinishTypes.mockResolvedValue({ data: [], error: null });
+    await calculateRoom("4", "3", "2.7");
+    await screen.findByText(/no materials are configured/i);
+    expect(text()).not.toMatch(/administrator|settingsl|configure materials in frelux/i);
   });
 });

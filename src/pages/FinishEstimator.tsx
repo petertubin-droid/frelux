@@ -2,7 +2,7 @@ import StandaloneEstimateAccuracyFeedback from "@/components/calculators/Standal
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import AdSlot from "@/components/ui/AdSlot";
 import { useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Paintbrush,
   SprayCan,
@@ -247,7 +247,6 @@ export default function FinishEstimator({
   const [finishTypes, setFinishTypes] = useState<DbFinishType[]>([]);
   const [settings, setSettings] = useState<DbSiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedFinish, setSelectedFinish] = useState<FinishType>("painting");
   const [result, setResult] = useState<FinishCalcResult | null>(null);
 
@@ -310,8 +309,9 @@ export default function FinishEstimator({
         fetchFinishTypes(),
         fetchSiteSettings(),
       ]);
-      if (ftRes.error) setLoadError(ftRes.error);
-      else setFinishTypes(ftRes.data);
+      if (ftRes.error) {
+        console.warn("[finish-estimator] finish types unavailable:", ftRes.error);
+      } else setFinishTypes(ftRes.data);
 
       if (settingsRes.data) setSettings(settingsRes.data);
       setLoading(false);
@@ -441,18 +441,6 @@ export default function FinishEstimator({
           </div>
         )}
 
-        {loadError && !loading && (
-          <div className="mb-6 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <AlertCircle
-              aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0"
-            />
-            <p>
-              Couldn't load finish type data: {loadError}. Default values will
-              be used for calculations.
-            </p>
-          </div>
-        )}
 
         {!loading && !result && (
           <div className="space-y-8">
@@ -1027,16 +1015,28 @@ export default function FinishEstimator({
           </div>
         )}
 
-        {/* Empty state when no finish types from DB */}
-        {!loading && !result && finishTypes.length === 0 && !loadError && (
-          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
-            <p className="font-medium">
-              {t("Using default finish parameters")}
+        {/* No saved product data (none published, or it could not load):
+            the calculator runs on its built-in coverage rates. Visitors get
+            one calm note; the raw load error goes to the console only. */}
+        {!loading && !result && finishTypes.length === 0 && (
+          <div
+            role="note"
+            className="mt-6 rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground"
+          >
+            <p className="font-medium text-foreground">
+              {t("Product coverage and prices are not available right now")}
             </p>
             <p className="mt-1 text-xs">
-              No finish type data found in the database. Calculations will use
-              built-in defaults. An administrator can add finish types in the
-              FRELUX settingsl.
+              {t(
+                "This page can still work out your wall area, but it cannot list tins, bags or costs without product data. For a full materials and cost estimate, use the",
+              )}{" "}
+              <Link
+                to="/wall-finish-estimator"
+                className="font-medium text-brand-purple underline underline-offset-2"
+              >
+                {t("Wall Finish Estimator")}
+              </Link>
+              .
             </p>
           </div>
         )}
