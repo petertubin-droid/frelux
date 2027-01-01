@@ -538,6 +538,7 @@ export const HOW_MANY = {
  */
 export const NOT_A_QUANTITY = {
   "/embed-calculator": "a page where publishers get the embed code for the calculators, not a calculator itself",
+  "/cement-price-report": "a price report with a table of cement bag prices by country, not a calculator",
   "/pricing": "a plan and pricing page, not a calculator",
   "/credits": "a credit balance page, not a calculator",
   "/marketplace": "a listing directory, not a calculator",

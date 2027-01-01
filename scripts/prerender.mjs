@@ -135,6 +135,11 @@ import {
   normalizePath,
 } from "./lib/route-aliases.mjs";
 import { howManyHtml, howManyFaq } from "./lib/how-many.mjs";
+import {
+  CEMENT_REPORT_DESCRIPTION,
+  CEMENT_REPORT_HTML,
+  CEMENT_REPORT_TITLE,
+} from "./lib/cement-price-report.mjs";
 import { trackMyBuildHtml } from "./lib/track-my-build-links.mjs";
 
 const distDir = "dist";
@@ -4656,6 +4661,11 @@ const routes = [
       "Enter wall length, height, openings and block size to get blocks, mortar, cement and sand, using the market's own wall unit.",
   },
   {
+    path: "/cement-price-report",
+    title: CEMENT_REPORT_TITLE,
+    description: CEMENT_REPORT_DESCRIPTION,
+  },
+  {
     path: "/embed-calculator",
     title: "Free Construction Calculators for Your Website | FRELUX",
     description:
@@ -5440,6 +5450,9 @@ routes.push(...buildingTypeRoutes);
 const contentMap = { ...seoContentMap, ...learnDynamicContent };
 // The publisher page for the embeddable block calculator: what it does and how
 // to add it, readable without JavaScript.
+// The cement price report: the whole table readable without JavaScript, from
+// scripts/lib/cement-price-report.mjs (generated from the app's own builder).
+contentMap["/cement-price-report"] = CEMENT_REPORT_HTML;
 contentMap["/embed-calculator"] =
   "<h1>Add free construction calculators to your website</h1>" +
   "<p>Give your readers blocks and cement for a wall, concrete for a slab, plaster for walls and pavers for a drive, in one frame with a selector to switch between them. Paste one snippet into your page. It works on phones, needs no account and shows no ads.</p>" +

@@ -670,6 +670,7 @@ const PlanningApprovals = lazy(() => import("@/pages/PlanningApprovals"));
 const MaterialPriceIndex = lazy(() => import("@/pages/MaterialPriceIndex"));
 const NigeriaMaterialPrices = lazy(() => import("@/pages/NigeriaMaterialPrices"));
 const EmbedCalculator = lazy(() => import("@/pages/EmbedCalculator"));
+const CementPriceReport = lazy(() => import("@/pages/CementPriceReport"));
 const CircularReuse = lazy(() => import("@/pages/CircularReuse"));
 const ContractorCredit = lazy(() => import("@/pages/ContractorCredit"));
 const SolarPvEstimator = lazy(() => import("@/pages/SolarPvEstimator"));
@@ -2457,6 +2458,10 @@ export default function App() {
                             <Route
                               path="/embed-calculator"
                               element={<EmbedCalculator />}
+                            />
+                            <Route
+                              path="/cement-price-report"
+                              element={<CementPriceReport />}
                             />
                             <Route
                               path="/material-price-index/page/:page"
