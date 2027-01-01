@@ -50,6 +50,13 @@ import {
 } from "@/components/admin/AdminUi";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { useLanguage } from "@/lib/i18n";
+import {
+  USER_ACTIVITY_BADGE_CLASSES,
+  USER_ACTIVITY_LABELS,
+  formatLastVisitedExact,
+  formatLastVisitedRelative,
+  getUserActivityBucket,
+} from "@/lib/admin/user-activity";
 
 type Status = "loading" | "ready" | "error";
 
@@ -131,6 +138,12 @@ export default function AdminUsers() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserWithPaid | null>(null);
   const [countryFilter, setCountryFilter] = useState<string>("all");
+  const [activityFilter, setActivityFilter] = useState<
+    "all" | "today" | "week" | "month" | "inactive" | "never"
+  >("all");
+  const [sortBy, setSortBy] = useState<
+    "created" | "last_visited_desc" | "last_visited_asc"
+  >("created");
   const [form, setForm] = useState({
     email: "",
     full_name: "",
@@ -185,9 +198,49 @@ export default function AdminUsers() {
         profileQuery = profileQuery.eq("account_state", stateFilter);
       if (countryFilter !== "all")
         profileQuery = profileQuery.eq("country_code", countryFilter);
-      const profilesRes = await profileQuery
-        .order("created_at", { ascending: false })
-        .range(page * pageSize, page * pageSize + pageSize - 1);
+      if (activityFilter !== "all") {
+        const now = Date.now();
+        const dayMs = 24 * 60 * 60 * 1000;
+        if (activityFilter === "today") {
+          profileQuery = profileQuery.gte(
+            "last_visited_at",
+            new Date(now - dayMs).toISOString(),
+          );
+        } else if (activityFilter === "week") {
+          profileQuery = profileQuery.gte(
+            "last_visited_at",
+            new Date(now - 7 * dayMs).toISOString(),
+          );
+        } else if (activityFilter === "month") {
+          profileQuery = profileQuery.gte(
+            "last_visited_at",
+            new Date(now - 30 * dayMs).toISOString(),
+          );
+        } else if (activityFilter === "inactive") {
+          profileQuery = profileQuery.lt(
+            "last_visited_at",
+            new Date(now - 30 * dayMs).toISOString(),
+          );
+        } else if (activityFilter === "never") {
+          profileQuery = profileQuery.is("last_visited_at", null);
+        }
+      }
+      const orderedQuery =
+        sortBy === "last_visited_desc"
+          ? profileQuery.order("last_visited_at", {
+              ascending: false,
+              nullsFirst: false,
+            })
+          : sortBy === "last_visited_asc"
+            ? profileQuery.order("last_visited_at", {
+                ascending: true,
+                nullsFirst: false,
+              })
+            : profileQuery.order("created_at", { ascending: false });
+      const profilesRes = await orderedQuery.range(
+        page * pageSize,
+        page * pageSize + pageSize - 1,
+      );
       const profileError = profilesRes.error;
       const profiles = profilesRes.data;
       if (seq !== loadSeq.current) return;
@@ -231,7 +284,7 @@ export default function AdminUsers() {
       setRefreshing(false);
       setStatus((prev) => (prev === "ready" ? "ready" : "error"));
     }
-  }, [page, pageSize, search, kind, stateFilter, countryFilter]);
+  }, [page, pageSize, search, kind, stateFilter, countryFilter, activityFilter, sortBy]);
 
   useEffect(() => {
     load();
@@ -671,6 +724,46 @@ export default function AdminUsers() {
               </option>
             ))}
           </AdminSelect>
+          <AdminSelect
+            aria-label="Filter by recent activity"
+            value={activityFilter}
+            onChange={(e) => {
+              setActivityFilter(
+                e.target.value as
+                  | "all"
+                  | "today"
+                  | "week"
+                  | "month"
+                  | "inactive"
+                  | "never",
+              );
+              setPage(0);
+            }}
+          >
+            <option value="all">Any activity</option>
+            <option value="today">Active today</option>
+            <option value="week">Active last 7 days</option>
+            <option value="month">Active last 30 days</option>
+            <option value="inactive">Inactive 30+ days</option>
+            <option value="never">No visit recorded</option>
+          </AdminSelect>
+          <AdminSelect
+            aria-label="Sort users"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(
+                e.target.value as
+                  | "created"
+                  | "last_visited_desc"
+                  | "last_visited_asc",
+              );
+              setPage(0);
+            }}
+          >
+            <option value="created">Newest signups</option>
+            <option value="last_visited_desc">Recently visited</option>
+            <option value="last_visited_asc">Least recently visited</option>
+          </AdminSelect>
         </div>
         <div className="admin-inset flex items-center gap-2 rounded-xl px-4 py-2 text-sm">
           <Users aria-hidden="true" className="h-4 w-4 text-primary" />
@@ -681,7 +774,8 @@ export default function AdminUsers() {
             {search.trim() ||
             kind !== "all" ||
             stateFilter !== "all" ||
-            countryFilter !== "all"
+            countryFilter !== "all" ||
+            activityFilter !== "all"
               ? "users match"
               : "registered users"}
           </span>
@@ -736,6 +830,9 @@ export default function AdminUsers() {
                   {t("State")}
                 </th>
                 <th className="py-3 pr-4 font-semibold text-muted-foreground dark:text-muted-foreground">
+                  {t("Last visited")}
+                </th>
+                <th className="py-3 pr-4 font-semibold text-muted-foreground dark:text-muted-foreground">
                   {t("Subscription")}
                 </th>
                 <th className="py-3 pr-4 font-semibold text-muted-foreground dark:text-muted-foreground">
@@ -753,7 +850,7 @@ export default function AdminUsers() {
               {users.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={10}
                     className="py-8 text-center text-muted-foreground dark:text-muted-foreground"
                   >
                     {t("No users yet.")}
@@ -919,6 +1016,47 @@ export default function AdminUsers() {
                             >
                               {state}
                             </span>
+                          );
+                        })()}
+                      </td>
+                      <td
+                        className="py-3 pr-4 whitespace-nowrap"
+                        data-testid={`user-last-visited-${u.id}`}
+                      >
+                        {(() => {
+                          const bucket = getUserActivityBucket(u.last_visited_at);
+                          const relative = formatLastVisitedRelative(u.last_visited_at);
+                          const exact = formatLastVisitedExact(u.last_visited_at);
+                          return (
+                            <div
+                              className="inline-flex flex-col items-start gap-0.5"
+                              title={exact}
+                            >
+                              <span
+                                className={classNames(
+                                  "inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold",
+                                  USER_ACTIVITY_BADGE_CLASSES[bucket],
+                                )}
+                              >
+                                {t(USER_ACTIVITY_LABELS[bucket])}
+                              </span>
+                              {u.last_visited_at ? (
+                                <time
+                                  dateTime={u.last_visited_at}
+                                  aria-label={`Last visited ${relative}, ${exact}`}
+                                  className="text-xs text-muted-foreground tabular-nums"
+                                >
+                                  {relative}
+                                </time>
+                              ) : (
+                                <span
+                                  aria-label="Last visit not recorded yet"
+                                  className="text-xs text-muted-foreground/70 italic"
+                                >
+                                  {relative}
+                                </span>
+                              )}
+                            </div>
                           );
                         })()}
                       </td>

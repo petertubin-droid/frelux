@@ -12,6 +12,10 @@ import type { DbProfile, DbUserPaidStatus } from "@/types/database";
 import { APPROVED_MARKET_CODES } from "@/lib/international/countries";
 import { publishEntitlement } from "@/lib/entitlement-store";
 import {
+  markUserVisitPinged,
+  shouldPingUserVisit,
+} from "@/lib/admin/user-activity";
+import {
   DEVICE_SHORT_EDGE_KEY,
   DEVICE_IS_MOBILE_KEY,
   OAUTH_MOBILE_KEY,
@@ -120,6 +124,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         supabase.functions
           ?.invoke("send-welcome-email", { body: { user_id: userId } })
           .catch(() => {});
+      } catch {
+        // best effort only
+      }
+    }
+    // Record the user's last visit (self-scoped, server-throttled to 15 min).
+    // Fire-and-forget so login never slows down or fails if offline.
+    if (data && shouldPingUserVisit(userId)) {
+      markUserVisitPinged(userId);
+      try {
+        const rpcCall = supabase.rpc?.("record_user_visit");
+        if (rpcCall && typeof (rpcCall as PromiseLike<unknown>).then === "function") {
+          Promise.resolve(rpcCall).catch(() => {});
+        }
       } catch {
         // best effort only
       }

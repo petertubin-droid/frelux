@@ -34,6 +34,8 @@ export interface DbProfile {
   account_state_changed_at?: string | null;
   /** At-most-once guard for the welcome email (server-set, hint for the client). */
   welcome_email_sent: boolean;
+  /** Server-recorded timestamp of the user's most recent visit (throttled 15 min). */
+  last_visited_at?: string | null;
   created_at: string;
   updated_at: string;
 }
