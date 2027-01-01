@@ -134,10 +134,10 @@ describe("FRELUX name decoration", () => {
 });
 
 describe("snow layer and visitor switch", () => {
-  it("renders light header snow that ignores the pointer", () => {
+  it("renders light header snow that ignores the pointer", async () => {
     act(() => setSeasonalDecorConfig(live));
     render(<SeasonalEffects />);
-    const canvas = screen.getByTestId("seasonal-particles");
+    const canvas = await screen.findByTestId("seasonal-particles");
     expect(canvas).toHaveAttribute("data-kind", "snow");
     expect(canvas).toHaveAttribute("data-scope", "header");
     expect(canvas).toHaveAttribute("aria-hidden", "true");
@@ -145,7 +145,7 @@ describe("snow layer and visitor switch", () => {
     expect(Number(canvas.getAttribute("data-count"))).toBeGreaterThan(0);
   });
 
-  it("visitor can turn decorations off and back on, and it is remembered", () => {
+  it("visitor can turn decorations off and back on, and it is remembered", async () => {
     act(() => setSeasonalDecorConfig(live));
     render(
       <>
@@ -154,6 +154,8 @@ describe("snow layer and visitor switch", () => {
         <SeasonalDecorToggle />
       </>,
     );
+    // The snow is on screen before the visitor turns it off.
+    expect(await screen.findByTestId("seasonal-particles")).toBeInTheDocument();
     const off = screen.getByRole("button", {
       name: "Turn off seasonal decorations",
     });
@@ -168,6 +170,7 @@ describe("snow layer and visitor switch", () => {
       screen.getByRole("button", { name: "Show seasonal decorations" }),
     );
     expect(screen.getByTestId("seasonal-accessory")).toBeInTheDocument();
+    expect(await screen.findByTestId("seasonal-particles")).toBeInTheDocument();
     expect(window.localStorage.getItem(DISMISS_STORAGE_KEY)).toBeNull();
   });
 
@@ -218,10 +221,13 @@ describe("snowflakes are real ❄ crystals, not round bubbles", () => {
     expect(moves).toHaveLength(30);
     expect(lines).toHaveLength(30);
     // Arm tips sit on the crystal's radius, 60° apart.
-    const tips = lines.filter(([x, y]) => Math.abs(Math.hypot(x, y) - 10) < 1e-9);
+    const tips = lines.filter(
+      ([x, y]) => Math.abs(Math.hypot(x, y) - 10) < 1e-9,
+    );
     expect(tips).toHaveLength(6);
     // Nothing reaches past the radius.
-    for (const [x, y] of lines) expect(Math.hypot(x, y)).toBeLessThanOrEqual(10 + 1e-9);
+    for (const [x, y] of lines)
+      expect(Math.hypot(x, y)).toBeLessThanOrEqual(10 + 1e-9);
   });
 
   it("draws crystals with strokes, never circles", () => {
@@ -246,7 +252,9 @@ describe("snowflakes are real ❄ crystals, not round bubbles", () => {
       .spyOn(window, "requestAnimationFrame")
       .mockImplementation(() => 1);
     try {
-      render(<SeasonalParticles kind="snow" count={8} speed="slow" scope="page" />);
+      render(
+        <SeasonalParticles kind="snow" count={8} speed="slow" scope="page" />,
+      );
       const tick = raf.mock.calls[0]?.[0];
       expect(tick).toBeTypeOf("function");
       act(() => tick?.(100));
@@ -268,9 +276,21 @@ describe("snowflakes are real ❄ crystals, not round bubbles", () => {
     }
     let i = 0;
     const seq = (vals: number[]) => () => vals[i++ % vals.length];
-    const [small] = makeFlakes(1, 10, 10, seq([0, 0.5, 0.5, 0, 0, 0, 0, 0, 0]), "snow");
+    const [small] = makeFlakes(
+      1,
+      10,
+      10,
+      seq([0, 0.5, 0.5, 0, 0, 0, 0, 0, 0]),
+      "snow",
+    );
     i = 0;
-    const [big] = makeFlakes(1, 10, 10, seq([1, 0.5, 0.5, 0, 0, 0, 0, 0, 0]), "snow");
+    const [big] = makeFlakes(
+      1,
+      10,
+      10,
+      seq([1, 0.5, 0.5, 0, 0, 0, 0, 0, 0]),
+      "snow",
+    );
     expect(big.r).toBeGreaterThan(small.r);
     expect(big.vy).toBeGreaterThan(small.vy);
   });
@@ -307,9 +327,10 @@ describe("bottom navigation bar decoration", () => {
       height: "56px",
     });
     // The cap is the same artwork as the logo's.
-    expect(
-      within(decor).getByTestId("seasonal-accessory"),
-    ).toHaveAttribute("data-accessory", "santa-hat");
+    expect(within(decor).getByTestId("seasonal-accessory")).toHaveAttribute(
+      "data-accessory",
+      "santa-hat",
+    );
     expect(screen.getByTestId("nav-snow-heap")).toBeInTheDocument();
     // The decoration lives inside the bar and does not rename its links.
     const nav = screen.getByRole("navigation", { name: "Bottom navigation" });

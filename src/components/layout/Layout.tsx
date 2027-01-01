@@ -70,7 +70,9 @@ const MonetagInPagePush = lazy(() =>
     default: m.MonetagInPagePush,
   })),
 );
-import ConversionDock from "@/components/convert/ConversionDock";
+// The floating unit converter opens on demand, so it loads after first paint
+// (it renders inside the dock's own Suspense below).
+const ConversionDock = lazy(() => import("@/components/convert/ConversionDock"));
 import { useWidgetSettings } from "@/lib/widget-settings";
 import { isOnboardingComplete } from "@/lib/onboarding";
 import { trackVisit } from "@/lib/achievements";
