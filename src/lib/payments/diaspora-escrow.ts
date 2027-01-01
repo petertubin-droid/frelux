@@ -91,7 +91,7 @@ export const DEMO_ESCROW_CONTRACT: EscrowContract = {
       verificationPhotos: [
         {
           id: "P-01",
-          url: "https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=800&q=80",
+          url: "/assets/headers/structural.jpg",
           caption:
             "Trench depth laser verification & ground beam rebar binding.",
           uploadedAt: "2026-10-06T16:20:00Z",
@@ -99,7 +99,7 @@ export const DEMO_ESCROW_CONTRACT: EscrowContract = {
         },
         {
           id: "P-02",
-          url: "https://images.unsplash.com/photo-1590381105924-c72589b9ef3f?auto=format&fit=crop&w=800&q=80",
+          url: "/assets/headers/materials.jpg",
           caption: "Ready-mix batch slump test clearance prior to pouring.",
           uploadedAt: "2026-10-07T11:00:00Z",
           verifiedByForeman: true,
@@ -123,7 +123,7 @@ export const DEMO_ESCROW_CONTRACT: EscrowContract = {
       verificationPhotos: [
         {
           id: "P-03",
-          url: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80",
+          url: "/assets/headers/build.jpg",
           caption: "Ground floor slab propping and conduit piping run checks.",
           uploadedAt: "2026-10-14T17:40:00Z",
           verifiedByForeman: true,

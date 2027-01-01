@@ -72,10 +72,11 @@ export default function MerchantMarketplaceApi() {
       {/* Background Image Texture */}
       <div className="relative border-b border-border/40 bg-gradient-to-b from-card/80 to-background">
         <div
+          aria-hidden="true"
+          data-testid="merchant-api-hero-bg"
           className="absolute inset-0 opacity-10 bg-cover bg-center pointer-events-none mix-blend-overlay"
           style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=2000&q=80')",
+            backgroundImage: "url('/assets/headers/materials.jpg')",
           }}
         />
         <Container className="relative py-12">

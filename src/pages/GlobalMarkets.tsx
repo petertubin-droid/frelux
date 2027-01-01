@@ -81,9 +81,10 @@ export default function GlobalMarkets() {
     <div className="min-h-screen bg-background pb-16">
       <div className="relative overflow-hidden bg-background">
         <img
-          src="/lovable-uploads/hero_background.png"
-          alt="Construction project background"
+          src="/assets/construction-site-1400.webp"
+          alt=""
           aria-hidden="true"
+          data-testid="global-markets-hero-bg"
           className="absolute inset-0 h-full w-full object-cover opacity-10"
           loading="lazy"
           decoding="async"

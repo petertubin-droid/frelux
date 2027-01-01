@@ -73,10 +73,11 @@ export default function DiasporaEscrow() {
       {/* Premium Hero with Subtle Background Image Texture */}
       <div className="relative border-b border-border/40 bg-gradient-to-b from-card/80 to-background">
         <div
+          aria-hidden="true"
+          data-testid="escrow-hero-bg"
           className="absolute inset-0 opacity-10 bg-cover bg-center pointer-events-none mix-blend-overlay"
           style={{
-            backgroundImage:
-              "url('https://images.unsplash.com/photo-1541888946425-d0fbb18615f8?auto=format&fit=crop&w=2000&q=80')",
+            backgroundImage: "url('/assets/headers/build.jpg')",
           }}
         />
         <Container className="relative py-12">
