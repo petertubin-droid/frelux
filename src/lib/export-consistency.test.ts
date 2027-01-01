@@ -73,6 +73,9 @@ function calculatorPages(): string[] {
       // a signed-out intro (BlueprintTakeoffIntro) describes the tool and
       // offers sign-in; the tool it leads to holds the result and the export
       .filter((name) => !/Intro\.tsx$/.test(name))
+      // the embed page (EmbedCalculator) gives a publisher a snippet to copy;
+      // the calculators it embeds run in their own frame on the reader's site
+      .filter((name) => name !== "EmbedCalculator.tsx")
       .map((name) => join(PAGES_DIR, name))
   );
 }

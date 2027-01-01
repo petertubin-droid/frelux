@@ -122,6 +122,13 @@ export const TEMPLATE_CONSUMERS: TemplateConsumer[] = [
       "Has its own dimension form. Migrate it to the shared loader so a saved building template refills every field.",
   },
   {
+    page: "src/pages/EmbedCalculator.tsx",
+    name: "EmbedCalculator",
+    status: "exempt",
+    reason:
+      "A publisher page that builds an embed snippet; the calculators it embeds run in their own frame, so there is no form here for a building template to refill.",
+  },
+  {
     page: "src/pages/ExternalScaffoldingEstimator.tsx",
     name: "ExternalScaffoldingEstimator",
     status: "planned",
