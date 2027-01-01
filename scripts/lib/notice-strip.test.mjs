@@ -130,3 +130,48 @@ test("the notice is visible but never quoted as the page's search snippet", asyn
   assert.doesNotMatch(html, /<aside[^>]*data-nosnippet/);
   assert.match(html, /Merry Christmas from all of us at FRELUX\./);
 });
+
+// Live audit, 1 January 2027: the static pages still opened with "MERRY
+// CHRISTMAS" because the build baked any enabled notice with no season check,
+// unlike the live strip (isSeasonalNoticeInSeason in src/config/site-notices.ts).
+const christmas = {
+  maintenance_banner_enabled: true,
+  maintenance_banner_kind: "christmas",
+  maintenance_banner_message: "🎄 MERRY CHRISTMAS FROM ALL OF US AT FRELUX.",
+  maintenance_banner_expires_at: null,
+};
+
+test("an undated Christmas greeting is baked only from 1 December to 6 January", () => {
+  for (const d of ["2026-12-01T12:00:00", "2026-12-25T12:00:00", "2027-01-01T12:00:00", "2027-01-06T12:00:00"]) {
+    assert.equal(noticeFromSettings(christmas, new Date(d))?.kind, "christmas", d);
+  }
+  for (const d of ["2027-01-07T12:00:00", "2027-02-14T12:00:00", "2026-11-30T12:00:00", "2026-07-01T12:00:00"]) {
+    assert.equal(noticeFromSettings(christmas, new Date(d)), null, d);
+  }
+});
+
+test("out of season the strip falls back to a fresh price line, not the greeting", () => {
+  const at = new Date("2027-02-10T09:00:00");
+  const n = noticeFromSettings(
+    { ...christmas, price_notice_message: "Cement prices updated.", price_notice_at: new Date(at.getTime() - 3600_000).toISOString() },
+    at,
+  );
+  assert.equal(n.kind, "price");
+  assert.doesNotMatch(noticeStripHtml(n), /CHRISTMAS/);
+});
+
+test("an explicit end date still wins over the season, either way", () => {
+  const dated = { ...christmas, maintenance_banner_expires_at: "2027-02-01T00:00:00Z" };
+  assert.equal(noticeFromSettings(dated, new Date("2027-01-20T12:00:00Z"))?.kind, "christmas");
+  const ended = { ...christmas, maintenance_banner_expires_at: "2026-12-20T00:00:00Z" };
+  assert.equal(noticeFromSettings(ended, new Date("2026-12-24T12:00:00Z")), null);
+});
+
+test("other notices have no season", () => {
+  const info = { ...christmas, maintenance_banner_kind: "maintenance", maintenance_banner_message: "Down Sunday 02:00." };
+  assert.equal(noticeFromSettings(info, new Date("2027-07-01T12:00:00"))?.kind, "maintenance");
+});
+
+test("a greeting switched off is never baked, even on Christmas Day", () => {
+  assert.equal(noticeFromSettings({ ...christmas, maintenance_banner_enabled: false }, new Date("2026-12-25T12:00:00")), null);
+});

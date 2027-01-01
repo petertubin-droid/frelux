@@ -18,6 +18,18 @@ export function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * Mirrors isSeasonalNoticeInSeason: a Christmas greeting with no end date runs
+ * 1 December to 6 January. Without this the build baked the greeting into
+ * every static page whenever it was switched on, with no season check, so a
+ * February build still opened each page with "MERRY CHRISTMAS".
+ */
+export function isSeasonalNoticeInSeason(kind, now = new Date()) {
+  if (String(kind || "").trim().toLowerCase() !== "christmas") return true;
+  const month = now.getMonth();
+  return month === 11 || (month === 0 && now.getDate() <= 6);
+}
+
 /** Which notice, if any, the settings row is showing right now. */
 export function noticeFromSettings(row, now = new Date()) {
   if (!row) return null;
@@ -26,10 +38,12 @@ export function noticeFromSettings(row, now = new Date()) {
   const expiresAt = row.maintenance_banner_expires_at
     ? new Date(row.maintenance_banner_expires_at).getTime()
     : null;
+  const undated = expiresAt === null || Number.isNaN(expiresAt);
   if (
     row.maintenance_banner_enabled &&
     message &&
-    (expiresAt === null || Number.isNaN(expiresAt) || expiresAt > stamp)
+    (undated || expiresAt > stamp) &&
+    (!undated || isSeasonalNoticeInSeason(row.maintenance_banner_kind, now))
   ) {
     return {
       kind: String(row.maintenance_banner_kind || "maintenance"),

@@ -24,9 +24,10 @@ vi.mock("@/lib/supabase-lazy", () => ({
   }),
 }));
 
+type AnyFn = (...args: unknown[]) => unknown;
 const templates = {
-  getPublicTemplateBySlug: vi.fn(),
-  getRelatedPublicTemplates: vi.fn(async () => []),
+  getPublicTemplateBySlug: vi.fn<AnyFn>(),
+  getRelatedPublicTemplates: vi.fn<AnyFn>(async () => []),
 };
 vi.mock("@/lib/templates", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("@/lib/templates");
