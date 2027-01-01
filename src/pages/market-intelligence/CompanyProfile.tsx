@@ -21,8 +21,7 @@ import {
   ProviderNotice,
   RangeTabs,
   SectionHeading,
-  StatTile,
-} from "@/components/market-intelligence/ui";
+  StatTile, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 
 export default function CompanyProfile() {
   const { symbol = "" } = useParams<{ symbol: string }>();
@@ -71,9 +70,7 @@ export default function CompanyProfile() {
   }
   if (state.status === "error") {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
-        Unavailable: {state.message}
-      </div>
+      <MarketDataUnavailable what="this company profile" detail={state.message} />
     );
   }
   if (!company) {

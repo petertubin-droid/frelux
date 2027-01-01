@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useSeo, useBreadcrumbJsonLd } from "@/lib/seo";
 import { useAsyncData } from "@/lib/market-intelligence/use-async";
 import { fetchProviderStatus, fetchQuotes, listCompanies } from "@/lib/market-intelligence/data";
-import { SectionHeading } from "@/components/market-intelligence/ui";
+import { SectionHeading, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import { FaqSection } from "@/components/seo/SeoSections";
 import { MARKET_INTEL_FAQS } from "@/config/market-intelligence-faqs";
@@ -81,7 +81,7 @@ export default function Companies() {
       </div>
 
       {state.status === "loading" ? <p className="mt-8 text-sm text-muted-foreground">Loading companies…</p> : null}
-      {state.status === "error" ? <p className="mt-8 text-sm text-muted-foreground">Unavailable: {state.message}</p> : null}
+      {state.status === "error" ? <MarketDataUnavailable what="the company list" detail={state.message} className="mt-8" /> : null}
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((c) => {

@@ -5,7 +5,7 @@ import { useSeo } from "@/lib/seo";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { useAsyncData } from "@/lib/market-intelligence/use-async";
-import { SectionHeading, StatTile } from "@/components/market-intelligence/ui";
+import { SectionHeading, StatTile, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
@@ -130,9 +130,7 @@ export default function InvestorCentre() {
 
   if (snapshot.status === "error") {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-16 text-sm text-muted-foreground">
-        Unavailable: {snapshot.message}
-      </div>
+      <MarketDataUnavailable what="the investor centre" detail={snapshot.message} className="mx-auto max-w-6xl px-4 py-16" />
     );
   }
   if (snapshot.status === "loading" || !snapshot.data) {

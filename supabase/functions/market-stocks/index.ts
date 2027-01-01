@@ -135,7 +135,9 @@ serveWithCors(async (req: Request) => {
       })),
       message: configured
         ? "Market data provider configured."
-        : "No market data provider key is configured. Quotes and candles are unavailable until FINNHUB_API_KEY, FMP_API_KEY, TWELVE_DATA_API_KEY or ALPHA_VANTAGE_API_KEY is set as an edge function secret.",
+        // Public response: no setting names. Operators see which keys are
+        // missing in the function log and in the admin provider list.
+        : "Live share prices are not available at the moment.",
     });
   }
 
@@ -158,7 +160,7 @@ serveWithCors(async (req: Request) => {
     }
 
     if (!configured) {
-      return jsonResponse({ configured: false, quotes: [], message: "No market data provider key is configured." });
+      return jsonResponse({ configured: false, quotes: [], message: "Live share prices are not available at the moment." });
     }
 
     const rows: QuoteRow[] = [];
@@ -310,7 +312,7 @@ serveWithCors(async (req: Request) => {
         symbol,
         range,
         candles: [],
-        message: "No market data provider key is configured.",
+        message: "Live share prices are not available at the moment.",
       });
     }
 

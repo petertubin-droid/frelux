@@ -16,8 +16,7 @@ import {
 } from "@/lib/market-intelligence/chart";
 import {
   ProviderNotice,
-  SectionHeading,
-} from "@/components/market-intelligence/ui";
+  SectionHeading, MarketDataUnavailable, PRICES_UNAVAILABLE_MESSAGE } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import { FaqSection } from "@/components/seo/SeoSections";
 import { MARKET_INTEL_FAQS } from "@/config/market-intelligence-faqs";
@@ -70,7 +69,6 @@ export default function StockMarket() {
       companies,
       quotes: new Map<string, Quote>(quotes.map((q) => [q.symbol, q])),
       configured,
-      providerMessage: provider.ok ? provider.data.message : undefined,
     };
   });
 
@@ -110,13 +108,11 @@ export default function StockMarket() {
   }
   if (state.status === "error") {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
-        Unavailable: {state.message}
-      </div>
+      <MarketDataUnavailable what="the stock market table" detail={state.message} />
     );
   }
 
-  const { companies, quotes, configured, providerMessage } = state.data;
+  const { companies, quotes, configured } = state.data;
   const rows = companies.filter((c) => {
     const matchesQuery =
       !query ||
@@ -161,8 +157,7 @@ export default function StockMarket() {
               tone="warning"
               title="Prices are not connected"
               message={
-                providerMessage ??
-                "No market data provider key is configured, so this table lists companies without prices. FRELUX will not show a placeholder price in its place."
+                PRICES_UNAVAILABLE_MESSAGE
               }
             />
           </div>

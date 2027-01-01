@@ -100,7 +100,9 @@ describe("MarketOverview behavioral", () => {
     });
 
     expect(screen.getByText("+20.00%")).toBeInTheDocument();
-    expect(screen.getByText("Listed-company prices need a data provider")).toBeInTheDocument();
+    expect(screen.getByText("Live share prices are not available at the moment")).toBeInTheDocument();
+    // Visitors never see configuration setting names.
+    expect(document.body.textContent ?? "").not.toMatch(/_API_KEY|edge function secret/i);
     expect(screen.getByRole("link", { name: /Stock Market/i })).toHaveAttribute(
       "href",
       "/market-intelligence/stocks",
@@ -116,7 +118,9 @@ describe("MarketOverview behavioral", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Market intelligence is unavailable: Database offline/i)).toBeInTheDocument();
+      expect(screen.getByText("We couldn't load market intelligence right now")).toBeInTheDocument();
+      // The raw error is for the console, not the visitor.
+      expect(screen.queryByText(/Database offline/i)).toBeNull();
     });
   });
 });

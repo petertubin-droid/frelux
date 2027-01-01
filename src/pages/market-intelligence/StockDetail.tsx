@@ -21,8 +21,7 @@ import {
   Attribution,
   ProviderNotice,
   RangeTabs,
-  StatTile,
-} from "@/components/market-intelligence/ui";
+  StatTile, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 
@@ -62,7 +61,6 @@ export default function StockDetail() {
       quote,
       candles,
       configured,
-      providerMessage: provider.ok ? provider.data.message : undefined,
       providerName:
         candlesRes && candlesRes.ok ? (candlesRes.data.provider ?? null) : null,
       others: others.ok
@@ -87,9 +85,7 @@ export default function StockDetail() {
   }
   if (state.status === "error") {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
-        Unavailable: {state.message}
-      </div>
+      <MarketDataUnavailable what="this stock" detail={state.message} />
     );
   }
 
@@ -98,7 +94,6 @@ export default function StockDetail() {
     quote,
     candles,
     configured,
-    providerMessage,
     providerName,
     others,
   } = state.data;
@@ -196,8 +191,7 @@ export default function StockDetail() {
               message={
                 configured
                   ? "The provider returned no candles for this symbol and window. Nothing is drawn in their place."
-                  : (providerMessage ??
-                    "Set a market data provider key to load daily candles for this company.")
+                  : "Daily price history is not available at the moment. Nothing is drawn in its place."
               }
             />
           )}

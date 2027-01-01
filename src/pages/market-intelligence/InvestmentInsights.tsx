@@ -13,8 +13,7 @@ import {
 } from "@/lib/market-intelligence/chart";
 import {
   ProviderNotice,
-  SectionHeading,
-} from "@/components/market-intelligence/ui";
+  SectionHeading, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import { FaqSection } from "@/components/seo/SeoSections";
 import { MARKET_INTEL_FAQS } from "@/config/market-intelligence-faqs";
@@ -67,9 +66,7 @@ export default function InvestmentInsights() {
   }
   if (state.status === "error") {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
-        Unavailable: {state.message}
-      </div>
+      <MarketDataUnavailable what="investment context" detail={state.message} />
     );
   }
 
@@ -165,7 +162,7 @@ export default function InvestmentInsights() {
             description={
               configured
                 ? "Market capitalisation as reported by the configured provider."
-                : "No provider is configured, so scale figures are unavailable. The list is alphabetical by our sort order instead."
+                : "Scale figures are not available at the moment, so the list is alphabetical instead."
             }
           />
           <table className="w-full min-w-[680px] border-collapse text-sm">

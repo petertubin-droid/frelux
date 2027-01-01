@@ -101,6 +101,39 @@ export function ProviderNotice({
   );
 }
 
+/**
+ * What a visitor sees when market data fails to load. The raw error (a
+ * database code, a function name, a configuration setting) goes to the
+ * console for whoever runs the site, never onto the page.
+ */
+export function MarketDataUnavailable({
+  what = "market data",
+  detail,
+  className = "mx-auto max-w-7xl px-4 py-16",
+}: {
+  what?: string;
+  /** The underlying error; logged, not shown. */
+  detail?: string;
+  className?: string;
+}) {
+  if (detail && typeof console !== "undefined") {
+    console.warn(`[market-intelligence] ${what} failed to load:`, detail);
+  }
+  return (
+    <div className={className}>
+      <ProviderNotice
+        tone="warning"
+        title={`We couldn't load ${what} right now`}
+        message="Please try again in a few minutes. Nothing on this page is estimated in its place."
+      />
+    </div>
+  );
+}
+
+/** Visitor copy for pages whose prices need a live market data feed. */
+export const PRICES_UNAVAILABLE_MESSAGE =
+  "Live share prices are not available at the moment, so this page lists companies without prices. FRELUX never shows a placeholder price in their place.";
+
 export function Attribution({
   source,
   asOf,

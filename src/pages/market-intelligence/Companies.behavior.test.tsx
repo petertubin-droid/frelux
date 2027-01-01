@@ -86,7 +86,9 @@ describe("Companies behavioral", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Unavailable: Registry down/i)).toBeInTheDocument();
+      expect(screen.getByText("We couldn't load the company list right now")).toBeInTheDocument();
+      // The raw error is for the console, not the visitor.
+      expect(screen.queryByText(/Registry down/i)).toBeNull();
     });
   });
 });

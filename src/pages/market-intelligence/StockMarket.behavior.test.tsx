@@ -129,4 +129,45 @@ describe("StockMarket behavioral", () => {
     });
     expect(mocks.fetchQuotes).not.toHaveBeenCalled();
   });
+
+  it("never shows a visitor the server's configuration setting names", async () => {
+    // An older market-stocks function returned the secret names in its message.
+    mocks.fetchProviderStatus.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        configured: false,
+        providers: [],
+        message:
+          "No market data provider key is configured. Quotes and candles are unavailable until FINNHUB_API_KEY, FMP_API_KEY, TWELVE_DATA_API_KEY or ALPHA_VANTAGE_API_KEY is set as an edge function secret.",
+      },
+    });
+    render(
+      <MemoryRouter>
+        <StockMarket />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Prices are not connected");
+    expect(
+      screen.getByText(/Live share prices are not available at the moment/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent ?? "").not.toMatch(
+      /API_KEY|edge function secret|provider key/i,
+    );
+  });
+
+  it("shows a plain message, not the raw error, when the company list fails", async () => {
+    mocks.listCompanies.mockRejectedValueOnce(new Error("relation market_companies does not exist"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <MemoryRouter>
+        <StockMarket />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText("We couldn't load the stock market table right now"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/market_companies/)).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });

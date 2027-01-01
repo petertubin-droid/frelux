@@ -9,7 +9,7 @@ import {
   listMarketProfiles,
 } from "@/lib/market-intelligence/data";
 import PriceChart from "@/components/market-intelligence/PriceChart";
-import { Attribution, ProviderNotice, SectionHeading, StatTile } from "@/components/market-intelligence/ui";
+import { Attribution, ProviderNotice, SectionHeading, StatTile, MarketDataUnavailable } from "@/components/market-intelligence/ui";
 import PageHeader from "@/components/ui/PageHeader";
 import { FaqSection } from "@/components/seo/SeoSections";
 import { MARKET_INTEL_FAQS } from "@/config/market-intelligence-faqs";
@@ -47,7 +47,7 @@ export default function MarketOverview() {
     return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">Loading market intelligence…</div>;
   }
   if (state.status === "error") {
-    return <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">Market intelligence is unavailable: {state.message}</div>;
+    return <MarketDataUnavailable what="market intelligence" detail={state.message} />;
   }
 
   const { companies, series, profiles, provider } = state.data;
@@ -169,8 +169,8 @@ export default function MarketOverview() {
         <div className="mt-10">
           <ProviderNotice
             tone="warning"
-            title="Listed-company prices need a data provider"
-            message="FRELUX does not publish invented prices. Set FINNHUB_API_KEY, FMP_API_KEY, TWELVE_DATA_API_KEY or ALPHA_VANTAGE_API_KEY as an edge function secret and quotes, candles and percent changes appear on the stock pages. Until then those pages show company reference data and say plainly that prices are unavailable."
+            title="Live share prices are not available at the moment"
+            message="FRELUX does not publish invented prices. The stock pages show company reference data and say plainly where a price is unavailable."
           />
         </div>
       ) : null}

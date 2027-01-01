@@ -141,7 +141,9 @@ describe("InvestmentInsights behavioral", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Unavailable: Network error/i)).toBeInTheDocument();
+      expect(screen.getByText("We couldn't load investment context right now")).toBeInTheDocument();
+      // The raw error is for the console, not the visitor.
+      expect(screen.queryByText(/Network error/i)).toBeNull();
     });
   });
 });

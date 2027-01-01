@@ -104,7 +104,9 @@ describe("CompanyProfile behavioral", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Unavailable: Backend timeout/i)).toBeInTheDocument();
+      expect(screen.getByText("We couldn't load this company profile right now")).toBeInTheDocument();
+      // The raw error is for the console, not the visitor.
+      expect(screen.queryByText(/Backend timeout/i)).toBeNull();
     });
     expect(screen.queryByText("Company not found")).not.toBeInTheDocument();
   });
