@@ -99,7 +99,7 @@ describe("createInvoiceFromQuote", () => {
     const insertChain = makeChain({ data: invoiceRow, error: null });
     supabaseMock.from.mockReturnValue(insertChain);
 
-    const { data, error } = await createInvoiceFromQuote(quote, "NG");
+    const { data, error } = await createInvoiceFromQuote(quote, "NG", { issueDate: "2026-10-16" });
     expect(error).toBeNull();
     expect(data?.invoice_ref).toBe("INV-2026-0001");
     expect(supabaseMock.rpc).toHaveBeenCalledWith("reserve_invoice_number", { p_year: 2026 });
@@ -113,9 +113,39 @@ describe("createInvoiceFromQuote", () => {
     const insertChain = makeChain({ data: invoiceRow, error: null });
     supabaseMock.from.mockReturnValue(insertChain);
 
-    await createInvoiceFromQuote(quote, "NG");
+    await createInvoiceFromQuote(quote, "NG", { issueDate: "2026-10-16" });
     expect(insertChain.insert).toHaveBeenCalledWith(
       expect.objectContaining({ invoice_ref: "INV-2026-0042" }),
+    );
+  });
+
+  it("numbers an invoice issued today in today's year, so the count restarts on 1 January", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-01T08:00:00Z"));
+    try {
+      supabaseMock.rpc.mockResolvedValueOnce({ data: 1, error: null });
+      const insertChain = makeChain({ data: invoiceRow, error: null });
+      supabaseMock.from.mockReturnValue(insertChain);
+
+      await createInvoiceFromQuote(quote, "NG");
+      expect(supabaseMock.rpc).toHaveBeenCalledWith("reserve_invoice_number", { p_year: 2027 });
+      expect(insertChain.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ invoice_ref: "INV-2027-0001", issue_date: "2027-01-01" }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("numbers a back-dated invoice in the year it was issued, not the current year", async () => {
+    supabaseMock.rpc.mockResolvedValueOnce({ data: 7, error: null });
+    const insertChain = makeChain({ data: invoiceRow, error: null });
+    supabaseMock.from.mockReturnValue(insertChain);
+
+    await createInvoiceFromQuote(quote, "NG", { issueDate: "2026-12-31" });
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("reserve_invoice_number", { p_year: 2026 });
+    expect(insertChain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ invoice_ref: "INV-2026-0007" }),
     );
   });
 

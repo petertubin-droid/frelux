@@ -54,7 +54,9 @@ describe("convertWithRows (provenance, no silent cross-rates)", () => {
     expect(res.legs).toHaveLength(1);
     expect(res.legs[0].provider).toBe("open.er-api.com");
     expect(res.message).toContain("open.er-api.com");
-    expect(res.message).toContain("2026");
+    // The message names when the rate was recorded (the row's own
+    // timestamp), whatever year the suite runs in.
+    expect(res.message).toContain(USD_NGN.fetched_at);
   });
 
   it("converts the reverse direction by inverting the recorded rate", () => {
