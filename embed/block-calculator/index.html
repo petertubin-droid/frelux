@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Block and cement calculator | FRELUX</title>
-    <meta name="description" content="Work out how many blocks, bags of cement and how much sand a wall needs." />
+    <title>Construction calculators | FRELUX</title>
+    <meta name="description" content="Work out blocks, cement and sand for a wall, concrete for a slab, plaster for walls and pavers for a drive." />
     <meta name="robots" content="noindex, follow" />
     <link rel="canonical" href="https://freluxtools.com/masonry-calculator" />
     <style>
@@ -66,6 +66,12 @@
       .fx-notice { background: var(--fx-warn-bg); color: var(--fx-warn-ink); border-radius: 6px; padding: 8px; font-size: 0.85rem; }
       .fx-credit { margin: 12px 0 0; }
       .fx-credit a { color: var(--fx-accent); font-weight: 600; }
+      .fxm { max-width: 520px; margin: 0 auto; }
+      .fx-picker { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0 0 8px; border: 1px solid var(--fx-line); border-radius: 10px; background: var(--fx-soft); }
+      .fx-pick { flex: 1 1 0; font: inherit; font-weight: 600; font-size: 0.9rem; min-height: 44px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--fx-muted); cursor: pointer; }
+      .fx-pick[aria-pressed="true"] { background: var(--fx-accent); color: var(--fx-on-accent); }
+      .fx-pick:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+      @media print { .fx-picker { display: none !important; } }
       [hidden] { display: none !important; }
     </style>
   </head>

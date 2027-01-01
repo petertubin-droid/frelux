@@ -4,13 +4,18 @@ import { Check, Copy } from "lucide-react";
 import { useSeo } from "@/lib/seo";
 import { Button } from "@/components/ui/shadcn/button";
 import {
+  EMBED_CALCULATORS,
+  EMBED_CALCULATOR_KEYS,
   EMBED_DEFAULT_HEIGHT,
   EMBED_PAGE_PATH,
   buildEmbedSnippet,
   embedMarkets,
   embedPreviewSrc,
+  embedTitle,
   normalizeAccent,
   resolveEmbedMarket,
+  resolveEmbedCalc,
+  type EmbedCalculatorKey,
   type EmbedTheme,
   type EmbedUnit,
 } from "@/embed/embed-config";
@@ -29,6 +34,10 @@ export default function EmbedCalculator() {
   const [accent, setAccent] = useState(DEFAULT_ACCENT);
   const [unit, setUnit] = useState<EmbedUnit | "">("");
   const [prices, setPrices] = useState(true);
+  const [calcs, setCalcs] = useState<EmbedCalculatorKey[]>([...EMBED_CALCULATOR_KEYS]);
+  const [startCalc, setStartCalc] = useState<EmbedCalculatorKey>("blocks");
+  const calcsId = useId();
+  const startId = useId();
   const themeId = useId();
   const accentId = useId();
   const unitId = useId();
@@ -45,6 +54,17 @@ export default function EmbedCalculator() {
     accent: accentValue && accentValue !== DEFAULT_ACCENT ? accentValue : null,
     unit: unit || null,
     prices,
+    calcs,
+    calc: resolveEmbedCalc(startCalc, calcs),
+  };
+  const frameTitle = embedTitle(calcs);
+  const toggleCalc = (key: EmbedCalculatorKey, on: boolean) => {
+    setCalcs((list) => {
+      const next = EMBED_CALCULATOR_KEYS.filter((k) => (k === key ? on : list.includes(k)));
+      // At least one calculator stays in the frame.
+      return next.length ? next : list;
+    });
+    setCopyState("idle");
   };
   const snippet = buildEmbedSnippet({ market: code, autoResize, ...display });
   const previewSrc = embedPreviewSrc(code, display);
@@ -55,9 +75,9 @@ export default function EmbedCalculator() {
   const countryName = markets.find((m) => m.code === code)?.name ?? code;
 
   useSeo({
-    title: "Free Block and Cement Calculator for Your Website | FRELUX",
+    title: "Free Construction Calculators for Your Website | FRELUX",
     description:
-      "Add a free block, cement and sand calculator to your blog or company website with one line of HTML. Works on phones, no sign-up, no ads.",
+      "Add free block, concrete, plaster and paving calculators to your website with one snippet. Works on phones, no sign-up, no ads.",
     canonicalPath: EMBED_PAGE_PATH,
   });
 
@@ -74,12 +94,16 @@ export default function EmbedCalculator() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
       <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">
-        Add a free block calculator to your website
+        Add free construction calculators to your website
       </h1>
       <p className="mt-3 max-w-3xl text-base text-muted-foreground">
-        Give your readers a calculator that works out how many blocks, bags of cement and how much sand a wall needs.
-        Paste one snippet into your page. It works on phones, needs no account, and shows no ads. The figures come from
-        the same engine as the <Link className="text-primary underline" to="/masonry-calculator">FRELUX masonry calculator</Link>.
+        Give your readers blocks and cement for a wall, concrete for a slab, plaster for walls and pavers for a drive,
+        in one frame with a selector to switch between them. Paste one snippet into your page. It works on phones, needs no account, and shows no ads. The figures come from
+        the same engines as the FRELUX{" "}
+        <Link className="text-primary underline" to="/masonry-calculator">masonry</Link>,{" "}
+        <Link className="text-primary underline" to="/concrete-takeoff-calculator">concrete</Link>,{" "}
+        <Link className="text-primary underline" to="/plastering-calculator">plastering</Link> and{" "}
+        <Link className="text-primary underline" to="/paving-calculator">paving</Link> calculators.
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -105,8 +129,52 @@ export default function EmbedCalculator() {
             ))}
           </select>
           <p className="mt-1 text-xs text-muted-foreground">
-            Sets the block size and cement bag weight your readers see.
+            Sets the block size, cement bag weight and usual units your readers see.
           </p>
+
+          <fieldset className="mt-4" aria-describedby={`${calcsId}-hint`}>
+            <legend className="text-sm font-semibold text-foreground">Calculators in the frame</legend>
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              {EMBED_CALCULATORS.map((c) => {
+                const on = calcs.includes(c.key);
+                return (
+                  <label key={c.key} className="flex min-h-11 items-center gap-2 text-sm text-foreground">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4"
+                      checked={on}
+                      disabled={on && calcs.length === 1}
+                      onChange={(e) => toggleCalc(c.key, e.target.checked)}
+                    />
+                    {c.title}
+                  </label>
+                );
+              })}
+            </div>
+            <p id={`${calcsId}-hint`} className="mt-1 text-xs text-muted-foreground">
+              With more than one, readers pick from a selector at the top. Keep at least one.
+            </p>
+          </fieldset>
+
+          {calcs.length > 1 && (
+            <div className="mt-4">
+              <label htmlFor={startId} className="block text-sm font-semibold text-foreground">
+                Opens on
+              </label>
+              <select
+                id={startId}
+                className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
+                value={resolveEmbedCalc(startCalc, calcs)}
+                onChange={(e) => changed(setStartCalc)(e.target.value as EmbedCalculatorKey)}
+              >
+                {EMBED_CALCULATORS.filter((c) => calcs.includes(c.key)).map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
@@ -176,7 +244,7 @@ export default function EmbedCalculator() {
               onChange={(e) => changed(setPrices)(e.target.checked)}
             />
             <label htmlFor={pricesId} className="text-sm text-foreground">
-              Let readers add their own prices
+              Let readers add their own prices (block calculator)
               <span className="block text-xs text-muted-foreground">
                 Readers type their supplier&apos;s prices for a cost total. The calculator never shows prices of its own.
               </span>
@@ -238,7 +306,7 @@ export default function EmbedCalculator() {
             <li>Blogger, Wix or Squarespace: add an HTML or Embed element and paste the code.</li>
             <li>Any other site: paste it where the calculator should appear.</li>
           </ol>
-          <h3 className="mt-6 text-sm font-semibold text-foreground">Fill in a wall for your readers</h3>
+          <h3 className="mt-6 text-sm font-semibold text-foreground">Fill in a wall for your readers (block calculator)</h3>
           <p className="mt-2 text-sm text-muted-foreground">
             Add numbers to the frame&apos;s address to start it with a wall already measured, for example{" "}
             <code className="rounded bg-muted px-1 text-xs">&amp;length=40&amp;height=3&amp;doors=2</code> or, wall by
@@ -256,7 +324,7 @@ export default function EmbedCalculator() {
           </h2>
           <iframe
             key={previewSrc}
-            title={`Block and cement calculator preview, ${countryName}`}
+            title={`${frameTitle} preview, ${countryName}`}
             src={previewSrc}
             className="mt-3 w-full rounded-lg border-0"
             style={{ height: EMBED_DEFAULT_HEIGHT + 120, maxWidth: 520 }}

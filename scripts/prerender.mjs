@@ -4657,9 +4657,9 @@ const routes = [
   },
   {
     path: "/embed-calculator",
-    title: "Free Block and Cement Calculator for Your Website | FRELUX",
+    title: "Free Construction Calculators for Your Website | FRELUX",
     description:
-      "Add a free block, cement and sand calculator to your blog or company website with one line of HTML. Works on phones, no sign-up, no ads.",
+      "Add free block, concrete, plaster and paving calculators to your website with one snippet. Works on phones, no sign-up, no ads.",
   },
   {
     path: "/plastering-calculator",
@@ -5441,10 +5441,10 @@ const contentMap = { ...seoContentMap, ...learnDynamicContent };
 // The publisher page for the embeddable block calculator: what it does and how
 // to add it, readable without JavaScript.
 contentMap["/embed-calculator"] =
-  "<h1>Add a free block calculator to your website</h1>" +
-  "<p>Give your readers a calculator that works out how many blocks, bags of cement and how much sand a wall needs. Paste one snippet into your page. It works on phones, needs no account and shows no ads.</p>" +
+  "<h1>Add free construction calculators to your website</h1>" +
+  "<p>Give your readers blocks and cement for a wall, concrete for a slab, plaster for walls and pavers for a drive, in one frame with a selector to switch between them. Paste one snippet into your page. It works on phones, needs no account and shows no ads.</p>" +
   "<h2>How to add it</h2><ol><li>WordPress: add a Custom HTML block and paste the code.</li><li>Blogger, Wix or Squarespace: add an HTML or Embed element and paste the code.</li><li>Any other site: paste it where the calculator should appear.</li></ol>" +
-  '<p>The figures come from the same engine as the <a href="/masonry-calculator">FRELUX masonry calculator</a>.</p>';
+  '<p>The figures come from the same engines as the FRELUX <a href="/masonry-calculator">masonry</a>, <a href="/concrete-takeoff-calculator">concrete</a>, <a href="/plastering-calculator">plastering</a> and <a href="/paving-calculator">paving</a> calculators.</p>';
 
 // ── Construction tool pages ─────────────────────────────────────────
 // Titles and descriptions come from the tool registry through one composer, so

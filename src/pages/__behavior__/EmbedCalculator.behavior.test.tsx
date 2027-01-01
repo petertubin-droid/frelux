@@ -29,7 +29,7 @@ describe("Embed calculator page", () => {
   it("is titled for publishers and canonical to itself", () => {
     page();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Add a free block calculator to your website",
+      "Add free construction calculators to your website",
     );
     expect(vi.mocked(useSeo)).toHaveBeenCalledWith(
       expect.objectContaining({ canonicalPath: "/embed-calculator" }),
@@ -119,6 +119,27 @@ describe("Embed calculator page", () => {
     await user.selectOptions(screen.getByLabelText("Colour theme"), "auto");
     expect(screen.getByRole("status")).toHaveTextContent("");
     expect(screen.getByRole("button", { name: "Copy embed code" })).toBeInTheDocument();
+  });
+
+  it("lets the publisher choose the calculators and where the frame opens", async () => {
+    const user = userEvent.setup();
+    page();
+    // All four by default: the address stays as short as before.
+    expect(snippet()).not.toContain("calcs=");
+    expect(snippet()).toContain('title="Construction calculators by FRELUX"');
+    await user.click(screen.getByRole("checkbox", { name: "Plaster and render calculator" }));
+    await user.click(screen.getByRole("checkbox", { name: "Paving calculator" }));
+    expect(snippet()).toContain("calcs=blocks%2Cconcrete");
+    await user.selectOptions(screen.getByLabelText("Opens on"), "concrete");
+    expect(snippet()).toContain("calc=concrete");
+    const frame = screen.getByTitle(/preview/) as HTMLIFrameElement;
+    expect(frame.getAttribute("src")).toContain("calcs=blocks%2Cconcrete");
+    // Down to one: the selector choice goes, the frame is named for it, and
+    // the last box cannot be unticked.
+    await user.click(screen.getByRole("checkbox", { name: "Block and cement calculator" }));
+    expect(screen.queryByLabelText("Opens on")).toBeNull();
+    expect(snippet()).toContain('title="Concrete calculator by FRELUX"');
+    expect(screen.getByRole("checkbox", { name: "Concrete calculator" })).toBeDisabled();
   });
 
   it("explains how to prefill a wall for readers", () => {

@@ -45,16 +45,53 @@ export function resolveEmbedMarket(value: string | null | undefined): string {
 }
 
 /** The link the widget and the snippet credit, tagged so visits can be counted. */
-export function attributionUrl(market: string, medium: "iframe" | "snippet") {
-  const url = new URL("/masonry-calculator", EMBED_SITE_URL);
+export function attributionUrl(
+  market: string,
+  medium: "iframe" | "snippet",
+  calc: EmbedCalculatorKey = "blocks",
+) {
+  const path = EMBED_CALCULATORS.find((c) => c.key === calc)?.path ?? "/masonry-calculator";
+  const url = new URL(path, EMBED_SITE_URL);
   url.searchParams.set("utm_source", "embed");
   url.searchParams.set("utm_medium", medium);
-  url.searchParams.set("utm_campaign", "block-calculator");
+  url.searchParams.set("utm_campaign", calc === "blocks" ? "block-calculator" : `${calc}-calculator`);
   url.searchParams.set("market", resolveEmbedMarket(market));
   return url.toString();
 }
 
 export type EmbedTheme = "light" | "dark" | "auto";
+
+/** The calculators the frame can hold, in the order the selector lists them. */
+export const EMBED_CALCULATORS = [
+  { key: "blocks", label: "Blocks", title: "Block and cement calculator", path: "/masonry-calculator" },
+  { key: "concrete", label: "Concrete", title: "Concrete calculator", path: "/concrete-takeoff-calculator" },
+  { key: "plaster", label: "Plaster", title: "Plaster and render calculator", path: "/plastering-calculator" },
+  { key: "paving", label: "Paving", title: "Paving calculator", path: "/paving-calculator" },
+] as const;
+export type EmbedCalculatorKey = (typeof EMBED_CALCULATORS)[number]["key"];
+export const EMBED_CALCULATOR_KEYS: EmbedCalculatorKey[] = EMBED_CALCULATORS.map((c) => c.key);
+
+const isCalc = (value: string): value is EmbedCalculatorKey =>
+  (EMBED_CALCULATOR_KEYS as string[]).includes(value);
+
+/**
+ * The calculators a publisher chose, in selector order, without repeats.
+ * Nothing usable means all of them: an empty or mistyped list should not
+ * leave the reader with an empty frame.
+ */
+export function resolveEmbedCalcs(value: string | readonly string[] | null | undefined): EmbedCalculatorKey[] {
+  const parts = (typeof value === "string" ? value.split(",") : (value ?? []))
+    .map((v) => String(v).trim().toLowerCase())
+    .filter(isCalc);
+  const chosen = EMBED_CALCULATOR_KEYS.filter((key) => parts.includes(key));
+  return chosen.length ? chosen : [...EMBED_CALCULATOR_KEYS];
+}
+
+/** The calculator the frame opens on: the one asked for if it is included, else the first. */
+export function resolveEmbedCalc(value: string | null | undefined, calcs: readonly EmbedCalculatorKey[]): EmbedCalculatorKey {
+  const key = String(value ?? "").trim().toLowerCase();
+  return isCalc(key) && calcs.includes(key) ? key : calcs[0];
+}
 export type EmbedUnit = "m" | "ft";
 
 /** How a publisher set the widget up. Everything except the market is optional. */
@@ -66,6 +103,10 @@ export interface EmbedDisplayOptions {
   unit?: EmbedUnit | null;
   /** Let readers type their own prices for a cost total. On by default. */
   prices?: boolean;
+  /** Calculators in the frame's selector; all of them when unset. */
+  calcs?: readonly EmbedCalculatorKey[] | null;
+  /** The calculator the frame opens on; the first included when unset. */
+  calc?: EmbedCalculatorKey | null;
 }
 
 /**
@@ -131,9 +172,11 @@ export type EmbedPrefill = Partial<Record<(typeof EMBED_PREFILL_KEYS)[number], s
 /** Reads the frame's address into settings, dropping anything it cannot trust. */
 export function parseEmbedParams(search: string | URLSearchParams): {
   market: string;
-  display: Required<Omit<EmbedDisplayOptions, "accent" | "unit">> & {
+  display: Required<Omit<EmbedDisplayOptions, "accent" | "unit" | "calcs" | "calc">> & {
     accent: string | null;
     unit: EmbedUnit | null;
+    calcs: EmbedCalculatorKey[];
+    calc: EmbedCalculatorKey;
   };
   prefill: EmbedPrefill;
 } {
@@ -145,6 +188,7 @@ export function parseEmbedParams(search: string | URLSearchParams): {
     const value = params.get(key);
     if (value !== null && value.length <= 400) prefill[key] = value;
   }
+  const calcs = resolveEmbedCalcs(params.get("calcs"));
   return {
     market: resolveEmbedMarket(params.get("market")),
     display: {
@@ -152,6 +196,8 @@ export function parseEmbedParams(search: string | URLSearchParams): {
       accent: normalizeAccent(params.get("accent")),
       unit: unit === "m" || unit === "ft" ? unit : null,
       prices: params.get("prices") !== "0",
+      calcs,
+      calc: resolveEmbedCalc(params.get("calc"), calcs),
     },
     prefill,
   };
@@ -164,6 +210,20 @@ function applyDisplay(url: URL, display: EmbedDisplayOptions) {
   if (accent) url.searchParams.set("accent", accent.slice(1));
   if (display.unit === "m" || display.unit === "ft") url.searchParams.set("unit", display.unit);
   if (display.prices === false) url.searchParams.set("prices", "0");
+  // Only what differs from the frame's own defaults goes in the address, so
+  // a snippet for all calculators opening on blocks stays as short as before.
+  const calcs = resolveEmbedCalcs(display.calcs ?? null);
+  if (calcs.length < EMBED_CALCULATOR_KEYS.length) url.searchParams.set("calcs", calcs.join(","));
+  const calc = resolveEmbedCalc(display.calc ?? null, calcs);
+  if (calc !== calcs[0]) url.searchParams.set("calc", calc);
+}
+
+/** What the frame and its credit line are called for the chosen calculators. */
+export function embedTitle(calcs: readonly EmbedCalculatorKey[] | null | undefined): string {
+  const list = resolveEmbedCalcs(calcs ?? null);
+  return list.length === 1
+    ? EMBED_CALCULATORS.find((c) => c.key === list[0])!.title
+    : "Construction calculators";
 }
 
 export function embedSrc(market: string, display: EmbedDisplayOptions = {}): string {
@@ -199,9 +259,12 @@ export interface SnippetOptions extends EmbedDisplayOptions {
  */
 export function buildEmbedSnippet(options: SnippetOptions = {}): string {
   const market = resolveEmbedMarket(options.market);
+  const calcs = resolveEmbedCalcs(options.calcs ?? null);
+  const title = embedTitle(calcs);
+  const credit = attributionUrl(market, "snippet", resolveEmbedCalc(options.calc ?? null, calcs));
   const lines = [
-    `<iframe id="${EMBED_IFRAME_ID}" src="${escapeAttr(embedSrc(market, options))}" title="Block and cement calculator by FRELUX" width="100%" height="${EMBED_DEFAULT_HEIGHT}" style="border:0;max-width:520px;width:100%" loading="lazy" allow="clipboard-write"></iframe>`,
-    `<p style="font:14px/1.4 sans-serif;margin:4px 0 0"><a href="${escapeAttr(attributionUrl(market, "snippet"))}">Block and cement calculator</a> by FRELUX</p>`,
+    `<iframe id="${EMBED_IFRAME_ID}" src="${escapeAttr(embedSrc(market, options))}" title="${escapeAttr(title)} by FRELUX" width="100%" height="${EMBED_DEFAULT_HEIGHT}" style="border:0;max-width:520px;width:100%" loading="lazy" allow="clipboard-write"></iframe>`,
+    `<p style="font:14px/1.4 sans-serif;margin:4px 0 0"><a href="${escapeAttr(credit)}">${escapeAttr(title)}</a> by FRELUX</p>`,
   ];
   if (options.autoResize !== false) {
     lines.push(

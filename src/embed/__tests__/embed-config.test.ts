@@ -26,7 +26,7 @@ describe("embed snippet", () => {
     expect(frame.title).toMatch(/calculator/i);
     expect(frame.getAttribute("loading")).toBe("lazy");
     const link = doc.querySelector("p a")!;
-    expect(link.textContent).toBe("Block and cement calculator");
+    expect(link.textContent).toBe("Construction calculators");
     expect(new URL(link.getAttribute("href")!).searchParams.get("utm_medium")).toBe("snippet");
   });
 
@@ -95,10 +95,10 @@ describe("publisher display options", () => {
   it("reads the frame address and throws away anything it cannot trust", () => {
     const good = parseEmbedParams("?market=ke&theme=auto&accent=%23abc&unit=m&prices=0&length=12&walls=3x2");
     expect(good.market).toBe("KE");
-    expect(good.display).toEqual({ theme: "auto", accent: "#aabbcc", unit: "m", prices: false });
+    expect(good.display).toEqual({ theme: "auto", accent: "#aabbcc", unit: "m", prices: false, calcs: EMBED_CALCULATOR_KEYS, calc: "blocks" });
     expect(good.prefill).toEqual({ length: "12", walls: "3x2" });
     const bad = parseEmbedParams("?theme=neon&accent=javascript:1&unit=yards&length=" + "9".repeat(500));
-    expect(bad.display).toEqual({ theme: "light", accent: null, unit: null, prices: true });
+    expect(bad.display).toEqual({ theme: "light", accent: null, unit: null, prices: true, calcs: EMBED_CALCULATOR_KEYS, calc: "blocks" });
     expect(bad.prefill.length).toBeUndefined();
   });
 
@@ -117,5 +117,47 @@ describe("publisher display options", () => {
       expect(currency, code).toMatch(/^[A-Z]{3}$/);
       expect(() => new Intl.NumberFormat("en", { style: "currency", currency })).not.toThrow();
     }
+  });
+});
+
+import {
+  EMBED_CALCULATOR_KEYS,
+  buildEmbedSnippet as snippetFor,
+  embedSrc as srcFor,
+  parseEmbedParams as parseParams,
+  resolveEmbedCalc,
+  resolveEmbedCalcs,
+} from "@/embed/embed-config";
+
+describe("multi-calculator settings", () => {
+  it("keeps the chosen calculators in selector order and falls back to all", () => {
+    expect(resolveEmbedCalcs("paving,blocks,paving")).toEqual(["blocks", "paving"]);
+    expect(resolveEmbedCalcs("nope")).toEqual(EMBED_CALCULATOR_KEYS);
+    expect(resolveEmbedCalcs("")).toEqual(EMBED_CALCULATOR_KEYS);
+    expect(resolveEmbedCalc("plaster", ["blocks", "paving"])).toBe("blocks");
+    expect(resolveEmbedCalc("PAVING", ["blocks", "paving"])).toBe("paving");
+  });
+
+  it("adds calcs and calc to the address only when they differ from the defaults", () => {
+    expect(srcFor("NG", { calcs: EMBED_CALCULATOR_KEYS, calc: "blocks" })).toBe(
+      "https://freluxtools.com/embed/block-calculator/?market=NG",
+    );
+    expect(srcFor("NG", { calcs: ["concrete", "paving"], calc: "paving" })).toBe(
+      "https://freluxtools.com/embed/block-calculator/?market=NG&calcs=concrete%2Cpaving&calc=paving",
+    );
+  });
+
+  it("reads calcs and calc back from the frame address", () => {
+    const { display } = parseParams("?market=NG&calcs=paving,concrete&calc=paving");
+    expect(display.calcs).toEqual(["concrete", "paving"]);
+    expect(display.calc).toBe("paving");
+  });
+
+  it("names the frame and credit for what it holds", () => {
+    const one = snippetFor({ market: "NG", calcs: ["concrete"] });
+    expect(one).toContain('title="Concrete calculator by FRELUX"');
+    expect(one).toContain("/concrete-takeoff-calculator?");
+    const all = snippetFor({ market: "NG" });
+    expect(all).toContain('title="Construction calculators by FRELUX"');
   });
 });

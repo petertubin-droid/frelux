@@ -537,6 +537,7 @@ export const HOW_MANY = {
  * @type {Record<string, string>}
  */
 export const NOT_A_QUANTITY = {
+  "/embed-calculator": "a page where publishers get the embed code for the calculators, not a calculator itself",
   "/pricing": "a plan and pricing page, not a calculator",
   "/credits": "a credit balance page, not a calculator",
   "/marketplace": "a listing directory, not a calculator",
