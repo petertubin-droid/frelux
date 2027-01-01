@@ -78,3 +78,42 @@ describe("IcfWallEstimator page", () => {
     expect(bodyText).toContain("Structural Code Citations");
   });
 });
+
+describe("IcfWallEstimator dropdowns are named by their visible labels (audit item 12)", () => {
+  it("every dropdown has a name a screen reader can announce", async () => {
+    const { default: Page } = await import("@/pages/IcfWallEstimator");
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("heading");
+    const boxes = screen.getAllByRole("combobox");
+    for (const box of boxes) {
+      expect(box).toHaveAccessibleName(/\S/);
+    }
+  });
+
+  it("each visible label finds exactly its dropdown", async () => {
+    const { default: Page } = await import("@/pages/IcfWallEstimator");
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("heading");
+    for (const name of [
+      "Concrete Core Cavity",
+      "EPS Foam Formulation",
+      "Form Family",
+      "Interior Lining",
+      "Bar Size",
+      "Vertical Spacing",
+      "Horiz. Frequency",
+      "Vertical Bars per Web",
+      "Horizontal Bars per Course",
+    ]) {
+      expect(screen.getByRole("combobox", { name })).toBeTruthy();
+    }
+  });
+});

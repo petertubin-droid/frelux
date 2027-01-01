@@ -11,9 +11,7 @@ import { useSeo, useFaqJsonLd, useBreadcrumbJsonLd } from "@/lib/seo";
 
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import type { ShareableEstimate } from "@/lib/estimate-sharing";
-import {
-  formatMoney,
-} from "@/lib/estimation/system-boq-pricing";
+import { formatMoney } from "@/lib/estimation/system-boq-pricing";
 import { useSystemBoqPricing } from "@/lib/estimation/use-system-boq-pricing";
 import Container from "@/components/ui/Container";
 import { Button } from "@/components/ui/shadcn/button";
@@ -194,7 +192,6 @@ export default function IcfWallEstimator() {
     unitSystem === "imperial"
       ? (Number(wallHeight) || 0) * 0.3048
       : Number(wallHeight) || 0;
-
 
   // Reset all inputs
   const handleReset = () => {
@@ -505,7 +502,7 @@ export default function IcfWallEstimator() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">
+                    <Label id="icf-label-1" className="text-xs font-medium">
                       Concrete Core Cavity
                     </Label>
                     <Select
@@ -514,7 +511,10 @@ export default function IcfWallEstimator() {
                         setCoreThicknessMm(Number(val) as IcfCoreThicknessMm)
                       }
                     >
-                      <SelectTrigger className="text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-1"
+                        className="text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -549,14 +549,17 @@ export default function IcfWallEstimator() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">
+                    <Label id="icf-label-2" className="text-xs font-medium">
                       EPS Foam Formulation
                     </Label>
                     <Select
                       value={foamType}
                       onValueChange={(val) => setFoamType(val as IcfFoamType)}
                     >
-                      <SelectTrigger className="text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-2"
+                        className="text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -574,7 +577,10 @@ export default function IcfWallEstimator() {
                 {/* Form family, foam thickness and interior lining */}
                 <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/40">
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      id="icf-label-3"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Form Family
                     </Label>
                     <Select
@@ -583,7 +589,10 @@ export default function IcfWallEstimator() {
                         setFormSystem(val as IcfFormSystem)
                       }
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-3"
+                        className="h-8 text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -624,7 +633,10 @@ export default function IcfWallEstimator() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      id="icf-label-4"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Interior Lining
                     </Label>
                     <Select
@@ -633,7 +645,10 @@ export default function IcfWallEstimator() {
                         setInteriorLining(val as IcfInteriorLining)
                       }
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-4"
+                        className="h-8 text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -726,7 +741,10 @@ export default function IcfWallEstimator() {
                   </Label>
                   <div className="grid grid-cols-3 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        id="icf-label-5"
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Bar Size
                       </Label>
                       <Select
@@ -735,7 +753,10 @@ export default function IcfWallEstimator() {
                           setVerticalRebarSize(val as IcfRebarSize)
                         }
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger
+                          aria-labelledby="icf-label-5"
+                          className="h-8 text-xs"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -752,7 +773,10 @@ export default function IcfWallEstimator() {
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        id="icf-label-6"
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Vertical Spacing
                       </Label>
                       <Select
@@ -763,7 +787,10 @@ export default function IcfWallEstimator() {
                           )
                         }
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger
+                          aria-labelledby="icf-label-6"
+                          className="h-8 text-xs"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -778,7 +805,10 @@ export default function IcfWallEstimator() {
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-[11px] text-muted-foreground">
+                      <Label
+                        id="icf-label-7"
+                        className="text-[11px] text-muted-foreground"
+                      >
                         Horiz. Frequency
                       </Label>
                       <Select
@@ -787,7 +817,10 @@ export default function IcfWallEstimator() {
                           setHorizontalCourses(val as IcfHorizontalCourses)
                         }
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger
+                          aria-labelledby="icf-label-7"
+                          className="h-8 text-xs"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -806,7 +839,10 @@ export default function IcfWallEstimator() {
                 {/* Bar arrangement across the cavity */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      id="icf-label-8"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Vertical Bars per Web
                     </Label>
                     <Select
@@ -815,7 +851,10 @@ export default function IcfWallEstimator() {
                         setBarsPerWeb(Number(val) as 1 | 2)
                       }
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-8"
+                        className="h-8 text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -829,7 +868,10 @@ export default function IcfWallEstimator() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      id="icf-label-9"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Horizontal Bars per Course
                     </Label>
                     <Select
@@ -838,7 +880,10 @@ export default function IcfWallEstimator() {
                         setBarsPerCourse(Number(val) as 1 | 2)
                       }
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger
+                        aria-labelledby="icf-label-9"
+                        className="h-8 text-xs"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

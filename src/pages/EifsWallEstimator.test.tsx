@@ -78,3 +78,39 @@ describe("EifsWallEstimator page", () => {
     expect(bodyText).toContain("Structural & Energy Code Citations");
   });
 });
+
+describe("EifsWallEstimator dropdowns are named by their visible labels (audit item 12)", () => {
+  it("every dropdown has a name a screen reader can announce", async () => {
+    const { default: Page } = await import("@/pages/EifsWallEstimator");
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("heading");
+    const boxes = screen.getAllByRole("combobox");
+    for (const box of boxes) {
+      expect(box).toHaveAccessibleName(/\S/);
+    }
+  });
+
+  it("each visible label finds exactly its dropdown", async () => {
+    const { default: Page } = await import("@/pages/EifsWallEstimator");
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("heading");
+    for (const name of [
+      "Substrate Type",
+      "System Configuration",
+      "Attachment Method",
+      "Insulation Material",
+      "Insulation Thickness",
+      "Textured Finish Coat",
+    ]) {
+      expect(screen.getByRole("combobox", { name })).toBeTruthy();
+    }
+  });
+});

@@ -535,14 +535,19 @@ export default function EifsWallEstimator() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">Substrate Type</Label>
+                  <Label id="eifs-label-1" className="text-xs font-medium">
+                    Substrate Type
+                  </Label>
                   <Select
                     value={substrateType}
                     onValueChange={(val) =>
                       setSubstrateType(val as EifsSubstrateType)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-1"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select substrate" />
                     </SelectTrigger>
                     <SelectContent>
@@ -568,7 +573,7 @@ export default function EifsWallEstimator() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-1 border-t border-border/50">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label id="eifs-label-2" className="text-xs font-medium">
                     System Configuration
                   </Label>
                   <Select
@@ -577,7 +582,10 @@ export default function EifsWallEstimator() {
                       setSystemType(val as EifsSystemType)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-2"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select system type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -595,7 +603,7 @@ export default function EifsWallEstimator() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label id="eifs-label-3" className="text-xs font-medium">
                     Attachment Method
                   </Label>
                   <Select
@@ -604,7 +612,10 @@ export default function EifsWallEstimator() {
                       setAttachmentMethod(val as EifsAttachmentMethod)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-3"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select fixing" />
                     </SelectTrigger>
                     <SelectContent>
@@ -644,7 +655,7 @@ export default function EifsWallEstimator() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label id="eifs-label-4" className="text-xs font-medium">
                     Insulation Material
                   </Label>
                   <Select
@@ -653,7 +664,10 @@ export default function EifsWallEstimator() {
                       setInsulationType(val as EifsInsulationType)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-4"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select insulation" />
                     </SelectTrigger>
                     <SelectContent>
@@ -679,7 +693,7 @@ export default function EifsWallEstimator() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label id="eifs-label-5" className="text-xs font-medium">
                     Insulation Thickness
                   </Label>
                   <Select
@@ -690,7 +704,10 @@ export default function EifsWallEstimator() {
                       )
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-5"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select thickness" />
                     </SelectTrigger>
                     <SelectContent>
@@ -743,7 +760,7 @@ export default function EifsWallEstimator() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label id="eifs-label-6" className="text-xs font-medium">
                     Textured Finish Coat
                   </Label>
                   <Select
@@ -752,7 +769,10 @@ export default function EifsWallEstimator() {
                       setFinishTexture(val as EifsFinishTexture)
                     }
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger
+                      aria-labelledby="eifs-label-6"
+                      className="h-8 text-xs"
+                    >
                       <SelectValue placeholder="Select texture" />
                     </SelectTrigger>
                     <SelectContent>
