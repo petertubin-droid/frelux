@@ -121,6 +121,7 @@ function createStub2DContext(): CanvasRenderingContext2D {
 
 let pixelRatio = 3;
 beforeEach(() => {
+  window.localStorage.clear();
   renderers.length = 0;
   scenes.length = 0;
   pixelRatio = 3;

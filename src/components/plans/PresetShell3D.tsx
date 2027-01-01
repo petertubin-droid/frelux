@@ -74,12 +74,22 @@ import {
   buildCompound,
   compoundFrame,
   DESIGN_STYLES,
-  designStyleOf,
   STREET_KINDS,
   type CompoundPiece,
-  type DesignStyleKey,
   type WallCladding,
 } from "@/lib/plans/compound-scene";
+import BuildingDecoratorPanel from "@/components/plans/BuildingDecoratorPanel";
+import {
+  applyPresetDecoration,
+  COLUMN_FINISH_OPTIONS,
+  GLASS_TINT_SWATCHES,
+  loadDecoration,
+  RAILING_STYLES,
+  resolveEffectiveDesign,
+  ROOF_MATERIAL_OPTIONS,
+  saveDecoration,
+  type BuildingDecoration,
+} from "@/lib/plans/building-decorator";
 import {
   TILE_SIZES,
   wallTriangleUvs,
@@ -162,7 +172,22 @@ export default function PresetShell3D({
   const [view, setView] = useState<ShellView>("aerial");
   // The look of the house and the site round it: presentation only, never
   // priced and never written into the drawing.
-  const [designKey, setDesignKey] = useState<DesignStyleKey>("modern-minimal");
+  const [decoratorOpen, setDecoratorOpen] = useState(false);
+  const [decoration, setDecoration] = useState<BuildingDecoration>(() =>
+    loadDecoration(document.id, "modern-minimal"),
+  );
+  const lastPlanIdRef = useRef(document.id);
+  useEffect(() => {
+    if (lastPlanIdRef.current !== document.id) {
+      lastPlanIdRef.current = document.id;
+      setDecoration(loadDecoration(document.id, "modern-minimal"));
+    }
+  }, [document.id]);
+  const updateDecoration = (next: BuildingDecoration) => {
+    setDecoration(next);
+    saveDecoration(document.id, next);
+  };
+  const designKey = decoration.presetKey;
   const [compoundOn, setCompoundOn] = useState(true);
   // The whole roof setting is kept: style, pitch, overhang and material. The
   // shell is one place it is edited, the roof card is another, and both write
@@ -235,7 +260,7 @@ export default function PresetShell3D({
     () => (cutaway ? cutShell(shell) : shell),
     [shell, cutaway],
   );
-  const design = designStyleOf(designKey);
+  const design = useMemo(() => resolveEffectiveDesign(decoration), [decoration]);
   const plot = plotOf(document);
   const compound = useMemo(
     () =>
@@ -505,20 +530,50 @@ export default function PresetShell3D({
       scene.add(apron);
       extraDisposables.push(apronGeo, apronMat);
 
+      const plinthCladMaps =
+        finish === "render" && textures
+          ? decoration.plinthMaterial === "brick"
+            ? textures.brick
+            : decoration.plinthMaterial === "stone"
+              ? textures.stone
+              : decoration.plinthMaterial === "cladding"
+                ? textures.cladding
+                : textures.concrete
+          : null;
       const plinthGeo = new THREE.BoxGeometry(footW + 0.36, 0.16, footD + 0.36);
+      const plinthTile =
+        decoration.plinthMaterial === "plaster"
+          ? TILE_SIZES.plaster
+          : TILE_SIZES[decoration.plinthMaterial];
+      if (finish === "render" && plinthCladMaps?.map) {
+        const pUv = plinthGeo.getAttribute("uv");
+        if (pUv && pUv.array.length === 48) {
+          plinthGeo.setAttribute(
+            "uv",
+            new THREE.Float32BufferAttribute(
+              worldBoxUvs(
+                pUv.array,
+                { w: footW + 0.36, h: 0.16, d: footD + 0.36 },
+                plinthTile,
+              ),
+              2,
+            ),
+          );
+        }
+      }
       const plinthMat = new THREE.MeshStandardMaterial({
-        color: finish === "white" ? 0xdedbd5 : 0xa59f96,
-        map: finish === "render" ? (textures?.concrete.map ?? null) : null,
-        bumpMap:
-          finish === "render" ? (textures?.concrete.bumpMap ?? null) : null,
-        bumpScale: 0.02,
-        roughness: 0.88,
+        color: finish === "white" ? 0xdedbd5 : decoration.plinthColor,
+        map: plinthCladMaps?.map ?? null,
+        bumpMap: plinthCladMaps?.bumpMap ?? null,
+        bumpScale: decoration.plinthMaterial === "plaster" ? 0.02 : 0.04,
+        roughness: decoration.plinthMaterial === "cladding" ? 0.78 : 0.88,
       });
       const plinth = new THREE.Mesh(plinthGeo, plinthMat);
       plinth.position.set(cx, -0.1, cz);
       plinth.castShadow = true;
       plinth.receiveShadow = true;
       plinth.userData.kind = "plinth";
+      plinth.userData.plinthMaterial = decoration.plinthMaterial;
       scene.add(plinth);
       extraDisposables.push(plinthGeo, plinthMat);
 
@@ -581,15 +636,21 @@ export default function PresetShell3D({
       if (!material) {
         const spec = materialSpec(box.kind, finish, spaceType);
         if (spec.transmission > 0) {
+          const glassMeta =
+            finish === "render"
+              ? GLASS_TINT_SWATCHES.find((g) => g.key === decoration.glassTint)
+              : undefined;
+          const glassOpacity = glassMeta?.opacity ?? spec.opacity;
+          const glassRoughness = glassMeta?.roughness ?? spec.roughness;
           // Physical architectural glass: reflective clearcoat glazing. On
           // software WebGL skip multi-pass transmission for fast crisp frames.
           material = new THREE.MeshPhysicalMaterial({
-            color: spec.color,
-            roughness: softwareGl ? 0.08 : spec.roughness,
+            color: glassMeta?.hex ?? spec.color,
+            roughness: softwareGl ? Math.max(0.08, glassRoughness) : glassRoughness,
             metalness: softwareGl ? 0.12 : spec.metalness,
             transmission: softwareGl ? 0 : spec.transmission,
             transparent: true,
-            opacity: softwareGl ? 0.42 : spec.opacity,
+            opacity: softwareGl ? Math.max(0.42, glassOpacity) : glassOpacity,
             ior: 1.52,
             thickness: 0.015,
             clearcoat: 1,
@@ -598,7 +659,27 @@ export default function PresetShell3D({
           });
         } else {
           const { maps, bumpScale } = mapsFor(box.kind, spaceType);
-          const hasAlbedoMap = Boolean(maps?.map);
+          const colMeta =
+            box.kind === "column" && finish === "render"
+              ? COLUMN_FINISH_OPTIONS.find(
+                  (c) => c.key === decoration.columnFinish,
+                )
+              : undefined;
+          const useColumnStone =
+            colMeta?.key === "stone-clad" && Boolean(textures?.stone.map);
+          const useColumnTimber =
+            colMeta?.key === "warm-timber" && Boolean(textures?.timber.map);
+          const activeMaps = useColumnStone
+            ? textures?.stone
+            : useColumnTimber
+              ? textures?.timber
+              : maps;
+          const activeBump = useColumnStone
+            ? 0.04
+            : useColumnTimber
+              ? 0.02
+              : bumpScale;
+          const hasAlbedoMap = Boolean(activeMaps?.map);
           material = new THREE.MeshStandardMaterial({
             // Keep spec.color as the material color property so material
             // identity and existing render checks remain exact.
@@ -606,11 +687,16 @@ export default function PresetShell3D({
               hasAlbedoMap && box.kind !== "door" && box.kind !== "slab"
                 ? spec.color
                 : spec.color,
-            map: maps?.map ?? null,
-            bumpMap: maps?.bumpMap ?? null,
-            bumpScale,
-            roughness: spec.roughness,
-            metalness: spec.metalness,
+            map: activeMaps?.map ?? null,
+            bumpMap: activeMaps?.bumpMap ?? null,
+            bumpScale: activeBump,
+            roughness:
+              colMeta?.key === "matte-steel"
+                ? 0.36
+                : useColumnTimber
+                  ? 0.72
+                  : spec.roughness,
+            metalness: colMeta?.key === "matte-steel" ? 0.65 : spec.metalness,
             transparent: spec.opacity < 1,
             opacity: spec.opacity,
             envMapIntensity: finish === "render" ? mood.envIntensity : 0.7,
@@ -620,17 +706,40 @@ export default function PresetShell3D({
           finish === "render" &&
           material instanceof THREE.MeshStandardMaterial
         ) {
-          const tint =
-            box.kind === "wall" ||
-            box.kind === "lintel" ||
-            box.kind === "column"
-              ? design.wall
-              : box.kind === "door"
-                ? design.door
-                : box.kind === "frame"
-                  ? design.frame
-                  : null;
-          if (tint !== null) material.color.setHex(tint);
+          if (box.kind === "rail") {
+            const railMeta = RAILING_STYLES.find(
+              (r) => r.key === decoration.railingStyle,
+            );
+            material.color.setHex(decoration.railingColor);
+            if (railMeta) {
+              material.roughness = railMeta.roughness;
+              material.metalness = railMeta.metalness;
+              material.opacity = railMeta.opacity;
+              material.transparent = railMeta.opacity < 1;
+            }
+          } else if (box.kind === "slab") {
+            const fl = floorFinishFor(spaceType);
+            if (fl === "tile") material.color.setHex(decoration.wetFloorColor);
+            else if (fl === "paving")
+              material.color.setHex(decoration.pavingColor);
+            else material.color.setHex(decoration.livingFloorColor);
+          } else {
+            const tint =
+              box.kind === "wall" || box.kind === "lintel"
+                ? decoration.wallColor
+                : box.kind === "column"
+                  ? decoration.columnColor
+                  : box.kind === "door"
+                    ? decoration.doorColor
+                    : box.kind === "frame"
+                      ? decoration.frameColor
+                      : box.kind === "sill"
+                        ? decoration.sillColor
+                        : box.kind === "step"
+                          ? decoration.stepColor
+                          : null;
+            if (tint !== null) material.color.setHex(tint);
+          }
         }
         materials.set(key, material);
       }
@@ -740,18 +849,22 @@ export default function PresetShell3D({
           ? FLAT_ROOF_COLOR[finish]
           : ROOF_FALLBACK_COLOR[finish];
 
+      const roofMeta =
+        finish === "render"
+          ? ROOF_MATERIAL_OPTIONS.find((r) => r.key === decoration.roofMaterial)
+          : undefined;
       const roofMaterial = new THREE.MeshStandardMaterial({
         color: roofColor,
         map: roofMaps?.map ?? null,
         bumpMap: roofMaps?.bumpMap ?? null,
-        bumpScale: isFlat ? 0.015 : 0.055,
-        roughness: isFlat ? 0.86 : 0.72,
-        metalness: isFlat ? 0.08 : 0.04,
+        bumpScale: roofMeta ? roofMeta.bumpScale : isFlat ? 0.015 : 0.055,
+        roughness: roofMeta ? roofMeta.roughness : isFlat ? 0.86 : 0.72,
+        metalness: roofMeta ? roofMeta.metalness : isFlat ? 0.08 : 0.04,
         side: THREE.DoubleSide,
         envMapIntensity: finish === "render" ? mood.envIntensity * 0.9 : 0.7,
       });
-      if (finish === "render" && !isFlat && design.roof !== null) {
-        roofMaterial.color.setHex(design.roof);
+      if (finish === "render" && !isFlat) {
+        roofMaterial.color.setHex(decoration.roofColor);
       }
       materials.set("roof", roofMaterial);
 
@@ -905,10 +1018,8 @@ export default function PresetShell3D({
         if (!isFlat) {
           const capMat = detailMaterial(
             "cap",
-            design.roof !== null
-              ? new THREE.Color(design.roof).multiplyScalar(0.78).getHex()
-              : 0x7c3420,
-            { roughness: 0.65, metalness: 0.06 },
+            decoration.ridgeCapColor,
+            { roughness: 0.65, metalness: 0.08 },
           );
           materials.set("roof-trim", capMat);
           for (const crest of dressing.crests) {
@@ -937,10 +1048,10 @@ export default function PresetShell3D({
             );
           }
 
-          const fasciaMat = detailMaterial("fascia", design.accent, {
+          const fasciaMat = detailMaterial("fascia", decoration.fasciaColor, {
             roughness: 0.55,
           });
-          const gutterMat = detailMaterial("gutter", 0x3a3f46, {
+          const gutterMat = detailMaterial("gutter", decoration.gutterColor, {
             roughness: 0.4,
             metalness: 0.5,
             side: THREE.DoubleSide,
@@ -995,8 +1106,8 @@ export default function PresetShell3D({
             soffit.computeVertexNormals();
             add(
               soffit,
-              detailMaterial("soffit", 0xf6f4ef, {
-                roughness: 0.85,
+              detailMaterial("soffit", decoration.soffitColor, {
+                roughness: decoration.soffitColor === 0xf6f4ef ? 0.85 : 0.74,
                 side: THREE.DoubleSide,
               }),
               "roof-detail",
@@ -1143,10 +1254,54 @@ export default function PresetShell3D({
           );
           add(
             g,
-            detailMaterial("coping", 0xd8d3ca, { roughness: 0.8 }),
+            detailMaterial("coping", decoration.accentColor, { roughness: 0.8 }),
             "roof-detail",
             "coping",
           );
+        }
+
+        if (
+          finish === "render" &&
+          decoration.exteriorLights &&
+          dressing.eaves.length > 0
+        ) {
+          const ledMat = new THREE.MeshStandardMaterial({
+            color: 0xfff3d4,
+            emissive: 0xffd28a,
+            emissiveIntensity: 1.85,
+            roughness: 0.2,
+          });
+          materials.set("exterior-led", ledMat);
+          let fixtureCount = 0;
+          let lightCount = 0;
+          for (const eave of dressing.eaves) {
+            if (fixtureCount >= 12) break;
+            const dx = eave.end[0] - eave.start[0];
+            const dz = eave.end[2] - eave.start[2];
+            const len = Math.hypot(dx, dz);
+            if (len < 1.2) continue;
+            const spots = Math.min(3, Math.max(1, Math.floor(len / 3.2)));
+            const [ox, oz] = eave.outward;
+            for (let i = 0; i < spots && fixtureCount < 12; i += 1) {
+              const frac = (i + 1) / (spots + 1);
+              const px = eave.start[0] + dx * frac - ox * 0.22;
+              const py = eave.start[1] - 0.04;
+              const pz = eave.start[2] + dz * frac - oz * 0.22;
+              const bulbGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.03, 12);
+              const bulb = new THREE.Mesh(bulbGeo, ledMat);
+              bulb.position.set(px, py, pz);
+              bulb.userData.kind = "exterior-light";
+              scene.add(bulb);
+              fixtureCount += 1;
+              if (!softwareGl && lightCount < 4) {
+                const warm = new THREE.PointLight(0xffdfb0, 0.85, 6.5, 2);
+                warm.position.set(px, py - 0.12, pz);
+                warm.userData.kind = "exterior-light";
+                scene.add(warm);
+                lightCount += 1;
+              }
+            }
+          }
         }
       }
 
@@ -1642,6 +1797,7 @@ export default function PresetShell3D({
     roof.overhangMm,
     compound,
     design,
+    decoration,
     hd,
   ]);
 
@@ -1781,7 +1937,7 @@ export default function PresetShell3D({
               type="button"
               aria-pressed={designKey === option.key}
               title={t(option.summary)}
-              onClick={() => setDesignKey(option.key)}
+              onClick={() => updateDecoration(applyPresetDecoration(option.key))}
               className={segmentClass(designKey === option.key)}
             >
               {t(option.label)}
@@ -1802,6 +1958,22 @@ export default function PresetShell3D({
           }`}
         >
           {t("Compound")}
+        </button>
+        <button
+          type="button"
+          data-testid="toggle-building-decorator"
+          aria-pressed={decoratorOpen}
+          onClick={() => setDecoratorOpen((open) => !open)}
+          title={t(
+            "Customize walls, cladding, roof, fascia, gutters, soffits, windows, doors, railings, floors, site and lights",
+          )}
+          className={`rounded-lg px-2 py-1 text-xs font-medium ${
+            decoratorOpen
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground"
+          }`}
+        >
+          {t("Decorate building")}
         </button>
       </div>
     );
@@ -1919,6 +2091,18 @@ export default function PresetShell3D({
       {roofControls}
       {toolbar}
       {designControls}
+      {decoratorOpen &&
+        shell.boxes.length > 0 &&
+        failure === null &&
+        mode === "3d" && (
+          <BuildingDecoratorPanel
+            decoration={decoration}
+            onChange={updateDecoration}
+            onReset={() =>
+              updateDecoration(applyPresetDecoration(decoration.presetKey))
+            }
+          />
+        )}
       {mode === "2d" && shell.boxes.length > 0 && (
         <PlanElevations2D document={document} roof={roofModel} />
       )}
