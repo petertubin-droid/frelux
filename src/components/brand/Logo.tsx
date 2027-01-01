@@ -66,6 +66,13 @@ interface LogoProps {
    */
   decorative?: boolean;
   /**
+   * For a logo that is the whole content of a link: the visible wordmark names
+   * the link and this suffix (e.g. "home") is added for screen readers only.
+   * The spoken name then starts with the words on screen, so a voice-control
+   * user who says "click FRELUX" reaches it (WCAG 2.5.3, label in name).
+   */
+  linkSuffix?: string;
+  /**
    * Render this seasonal look instead of the live one (admin preview). The
    * live look comes from Admin > Seasonal Decorations.
    */
@@ -114,6 +121,7 @@ export default function Logo({
   light = false,
   size = "md",
   decorative = false,
+  linkSuffix,
   seasonalPreview,
 }: LogoProps) {
   const seasonal = useSeasonalDecor(seasonalPreview);
@@ -149,9 +157,11 @@ export default function Logo({
 
   return (
     <span
-      {...(decorative
-        ? { "aria-hidden": true as const }
-        : { role: "img", "aria-label": displayName })}
+      {...(linkSuffix !== undefined
+        ? {}
+        : decorative
+          ? { "aria-hidden": true as const }
+          : { role: "img", "aria-label": displayName })}
       className={classNames(
         "inline-flex select-none items-center",
         token.gap,
@@ -221,6 +231,11 @@ export default function Logo({
           >
             {descriptor}
           </span>
+        </span>
+      )}
+      {linkSuffix !== undefined && (
+        <span className="sr-only">
+          {variant === "full" ? ` ${linkSuffix}` : `${shortName} ${linkSuffix}`}
         </span>
       )}
     </span>

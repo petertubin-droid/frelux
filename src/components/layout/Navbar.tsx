@@ -517,10 +517,9 @@ export default function Navbar() {
             </Button>
             <Link
               to="/"
-              aria-label="FRELUX home"
               className="group shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <Logo decorative />
+              <Logo linkSuffix={t("home")} />
             </Link>
           </div>
 
@@ -536,7 +535,7 @@ export default function Navbar() {
                   new KeyboardEvent("keydown", { key: "k", metaKey: true }),
                 );
               }}
-              aria-label="Search tools and pages"
+              aria-keyshortcuts="Meta+K Control+K"
               data-testid="header-search-desktop"
               className="group inline-flex h-10 w-full max-w-md items-center gap-2.5 rounded-xl border border-border/70 bg-background/70 px-3.5 text-left text-[13px] text-muted-foreground shadow-sm transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-white/10 dark:bg-white/[0.04]"
             >
@@ -544,7 +543,10 @@ export default function Navbar() {
               <span className="min-w-0 flex-1 truncate">
                 {t("Search calculators, prices and guides…")}
               </span>
-              <kbd className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium dark:border-white/10">
+              <kbd
+                aria-hidden="true"
+                className="shrink-0 rounded-md border border-border px-1.5 py-0.5 text-[11px] font-medium dark:border-white/10"
+              >
                 ⌘K
               </kbd>
             </button>
@@ -1044,10 +1046,9 @@ export default function Navbar() {
                 <Link
                   to="/"
                   onClick={() => setMobileOpen(false)}
-                  aria-label="FRELUX home"
                   className="group min-w-0 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  <Logo decorative />
+                  <Logo linkSuffix={t("home")} />
                 </Link>
                 <div className="flex items-center gap-1">
                   <Button

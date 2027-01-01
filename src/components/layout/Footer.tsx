@@ -164,10 +164,9 @@ export default function Footer() {
           <div>
             <Link
               to="/"
-              aria-label="FRELUX home"
               className="inline-flex items-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B0B14]"
             >
-              <Logo size="md" light decorative />
+              <Logo size="md" light linkSuffix={t("home")} />
             </Link>
 
             <p className="mt-4 max-w-sm text-[13.5px] leading-6 text-white/60">

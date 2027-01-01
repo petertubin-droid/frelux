@@ -1,3 +1,4 @@
+import { labelInNameViolations } from "@/test/label-in-name";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   render,
@@ -267,13 +268,13 @@ describe("AppRail", () => {
     // Desktop hides the header brand, so this link is the only way home that
     // a desktop visitor or screen reader gets.
     renderRail();
-    const brand = screen.getByRole("link", { name: "FRELUX home" });
+    const brand = screen.getByRole("link", { name: /^FRELUX\b.*\bhome$/i });
     expect(brand).toHaveAttribute("href", "/");
   });
 
   it("shows the FRELUX logo artwork in the brand slot, not a letter", () => {
     renderRail();
-    const brand = screen.getByRole("link", { name: "FRELUX home" });
+    const brand = screen.getByRole("link", { name: /^FRELUX\b.*\bhome$/i });
     const mark = brand.querySelector("img");
     expect(mark).not.toBeNull();
     expect(mark?.getAttribute("src")).toBe("/brand/frelux-mark.png");
@@ -544,5 +545,18 @@ describe("menu opening behaviour", () => {
         .getAllByRole("link")
         .some((element) => element.getAttribute("href") === "/floor-plan-ocr"),
     ).toBe(true);
+  });
+
+  it("names rail controls with the words they show (WCAG 2.5.3)", () => {
+    const { container } = renderRail();
+    expect(labelInNameViolations(container)).toEqual([]);
+    const market = screen
+      .getAllByRole("button", { name: /Market and currency preferences/ })
+      .find((b) => b.textContent?.trim());
+    if (market) {
+      expect(market.getAttribute("aria-label") ?? "").toMatch(
+        /^[A-Z]{2} · \S+ [A-Z]{3}, /,
+      );
+    }
   });
 });

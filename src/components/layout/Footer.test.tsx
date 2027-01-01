@@ -1,3 +1,4 @@
+import { labelInNameViolations } from "@/test/label-in-name";
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -167,5 +168,13 @@ describe("Footer layout contract (premium surface, phone-first)", () => {
     expect(inner.className).toContain("pt-12");
     expect(inner.className).toContain("sm:pt-16");
     expect(inner.className).not.toContain("py-4");
+  });
+
+  it("names its links with the words they show (WCAG 2.5.3)", () => {
+    const { container } = renderComponent();
+    expect(labelInNameViolations(container)).toEqual([]);
+    expect(
+      screen.getByRole("link", { name: /^FRELUX\b.*\bhome$/i }),
+    ).toHaveAttribute("href", "/");
   });
 });

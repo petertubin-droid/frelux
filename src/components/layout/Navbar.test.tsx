@@ -1,3 +1,4 @@
+import { labelInNameViolations } from "@/test/label-in-name";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   render,
@@ -258,5 +259,25 @@ describe("Navbar", () => {
     // And it folds again.
     fireEvent.click(structureBtn);
     expect(structureBtn.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("names every header control with the words it shows (WCAG 2.5.3)", async () => {
+    const { container } = await renderNavbar();
+    expect(labelInNameViolations(container)).toEqual([]);
+    const search = screen.getByTestId("header-search-desktop");
+    expect(search).toHaveAccessibleName(/^Search calculators, prices and guides/);
+    expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K Control+K");
+    expect(
+      screen.getAllByRole("link", { name: /^FRELUX\b.*\bhome$/i }).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("keeps the drawer's controls named by their visible words too", async () => {
+    await renderNavbar();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const drawer = await screen.findByRole("dialog", {
+      name: "FRELUX navigation menu",
+    });
+    expect(labelInNameViolations(drawer)).toEqual([]);
   });
 });

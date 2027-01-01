@@ -360,7 +360,9 @@ export default function AppRail({
           tile. Collapsed it keeps the mark alone, centred on the icon rail. */}
       <Link
         to="/"
-        aria-label={`${siteConfig.shortName} home`}
+        // Collapsed, only the mark shows, so the link is named for screen
+        // readers. Open, the visible wordmark names it (label in name).
+        aria-label={collapsed ? `${siteConfig.shortName} ${t("home")}` : undefined}
         data-testid="rail-brand"
         className={classNames(
           "flex h-16 shrink-0 items-center border-b border-border/50 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/45 dark:border-white/[0.08] dark:hover:bg-white/[0.03]",
@@ -368,7 +370,8 @@ export default function AppRail({
         )}
       >
         <Logo
-          decorative
+          decorative={collapsed}
+          linkSuffix={collapsed ? undefined : t("home")}
           size="lg"
           variant={collapsed ? "mark" : "full"}
           className="min-w-0"
@@ -947,7 +950,7 @@ export default function AppRail({
                 onClick={() =>
                   window.dispatchEvent(new CustomEvent("frelux:open-menu"))
                 }
-                aria-label={t("Market and currency preferences")}
+                aria-label={`${marketCode} · ${market.currencySymbol} ${market.currencyCode}, ${t("Market and currency preferences")}`}
                 title={t("Market and currency preferences")}
                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
               >
