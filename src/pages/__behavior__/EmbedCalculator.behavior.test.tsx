@@ -142,6 +142,41 @@ describe("Embed calculator page", () => {
     expect(screen.getByRole("checkbox", { name: "Concrete calculator" })).toBeDisabled();
   });
 
+  it("describes what the live preview shows as the choices change", async () => {
+    const user = userEvent.setup();
+    page();
+    const summary = screen.getByTestId("embed-preview-summary");
+    expect(summary).toHaveTextContent("Shows Blocks, Concrete, Plaster, Paving in the selector. Opens on Blocks.");
+    await user.selectOptions(screen.getByLabelText("Opens on"), "paving");
+    expect(summary).toHaveTextContent("Opens on Paving.");
+    const frame = screen.getByTitle(/preview/) as HTMLIFrameElement;
+    expect(frame.getAttribute("src")).toContain("calc=paving");
+    // Dropping the opening calculator moves the opening to the first left.
+    await user.click(screen.getByRole("checkbox", { name: "Paving calculator" }));
+    expect(summary).toHaveTextContent("Shows Blocks, Concrete, Plaster in the selector. Opens on Blocks.");
+    expect(screen.getByTitle(/preview/).getAttribute("src")).not.toContain("calc=");
+    await user.click(screen.getByRole("checkbox", { name: "Block and cement calculator" }));
+    await user.click(screen.getByRole("checkbox", { name: "Plaster and render calculator" }));
+    expect(summary).toHaveTextContent("Shows the concrete calculator on its own, with no selector.");
+  });
+
+  it("sizes the preview to the height the frame reports, and ignores other senders", () => {
+    page();
+    const frame = screen.getByTitle(/preview/) as HTMLIFrameElement;
+    fireEvent(window, new MessageEvent("message", { data: { type: "frelux:embed-height", height: 1234 }, source: window }));
+    expect(frame.style.height).not.toBe("1234px");
+    fireEvent(
+      window,
+      new MessageEvent("message", { data: { type: "frelux:embed-height", height: 1234 }, source: frame.contentWindow }),
+    );
+    expect(frame.style.height).toBe("1234px");
+    fireEvent(
+      window,
+      new MessageEvent("message", { data: { type: "frelux:embed-height", height: 99999 }, source: frame.contentWindow }),
+    );
+    expect(frame.style.height).toBe("1234px");
+  });
+
   it("explains how to prefill a wall for readers", () => {
     page();
     expect(screen.getByText("&length=40&height=3&doors=2")).toBeInTheDocument();

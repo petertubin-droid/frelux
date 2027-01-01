@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Copy } from "lucide-react";
 import { useSeo } from "@/lib/seo";
@@ -7,6 +7,7 @@ import {
   EMBED_CALCULATORS,
   EMBED_CALCULATOR_KEYS,
   EMBED_DEFAULT_HEIGHT,
+  EMBED_HEIGHT_MESSAGE,
   EMBED_PAGE_PATH,
   buildEmbedSnippet,
   embedMarkets,
@@ -73,6 +74,29 @@ export default function EmbedCalculator() {
     setCopyState("idle");
   };
   const countryName = markets.find((m) => m.code === code)?.name ?? code;
+
+  // The preview frame reports its height like it does on a publisher's page,
+  // so the publisher sees the whole calculator without a second scrollbar.
+  const previewRef = useRef<HTMLIFrameElement>(null);
+  const [previewHeight, setPreviewHeight] = useState(EMBED_DEFAULT_HEIGHT);
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const frame = previewRef.current;
+      if (!frame || e.source !== frame.contentWindow) return;
+      const data = e.data as { type?: unknown; height?: unknown } | null;
+      if (!data || data.type !== EMBED_HEIGHT_MESSAGE) return;
+      const h = Number(data.height);
+      if (Number.isFinite(h) && h > 0 && h < 4000) setPreviewHeight(Math.ceil(h));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  const openCalc = resolveEmbedCalc(startCalc, calcs);
+  const labelOf = (key: EmbedCalculatorKey) => EMBED_CALCULATORS.find((c) => c.key === key)!.label;
+  const previewSummary =
+    calcs.length === 1
+      ? `Shows the ${embedTitle(calcs).toLowerCase()} on its own, with no selector.`
+      : `Shows ${calcs.map(labelOf).join(", ")} in the selector. Opens on ${labelOf(openCalc)}.`;
 
   useSeo({
     title: "Free Construction Calculators for Your Website | FRELUX",
@@ -318,17 +342,24 @@ export default function EmbedCalculator() {
           </p>
         </section>
 
-        <section aria-labelledby="embed-preview">
+        <section aria-labelledby="embed-preview" className="lg:sticky lg:top-20 lg:self-start">
           <h2 id="embed-preview" className="text-lg font-semibold text-foreground">
-            Preview for {countryName}
+            Live preview for {countryName}
           </h2>
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="embed-preview-summary" aria-live="polite">
+            {previewSummary}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            This is the frame your snippet makes. It updates as you change the settings, and you can try it before you copy
+            the code.
+          </p>
           <iframe
+            ref={previewRef}
             key={previewSrc}
             title={`${frameTitle} preview, ${countryName}`}
             src={previewSrc}
-            className="mt-3 w-full rounded-lg border-0"
-            style={{ height: EMBED_DEFAULT_HEIGHT + 120, maxWidth: 520 }}
-            loading="lazy"
+            className="mt-3 w-full rounded-lg border border-border"
+            style={{ height: previewHeight, maxWidth: 520 }}
           />
         </section>
       </div>
