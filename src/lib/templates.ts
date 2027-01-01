@@ -195,7 +195,13 @@ export async function getPublicTemplateBySlug(
     .eq("is_published", true)
     .single();
   if (error) {
-    if (error.code === "PGRST116") return null; // not found
+    // Not in the database: a curated template that ships with the site (and
+    // is in the sitemap and prerendered HTML) still opens from the bundled
+    // copy, instead of the page dropping to "Template Not Found" after the
+    // crawler-visible HTML said otherwise.
+    if (error.code === "PGRST116") {
+      return FALLBACK_TEMPLATES.find((t) => t.slug === slug) ?? null;
+    }
     throw error;
   }
   return data as DbCalculatorTemplate;

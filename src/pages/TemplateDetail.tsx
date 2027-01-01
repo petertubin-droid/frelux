@@ -206,12 +206,21 @@ export default function TemplateDetail() {
     };
   }, [template, routeMarketProfile, marketUnsupported, code]);
 
+  // While the template loads, or when a network error stops it loading, the
+  // prerendered head (the real template title) stays as it is: writing a
+  // placeholder here left the tab reading just "Template". Only a template
+  // that truly does not exist gets its own not-found head, kept out of search.
+  const notFound = !loading && !template && error === "Template not found";
   useSeo(
-    seoMeta ?? {
-      title: "Template",
-      description: "FRELUX calculator template",
-      canonicalPath: `/templates/${slug}`,
-    },
+    seoMeta ??
+      (notFound
+        ? {
+            title: "Template Not Found | FRELUX",
+            description: "This FRELUX calculator template may have been removed. Browse all templates.",
+            canonicalPath: `/templates/${slug}`,
+            noIndex: true,
+          }
+        : null),
   );
 
   if (loading) {

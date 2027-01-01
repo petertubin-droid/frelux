@@ -158,7 +158,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   // Apply branding to document head
   useEffect(() => {
     if (!branding) return;
-    document.title = branding.browser_title;
+    // Each page owns its tab title (the prerendered <title>, then useSeo).
+    // Branding arrives after the page has set it, so overwriting it here
+    // turned About, Contact, Escrow and ~40 other pages into the generic
+    // brand line. The brand title only fills a document that has none.
+    if (!document.title.trim()) document.title = branding.browser_title;
 
     // Apply brand colors as CSS custom properties
     const root = document.documentElement;
