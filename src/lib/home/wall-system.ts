@@ -117,6 +117,11 @@ export interface MasonryWallInput {
    * page and the calculator cannot report two different counts for one house.
    */
   schedule?: ScheduleInput;
+  /**
+   * The wall the building has, from `physicalWallRunM`. With it the schedule's
+   * partitions, counted from both rooms they divide, are laid once.
+   */
+  physicalWallRunM?: number | null;
 }
 
 /**
@@ -129,7 +134,9 @@ export function masonryWallPackage(input: MasonryWallInput): WallPackage {
     wastePercent: 5,
   };
   const masonry = input.schedule
-    ? masonryTakeoffFromSchedule(input.schedule, config).result
+    ? masonryTakeoffFromSchedule(input.schedule, config, {
+        physicalWallRunM: input.physicalWallRunM,
+      }).result
     : calculateMasonryTakeoff({
         ...config,
         wallLengthM: input.wallAreaM2 / input.wallHeightM,
@@ -150,7 +157,7 @@ export function masonryWallPackage(input: MasonryWallInput): WallPackage {
         quantity: round(masonry.unitsRequiredGross),
         unit: "blocks",
         slug: "block-per-piece",
-        basis: `${masonry.unitsPerM2} blocks per m² over ${round(input.wallAreaM2, 2)} m², plus 5% waste`,
+        basis: `${masonry.unitsPerM2} blocks per m² over ${round(masonry.netWallAreaM2, 2)} m² of wall, plus 5% waste`,
       },
       {
         label: "Cement for mortar",
@@ -310,7 +317,11 @@ export function timberFrameWallPackage(input: TimberWallInput): WallPackage {
 }
 
 export function buildWallPackage(
-  input: TimberWallInput & { wallAreaM2: number; schedule?: ScheduleInput },
+  input: TimberWallInput & {
+    wallAreaM2: number;
+    schedule?: ScheduleInput;
+    physicalWallRunM?: number | null;
+  },
 ): WallPackage {
   return wallSystemFor(input.marketCode) === "timber_frame"
     ? timberFrameWallPackage(input)
@@ -319,5 +330,6 @@ export function buildWallPackage(
         wallAreaM2: input.wallAreaM2,
         wallHeightM: input.wallHeightM,
         schedule: input.schedule,
+        physicalWallRunM: input.physicalWallRunM,
       });
 }

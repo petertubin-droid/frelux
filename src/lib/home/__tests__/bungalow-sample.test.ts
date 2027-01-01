@@ -5,7 +5,10 @@ import {
   buildHomeSamples,
 } from "@/lib/home/bungalow-sample";
 import { findBuildingPreset } from "@/lib/measurement/building-presets";
-import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import {
+  createAppliedBuildingFromPreset,
+  physicalWallRunM,
+} from "@/lib/measurement/building-schedule";
 import { masonryTakeoffFromSchedule } from "@/lib/estimation/building-schedule-takeoff";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
 
@@ -49,11 +52,13 @@ describe("homepage sample: blockwork matches the masonry engine", () => {
     // counts for one house.
     const preset = findBuildingPreset("NG", "wa-2br-bungalow");
     expect(preset).toBeTruthy();
-    const schedule = createAppliedBuildingFromPreset(preset!).schedule;
-    const calculator = masonryTakeoffFromSchedule(schedule, {
-      marketCode: "NG",
-      wastePercent: 5,
-    }).result;
+    const applied = createAppliedBuildingFromPreset(preset!);
+    // Both surfaces lay each partition once, from the template's built run.
+    const calculator = masonryTakeoffFromSchedule(
+      applied.schedule,
+      { marketCode: "NG", wastePercent: 5 },
+      { physicalWallRunM: physicalWallRunM(applied) },
+    ).result;
 
     expect(sample.blockwork.blocks).toBe(calculator.unitsRequiredGross);
     expect(sample.blockwork.blocksPerM2).toBeCloseTo(calculator.unitsPerM2, 2);

@@ -34,7 +34,10 @@ import {
 } from "@/lib/measurement/building-presets";
 import { currencySymbolOrCode } from "@/lib/international/currency-format";
 import { getCountryCurrency } from "@/lib/international/countries";
-import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import {
+  createAppliedBuildingFromPreset,
+  physicalWallRunM,
+} from "@/lib/measurement/building-schedule";
 import { calculateMasonryTakeoff } from "@/lib/estimation/masonry-standalone-engine";
 import { buildWallPackage } from "./wall-system";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
@@ -278,7 +281,13 @@ export function sampleBuilding(presetOverride: BuildingPreset | null = null) {
   // The schedule travels with the totals: the masonry calculator measures a
   // building from its schedule, and the sample has to be measured the same way
   // or the two report different block counts for one house.
-  return { preset, totals: applied.totals, schedule: applied.schedule };
+  return {
+    preset,
+    totals: applied.totals,
+    schedule: applied.schedule,
+    // Blockwork lays each partition once; the schedule holds it from both rooms.
+    wallRunM: physicalWallRunM(applied),
+  };
 }
 
 const POP_MATERIAL_NAMES = {
@@ -845,7 +854,7 @@ export function buildHomeSamples(
 ): HomeSamples {
   activeMarket = marketCode.toUpperCase();
   activeRates = rates;
-  const { preset, totals, schedule } = sampleBuilding();
+  const { preset, totals, schedule, wallRunM } = sampleBuilding();
   const wallAreaM2 = round(totals.netWallAreaM2, 2);
   const floorAreaM2 = round(totals.floorAreaM2, 2);
 
@@ -862,6 +871,7 @@ export function buildHomeSamples(
     grossWallAreaM2: round(totals.grossWallAreaM2, 2),
     openingsAreaM2: round(totals.openingsAreaM2, 2),
     schedule,
+    physicalWallRunM: wallRunM,
   });
 
   const blockLines: SampleLine[] = wall.lines.map((line) =>
@@ -1187,7 +1197,7 @@ export function buildFullBuildingSample(
 ): FullBuildingSample {
   activeMarket = marketCode.toUpperCase();
   activeRates = rates;
-  const { preset, totals } = sampleBuilding(presetOverride);
+  const { preset, totals, wallRunM } = sampleBuilding(presetOverride);
   const applied = createAppliedBuildingFromPreset(preset);
   // The schedule the masonry calculator would measure this house from, so the
   // full sample and the calculator agree on its block count.
@@ -1232,10 +1242,12 @@ export function buildFullBuildingSample(
     wall_thickness: 0.225,
     // The engine multiplies internal wall length by the storey count, so it
     // takes one floor's run; the room schedule's run covers every floor.
-    internal_wall_length: Math.max(
-      0,
-      totals.wallRunM / storeys - envelope.perimeterM,
-    ),
+    // The template's own partition run, per storey. The room schedule holds
+    // each partition from both rooms it divides, so taking the envelope off
+    // its run left every partition counted twice.
+    internal_wall_length: applied.template
+      ? applied.template.internalWallLengthM
+      : Math.max(0, (totals.wallRunM / storeys - envelope.perimeterM) / 2),
     internal_wall_thickness: 0.225,
     openings: [],
     foundation_type: "strip_footing",
@@ -1504,6 +1516,7 @@ export function buildFullBuildingSample(
     grossWallAreaM2: round(totals.grossWallAreaM2, 2),
     openingsAreaM2: round(totals.openingsAreaM2, 2),
     schedule,
+    physicalWallRunM: wallRunM,
   });
   const measuredBlocks = Math.round(wallTakeoff.quantities.units);
   let engineWallTotal = 0;

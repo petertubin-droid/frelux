@@ -497,6 +497,35 @@ export interface AppliedBuilding {
   template?: AppliedTemplateGeometry;
 }
 
+/**
+ * The length of wall the building actually has, every storey added up.
+ *
+ * A room schedule gives each room its own four walls, so the envelope is in it
+ * once and every partition twice, once from each room it divides. That is right
+ * for plaster and paint, which finish both faces, and wrong for blockwork: a
+ * partition is one wall, laid once. A template states its envelope and its
+ * partition run per storey, so the built run is read from them. A schedule with
+ * no template carries no adjacency, so there is nothing to read and the answer
+ * is null.
+ */
+export function physicalWallRunM(
+  building: Pick<AppliedBuilding, "template" | "totals"> | null | undefined,
+): number | null {
+  const t = building?.template;
+  if (!t || !(t.lengthM > 0) || !(t.widthM > 0)) return null;
+  const storeys = Math.max(1, Math.floor(t.storeys || 1));
+  const internal = Number.isFinite(t.internalWallLengthM)
+    ? Math.max(0, t.internalWallLengthM)
+    : 0;
+  const run = (2 * (t.lengthM + t.widthM) + internal) * storeys;
+  if (!(run > 0)) return null;
+  // A schedule that lists one flat of a block holds less wall than the block;
+  // the run is only ever used to take the doubled partitions out, never to add.
+  const scheduleRun = building?.totals?.wallRunM ?? 0;
+  if (scheduleRun > 0 && run >= scheduleRun) return null;
+  return Math.round(run * 100) / 100;
+}
+
 /** The measured area a finish tool needs, from the shared building. */
 export function buildingAreaM2(
   building: AppliedBuilding | null,

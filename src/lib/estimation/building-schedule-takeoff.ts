@@ -101,11 +101,36 @@ function openingsForGroup(
   return [...counts.values()];
 }
 
+export interface MasonryScheduleOptions {
+  /**
+   * The wall the building really has, metres, from `physicalWallRunM`. A room
+   * schedule counts every partition once from each side; blockwork is laid
+   * once, so when the built run is known each height run is scaled down to it.
+   * It never scales a run up.
+   */
+  physicalWallRunM?: number | null;
+}
+
 export function masonryTakeoffFromSchedule(
   schedule: ScheduleInput,
   config: MasonryBuildingConfig,
+  options: MasonryScheduleOptions = {},
 ): MasonryBuildingResult {
-  const groups = groupWallsByHeight(schedule);
+  const rawGroups = groupWallsByHeight(schedule);
+  const scheduleRunM = rawGroups.reduce((sum, group) => sum + group.wallRunM, 0);
+  const physical = options.physicalWallRunM;
+  const shareOfRun =
+    typeof physical === "number" &&
+    Number.isFinite(physical) &&
+    physical > 0 &&
+    scheduleRunM > 0 &&
+    physical < scheduleRunM
+      ? physical / scheduleRunM
+      : 1;
+  const groups = rawGroups.map((group) => ({
+    ...group,
+    wallRunM: group.wallRunM * shareOfRun,
+  }));
 
   if (groups.length === 0) {
     const empty = calculateMasonryTakeoff({
@@ -157,6 +182,11 @@ export function masonryTakeoffFromSchedule(
 
   const first = results[0];
   const notes: string[] = [];
+  if (shareOfRun < 1) {
+    notes.push(
+      `Partitions laid once: the rooms' own walls add up to ${scheduleRunM.toFixed(2)} m because a wall between two rooms bounds both, and the building has ${(scheduleRunM * shareOfRun).toFixed(2)} m of wall to build.`,
+    );
+  }
   if (groups.length > 1) {
     notes.push(
       `Measured as ${groups.length} height runs (${groups

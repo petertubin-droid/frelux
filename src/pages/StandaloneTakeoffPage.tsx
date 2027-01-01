@@ -61,7 +61,10 @@ import {
 } from "@/lib/estimation/building-schedule-takeoff";
 import { useBuildingSize } from "@/lib/measurement/building-size-context";
 import { BuildingTemplateSelector } from "@/components/measurement/BuildingTemplateSelector";
-import { createAppliedBuildingFromPreset } from "@/lib/measurement/building-schedule";
+import {
+  createAppliedBuildingFromPreset,
+  physicalWallRunM,
+} from "@/lib/measurement/building-schedule";
 import ToolShell from "@/components/tools/ToolShell";
 import {
   BuildingSchedulePanel,
@@ -841,13 +844,18 @@ export default function StandaloneTakeoffPage({
       setBuildingNotes([]);
       if (engine === "masonry") {
         if (building) {
-          const measured = masonryTakeoffFromSchedule(building.schedule, {
-            marketCode,
-            selectedUnitId: unitId || undefined,
-            wastePercent: number("waste", 5),
-            leafCount: selectedLeaves,
-            lengthUnit: wallLengthUnit,
-          });
+          const measured = masonryTakeoffFromSchedule(
+            building.schedule,
+            {
+              marketCode,
+              selectedUnitId: unitId || undefined,
+              wastePercent: number("waste", 5),
+              leafCount: selectedLeaves,
+              lengthUnit: wallLengthUnit,
+            },
+            // A partition is laid once, not once for each room it divides.
+            { physicalWallRunM: physicalWallRunM(building) },
+          );
           next = measured.result;
           // Trace the total back to the rooms, and quote the openings the engine
           // actually deducted rather than the schedule's opening area, so the
@@ -855,7 +863,7 @@ export default function StandaloneTakeoffPage({
           setBuildingNotes([
             `Measured from ${building.label}: ${building.schedule.rooms.length} room${
               building.schedule.rooms.length === 1 ? "" : "s"
-            }, ${building.totals.wallRunM.toFixed(2)} m of wall run, ${measured.result.openingsAreaM2.toFixed(2)} m² of openings deducted.`,
+            }, ${building.totals.wallRunM.toFixed(2)} m of room walls, ${measured.result.openingsAreaM2.toFixed(2)} m² of openings deducted.`,
             ...measured.notes,
           ]);
         } else {
