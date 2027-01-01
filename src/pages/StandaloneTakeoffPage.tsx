@@ -323,9 +323,9 @@ export default function StandaloneTakeoffPage({
     "wall" | "roof" | "floor"
   >("wall");
   const [buildingNotes, setBuildingNotes] = useState<string[]>([]);
-  const [values, setValues] = useState<Record<string, string>>(
-    () => ({ ...OPENING_VALUES }),
-  );
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    ...OPENING_VALUES,
+  }));
   // The shared takeoff page reads the same admin rules configured in
   // Admin → Estimation Config. Rules only seed untouched form defaults; they
   // never overwrite values the user has edited.
@@ -863,7 +863,7 @@ export default function StandaloneTakeoffPage({
           setBuildingNotes([
             `Measured from ${building.label}: ${building.schedule.rooms.length} room${
               building.schedule.rooms.length === 1 ? "" : "s"
-            }, ${building.totals.wallRunM.toFixed(2)} m of room walls, ${measured.result.openingsAreaM2.toFixed(2)} m² of openings deducted.`,
+            }, ${measured.wallRunM.toFixed(2)} m of wall run, ${measured.result.openingsAreaM2.toFixed(2)} m² of openings deducted.`,
             ...measured.notes,
           ]);
         } else {

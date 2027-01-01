@@ -43,6 +43,10 @@ export const THIN_PAGE_PATHS = new Map([
   ["/data-request", "data request form"],
   ["/map", "map view with no pinned projects"],
   ["/editorial", "editorial policy stub"],
+  [
+    "/developers",
+    "developer documentation stub. Exact path, not a /developers/* prefix: the merchant preview under it is kept indexed by owner decision (see INDEXABLE_EXCEPTIONS).",
+  ],
 
   // Learn category and market hubs the prerenderer already found empty. Listing
   // them here makes the decision explicit rather than a side effect of a query.
@@ -60,7 +64,22 @@ export const THIN_PAGE_PATHS = new Map([
 export const THIN_PAGE_PREFIXES = new Map([
   ["/marketplace/category", "marketplace category with no products"],
   ["/market-intelligence", "market intelligence section with no data"],
-  ["/developers", "developer documentation stub"],
+]);
+
+/**
+ * Paths that stay indexable even though a prefix above would otherwise cover
+ * them.
+ *
+ * A prefix is a judgement about a family, and a family can contain one page
+ * that has earned its way in. Each entry here is a deliberate exception with
+ * the decision behind it, not a quiet hole in the rule: the page is still
+ * checked against the copy-honesty tests that apply to it.
+ */
+export const INDEXABLE_EXCEPTIONS = new Map([
+  [
+    "/developers/merchant-webhooks",
+    "Owner decision 2026-12-23: the preview stays indexed, in the footer and in the sitemap, until retailers are connected. Its copy states that the data is sample data and the endpoint is planned, which src/lib/__tests__/merchant-api-seo-honesty.test.ts enforces.",
+  ],
 ]);
 
 /** "/a/b/" and "/a/b" are one page; "/" stays "/". */
@@ -81,6 +100,7 @@ export function normalizeThinPath(path) {
  */
 export function isThinPage(path) {
   const clean = normalizeThinPath(path);
+  if (INDEXABLE_EXCEPTIONS.has(clean)) return false;
   if (THIN_PAGE_PATHS.has(clean)) return true;
   for (const prefix of THIN_PAGE_PREFIXES.keys()) {
     if (clean === prefix || clean.startsWith(`${prefix}/`)) return true;
@@ -91,6 +111,7 @@ export function isThinPage(path) {
 /** The reason a URL is held back, for a build log. */
 export function thinPageReason(path) {
   const clean = normalizeThinPath(path);
+  if (INDEXABLE_EXCEPTIONS.has(clean)) return null;
   const exact = THIN_PAGE_PATHS.get(clean);
   if (exact) return exact;
   for (const [prefix, reason] of THIN_PAGE_PREFIXES) {

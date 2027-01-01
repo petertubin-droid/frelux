@@ -272,6 +272,9 @@
 /editorial
   X-Robots-Tag: noindex, follow
 
+/developers
+  X-Robots-Tag: noindex, follow
+
 /learn/category/painting
   X-Robots-Tag: noindex, follow
 
@@ -288,8 +291,5 @@
   X-Robots-Tag: noindex, follow
 
 /market-intelligence/*
-  X-Robots-Tag: noindex, follow
-
-/developers/*
   X-Robots-Tag: noindex, follow
 # ── End thin pages

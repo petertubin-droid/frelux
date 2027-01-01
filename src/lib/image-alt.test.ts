@@ -17,13 +17,41 @@ function walk(dir: string): string[] {
   });
 }
 
+/**
+ * A decorative image is the one case where the empty alt is correct: WCAG asks
+ * for it so a screen reader skips the image instead of announcing a filename,
+ * and the tag says so itself with aria-hidden="true" or role="presentation".
+ * What Bing reported was the other kind: an image that carries meaning with no
+ * text at all. This rule keeps that from coming back while leaving the
+ * decorative pattern alone.
+ */
+const IMG_TAG = /<img\b[^>]*>/g;
+const DECORATIVE = /aria-hidden=["']true["']|role=["']presentation["']/;
+
+function offendersIn(source: string): string[] {
+  return [...source.matchAll(IMG_TAG)]
+    .map((m) => m[0])
+    .filter((tag) => /alt=["']{2}/.test(tag))
+    .filter((tag) => !DECORATIVE.test(tag));
+}
+
 describe("image alt text", () => {
   it("never ships an empty alt attribute", () => {
     const root = resolve(process.cwd(), "src");
     const offenders = walk(root)
       .filter((file) => !file.includes(".test."))
-      .filter((file) => /alt=["']{2}/.test(readFileSync(file, "utf8")))
+      .filter((file) => offendersIn(readFileSync(file, "utf8")).length > 0)
       .map((file) => relative(process.cwd(), file));
     expect(offenders).toEqual([]);
+  });
+
+  it("still catches an empty alt on an image that is not marked decorative", () => {
+    expect(offendersIn('<img src="/a.jpg" alt="" />')).toHaveLength(1);
+    expect(
+      offendersIn('<img src="/a.jpg" alt="" aria-hidden="true" />'),
+    ).toHaveLength(0);
+    expect(
+      offendersIn('<img src="/a.jpg" alt="" role="presentation" />'),
+    ).toHaveLength(0);
   });
 });

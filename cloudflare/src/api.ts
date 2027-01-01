@@ -188,6 +188,18 @@ export async function handleGateway(
     if (value) headers.set(header, value);
   }
 
+  // Supabase's function gateway rejects a request that arrives without
+  // Authorization (401 UNAUTHORIZED_NO_AUTH_HEADER), and an anonymous visitor
+  // arrives without one on purpose. Send the anon key so the call runs as the
+  // anon role instead of failing at the gateway; a signed-in caller keeps the
+  // token it already presented.
+  if (!headers.has("apikey") && env.SUPABASE_ANON_KEY) {
+    headers.set("apikey", env.SUPABASE_ANON_KEY);
+  }
+  if (!headers.has("authorization") && env.SUPABASE_ANON_KEY) {
+    headers.set("authorization", `Bearer ${env.SUPABASE_ANON_KEY}`);
+  }
+
   const init: RequestInit = { method: request.method, headers };
   if (request.method !== "GET" && request.method !== "HEAD") {
     // Buffer rather than stream: functions read the body once and the size is

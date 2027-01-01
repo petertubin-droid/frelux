@@ -30,7 +30,10 @@ import {
   type DrywallCalculationInput,
   type DrywallCalculationResult,
 } from "./drywall-standalone-engine";
-import { groupWallsByHeight, scheduleTotals } from "@/lib/measurement/building-schedule";
+import {
+  groupWallsByHeight,
+  scheduleTotals,
+} from "@/lib/measurement/building-schedule";
 import type { ScheduleInput } from "@/lib/takeoff/types";
 
 /** Everything the caller chooses about the masonry itself. */
@@ -45,6 +48,13 @@ export interface MasonryBuildingResult {
   heightRuns: number;
   /** True when the building was measured in one run, so rounding is single. */
   singleRun: boolean;
+  /**
+   * The wall run the arithmetic actually measured, metres. It equals the
+   * schedule's sum of room walls unless a physical run was supplied, in which
+   * case each height run was scaled to it. A note that quotes a different
+   * number is claiming a total the engine never used.
+   */
+  wallRunM: number;
   notes: string[];
 }
 
@@ -73,7 +83,13 @@ function openingsForGroup(
 ): NonNullable<MasonryCalculationInput["openings"]> {
   const counts = new Map<
     string,
-    { id: string; description: string; widthM: number; heightM: number; quantity: number }
+    {
+      id: string;
+      description: string;
+      widthM: number;
+      heightM: number;
+      quantity: number;
+    }
   >();
 
   for (const room of schedule.rooms) {
@@ -84,14 +100,13 @@ function openingsForGroup(
         const openingHeightM = Number(opening.height) || 0;
         if (widthM <= 0 || openingHeightM <= 0) continue;
         const key = `${widthM}x${openingHeightM}`;
-        const row =
-          counts.get(key) ?? {
-            id: `opening-${key}`,
-            description: opening.label ?? "Opening",
-            widthM,
-            heightM: openingHeightM,
-            quantity: 0,
-          };
+        const row = counts.get(key) ?? {
+          id: `opening-${key}`,
+          description: opening.label ?? "Opening",
+          widthM,
+          heightM: openingHeightM,
+          quantity: 0,
+        };
         row.quantity += 1;
         counts.set(key, row);
       }
@@ -117,7 +132,10 @@ export function masonryTakeoffFromSchedule(
   options: MasonryScheduleOptions = {},
 ): MasonryBuildingResult {
   const rawGroups = groupWallsByHeight(schedule);
-  const scheduleRunM = rawGroups.reduce((sum, group) => sum + group.wallRunM, 0);
+  const scheduleRunM = rawGroups.reduce(
+    (sum, group) => sum + group.wallRunM,
+    0,
+  );
   const physical = options.physicalWallRunM;
   const shareOfRun =
     typeof physical === "number" &&
@@ -143,7 +161,10 @@ export function masonryTakeoffFromSchedule(
       result: empty,
       heightRuns: 0,
       singleRun: false,
-      notes: ["No wall with both a length and a height was found, so nothing was measured."],
+      wallRunM: 0,
+      notes: [
+        "No wall with both a length and a height was found, so nothing was measured.",
+      ],
     };
   }
 
@@ -160,8 +181,10 @@ export function masonryTakeoffFromSchedule(
   const totals = results.reduce(
     (acc, result) => {
       for (const field of SUM_FIELDS) acc[field] += Number(result[field]) || 0;
-      acc.estimatedLaborHours.masonHours += result.estimatedLaborHours.masonHours;
-      acc.estimatedLaborHours.helperHours += result.estimatedLaborHours.helperHours;
+      acc.estimatedLaborHours.masonHours +=
+        result.estimatedLaborHours.masonHours;
+      acc.estimatedLaborHours.helperHours +=
+        result.estimatedLaborHours.helperHours;
       return acc;
     },
     {
@@ -191,7 +214,9 @@ export function masonryTakeoffFromSchedule(
     notes.push(
       `Measured as ${groups.length} height runs (${groups
         .map((group) => `${group.heightM} m`)
-        .join(", ")}). Units and bags are rounded up per run, so a single-run total may be one unit per run lower.`,
+        .join(
+          ", ",
+        )}). Units and bags are rounded up per run, so a single-run total may be one unit per run lower.`,
     );
   }
 
@@ -202,6 +227,7 @@ export function masonryTakeoffFromSchedule(
     },
     heightRuns: groups.length,
     singleRun: groups.length === 1,
+    wallRunM: groups.reduce((sum, group) => sum + group.wallRunM, 0),
     notes,
   };
 }
@@ -218,7 +244,10 @@ export interface PlasteringBuildingResult {
  */
 export function plasteringTakeoffFromSchedule(
   schedule: ScheduleInput,
-  config: Omit<PlasteringCalculationInput, "surfaceAreaM2" | "wallLengthM" | "wallHeightM" | "wallCount">,
+  config: Omit<
+    PlasteringCalculationInput,
+    "surfaceAreaM2" | "wallLengthM" | "wallHeightM" | "wallCount"
+  >,
   faces: 1 | 2 = 2,
 ): PlasteringBuildingResult {
   // Plaster and render is a finishing trade, so it deducts openings with the
@@ -311,12 +340,14 @@ export function drywallTakeoffFromSchedule(
 
   const totals = results.reduce(
     (acc, result) => {
-      for (const field of DRYWALL_SUM_FIELDS) acc[field] += Number(result[field]) || 0;
+      for (const field of DRYWALL_SUM_FIELDS)
+        acc[field] += Number(result[field]) || 0;
       return acc;
     },
-    Object.fromEntries(
-      DRYWALL_SUM_FIELDS.map((field) => [field, 0]),
-    ) as Record<(typeof DRYWALL_SUM_FIELDS)[number], number>,
+    Object.fromEntries(DRYWALL_SUM_FIELDS.map((field) => [field, 0])) as Record<
+      (typeof DRYWALL_SUM_FIELDS)[number],
+      number
+    >,
   );
 
   const first = results[0];

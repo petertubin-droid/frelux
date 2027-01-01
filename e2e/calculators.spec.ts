@@ -32,7 +32,9 @@ test.describe("Calculators legacy route", () => {
       await expect(library.getByRole("link", { name }).first()).toBeVisible();
     }
     await expect(
-      library.getByRole("link", { name: /Screeding|Mudding|Skim Coat/ }).first(),
+      library
+        .getByRole("link", { name: /Screeding|Mudding|Skim Coat/ })
+        .first(),
     ).toBeVisible();
 
     // The library shows the whole registry on one page since 6b84c725, so a
@@ -56,12 +58,15 @@ test.describe("Calculators legacy route", () => {
 
     // Scope to the page body so the navigation menu's own tool links cannot
     // satisfy the locator; the card links straight to the calculator.
+    // Match the link by its name rather than by href: the category listing
+    // writes trailing slashes (/paint-calculator/), so an exact href selector
+    // stops matching the day the route normalisation changes.
     await page
       .getByRole("main")
-      .locator('a[href="/paint-calculator"]')
+      .getByRole("link", { name: /paint calculator/i })
       .first()
       .click();
-    await page.waitForURL(/\/paint-calculator/);
+    await page.waitForURL(/\/paint-calculator\/?$/);
     expect(page.url()).toContain("/paint-calculator");
   });
 });

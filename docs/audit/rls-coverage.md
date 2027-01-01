@@ -1,6 +1,6 @@
 # RLS coverage, generated from the migration chain
 
-Migrations read: 892. Tables created: 629.
+Migrations read: 894. Tables created: 629.
 Tables carrying a user column: 241.
 User-scoped tables with RLS never enabled: 0.
 User-scoped tables with RLS on and no policy (deny-all, usually service-role only): 18.

@@ -80,14 +80,20 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
   useEffect(() => {
     const root = dialogRef.current;
     if (!root) return;
-    const touched: Array<{ el: Element; inert: boolean; hidden: string | null }> = [];
+    const touched: Array<{
+      el: Element;
+      inert: boolean;
+      hidden: string | null;
+    }> = [];
     let node: Element | null = root;
     while (node && node.parentElement && node !== document.body) {
       for (const sibling of Array.from(node.parentElement.children)) {
         if (sibling === node || sibling.tagName === "SCRIPT") continue;
         touched.push({
           el: sibling,
-          inert: (sibling as HTMLElement).inert === true || sibling.hasAttribute("inert"),
+          inert:
+            (sibling as HTMLElement).inert === true ||
+            sibling.hasAttribute("inert"),
           hidden: sibling.getAttribute("aria-hidden"),
         });
         sibling.setAttribute("inert", "");
@@ -165,6 +171,7 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
         <img
           src="/assets/entry/entry-bg.jpg"
           alt=""
+          aria-hidden="true"
           onLoad={() => setBgReady(true)}
           onError={() => setBgReady(true)}
           className={`absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-1000 ease-out ${
@@ -215,8 +222,10 @@ export default function EntryExperience({ onComplete }: EntryExperienceProps) {
               width={512}
               height={315}
               decoding="async"
-              className="h-16 w-auto object-contain sm:h-[72px]" loading="eager"
-              fetchPriority="high" />
+              className="h-16 w-auto object-contain sm:h-[72px]"
+              loading="eager"
+              fetchPriority="high"
+            />
           </div>
 
           {/* Wordmark. Tracking is open to keep the hero airy, but 0.32em broke
