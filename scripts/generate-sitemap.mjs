@@ -17,9 +17,11 @@ import {
   readdirSync,
 } from "fs";
 import { createHash } from "crypto";
+import { join } from "path";
 import { marketLandingRoutes } from "./market-landing-data.mjs";
 import { TEMPLATE_CATALOG } from "./lib/template-catalog.mjs";
 import { marketPathsFromSitemap } from "./lib/sitemap-market-fallback.mjs";
+import { partitionByEmittedRobots } from "./lib/sitemap-emitted-robots.mjs";
 import { buildingTypeRoutes } from "./generated/building-types.mjs";
 import { SITE_URL } from "./lib/site-url.mjs";
 import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
@@ -1116,7 +1118,7 @@ if (droppedLocaleRoutes > 0) {
 // that keeps the sitemap and the robots meta from disagreeing.
 // We also deduplicate routes by normalized path and exclude private/noindex tools.
 const seenPaths = new Set();
-const indexableRoutes = [];
+let indexableRoutes = [];
 let droppedNoindexCount = 0;
 let droppedDupCount = 0;
 let droppedCanonicalCount = 0;
@@ -1150,6 +1152,25 @@ for (const r of allRoutes) {
   indexableRoutes.push(r);
 }
 
+// The last word on a URL is the file the host will serve for it. The manifest
+// cannot judge URLs a build without database access retained from the committed
+// sitemap, and production listed /learn/category/painting/ while its own HTML
+// said noindex. See scripts/lib/sitemap-emitted-robots.mjs.
+{
+  const { keep, dropped } = partitionByEmittedRobots(indexableRoutes, (rel) => {
+    try {
+      return readFileSync(join("dist", rel), "utf8");
+    } catch {
+      return null;
+    }
+  });
+  for (const d of dropped) {
+    console.log(
+      `  \u2139\ufe0f  sitemap dropped ${d.path} (its own HTML says ${d.robots})`,
+    );
+  }
+  if (dropped.length) indexableRoutes = keep;
+}
 if (droppedNoindexCount > 0) {
   console.log(`  ℹ️  sitemap dropped ${droppedNoindexCount} noindex URL(s)`);
 }

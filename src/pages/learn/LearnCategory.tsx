@@ -63,6 +63,10 @@ export default function LearnCategory() {
     description:
       category?.description ?? "Browse educational articles from FRELUX.",
     canonicalPath: `/learn/category/${categorySlug}`,
+    // A category with nothing published in it is an empty list, not a page
+    // worth indexing: the prerenderer writes the same rule into the static
+    // HTML, so a visitor who lands here and a crawler that reads the file agree.
+    noIndex: status === "ready" && articles.length === 0,
     ogType: "website",
     structuredData: category
       ? {
@@ -129,10 +133,15 @@ export default function LearnCategory() {
 
       if (subs.length > 0) {
         const childSlugs = subs.map((s) => s.slug);
+        // A parent category owns its children's guides: the articles are filed
+        // under the leaf ("painting-guides"), so asking only for the child
+        // slugs left the parent empty while the page counted 120 published
+        // guides. The prerenderer reads the same rule, so the static HTML and
+        // the hydrated page list the same articles.
         const { data: childArticles } = await supabase
           .from("learn_articles")
           .select("*")
-          .in("category_slug", childSlugs)
+          .in("category_slug", [categorySlug, ...childSlugs])
           .eq("status", "published")
           .in("market", scope.visibleMarkets)
           .order("published_at", { ascending: false });
@@ -331,7 +340,9 @@ export default function LearnCategory() {
                         src={article.cover_image_url}
                         alt={article.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy" decoding="async" />
+                        loading="lazy"
+                        decoding="async"
+                      />
                     </div>
                   ) : (
                     <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-muted/50 to-primary/5 dark:from-white/5 dark:to-primary/10">

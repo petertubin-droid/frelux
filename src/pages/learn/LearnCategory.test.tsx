@@ -94,6 +94,9 @@ function makeBuilder(resultFor: (calls: Call[]) => unknown) {
 vi.mock("@/lib/supabase", () => {
   const supabase = {
     __marketFilters: [] as string[][],
+    // Every .in("category_slug", …) the page issues, so a test can prove a
+    // parent category asks for its children's guides too.
+    __categorySlugFilters: [] as string[][],
     from: vi.fn((table: string) =>
       makeBuilder((calls) => {
         const isSingle = calls.some(
@@ -106,9 +109,12 @@ vi.mock("@/lib/supabase", () => {
         }
         if (table === "learn_articles") {
           // Child-articles fetch for parent categories uses .in()
-          const usesIn = calls.some(
+          const slugIn = calls.find(
             (c) => c.method === "in" && c.args[0] === "category_slug",
           );
+          if (slugIn)
+            supabase.__categorySlugFilters.push(slugIn.args[1] as string[]);
+          const usesIn = Boolean(slugIn);
           const marketIn = calls.find(
             (c) => c.method === "in" && c.args[0] === "market",
           );
@@ -141,6 +147,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   adSlotRenders.length = 0;
   (supabase as unknown as { __marketFilters: string[][] }).__marketFilters = [];
+  (
+    supabase as unknown as { __categorySlugFilters: string[][] }
+  ).__categorySlugFilters = [];
   useMarketMock.mockReturnValue({
     market: { countryName: "Nigeria" },
     marketCode: "NG",
@@ -300,6 +309,66 @@ describe("LearnCategory", () => {
     // Child articles show their own category slug as the kicker label
     expect(screen.getByText("interior painting")).toBeInTheDocument();
     expect(screen.getByText("exterior painting")).toBeInTheDocument();
+  });
+
+  it("asks for a parent category's children's guides, not just its own slug", async () => {
+    // Regression: the query asked only for the child slugs, so
+    // /learn/category/painting/ counted 120 published guides in the sidebar and
+    // rendered "No guide has been published in this category yet" in the body.
+    state.category = {
+      id: "cat-p",
+      slug: "painting",
+      name: "Painting",
+      description: "All painting guides.",
+      icon: null,
+      parent_slug: null,
+      is_active: true,
+      sort_order: 1,
+    };
+    state.subcategories = [
+      {
+        id: "cat-2",
+        slug: "interior-painting",
+        name: "Interior Painting",
+        description: "Indoors",
+        icon: null,
+        parent_slug: "painting",
+        is_active: true,
+        sort_order: 1,
+      },
+    ];
+    state.childArticles = [article("choosing-paint", "interior-painting")];
+    await renderCategory("painting");
+    await screen.findByText("Article choosing-paint");
+
+    const filters = (
+      supabase as unknown as { __categorySlugFilters: string[][] }
+    ).__categorySlugFilters;
+    expect(filters.length).toBeGreaterThan(0);
+    const asked = filters[filters.length - 1];
+    expect(asked).toContain("painting");
+    expect(asked).toContain("interior-painting");
+  });
+
+  it("marks a category with nothing published as noindex, matching its static HTML", async () => {
+    // The prerenderer writes noindex for an empty category. The hydrated page
+    // has to agree, or the same URL is indexable to a browser and refused to a
+    // crawler.
+    state.leafArticles = [];
+    state.childArticles = [];
+    await renderCategory();
+    await waitFor(() => {
+      const robots = document.querySelector('meta[name="robots"]');
+      expect(robots?.getAttribute("content") ?? "").toContain("noindex");
+    });
+  });
+
+  it("does not mark a category with guides as noindex", async () => {
+    state.leafArticles = [article("screed-leveling")];
+    await renderCategory();
+    await screen.findByText("Article screed-leveling");
+    const robots = document.querySelector('meta[name="robots"]');
+    expect(robots?.getAttribute("content") ?? "").not.toContain("noindex");
   });
 
   it("renders its ad slots with visible labels (no hideLabel)", async () => {

@@ -26,6 +26,8 @@
     "submit:indexnow": "node scripts/submit-indexnow.mjs",
     "set-domain": "node scripts/set-domain.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
+    "verify:prerender": "node scripts/verify-prerender-output.mjs",
+    "test:scripts": "node --test \"scripts/lib/*.test.mjs\" \"scripts/*.test.mjs\"",
     "i18n:coverage": "node scripts/i18n-coverage-report.mjs",
     "i18n:report": "node scripts/i18n-coverage-report.mjs",
     "faqs:sql": "tsx --tsconfig tsconfig.app.json scripts/generate-tool-faq-sql.ts",

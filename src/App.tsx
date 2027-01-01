@@ -1179,9 +1179,13 @@ export default function App() {
                             />
 
                             {/* Pillar 5: Knowledge & Enterprise (/learn/) */}
+                            {/* The glossary lives at /glossary. This alias sent
+                          readers and crawlers to the Learn hub instead, so the
+                          one page that defines the terms never received the
+                          link credit from every /learn/glossary link. */}
                             <Route
                               path="/learn/glossary"
-                              element={<Navigate to="/learn" replace />}
+                              element={<Navigate to="/glossary" replace />}
                             />
 
                             {/* Legacy path: every internal link, WhatsApp share and

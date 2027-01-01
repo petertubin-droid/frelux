@@ -143,14 +143,18 @@ const CALC_LINKS = {
     path: "/paint-calculator",
     description: "How many paint buckets do I need?",
   },
+  // /cost-estimator and /painting-estimator are aliases: they render the paint
+  // calculator and canonicalise to /paint-calculator/, so every internal link
+  // to them handed its credit to a page that refuses to be indexed. The mode
+  // parameter carries the same intent on the canonical URL.
   paintCost: {
     label: "Paint Cost Estimator",
-    path: "/cost-estimator",
+    path: "/paint-calculator?mode=cost",
     description: "How much will my paint materials cost?",
   },
   paintingEstimator: {
     label: "Painting Estimator",
-    path: "/painting-estimator",
+    path: "/paint-calculator",
     description: "Complete painting project estimate & summary",
   },
   // Legacy alias (backward compat)

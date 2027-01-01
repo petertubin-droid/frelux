@@ -14,6 +14,13 @@
 import { spawnSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import os from "node:os";
+import { readdirSync } from "node:fs";
+
+/** The build-script rule tests, named explicitly: no shell expands a glob here. */
+const scriptTests = readdirSync("scripts/lib")
+  .filter((name) => name.endsWith(".test.mjs"))
+  .sort()
+  .map((name) => `scripts/lib/${name}`);
 
 const steps = [
   ["verify supabase target", "node", ["scripts/verify-supabase-target.mjs"]],
@@ -34,6 +41,14 @@ const steps = [
     "node",
     [`--max-old-space-size=${process.env.PRERENDER_HEAP_MB || 2048}`, "scripts/prerender.mjs"],
   ],
+  // The build's own rules decide what Google is told about the site: which URLs
+  // the sitemap may advertise, which guides a category lists, whether a page is
+  // an error boundary. They are pure functions under scripts/lib, and they run
+  // here as well as in CI, so a deploy cannot ship a rule nobody tested.
+  ["build script tests", "node", ["--test", ...scriptTests]],
+  // Google indexed two pages titled "Something went wrong" after a build
+  // captured the error boundary. The build reads what it wrote before it ships.
+  ["prerender output", "node", ["scripts/verify-prerender-output.mjs"]],
   ["service worker", "node", ["scripts/generate-sw.mjs"]],
   ["sitemap", "node", ["scripts/generate-sitemap.mjs"]],
   // Google Play app: lets Chrome open the site full-screen in the Play app.

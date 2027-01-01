@@ -20,6 +20,7 @@ import { getSafeError } from "@/lib/safeError";
 import { formatByCode } from "@/lib/international/currency-format";
 import { resolvePriceCurrency } from "@/lib/international/price-currency";
 import SmartMarketCurrencyFilter from "@/components/ui/SmartMarketCurrencyFilter";
+import PriceIndexLink from "@/components/pricing/PriceIndexLink";
 import { useLanguage } from "@/lib/i18n";
 import {
   formatPublicDate,
@@ -325,6 +326,10 @@ export default function MaterialPrices() {
           <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />{" "}
           Loading…
         </div>
+        {/* The index is the page that carries the figures; this page has to
+            point at it even before the book loads, which is the state a crawler
+            receives. */}
+        <PriceIndexLink hideSelfLink />
       </>
     );
 

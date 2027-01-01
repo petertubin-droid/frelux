@@ -49,6 +49,10 @@ import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
 import { marketHreflang } from "./lib/market-hreflang.mjs";
 import { pruneHreflang } from "./lib/hreflang-cluster.mjs";
 import {
+  articlesInCategory as articlesInLearnCategory,
+  childSlugsByParent,
+} from "./lib/learn-category-articles.mjs";
+import {
   fetchAll,
   hasCategoryPrices,
   hasVerifiedPrices,
@@ -4948,7 +4952,7 @@ async function fetchLearnPages() {
   try {
     const [catRes, artRes] = await Promise.all([
       fetch(
-        `${SUPABASE_URL}/rest/v1/learn_categories?select=slug,name,description,is_active&is_active=eq.true&order=sort_order.asc`,
+        `${SUPABASE_URL}/rest/v1/learn_categories?select=slug,name,description,is_active,parent_slug&is_active=eq.true&order=sort_order.asc`,
         { headers },
       ),
       fetch(
@@ -4979,9 +4983,19 @@ async function fetchLearnPages() {
       );
       const catBySlug = Object.fromEntries(cats.map((c) => [c.slug, c]));
 
+      // A parent category owns its children's guides. The articles are filed
+      // under the leaf category ("painting-guides"), so filtering on the parent
+      // slug alone found nothing: /learn/category/painting/ published "No guide
+      // has been published in this category yet" beside a list of 120 published
+      // guides, was marked noindex for being empty, and still sat in the
+      // sitemap. Search Console reads that pair as a soft 404.
+      const childrenByParent = childSlugsByParent(cats);
+      const articlesInCategory = (slug) =>
+        articlesInLearnCategory(arts, childrenByParent, slug);
+
       // Category pages — /learn/category/{slug}
       for (const c of cats) {
-        const catArts = arts.filter((a) => a.category_slug === c.slug);
+        const catArts = articlesInCategory(c.slug);
         learnRoutes.push({
           path: `/learn/category/${c.slug}`,
           // An active category with no published article is an empty list;
@@ -6200,7 +6214,31 @@ if (priceMaterials.length && !contentMap["/prices"]) {
     `<h2>How a price gets into the book</h2>` +
     `<p>A price enters only from a configured source for that market and is dated. Where a verified local supplier price exists it is used directly; where it does not, the line is shown as a reference rate rather than presented as a quote. Nothing on this page is an average of unrelated markets.</p>` +
     `<h2>Using it in an estimate</h2><p>Pick your market in any calculator and the quantities are priced from this book, not from a generic table. Change the market and both the units and the prices change with it.</p>` +
-    `<ul><li><a href="/construction-tools/">All construction tools</a></li><li><a href="/market/">Markets and currencies</a></li><li><a href="/construction-tools/">Calculator library</a></li><li><a href="/glossary/">Glossary of terms</a></li></ul></main>`;
+    `<ul><li><a href="/material-price-index/">Material price index: every material, unit and date</a></li><li><a href="/construction-tools/">All construction tools</a></li><li><a href="/global-markets/">Markets and currencies</a></li><li><a href="/glossary/">Glossary of terms</a></li></ul></main>`;
+}
+
+/**
+ * The two price pages are shells: the price book arrives after hydration, so a
+ * crawler reads a description and nothing else. The page that does carry a
+ * table per market is /material-price-index, and neither shell linked to it, so
+ * the one page with the figures had no link from the pages asking for them.
+ *
+ * Applied where the body is chosen, not where the body is built: the /prices
+ * body only exists when the price book loaded, and a build without a database
+ * still has to link the index.
+ */
+const PRICE_INDEX_BLOCK =
+  `<h2>Material price index</h2>` +
+  `<p>Every material in the price book is listed with its unit, its price, its currency and the date it was verified, one page per market.</p>` +
+  `<ul><li><a href="/material-price-index/">Open the material price index</a></li><li><a href="/prices/">Prices by market</a></li><li><a href="/material-prices/">Track a price change</a></li></ul>`;
+const PRICE_PAGES = new Set(["/prices", "/material-prices"]);
+function withPriceIndexLinks(path, content) {
+  if (!PRICE_PAGES.has(String(path ?? "").replace(/\/+$/, ""))) return content;
+  const body = content ?? "";
+  if (body.includes("/material-price-index/")) return body;
+  return body.includes("</main>")
+    ? body.replace("</main>", `${PRICE_INDEX_BLOCK}</main>`)
+    : `${body}${PRICE_INDEX_BLOCK}`;
 }
 
 // ── Marketplace product listings (2026-12-03) ─────────────────────────
@@ -7709,8 +7747,10 @@ for (const route of routes) {
   // templates); contentMap covers the curated pages; FAQ bodies are generated
   // from the article registries.
   const howManyBlock = howManyHtml(route.path);
-  const baseContent =
-    contentMap[route.path] ?? route.content ?? faqContentByPath[route.path];
+  const baseContent = withPriceIndexLinks(
+    route.path,
+    contentMap[route.path] ?? route.content ?? faqContentByPath[route.path],
+  );
   // The answer sits right after the opening description, so a reader (and a
   // featured snippet) meets it without scrolling past a column of inputs.
   // A page with no body of its own still gets the answer rather than shipping a

@@ -12,6 +12,7 @@ import {
   Package,
 } from "lucide-react";
 import ToolShell from "@/components/tools/ToolShell";
+import PriceIndexLink from "@/components/pricing/PriceIndexLink";
 import { useToast } from "@/components/ui/Toast";
 import {
   fetchMaterialsWithPrices,
@@ -216,6 +217,7 @@ export default function MaterialPriceTracker() {
     // A tracker answers no question and quotes nothing, so the shell adds
     // neither a question block nor an estimate disclaimer. Public pricing index.
     <ToolShell route="/material-prices" showFaq={false} hideDisclaimer>
+      <PriceIndexLink />
       <div className="mx-auto max-w-5xl px-4 pb-12 pt-6 space-y-6">
         {/* Future Engine 4: deterministic price forecasting */}
         <MaterialPriceForecast />

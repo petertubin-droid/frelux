@@ -23,3 +23,15 @@
 /building-material-prices-nigeria/ /material-prices/ 301
 /cement-price-in-nigeria-today /material-prices/ 301
 /cement-price-in-nigeria-today/ /material-prices/ 301
+
+# /market is a pillar in robots.txt and the parent of 37 market hubs, but the
+# bare path had no page and answered 404: a crawler following the allow rule
+# found a dead end. It points at the price book, which is what a market page
+# is about.
+/market /prices/ 301
+/market/ /prices/ 301
+
+# /learn/glossary was an in-app redirect to the Learn hub. The glossary is its
+# own page at /glossary, so the alias goes there.
+/learn/glossary /glossary/ 301
+/learn/glossary/ /glossary/ 301
