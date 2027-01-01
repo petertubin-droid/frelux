@@ -98,11 +98,7 @@ const AdBlockNotice = lazy(() =>
     default: m.AdBlockNotice,
   })),
 );
-const CookieBanner = lazy(() =>
-  import("@/components/ui/CookieBanner").then((m) => ({
-    default: m.CookieBanner,
-  })),
-);
+import FirstVisitPrompts from "@/components/FirstVisitPrompts";
 import Layout from "@/components/layout/Layout";
 import { scrollToPageTop } from "@/lib/ux/scroll-to-top";
 import EntryExperience, {
@@ -396,7 +392,6 @@ const AdminFeedback = lazy(() => import("@/pages/admin/AdminFeedback"));
 const AdminPriceSubmissions = lazy(
   () => import("@/pages/admin/AdminPriceSubmissions"),
 );
-const FeedbackBanner = lazy(() => import("@/components/FeedbackBanner"));
 const AdminContactMessages = lazy(
   () => import("@/pages/admin/AdminContactMessages"),
 );
@@ -940,17 +935,6 @@ export default function App() {
                       <Suspense fallback={null}>
                         <PrintReturnHandler />
                       </Suspense>
-                      <Suspense fallback={null}>
-                        <FeedbackBanner />
-                      </Suspense>
-                      {/* Held back while the first-visit Entry Experience is on
-                    screen, so newcomers are welcomed by the brand before
-                    the consent prompt (it appears right after they enter). */}
-                      {!entryDismissed ? null : (
-                        <Suspense fallback={null}>
-                          <CookieBanner />
-                        </Suspense>
-                      )}
                       <NavigationProgress />
                       {/* One boundary for the pages outside Layout; pages under
                           Layout suspend into its outlet boundary instead. */}
@@ -3588,6 +3572,10 @@ export default function App() {
                           <Route path="/admin/*" element={<NotFound />} />
                         </LocaleAwareRoutes>
                       </Suspense>
+                      {/* After the routes so page content is read first. One
+                          prompt at a time: welcome screen, then cookie consent,
+                          then the feedback invitation. */}
+                      <FirstVisitPrompts entryOpen={!entryDismissed} />
                     </BrowserRouter>
                   </WorkspaceProvider>
                 </CreditsProvider>

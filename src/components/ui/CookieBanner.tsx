@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Shield,
@@ -22,8 +22,27 @@ import { isInstalledApp } from "@/lib/app-mode";
  * Three actions: Accept All, Reject All, or Customize.
  * Customize expands to show per-category toggles.
  */
-export function CookieBanner() {
+export interface CookieBannerProps {
+  /**
+   * Told whenever the banner opens or closes after its first check, so other
+   * first-visit prompts (the feedback invitation) can wait their turn instead
+   * of stacking on top of the consent prompt.
+   */
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function CookieBanner({ onOpenChange }: CookieBannerProps = {}) {
   const { showBanner, accept, reject, save, dismiss } = useCookieConsent();
+  // The hook starts closed and opens in its mount effect, so the first value
+  // seen here is not a real answer; report only the changes after it.
+  const firstReport = useRef(true);
+  useEffect(() => {
+    if (firstReport.current) {
+      firstReport.current = false;
+      return;
+    }
+    onOpenChange?.(showBanner);
+  }, [showBanner, onOpenChange]);
   const [customizing, setCustomizing] = useState(false);
   const [choices, setChoices] = useState<Record<CookieCategory, boolean>>({
     essential: true,
@@ -131,60 +150,58 @@ export function CookieBanner() {
               {/* Customization panel (expandable) */}
               {customizing && (
                 <div className="mb-5 space-y-2.5 animate-[slide-down_0.25s_ease-out] overflow-hidden">
-                  {categories.map(
-                    ({ key, label, description, required }) => {
-                      const Icon = categoryIcons[key];
-                      const enabled = choices[key];
-                      return (
-                        <div
-                          key={key}
-                          className="flex items-start gap-3 p-3 rounded-xl bg-white/50 dark:bg-white/[0.03] border border-border/60 dark:border-white/5"
-                        >
-                          <div className="flex-shrink-0 mt-0.5 grid h-8 w-8 place-items-center rounded-lg bg-muted dark:bg-white/5">
-                            <Icon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-foreground dark:text-muted-foreground">
-                                {label}
+                  {categories.map(({ key, label, description, required }) => {
+                    const Icon = categoryIcons[key];
+                    const enabled = choices[key];
+                    return (
+                      <div
+                        key={key}
+                        className="flex items-start gap-3 p-3 rounded-xl bg-white/50 dark:bg-white/[0.03] border border-border/60 dark:border-white/5"
+                      >
+                        <div className="flex-shrink-0 mt-0.5 grid h-8 w-8 place-items-center rounded-lg bg-muted dark:bg-white/5">
+                          <Icon className="h-4 w-4 text-muted-foreground dark:text-muted-foreground" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-foreground dark:text-muted-foreground">
+                              {label}
+                            </span>
+                            {required && (
+                              <span className="text-xs font-semibold uppercase tracking-wide text-brand-purple dark:text-brand-purple-lighter bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 rounded">
+                                Always on
                               </span>
-                              {required && (
-                                <span className="text-xs font-semibold uppercase tracking-wide text-brand-purple dark:text-brand-purple-lighter bg-primary/10 dark:bg-primary/15 px-1.5 py-0.5 rounded">
-                                  Always on
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5 leading-relaxed">
-                              {description}
-                            </p>
+                            )}
                           </div>
-                          {/* Toggle */}
-                          {/* Plain <button>, not shadcn's <Button variant="ghost">,
+                          <p className="text-xs text-muted-foreground dark:text-muted-foreground mt-0.5 leading-relaxed">
+                            {description}
+                          </p>
+                        </div>
+                        {/* Toggle */}
+                        {/* Plain <button>, not shadcn's <Button variant="ghost">,
                             whose hover state gets "stuck" on touch devices after a
                             tap until the next tap elsewhere. */}
-                          <button
-                            type="button"
-                            onClick={() => toggleCategory(key)}
-                            disabled={required}
-                            className={`flex-shrink-0 relative h-6 w-11 rounded-full transition-colors duration-200 ${
-                              enabled
-                                ? "bg-primary"
-                                : "bg-muted dark:bg-card-foreground/80"
-                            } ${required ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
-                            aria-label={`Toggle ${label}`}
-                            role="switch"
-                            aria-checked={enabled}
-                          >
-                            <span
-                              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-card shadow-sm transition-transform duration-200 ${
-                                enabled ? "translate-x-5" : "translate-x-0"
-                              }`}
-                            />
-                          </button>
-                        </div>
-                      );
-                    },
-                  )}
+                        <button
+                          type="button"
+                          onClick={() => toggleCategory(key)}
+                          disabled={required}
+                          className={`flex-shrink-0 relative h-6 w-11 rounded-full transition-colors duration-200 ${
+                            enabled
+                              ? "bg-primary"
+                              : "bg-muted dark:bg-card-foreground/80"
+                          } ${required ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}`}
+                          aria-label={`Toggle ${label}`}
+                          role="switch"
+                          aria-checked={enabled}
+                        >
+                          <span
+                            className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-card shadow-sm transition-transform duration-200 ${
+                              enabled ? "translate-x-5" : "translate-x-0"
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
