@@ -540,7 +540,7 @@ export default function DoorsWindowsEstimator() {
           <div className="mb-4">
             <MeasurementTip what="sizes, units and quantities" />
           </div>
-          <h3 className="mb-1 font-semibold">{t("Door and window counts")}</h3>
+          <h2 className="mb-1 font-semibold">{t("Door and window counts")}</h2>
           <p className="mb-2 text-xs text-muted-foreground">
             The engine never invents openings. Enter the counts from your
             drawing or site survey; leave a type at 0 if you have none. Frames,

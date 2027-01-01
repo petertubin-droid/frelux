@@ -599,7 +599,7 @@ export default function PlumbingEstimator() {
           <div className="mb-4">
             <MeasurementTip what="measurement unit and pipe run figures" />
           </div>
-          <h3 className="mb-2 font-semibold">{t("Fixtures and equipment")}</h3>
+          <h2 className="mb-2 font-semibold">{t("Fixtures and equipment")}</h2>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(Object.keys(NUM_LABELS) as NumField[]).map((k) =>
               numberInput(NUM_LABELS[k], counts[k], (v) =>

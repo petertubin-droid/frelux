@@ -648,7 +648,7 @@ export default function ElectricalEstimator() {
             </select>
           </label>
 
-          <h3 className="mb-2 font-semibold">{t("Points and units")}</h3>
+          <h2 className="mb-2 font-semibold">{t("Points and units")}</h2>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {(Object.keys(NUM_LABELS) as NumField[]).map((k) =>
               numberInput(NUM_LABELS[k], counts[k], (v) =>

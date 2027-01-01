@@ -32,9 +32,9 @@ export const IcfWallSchematic: React.FC<IcfWallSchematicProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             ICF Assembly Schematic & Structural Section
-          </h3>
+          </h2>
           <Badge variant="outline" className="text-xs font-mono font-medium">
             {coreThicknessMm}mm Core ({totalWallThicknessMm}mm Total)
           </Badge>

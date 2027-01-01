@@ -108,9 +108,9 @@ export default function MerchantMarketplaceApi() {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Webhook className="h-5 w-5" />
             </div>
-            <h3 className="text-base font-bold text-foreground">
+            <h2 className="text-base font-bold text-foreground">
               {t("Direct Retail Webhooks")}
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Global suppliers push inventory stock updates, branch coordinates,
               and bulk price tiers directly into Frelux calculation engines.

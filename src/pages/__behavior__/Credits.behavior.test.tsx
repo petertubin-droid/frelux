@@ -93,9 +93,11 @@ describe("FRELUX Credits page (site-wide batch S3)", () => {
         "Sign in to view your FRELUX Credits and start earning.",
       ),
     ).toBeInTheDocument();
+    // The signed-out prompt carries the page's h1 (a11y audit item 24), but
+    // no balance is read or shown.
     expect(
-      screen.queryByRole("heading", { name: "FRELUX Credits" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { level: 1, name: "FRELUX Credits" }),
+    ).toBeInTheDocument();
     expect(reads).toHaveLength(0);
   });
 

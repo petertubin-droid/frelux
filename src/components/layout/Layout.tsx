@@ -937,7 +937,6 @@ export default function Layout() {
         ].includes(marketCode) &&
           isCalculatorPath(location.pathname) && (
             <details
-              role="note"
               aria-label="Market estimate notice"
               className="group mx-auto mt-2 w-[min(100%-2rem,80rem)] rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200"
             >

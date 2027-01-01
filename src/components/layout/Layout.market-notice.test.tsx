@@ -34,23 +34,27 @@ async function renderLayoutAt(path: string) {
 describe("market caveat placement in the shell", () => {
   it("does not appear on the homepage", async () => {
     await renderLayoutAt("/");
-    expect(screen.queryByRole("note", { name: NOTICE })).toBeNull();
+    expect(screen.queryByRole("group", { name: NOTICE })).toBeNull();
   });
 
   it("does not appear on the rewards screen", async () => {
     await renderLayoutAt("/rewards");
-    expect(screen.queryByRole("note", { name: NOTICE })).toBeNull();
+    expect(screen.queryByRole("group", { name: NOTICE })).toBeNull();
   });
 
   it("appears on a calculator page", async () => {
     await renderLayoutAt("/paint-calculator");
-    expect(screen.queryByRole("note", { name: NOTICE })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: NOTICE })).toBeTruthy();
   });
 
   it("on a calculator page it is one collapsed line, with the full caveat a tap away", async () => {
     await renderLayoutAt("/paint-calculator");
-    const note = screen.getByRole("note", { name: NOTICE });
+    const note = screen.getByRole("group", { name: NOTICE });
     expect(note.tagName).toBe("DETAILS");
+    // A11y audit item 27: role="note" hid that the box expands. The native
+    // details/summary pair is announced as an expandable group.
+    expect(note).not.toHaveAttribute("role");
+    expect(note.querySelector("summary")).not.toBeNull();
     expect(note).not.toHaveAttribute("open");
     expect(note.querySelector("summary")).toHaveTextContent(
       /estimates are preliminary/,

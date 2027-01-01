@@ -203,9 +203,9 @@ export default function MarketplaceSeedingHub() {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1.5 text-sm">
-              <h3 className="font-semibold text-foreground text-base">
+              <h2 className="font-semibold text-foreground text-base">
                 {tr("Operational Liquidity & Density Gating Architecture")}
-              </h3>
+              </h2>
               <p className="text-muted-foreground leading-relaxed">
                 A dual-sided construction marketplace fails if an international
                 developer in an emerging territory encounters an empty artisan

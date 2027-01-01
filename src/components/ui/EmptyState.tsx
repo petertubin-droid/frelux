@@ -66,6 +66,7 @@ const colorByType: Record<EmptyIllustration, string> = {
 export default function EmptyState({
   illustration = 'generic',
   title,
+  headingLevel = "h3",
   description,
   actionLabel,
   actionTo,
@@ -76,6 +77,8 @@ export default function EmptyState({
 }: {
   illustration?: EmptyIllustration;
   title: string;
+  /** Heading level of the title: h2 when the empty state sits straight under the page's h1. */
+  headingLevel?: "h2" | "h3";
   description: string;
   actionLabel?: string;
   actionTo?: string;
@@ -84,6 +87,7 @@ export default function EmptyState({
   secondaryTo?: string;
   className?: string;
 }) {
+  const Heading = headingLevel;
   return (
     <div className={classNames('flex flex-col items-center justify-center px-6 py-16 text-center', className)}>
       <div className={classNames('mb-6 relative', colorByType[illustration])}>
@@ -92,7 +96,7 @@ export default function EmptyState({
           {illustrationPaths[illustration]}
         </svg>
       </div>
-      <h3 className="text-xl font-bold text-foreground dark:text-primary-foreground animate-fade-in-up" style={{ animationDelay: '0.05s' }}>{title}</h3>
+      <Heading className="text-xl font-bold text-foreground dark:text-primary-foreground animate-fade-in-up" style={{ animationDelay: '0.05s' }}>{title}</Heading>
       <p className="mt-2 max-w-md text-sm text-muted-foreground leading-relaxed dark:text-muted-foreground animate-fade-in-up" style={{ animationDelay: '0.1s' }}>{description}</p>
       {(actionLabel || secondaryLabel) && (
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>

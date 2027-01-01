@@ -314,10 +314,10 @@ export default function ProjectTimeline() {
 
               {/* Milestones */}
               <div className="rounded-2xl border border-border bg-card shadow-card p-6">
-                <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
+                <h2 className="font-semibold text-foreground flex items-center gap-2 mb-4">
                   <Flag className="w-5 h-5 text-brand-purple" /> Project
                   Milestones
-                </h3>
+                </h2>
                 <div className="space-y-3">
                   {result.milestones.map((m, i) => (
                     <div key={i} className="flex items-center gap-3">
@@ -347,13 +347,13 @@ export default function ProjectTimeline() {
 
               {/* Stage breakdown */}
               <div className="rounded-2xl border border-border bg-card shadow-card p-6">
-                <h3 className="font-semibold text-foreground flex items-center gap-2 mb-4">
+                <h2 className="font-semibold text-foreground flex items-center gap-2 mb-4">
                   <Clock
                     aria-hidden="true"
                     className="w-5 h-5 text-brand-purple"
                   />{" "}
                   Stage-by-Stage Breakdown
-                </h3>
+                </h2>
                 <div className="space-y-2">
                   {result.stages.map((s, i) => (
                     <div
@@ -459,9 +459,9 @@ export default function ProjectTimeline() {
               {/* Risks & recommendations */}
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
-                  <h3 className="font-semibold text-amber-900 flex items-center gap-2 mb-3">
+                  <h2 className="font-semibold text-amber-900 flex items-center gap-2 mb-3">
                     <AlertTriangle className="w-5 h-5" /> {t("Risks")}
-                  </h3>
+                  </h2>
                   <ul className="space-y-1.5">
                     {result.risks.map((r, i) => (
                       <li
@@ -474,9 +474,9 @@ export default function ProjectTimeline() {
                   </ul>
                 </div>
                 <div className="rounded-2xl border border-green-200 bg-green-50 p-6">
-                  <h3 className="font-semibold text-green-900 flex items-center gap-2 mb-3">
+                  <h2 className="font-semibold text-green-900 flex items-center gap-2 mb-3">
                     <TrendingUp className="w-5 h-5" /> {t("Recommendations")}
-                  </h3>
+                  </h2>
                   <ul className="space-y-1.5">
                     {result.recommendations.map((r, i) => (
                       <li

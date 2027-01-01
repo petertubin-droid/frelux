@@ -68,9 +68,9 @@ export const EifsWallSchematic: React.FC<EifsWallSchematicProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             EIFS / ETICS Multi-Layer Assembly Schematic
-          </h3>
+          </h2>
           <Badge variant="outline" className="text-xs font-mono font-medium">
             {insulationThicknessMm}mm Continuous Insulation (
             {systemType === "drainable_eifs" ? "Drainable" : "Barrier"})

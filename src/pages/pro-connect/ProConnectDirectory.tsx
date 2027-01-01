@@ -688,11 +688,11 @@ export default function ProConnectDirectory() {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-brand-purple">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-foreground">
+            <h2 className="mt-4 text-lg font-bold text-foreground">
               {hasActiveFilters
                 ? t("No professionals match these filters")
                 : t("No professionals listed here yet")}
-            </h3>
+            </h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
               {hasActiveFilters
                 ? t(

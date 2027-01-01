@@ -122,9 +122,9 @@ export default function DataResidencyCenter() {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1.5 text-sm">
-              <h3 className="font-semibold text-foreground text-base">
+              <h2 className="font-semibold text-foreground text-base">
                 {t("Multi-Jurisdictional Data Boundary Architecture")}
-              </h3>
+              </h2>
               <p className="text-muted-foreground leading-relaxed">
                 This is a planning prototype only. FRELUX does not currently
                 route project data to the regional clusters shown here, and the

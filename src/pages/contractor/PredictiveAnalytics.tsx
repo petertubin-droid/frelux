@@ -323,9 +323,9 @@ export default function PredictiveAnalytics() {
         <div className="relative p-5">
           <div className="flex items-center gap-2">
             <TrendingUp aria-hidden="true" className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">
+            <h1 className="text-sm font-semibold text-foreground">
               {t("Predictive analytics")}
-            </h2>
+            </h1>
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-snug text-muted-foreground">
             Built only from completed projects you recorded. Labels are derived,
@@ -378,9 +378,9 @@ export default function PredictiveAnalytics() {
       <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">
+            <h2 className="text-sm font-semibold">
               {t("Completed-project history")}
-            </h3>
+            </h2>
             <p className="text-xs text-muted-foreground">
               {OUTCOME_LABELS.map((l) => l.label).join(" · ")} are derived from
               the facts you enter — never typed in.
@@ -537,9 +537,9 @@ export default function PredictiveAnalytics() {
       {/* ── Per-market data quality ── */}
       {qualityReports.length > 0 && (
         <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
-          <h3 className="text-sm font-semibold">
+          <h2 className="text-sm font-semibold">
             {t("Regional data quality")}
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             A predictive claim is only supported where the gates pass: sample,
             recency, span, completeness, type concentration, size spread.
@@ -584,9 +584,9 @@ export default function PredictiveAnalytics() {
 
       {/* ── Back-test metrics ── */}
       <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
-        <h3 className="text-sm font-semibold">
+        <h2 className="text-sm font-semibold">
           {t("Walk-forward back-test (market-mean baseline)")}
-        </h3>
+        </h2>
         <p className="text-xs text-muted-foreground">
           Targets are predicted only from strictly earlier completions;
           intervals are calibrated on the earlier half of residuals and their
@@ -648,9 +648,9 @@ export default function PredictiveAnalytics() {
       <div className="rounded-lg border border-border bg-card p-4 dark:border-white/5">
         <div className="flex items-center gap-2">
           <ShieldAlert aria-hidden="true" className="h-4 w-4 text-primary" />
-          <h3 className="text-sm font-semibold">
+          <h2 className="text-sm font-semibold">
             Safety risk — decision support only
-          </h3>
+          </h2>
           {marketsWithData.length > 1 && (
             <label className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
               Market

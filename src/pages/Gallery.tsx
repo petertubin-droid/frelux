@@ -156,9 +156,9 @@ export default function Gallery() {
             <div className="inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/10 text-brand-purple mb-4">
               <ImageIcon className="h-10 w-10" />
             </div>
-            <h3 className="text-lg font-bold text-foreground dark:text-primary-foreground">
+            <h2 className="text-lg font-bold text-foreground dark:text-primary-foreground">
               {t("No gallery entries yet")}
-            </h3>
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Be the first to share your project transformation!
             </p>

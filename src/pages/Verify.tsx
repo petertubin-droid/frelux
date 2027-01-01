@@ -431,9 +431,9 @@ export default function Verify() {
               <div className="rounded-full bg-primary/10 p-4 mb-4 text-primary">
                 <Upload className="h-7 w-7" />
               </div>
-              <h3 className="font-semibold text-foreground text-lg mb-1">
+              <h2 className="font-semibold text-foreground text-lg mb-1">
                 Upload or Drop Document
-              </h3>
+              </h2>
               <p className="text-sm text-muted-foreground max-w-xs mb-3">
                 Drop your sealed PDF export. Your file is hashed in your browser
                 and never leaves your computer.

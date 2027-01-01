@@ -172,9 +172,9 @@ export default function ComplianceStandards() {
         <div className="relative p-5">
           <div className="flex items-center gap-2">
             <ScrollText aria-hidden="true" className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-semibold text-foreground">
+            <h1 className="text-sm font-semibold text-foreground">
               Regulatory compliance &amp; standards
-            </h2>
+            </h1>
           </div>
           <p className="mt-1 max-w-2xl text-xs leading-snug text-muted-foreground">
             A cited checklist from the live standards registry: every entry
@@ -205,9 +205,9 @@ export default function ComplianceStandards() {
         >
           <div className="flex items-center gap-2">
             <ShieldCheck aria-hidden="true" className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold">
+            <h2 className="text-sm font-semibold">
               {t("Marketplace protections")}
-            </h3>
+            </h2>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
@@ -333,9 +333,9 @@ export default function ComplianceStandards() {
               key={domain}
               className="rounded-xl border border-border bg-card p-4 dark:border-white/5"
             >
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {domain.replace(/_/g, " ")}
-              </h3>
+              </h2>
               <ul className="mt-2 space-y-3">
                 {items.map((item) => (
                   <li key={item.key} data-testid="cl-item">
@@ -401,13 +401,13 @@ export default function ComplianceStandards() {
           {/* ── Unknowns disclosure (M3) ── */}
           {checklist.unknowns.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-4 text-xs dark:border-white/5">
-              <h3 className="flex items-center gap-1.5 font-semibold text-foreground">
+              <h2 className="flex items-center gap-1.5 font-semibold text-foreground">
                 <ShieldCheck
                   aria-hidden="true"
                   className="h-3.5 w-3.5 text-primary"
                 />
                 {t("Disclosed unknowns")}
-              </h3>
+              </h2>
               <p className="mt-1 text-muted-foreground">
                 No standard is on file for: {checklist.unknowns.join(", ")}.{" "}
                 These scopes are disclosed rather than guessed — confirm

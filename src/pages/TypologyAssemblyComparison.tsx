@@ -33,7 +33,10 @@ function ComparisonTable({ result }: { result: TypologyComparisonResult }) {
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-left align-bottom">
-              <th className="py-2 pr-3 text-xs text-muted-foreground" />
+              <th scope="col" className="py-2 pr-3 text-xs text-muted-foreground">
+                {/* Corner cell over the row labels (a11y audit item 28). */}
+                <span className="sr-only">{t("Feature")}</span>
+              </th>
               {result.columns.map((c) => (
                 <th key={c.typology} className="py-2 pr-3 font-semibold text-foreground">
                   {t(c.name)}

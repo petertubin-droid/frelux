@@ -80,9 +80,9 @@ export default function EstimateAccuracyFeedback({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 id={`accuracy-${toolId}`} className="text-sm font-semibold">
+          <h2 id={`accuracy-${toolId}`} className="text-sm font-semibold">
             Was this result accurate?
-          </h3>
+          </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Optional feedback helps us improve the tool.
           </p>

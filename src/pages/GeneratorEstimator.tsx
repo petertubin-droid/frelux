@@ -416,9 +416,9 @@ export default function GeneratorEstimator() {
           <div className="mb-4">
             <MeasurementTip what="generator sizing units and load figures" />
           </div>
-          <h3 className="mb-1 font-semibold">
+          <h2 className="mb-1 font-semibold">
             {t("Your load decision, your measurements")}
-          </h3>
+          </h2>
           <p className="mb-2 text-xs text-muted-foreground">
             Size the set from your load list above, or choose the bracket
             yourself if you already know it, then measure the cable run from the
@@ -430,9 +430,9 @@ export default function GeneratorEstimator() {
             className="mb-5 rounded-lg border border-border/60 bg-muted/20 p-4"
             data-testid="load-list"
           >
-            <h4 className="font-semibold">
+            <h3 className="font-semibold">
               {t("Size it from your load list")}
-            </h4>
+            </h3>
             <p className="mb-3 text-xs text-muted-foreground">
               {t(
                 "Enter what you want to run and how many of each. Anything with a motor (pump, fridge, air conditioner, compressor) draws about three times its running watts for a moment, so its start factor is 3.",
@@ -446,7 +446,11 @@ export default function GeneratorEstimator() {
                     <th className="py-1">{t("Watts each")}</th>
                     <th className="py-1">{t("How many")}</th>
                     <th className="py-1">{t("Start factor")}</th>
-                    <th className="py-1" />
+                    <th className="py-1">
+                      {/* Column of remove buttons: named for screen readers
+                          (a11y audit item 28). */}
+                      <span className="sr-only">{t("Remove")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

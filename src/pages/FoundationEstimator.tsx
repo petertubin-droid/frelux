@@ -496,9 +496,9 @@ export default function FoundationEstimator() {
           <div className="mb-4">
             <MeasurementTip what="measured volumes and foundation units" />
           </div>
-          <h3 className="mb-1 font-semibold">
+          <h2 className="mb-1 font-semibold">
             {t("Measured volumes and areas")}
-          </h3>
+          </h2>
           <p className="mb-2 text-xs text-muted-foreground">
             The engine never assumes volumes. Enter what you measured. Leave a
             field blank when it needs a decision (the estimate is marked

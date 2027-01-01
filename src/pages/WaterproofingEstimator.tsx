@@ -463,7 +463,7 @@ export default function WaterproofingEstimator() {
           <div className="mb-4">
             <MeasurementTip what="measured areas, run lengths and units" />
           </div>
-          <h3 className="mb-1 font-semibold">{t("Measured areas and runs")}</h3>
+          <h2 className="mb-1 font-semibold">{t("Measured areas and runs")}</h2>
           <p className="mb-2 text-xs text-muted-foreground">
             The engine never assumes surfaces. Enter your measured DPC run, DPM
             area, wet-area surfaces and terrace area. Leave a field blank when

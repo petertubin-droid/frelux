@@ -525,6 +525,7 @@ export default function Colors() {
             ) : (
               <EmptyState
                 illustration="search"
+                headingLevel="h2"
                 title={t("No colors match your filters")}
                 description="Try adjusting your search or filters to find what you're looking for."
                 actionLabel="Clear filters"

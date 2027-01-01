@@ -524,9 +524,9 @@ export default function ReinforcementEstimator() {
           <div className="mb-4">
             <MeasurementTip what="bar sizes, spacing and units" />
           </div>
-          <h3 className="mb-1 font-semibold">
+          <h2 className="mb-1 font-semibold">
             {reinforcementTerm} schedule: cutting lengths per diameter
-          </h3>
+          </h2>
           <p className="mb-2 text-xs text-muted-foreground">
             The engine never invents steel. Read the total cutting length per
             diameter from your bar bending schedule (or your engineer's

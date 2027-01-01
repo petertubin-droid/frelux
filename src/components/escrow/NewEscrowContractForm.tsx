@@ -95,9 +95,9 @@ export default function NewEscrowContractForm() {
       }}
     >
       <div>
-        <h3 className="text-base font-bold text-foreground">
+        <h2 className="text-base font-bold text-foreground">
           Start a new escrow contract
-        </h3>
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           The buyer pays into escrow. Nothing reaches the seller until a stage
           is released, and FRELUX keeps 7 percent of what is released.

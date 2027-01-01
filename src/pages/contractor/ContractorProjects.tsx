@@ -683,9 +683,9 @@ function EmptyState({ hasActiveFilters, onCreate, onReset }: EmptyStateProps) {
       <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
         <Package className="h-8 w-8 text-muted-foreground" />
       </div>
-      <h3 className="text-lg font-semibold text-foreground">
+      <h2 className="text-lg font-semibold text-foreground">
         {hasActiveFilters ? "No projects found" : "No projects yet"}
-      </h3>
+      </h2>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">
         {hasActiveFilters
           ? "Try adjusting your search or filters to find what you are looking for."
