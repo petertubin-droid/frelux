@@ -110,9 +110,9 @@ export default function FeedbackBanner() {
           type="button"
           onClick={dismiss}
           aria-label={t("Dismiss feedback banner")}
-          className="ml-1 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
     </aside>

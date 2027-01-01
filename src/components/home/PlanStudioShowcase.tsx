@@ -242,7 +242,7 @@ export default function PlanStudioShowcase() {
             <p>
               <Link
                 to={`${PLAN_STUDIO_PATH}#studio-about`}
-                className="font-semibold text-primary hover:underline"
+                className="inline-flex items-center font-semibold text-primary hover:underline"
               >
                 {t("Read the full method and assumptions")}
               </Link>

@@ -14,7 +14,10 @@ test.describe("Home page", () => {
     // and up, so the check is the visible one at whatever width this runs at.
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(
-      page.locator('a[aria-label="FRELUX home"]:visible').first(),
+      page
+        .getByRole("link", { name: /^FRELUX\b.*\bhome$/i })
+        .locator("visible=true")
+        .first(),
     ).toBeVisible();
   });
 

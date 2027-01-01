@@ -23,7 +23,10 @@ test.use({ viewport: VIEWPORT });
  * The open rail's width, as src/index.css sets it:
  * --rail-open-w: clamp(19rem, 25vw, 26rem). 360px at 1440px wide.
  */
-const OPEN_RAIL_PX = Math.min(26 * 16, Math.max(19 * 16, VIEWPORT.width * 0.25));
+const OPEN_RAIL_PX = Math.min(
+  26 * 16,
+  Math.max(19 * 16, VIEWPORT.width * 0.25),
+);
 
 const rail = (page: Page) =>
   page.getByRole("complementary", { name: "Primary navigation" });
@@ -42,7 +45,7 @@ test("the rail shows the real FRELUX logo and wordmark, not a letter tile", asyn
   page,
 }) => {
   await page.goto("/paint-calculator");
-  const brand = rail(page).getByRole("link", { name: "FRELUX home" });
+  const brand = rail(page).getByRole("link", { name: /^FRELUX\b.*\bhome$/i });
   await expect(brand).toBeVisible();
 
   const mark = brand.locator('img[src="/brand/frelux-mark.png"]');

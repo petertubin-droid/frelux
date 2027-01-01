@@ -3982,6 +3982,25 @@ html[data-frelux-wide-view="true"]
   #root .frelux-display-settings-trigger {
     min-width: max(2.75rem, calc(2.75rem / var(--frelux-display-scale, 1)));
   }
+  /* Stand-alone text links and disclosure rows ("Calculator", "Full guide",
+     "See the six drawings", FAQ and method toggles) were 17-20px tall, under
+     the 24px minimum target (WCAG 2.5.8). Links inside a sentence are exempt
+     and keep their line height. */
+  #root a.inline-flex:not(.sr-only),
+  #root a.flex,
+  #root a.block,
+  #root summary {
+    min-height: 1.5rem;
+  }
+  /* A lone link in a list item, table cell or heading is inline, where a
+     height is ignored, so it becomes an inline block with the same floor. */
+  #root
+    :is(li, td, th, dd, h2, h3, h4)
+    > a:only-child:not(.inline-flex):not(.flex):not(.block):not(.sr-only) {
+    display: inline-block;
+    padding-block: 0.125rem;
+    min-height: 1.5rem;
+  }
 }
 
 /* FRELUX mobile type floor: the dense 10-11px labels that suit a desktop data
