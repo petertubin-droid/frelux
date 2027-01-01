@@ -21,6 +21,7 @@ const EcosystemSection = lazy(
   () => import("@/components/home/EcosystemSection"),
 );
 const FinalCTA = lazy(() => import("@/components/home/FinalCTA"));
+const EmbedPromo = lazy(() => import("@/components/home/EmbedPromo"));
 import AdSlot from "@/components/ui/AdSlot";
 import GoogleDataUse from "@/components/home/GoogleDataUse";
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
@@ -284,6 +285,12 @@ export default function Home() {
         providerSlug="google_adsense"
         className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
       />
+
+      {/* For site owners: a pointer to the embeddable calculator, kept low on
+          the page and static so it never stands in for the main calculators. */}
+      <Suspense fallback={<SectionSkeleton minHeight={360} />}>
+        <EmbedPromo />
+      </Suspense>
 
       {/* What the Google sign-in asks for and why, before the closing CTA,
           where a visitor decides whether to create an account. */}
