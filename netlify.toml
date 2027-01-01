@@ -1094,6 +1094,17 @@
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 
+# Embeddable calculator: other sites may frame it. Replaces the site-wide DENY
+# and CSP for /embed/* only; the widget loads no third-party script.
+[[headers]]
+  for = "/embed/*"
+  [headers.values]
+    X-Frame-Options = "ALLOWALL"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self'"
+    Cross-Origin-Resource-Policy = "cross-origin"
+    X-Robots-Tag = "noindex, follow"
+    Cache-Control = "public, max-age=600, must-revalidate"
+
 # Ads.txt & App-ads.txt — accessible to all ad tech crawlers and validators without CORS or CORP blocks
 [[headers]]
   for = "/ads.txt"

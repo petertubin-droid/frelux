@@ -26,6 +26,15 @@
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
 
+# Embeddable calculator: other sites may frame it. This rule replaces the
+# site-wide DENY and CSP for /embed/* only; the widget loads no third party.
+/embed/*
+  X-Frame-Options: ALLOWALL
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self'
+  Cross-Origin-Resource-Policy: cross-origin
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=600, must-revalidate
+
 # Ads.txt & App-ads.txt: accessible to all ad verification crawlers, no CORP block
 /ads.txt
   Content-Type: text/plain; charset=utf-8

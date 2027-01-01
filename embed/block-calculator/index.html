@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Block and cement calculator | FRELUX</title>
+    <meta name="description" content="Work out how many blocks, bags of cement and how much sand a wall needs." />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href="https://freluxtools.com/masonry-calculator" />
+    <style>
+      :root { color-scheme: light; --fx-ink: #0f172a; --fx-muted: #475569; --fx-line: #cbd5e1; --fx-accent: #1d4ed8; --fx-bad: #b91c1c; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: #fff; }
+      body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fx-ink); }
+      .fx { padding: 16px; max-width: 520px; margin: 0 auto; border: 1px solid var(--fx-line); border-radius: 10px; }
+      .fx-title { font-size: 1.2rem; margin: 0 0 4px; }
+      .fx-intro, .fx-hint, .fx-note, .fx-fine, .fx-credit { color: var(--fx-muted); font-size: 0.85rem; margin: 0 0 8px; }
+      .fx-form { display: grid; gap: 10px; }
+      .fx-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .fx-field { display: grid; gap: 4px; }
+      .fx-field label { font-weight: 600; font-size: 0.9rem; }
+      .fx-field input, .fx-field select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid #64748b; border-radius: 6px; width: 100%; background: #fff; color: var(--fx-ink); }
+      .fx-field input[aria-invalid="true"] { border-color: var(--fx-bad); border-width: 2px; }
+      .fx-field input:focus-visible, .fx-field select:focus-visible, .fx-submit:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+      .fx-error { color: var(--fx-bad); font-size: 0.85rem; margin: 0; }
+      .fx-errors { border: 2px solid var(--fx-bad); border-radius: 6px; padding: 8px 12px; color: var(--fx-bad); }
+      .fx-errors p { margin: 0 0 4px; font-weight: 600; }
+      .fx-errors ul { margin: 0; padding-left: 18px; }
+      .fx-errors a { color: var(--fx-bad); }
+      .fx-submit { font: inherit; font-weight: 700; min-height: 44px; border: 0; border-radius: 6px; background: var(--fx-accent); color: #fff; cursor: pointer; }
+      .fx-results h2 { font-size: 1.05rem; margin: 16px 0 8px; }
+      .fx-list { margin: 0; display: grid; gap: 8px; }
+      .fx-item { border: 1px solid var(--fx-line); border-radius: 6px; padding: 8px 10px; }
+      .fx-item dt { font-size: 0.85rem; color: var(--fx-muted); }
+      .fx-item dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+      .fx-item dd.fx-note { font-size: 0.8rem; font-weight: 400; color: var(--fx-muted); }
+      .fx-notice { background: #fef3c7; border-radius: 6px; padding: 8px; font-size: 0.85rem; }
+      .fx-credit { margin: 12px 0 0; }
+      .fx-credit a { color: var(--fx-accent); font-weight: 600; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main id="frelux-embed"><noscript>This calculator needs JavaScript. <a href="https://freluxtools.com/masonry-calculator">Open the block calculator on FRELUX</a>.</noscript></main>
+    <script type="module" src="/src/embed/block-calculator-main.ts"></script>
+  </body>
+</html>

@@ -162,6 +162,7 @@ export default function NigeriaMaterialPrices() {
         <Link className="font-medium text-primary underline-offset-4 hover:underline" to="/material-price-index">Prices by city</Link>
         <Link className="font-medium text-primary underline-offset-4 hover:underline" to="/cost-estimator">Building cost estimator</Link>
         <Link className="font-medium text-primary underline-offset-4 hover:underline" to="/building-types/2br-bungalow">2 bedroom bungalow cost</Link>
+        <Link className="font-medium text-primary underline-offset-4 hover:underline" to="/embed-calculator">Block calculator for your website</Link>
       </nav>
     </div>
   );

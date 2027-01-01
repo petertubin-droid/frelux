@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+
+vi.mock("@/lib/seo", () => ({ useSeo: vi.fn() }));
+
+import EmbedCalculator from "@/pages/EmbedCalculator";
+import { useSeo } from "@/lib/seo";
+
+const page = () =>
+  render(
+    <MemoryRouter>
+      <EmbedCalculator />
+    </MemoryRouter>,
+  );
+
+const snippet = () => (screen.getByLabelText("Embed code") as HTMLTextAreaElement).value;
+
+describe("Embed calculator page", () => {
+  beforeEach(() => {
+    vi.mocked(useSeo).mockClear();
+    // The preview frame is checked by its src; the test never loads it.
+    const settings = (window as unknown as { happyDOM?: { settings: { disableIframePageLoading: boolean } } })
+      .happyDOM?.settings;
+    if (settings) settings.disableIframePageLoading = true;
+  });
+
+  it("is titled for publishers and canonical to itself", () => {
+    page();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Add a free block calculator to your website",
+    );
+    expect(vi.mocked(useSeo)).toHaveBeenCalledWith(
+      expect.objectContaining({ canonicalPath: "/embed-calculator" }),
+    );
+  });
+
+  it("starts on Nigeria and previews exactly what the snippet frames", () => {
+    page();
+    expect(screen.getByLabelText("Country")).toHaveValue("NG");
+    expect(snippet()).toContain("/embed/block-calculator/?market=NG");
+    const preview = screen.getByTitle(/preview, Nigeria/);
+    expect(preview.getAttribute("src")).toBe("/embed/block-calculator/?market=NG");
+  });
+
+  it("changing the country changes the snippet and the preview", async () => {
+    const user = userEvent.setup();
+    page();
+    await user.selectOptions(screen.getByLabelText("Country"), "KE");
+    expect(snippet()).toContain("market=KE");
+    expect(snippet()).not.toContain("market=NG");
+    expect(screen.getByTitle(/preview, Kenya/).getAttribute("src")).toContain("market=KE");
+  });
+
+  it("drops the resize script when the publisher's site allows none", async () => {
+    const user = userEvent.setup();
+    page();
+    expect(snippet()).toContain("<script>");
+    await user.click(screen.getByLabelText(/Grow the frame/));
+    expect(snippet()).not.toContain("<script>");
+    expect(snippet()).toContain("<iframe");
+  });
+
+  it("copies the snippet and says so", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    page();
+    await user.click(screen.getByRole("button", { name: "Copy embed code" }));
+    expect(writeText).toHaveBeenCalledWith(snippet());
+    expect(await screen.findByRole("status")).toHaveTextContent("Embed code copied.");
+  });
+
+  it("tells the publisher how to copy by hand when the browser blocks it", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    page();
+    await user.click(screen.getByRole("button", { name: "Copy embed code" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(/Select the code above/);
+  });
+});

@@ -23,8 +23,37 @@ const APP_VERSION =
   process.env.npm_package_version ||
   `dev-${Date.now()}`;
 
+/**
+ * The embeddable calculator under /embed/ may be framed by other sites; the
+ * rest of the app may not. Production gets this from netlify.toml, _headers and
+ * vercel.json; this gives dev and preview (and so the Playwright suite) the
+ * same rule, instead of the DENY set for everything below.
+ */
+const EMBED_FRAME_CSP =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ws: wss:; frame-ancestors *; object-src 'none'; base-uri 'self'; form-action 'self'";
+type Res = { setHeader: (name: string, value: unknown) => unknown };
+const embedFrameHeaders = (req: { url?: string }, res: Res, next: () => void) => {
+  if (req.url?.startsWith("/embed/")) {
+    const setHeader = res.setHeader.bind(res);
+    res.setHeader = (name, value) =>
+      name.toLowerCase() === "x-frame-options" ? res : setHeader(name, value);
+    setHeader("Content-Security-Policy", EMBED_FRAME_CSP);
+  }
+  next();
+};
+const embedFramePlugin = {
+  name: "frelux-embed-frame-headers",
+  configureServer(server: { middlewares: { use: (fn: typeof embedFrameHeaders) => void } }) {
+    server.middlewares.use(embedFrameHeaders);
+  },
+  configurePreviewServer(server: { middlewares: { use: (fn: typeof embedFrameHeaders) => void } }) {
+    server.middlewares.use(embedFrameHeaders);
+  },
+};
+
 export default defineConfig({
   plugins: [
+    embedFramePlugin,
     react(),
     ...(sentryVitePlugin
       ? [
@@ -94,6 +123,14 @@ export default defineConfig({
           : deps.filter((dep) => !dep.includes("supabase-vendor")),
     },
     rollupOptions: {
+      // The embeddable block calculator is its own small page: publishers frame
+      // it, so it must not load the app shell, ads or sign-in.
+      input: {
+        index: fileURLToPath(new URL("./index.html", import.meta.url)),
+        "embed-block-calculator": fileURLToPath(
+          new URL("./embed/block-calculator/index.html", import.meta.url),
+        ),
+      },
       output: {
         // Vendor chunk splitting for better caching
         manualChunks(id) {

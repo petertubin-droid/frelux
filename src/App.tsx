@@ -669,6 +669,7 @@ const CodeReference = lazy(() => import("@/pages/CodeReference"));
 const PlanningApprovals = lazy(() => import("@/pages/PlanningApprovals"));
 const MaterialPriceIndex = lazy(() => import("@/pages/MaterialPriceIndex"));
 const NigeriaMaterialPrices = lazy(() => import("@/pages/NigeriaMaterialPrices"));
+const EmbedCalculator = lazy(() => import("@/pages/EmbedCalculator"));
 const CircularReuse = lazy(() => import("@/pages/CircularReuse"));
 const ContractorCredit = lazy(() => import("@/pages/ContractorCredit"));
 const SolarPvEstimator = lazy(() => import("@/pages/SolarPvEstimator"));
@@ -2452,6 +2453,10 @@ export default function App() {
                             <Route
                               path="/nigeria-building-material-prices"
                               element={<NigeriaMaterialPrices />}
+                            />
+                            <Route
+                              path="/embed-calculator"
+                              element={<EmbedCalculator />}
                             />
                             <Route
                               path="/material-price-index/page/:page"

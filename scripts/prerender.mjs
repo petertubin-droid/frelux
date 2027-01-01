@@ -4656,6 +4656,12 @@ const routes = [
       "Enter wall length, height, openings and block size to get blocks, mortar, cement and sand, using the market's own wall unit.",
   },
   {
+    path: "/embed-calculator",
+    title: "Free Block and Cement Calculator for Your Website | FRELUX",
+    description:
+      "Add a free block, cement and sand calculator to your blog or company website with one line of HTML. Works on phones, no sign-up, no ads.",
+  },
+  {
     path: "/plastering-calculator",
     title: "Plastering Calculator: Cement and Sand | FRELUX",
     description:
@@ -5432,6 +5438,13 @@ routes.push(...learnDynamicRoutes);
 // the engine does not have.
 routes.push(...buildingTypeRoutes);
 const contentMap = { ...seoContentMap, ...learnDynamicContent };
+// The publisher page for the embeddable block calculator: what it does and how
+// to add it, readable without JavaScript.
+contentMap["/embed-calculator"] =
+  "<h1>Add a free block calculator to your website</h1>" +
+  "<p>Give your readers a calculator that works out how many blocks, bags of cement and how much sand a wall needs. Paste one snippet into your page. It works on phones, needs no account and shows no ads.</p>" +
+  "<h2>How to add it</h2><ol><li>WordPress: add a Custom HTML block and paste the code.</li><li>Blogger, Wix or Squarespace: add an HTML or Embed element and paste the code.</li><li>Any other site: paste it where the calculator should appear.</li></ol>" +
+  '<p>The figures come from the same engine as the <a href="/masonry-calculator">FRELUX masonry calculator</a>.</p>';
 
 // ── Construction tool pages ─────────────────────────────────────────
 // Titles and descriptions come from the tool registry through one composer, so

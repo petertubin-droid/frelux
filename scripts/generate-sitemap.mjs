@@ -636,6 +636,7 @@ const routes = [
   { path: "/code-reference", priority: "0.9", changefreq: "monthly" },
   { path: "/material-price-index", priority: "0.9", changefreq: "daily" },
   { path: "/nigeria-building-material-prices", priority: "0.9", changefreq: "weekly" },
+  { path: "/embed-calculator", priority: "0.6", changefreq: "monthly" },
   { path: "/labour-estimator", priority: "0.9", changefreq: "monthly" },
   { path: "/maintenance-planner", priority: "0.9", changefreq: "monthly" },
   { path: "/margin-calculator", priority: "0.9", changefreq: "monthly" },
