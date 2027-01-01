@@ -33,6 +33,24 @@ async function openStudio(page: Page) {
 }
 
 const board = (page: Page) => page.locator("svg[data-zoom]");
+
+/**
+ * Add one room and see it counted. The studio page is prerendered, so its
+ * "Add room" button is on screen before the app is live; on a slow phone
+ * emulation a first tap could land before then and add nothing, and the test
+ * went on with a wall and no room. Tap again only while the floor still reads
+ * 0 rooms, so a late first tap never makes two.
+ */
+async function addRoom(page: Page) {
+  const add = page.getByRole("button", { name: /^Add room$/ });
+  const floor = page.getByRole("tab", { name: /^Floor 1 / }).first();
+  await expect(async () => {
+    if (/\b0 rooms\b/.test((await floor.getAttribute("aria-label")) ?? (await floor.innerText()))) {
+      await add.click();
+    }
+    await expect(floor).toHaveAccessibleName(/^Floor 1 1 room$/, { timeout: 3_000 });
+  }).toPass({ timeout: 45_000 });
+}
 const wallsPanel = (page: Page) => page.getByRole("region", { name: "Walls" });
 
 /** Type a value into a number box the way a person does: type, then leave it. */
@@ -60,7 +78,7 @@ test.describe("Plan Studio drawn walls", () => {
     page,
   }) => {
     await openStudio(page);
-    await page.getByRole("button", { name: /^Add room$/ }).click();
+    await addRoom(page);
     await addSixMetreWall(page);
 
     await page
@@ -101,7 +119,7 @@ test.describe("Plan Studio drawn walls", () => {
 
   test("a drawn wall and its door appear in the 3D shell", async ({ page }) => {
     await openStudio(page);
-    await page.getByRole("button", { name: /^Add room$/ }).click();
+    await addRoom(page);
     await addSixMetreWall(page);
     await wallsPanel(page)
       .getByRole("button", { name: "Add a door to this wall" })

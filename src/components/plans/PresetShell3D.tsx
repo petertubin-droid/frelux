@@ -304,6 +304,13 @@ export default function PresetShell3D({
     };
     canvas.addEventListener("webglcontextlost", handleContextLost);
     canvas.addEventListener("webglcontextrestored", handleContextRestored);
+    // The drawing buffer is sized with updateStyle off (so "Save image" can
+    // redraw at 4K without the panel jumping); the canvas must then fill the
+    // panel by CSS. Without this it showed at its buffer size, twice the panel
+    // or more on a phone, and the panel's overflow cropped all but one corner.
+    canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
     mount.appendChild(canvas);
 
     const maxAnisotropy = renderer.capabilities?.getMaxAnisotropy?.() ?? 1;
@@ -1559,23 +1566,39 @@ export default function PresetShell3D({
       composer?.setSize(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      dirty = true;
     };
     const resizeObserver =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
     resizeObserver?.observe(mount);
     if (!resizeObserver) window.addEventListener("resize", fit);
 
+    // Draw only when the picture would change: the first frame, a resize, or
+    // the camera moving (a drag, a zoom, or damping settling after one). The
+    // scene itself is rebuilt by this effect, never mutated under the loop, so
+    // a still view needs no new frame. Redrawing every frame kept a phone's
+    // GPU busy for nothing, and on a software renderer (about 2.5 s a frame on
+    // a phone-sized panel) it froze the page: taps waited behind each frame.
     let frame = 0;
+    let dirty = true;
+    const markDirty = () => {
+      dirty = true;
+    };
+    controls.addEventListener?.("change", markDirty);
     const render = () => {
-      controls.update();
-      if (composer) composer.render();
-      else renderer.render(scene, camera);
+      const moved = controls.update() === true;
+      if (dirty || moved) {
+        dirty = false;
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
+      }
       frame = requestAnimationFrame(render);
     };
     render();
 
     return () => {
       cancelAnimationFrame(frame);
+      controls.removeEventListener?.("change", markDirty);
       resizeObserver?.disconnect();
       if (!resizeObserver) window.removeEventListener("resize", fit);
       controls.dispose();

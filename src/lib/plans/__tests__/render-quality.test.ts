@@ -43,6 +43,12 @@ describe("renderQuality", () => {
     expect(q.shadowMapSize).toBe(2048);
   });
 
+  it("draws at 1x on a software renderer, in HD and Standard", () => {
+    expect(renderQuality({ ...base, softwareGl: true }).pixelRatio).toBe(1);
+    expect(renderQuality({ ...base, softwareGl: true, hd: false }).pixelRatio).toBe(1);
+    expect(renderQuality({ ...base, softwareGl: true, devicePixelRatio: 0.5 }).pixelRatio).toBe(0.5);
+  });
+
   it("treats a missing or broken pixel ratio as 1", () => {
     for (const devicePixelRatio of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(renderQuality({ ...base, devicePixelRatio }).pixelRatio).toBe(1);

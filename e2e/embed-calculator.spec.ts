@@ -95,7 +95,9 @@ test("the copied snippet works on someone else's site", async ({ page, baseURL }
     .not.toBe(before);
 
   // The credit is a real link on the publisher's page, not only inside the frame.
-  const credit = page.getByRole("link", { name: "Block and cement calculator" });
+  // The default snippet carries all four calculators, so the credit is named
+  // for the set and points at the one the frame opens on (blocks).
+  const credit = page.getByRole("link", { name: "Construction calculators" });
   await expect(credit).toHaveAttribute("href", /freluxtools\.com\/masonry-calculator\?.*utm_source=embed/);
 });
 

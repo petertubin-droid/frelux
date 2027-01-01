@@ -81,7 +81,11 @@ test.describe("SEO keyword discovery", () => {
           page.getByRole("link", { name: "Sign in", exact: true }),
         ).toHaveAttribute(
           "href",
-          `/login?redirect=${encodeURIComponent(p.path)}`,
+          // Internal links are written with the site's trailing slash
+          // (/login/); both forms reach the same sign-in page.
+          new RegExp(
+            `^/login/?\\?redirect=${encodeURIComponent(p.path).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+          ),
         );
       }
     });

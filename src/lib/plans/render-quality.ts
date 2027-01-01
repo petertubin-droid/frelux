@@ -6,7 +6,8 @@
  * a phone so it stays smooth), a 4096 px shadow, sharper textures at grazing
  * angles and ambient occlusion: the soft darkening where walls meet the
  * ground, the eaves and each other, that makes a model read as built. A
- * software renderer never gets ambient occlusion: it would crawl.
+ * software renderer never gets ambient occlusion, and draws at 1x: it would
+ * crawl.
  */
 export interface RenderQualityInput {
   hd: boolean;
@@ -31,9 +32,12 @@ const finiteRatio = (value: number) =>
 
 export function renderQuality(input: RenderQualityInput): RenderQuality {
   const dpr = finiteRatio(input.devicePixelRatio);
+  // A software renderer draws every pixel on the CPU: at 2x on a phone-sized
+  // panel one frame took seconds. It draws at the panel's own size instead.
+  const softwareCap = input.softwareGl ? 1 : Infinity;
   if (!input.hd) {
     return {
-      pixelRatio: Math.min(dpr, 2),
+      pixelRatio: Math.min(dpr, 2, softwareCap),
       shadowMapSize: 2048,
       ambientOcclusion: false,
       anisotropyCap: 8,
@@ -41,7 +45,7 @@ export function renderQuality(input: RenderQualityInput): RenderQuality {
     };
   }
   return {
-    pixelRatio: Math.min(dpr, input.coarsePointer ? 2 : 3),
+    pixelRatio: Math.min(dpr, input.coarsePointer ? 2 : 3, softwareCap),
     shadowMapSize: input.softwareGl ? 2048 : 4096,
     ambientOcclusion: !input.softwareGl,
     anisotropyCap: 16,

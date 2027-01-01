@@ -79,7 +79,7 @@ export default function EmbedPromo() {
                 <span key={calc.key}>
                   <Link
                     to={calc.path}
-                    className="font-semibold text-brand-purple underline-offset-4 hover:underline dark:text-brand-purple-lighter"
+                    className="inline-flex min-h-6 items-center font-semibold text-brand-purple underline-offset-4 hover:underline dark:text-brand-purple-lighter"
                   >
                     {t(calc.title)}
                   </Link>

@@ -31,10 +31,13 @@ test.describe("Pricing page", () => {
     await page.goto("/pricing");
     await page.waitForLoadState("networkidle");
 
-    await expect(page.getByText("Free").first()).toBeVisible();
-    await expect(page.getByText("Pro").first()).toBeVisible();
-    await expect(page.getByText("Premium").first()).toBeVisible();
-    await expect(page.getByText("Enterprise").first()).toBeVisible();
+    // Read the tiers on the page itself: on a phone the menu's "Free" badge
+    // is in the DOM but hidden, and it came first.
+    const main = page.locator("main");
+    await expect(main.getByText("Free").first()).toBeVisible();
+    await expect(main.getByText("Pro").first()).toBeVisible();
+    await expect(main.getByText("Premium").first()).toBeVisible();
+    await expect(main.getByText("Enterprise").first()).toBeVisible();
   });
 
   test("shows the dollar list where no local list applies", async ({
