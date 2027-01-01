@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-fx-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,9 +8,13 @@
     <meta name="robots" content="noindex, follow" />
     <link rel="canonical" href="https://freluxtools.com/masonry-calculator" />
     <style>
-      :root { color-scheme: light; --fx-ink: #0f172a; --fx-muted: #475569; --fx-line: #cbd5e1; --fx-accent: #1d4ed8; --fx-bad: #b91c1c; }
+      :root { color-scheme: light; --fx-ink: #0f172a; --fx-muted: #475569; --fx-line: #cbd5e1; --fx-field: #64748b; --fx-bg: #fff; --fx-soft: #f8fafc; --fx-accent: #1d4ed8; --fx-on-accent: #fff; --fx-bad: #b91c1c; --fx-warn-bg: #fef3c7; --fx-warn-ink: #78350f; }
+      :root[data-fx-theme="dark"] { color-scheme: dark; --fx-ink: #f1f5f9; --fx-muted: #cbd5e1; --fx-line: #334155; --fx-field: #94a3b8; --fx-bg: #0f172a; --fx-soft: #1e293b; --fx-accent: #93c5fd; --fx-on-accent: #0f172a; --fx-bad: #fca5a5; --fx-warn-bg: #422006; --fx-warn-ink: #fde68a; }
+      @media (prefers-color-scheme: dark) {
+        :root[data-fx-theme="auto"] { color-scheme: dark; --fx-ink: #f1f5f9; --fx-muted: #cbd5e1; --fx-line: #334155; --fx-field: #94a3b8; --fx-bg: #0f172a; --fx-soft: #1e293b; --fx-accent: #93c5fd; --fx-on-accent: #0f172a; --fx-bad: #fca5a5; --fx-warn-bg: #422006; --fx-warn-ink: #fde68a; }
+      }
       * { box-sizing: border-box; }
-      html, body { margin: 0; background: #fff; }
+      html, body { margin: 0; background: var(--fx-bg); }
       body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fx-ink); }
       .fx { padding: 16px; max-width: 520px; margin: 0 auto; border: 1px solid var(--fx-line); border-radius: 10px; }
       .fx-title { font-size: 1.2rem; margin: 0 0 4px; }
@@ -19,7 +23,7 @@
       .fx-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .fx-field { display: grid; gap: 4px; }
       .fx-field label { font-weight: 600; font-size: 0.9rem; }
-      .fx-field input, .fx-field select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid #64748b; border-radius: 6px; width: 100%; background: #fff; color: var(--fx-ink); }
+      .fx-field input, .fx-field select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--fx-field); border-radius: 6px; width: 100%; background: var(--fx-bg); color: var(--fx-ink); }
       .fx-field input[aria-invalid="true"] { border-color: var(--fx-bad); border-width: 2px; }
       .fx-field input:focus-visible, .fx-field select:focus-visible, .fx-submit:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
       .fx-error { color: var(--fx-bad); font-size: 0.85rem; margin: 0; }
@@ -27,14 +31,39 @@
       .fx-errors p { margin: 0 0 4px; font-weight: 600; }
       .fx-errors ul { margin: 0; padding-left: 18px; }
       .fx-errors a { color: var(--fx-bad); }
-      .fx-submit { font: inherit; font-weight: 700; min-height: 44px; border: 0; border-radius: 6px; background: var(--fx-accent); color: #fff; cursor: pointer; }
+      .fx-submit { font: inherit; font-weight: 700; min-height: 44px; border: 0; border-radius: 6px; background: var(--fx-accent); color: var(--fx-on-accent); cursor: pointer; padding: 0 18px; }
+      .fx-secondary, .fx-remove { font: inherit; font-weight: 600; min-height: 44px; padding: 0 14px; border: 1px solid var(--fx-field); border-radius: 6px; background: var(--fx-soft); color: var(--fx-ink); cursor: pointer; }
+      .fx-secondary:disabled, .fx-remove:disabled { opacity: 0.55; cursor: not-allowed; }
+      .fx-secondary:focus-visible, .fx-remove:focus-visible, summary:focus-visible, .fx-radio input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+      .fx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .fx-actions .fx-submit { flex: 1 1 160px; }
+      .fx-mode { border: 1px solid var(--fx-line); border-radius: 6px; margin: 0; padding: 6px 10px 10px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+      .fx-mode legend { font-weight: 600; font-size: 0.9rem; padding: 0 4px; }
+      .fx-radio { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+      .fx-radio input { width: 20px; height: 20px; accent-color: var(--fx-accent); }
+      .fx-total, .fx-walls { display: grid; gap: 10px; }
+      .fx-wall-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+      .fx-wall { border: 1px solid var(--fx-line); border-radius: 6px; padding: 8px; display: grid; gap: 6px; }
+      .fx-more { border: 1px solid var(--fx-line); border-radius: 6px; padding: 0 10px; }
+      .fx-more[open] { padding-bottom: 10px; display: grid; gap: 10px; }
+      .fx-more summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; min-height: 44px; display: flex; align-items: center; }
+      .fx-stale { background: var(--fx-warn-bg); color: var(--fx-warn-ink); border-radius: 6px; padding: 8px; font-size: 0.85rem; margin: 0; }
+      .fx-cost { margin-top: 12px; }
+      .fx-cost h3 { font-size: 1rem; margin: 0 0 6px; }
+      .fx-cost table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+      .fx-cost th, .fx-cost td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--fx-line); }
+      .fx-cost td:last-child { text-align: right; font-weight: 600; }
+      .fx-total-row th, .fx-total-row td { font-weight: 800; border-bottom: 0; }
+      .fx-full { display: inline-block; margin-top: 8px; color: var(--fx-accent); font-weight: 600; }
+      @media (max-width: 360px) { .fx-row { grid-template-columns: 1fr; } }
+      @media print { .fx-form, .fx-actions, .fx-full { display: none !important; } .fx { border: 0; } }
       .fx-results h2 { font-size: 1.05rem; margin: 16px 0 8px; }
       .fx-list { margin: 0; display: grid; gap: 8px; }
       .fx-item { border: 1px solid var(--fx-line); border-radius: 6px; padding: 8px 10px; }
       .fx-item dt { font-size: 0.85rem; color: var(--fx-muted); }
       .fx-item dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
       .fx-item dd.fx-note { font-size: 0.8rem; font-weight: 400; color: var(--fx-muted); }
-      .fx-notice { background: #fef3c7; border-radius: 6px; padding: 8px; font-size: 0.85rem; }
+      .fx-notice { background: var(--fx-warn-bg); color: var(--fx-warn-ink); border-radius: 6px; padding: 8px; font-size: 0.85rem; }
       .fx-credit { margin: 12px 0 0; }
       .fx-credit a { color: var(--fx-accent); font-weight: 600; }
       [hidden] { display: none !important; }

@@ -14,7 +14,7 @@ export const EMBED_PATH = "/embed/block-calculator/";
 export const EMBED_PAGE_PATH = "/embed-calculator";
 export const EMBED_HEIGHT_MESSAGE = "frelux:embed-height";
 export const EMBED_DEFAULT_MARKET = "NG";
-export const EMBED_DEFAULT_HEIGHT = 640;
+export const EMBED_DEFAULT_HEIGHT = 760;
 export const EMBED_IFRAME_ID = "frelux-block-calculator";
 
 /** Markets with a maintained wall unit profile, in the order they are listed. */
@@ -54,10 +54,129 @@ export function attributionUrl(market: string, medium: "iframe" | "snippet") {
   return url.toString();
 }
 
-export function embedSrc(market: string): string {
+export type EmbedTheme = "light" | "dark" | "auto";
+export type EmbedUnit = "m" | "ft";
+
+/** How a publisher set the widget up. Everything except the market is optional. */
+export interface EmbedDisplayOptions {
+  theme?: EmbedTheme;
+  /** Button and link colour, #rgb or #rrggbb. Anything else is ignored. */
+  accent?: string | null;
+  /** Force metres or feet; left unset the market decides. */
+  unit?: EmbedUnit | null;
+  /** Let readers type their own prices for a cost total. On by default. */
+  prices?: boolean;
+}
+
+/**
+ * The currency each wall market's readers price in. Used only to label and
+ * format prices the reader types; the widget never supplies a price itself.
+ */
+export const EMBED_MARKET_CURRENCY: Record<string, string> = {
+  NG: "NGN", US: "USD", GB: "GBP", CA: "CAD", AU: "AUD", NZ: "NZD",
+  DE: "EUR", FR: "EUR", IT: "EUR", ES: "EUR", NL: "EUR", IN: "INR",
+  ZA: "ZAR", KE: "KES", GH: "GHS", TZ: "TZS", CI: "XOF", ET: "ETB",
+  EG: "EGP", SA: "SAR", AE: "AED", TR: "TRY", PL: "PLN", SE: "SEK",
+  CH: "CHF", SG: "SGD", JP: "JPY", KR: "KRW", CN: "CNY", ID: "IDR",
+  BR: "BRL", MX: "MXN",
+};
+
+export function embedCurrency(market: string): string {
+  return EMBED_MARKET_CURRENCY[resolveEmbedMarket(market)] ?? "USD";
+}
+
+/** A safe #rrggbb colour, or null. Keeps CSS injection out of the style attribute. */
+export function normalizeAccent(value: string | null | undefined): string | null {
+  const text = String(value ?? "").trim().replace(/^%23/, "#");
+  const hex = text.startsWith("#") ? text.slice(1) : text;
+  if (/^[0-9a-f]{6}$/i.test(hex)) return `#${hex.toLowerCase()}`;
+  if (/^[0-9a-f]{3}$/i.test(hex))
+    return `#${hex
+      .split("")
+      .map((c) => c + c)
+      .join("")
+      .toLowerCase()}`;
+  return null;
+}
+
+/** Text colour that stays readable on the accent (WCAG contrast, picks the higher). */
+export function textOnAccent(accent: string): string {
+  const hex = normalizeAccent(accent) ?? "#1d4ed8";
+  const channel = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  const contrastWhite = 1.05 / (lum + 0.05);
+  const contrastInk = (lum + 0.05) / (0.0137 + 0.05); // #0f172a
+  return contrastWhite >= contrastInk ? "#ffffff" : "#0f172a";
+}
+
+const THEMES = new Set<EmbedTheme>(["light", "dark", "auto"]);
+
+/** Numbers a link can prefill, read as the reader would type them. */
+export const EMBED_PREFILL_KEYS = [
+  "length",
+  "height",
+  "doors",
+  "windows",
+  "waste",
+  "block",
+  "mix",
+  "leaves",
+  "walls",
+] as const;
+export type EmbedPrefill = Partial<Record<(typeof EMBED_PREFILL_KEYS)[number], string>>;
+
+/** Reads the frame's address into settings, dropping anything it cannot trust. */
+export function parseEmbedParams(search: string | URLSearchParams): {
+  market: string;
+  display: Required<Omit<EmbedDisplayOptions, "accent" | "unit">> & {
+    accent: string | null;
+    unit: EmbedUnit | null;
+  };
+  prefill: EmbedPrefill;
+} {
+  const params = typeof search === "string" ? new URLSearchParams(search) : search;
+  const theme = params.get("theme") as EmbedTheme | null;
+  const unit = params.get("unit");
+  const prefill: EmbedPrefill = {};
+  for (const key of EMBED_PREFILL_KEYS) {
+    const value = params.get(key);
+    if (value !== null && value.length <= 400) prefill[key] = value;
+  }
+  return {
+    market: resolveEmbedMarket(params.get("market")),
+    display: {
+      theme: theme && THEMES.has(theme) ? theme : "light",
+      accent: normalizeAccent(params.get("accent")),
+      unit: unit === "m" || unit === "ft" ? unit : null,
+      prices: params.get("prices") !== "0",
+    },
+    prefill,
+  };
+}
+
+function applyDisplay(url: URL, display: EmbedDisplayOptions) {
+  if (display.theme && display.theme !== "light" && THEMES.has(display.theme))
+    url.searchParams.set("theme", display.theme);
+  const accent = normalizeAccent(display.accent);
+  if (accent) url.searchParams.set("accent", accent.slice(1));
+  if (display.unit === "m" || display.unit === "ft") url.searchParams.set("unit", display.unit);
+  if (display.prices === false) url.searchParams.set("prices", "0");
+}
+
+export function embedSrc(market: string, display: EmbedDisplayOptions = {}): string {
   const url = new URL(EMBED_PATH, EMBED_SITE_URL);
   url.searchParams.set("market", resolveEmbedMarket(market));
+  applyDisplay(url, display);
   return url.toString();
+}
+
+/** The same address, relative, for the preview on FRELUX's own page. */
+export function embedPreviewSrc(market: string, display: EmbedDisplayOptions = {}): string {
+  const url = new URL(embedSrc(market, display));
+  return `${url.pathname}${url.search}`;
 }
 
 const escapeAttr = (value: string) =>
@@ -67,7 +186,7 @@ const escapeAttr = (value: string) =>
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
 
-export interface SnippetOptions {
+export interface SnippetOptions extends EmbedDisplayOptions {
   market?: string;
   /** Include the few lines that let the frame grow to fit its results. */
   autoResize?: boolean;
@@ -81,7 +200,7 @@ export interface SnippetOptions {
 export function buildEmbedSnippet(options: SnippetOptions = {}): string {
   const market = resolveEmbedMarket(options.market);
   const lines = [
-    `<iframe id="${EMBED_IFRAME_ID}" src="${escapeAttr(embedSrc(market))}" title="Block and cement calculator by FRELUX" width="100%" height="${EMBED_DEFAULT_HEIGHT}" style="border:0;max-width:520px;width:100%" loading="lazy"></iframe>`,
+    `<iframe id="${EMBED_IFRAME_ID}" src="${escapeAttr(embedSrc(market, options))}" title="Block and cement calculator by FRELUX" width="100%" height="${EMBED_DEFAULT_HEIGHT}" style="border:0;max-width:520px;width:100%" loading="lazy" allow="clipboard-write"></iframe>`,
     `<p style="font:14px/1.4 sans-serif;margin:4px 0 0"><a href="${escapeAttr(attributionUrl(market, "snippet"))}">Block and cement calculator</a> by FRELUX</p>`,
   ];
   if (options.autoResize !== false) {

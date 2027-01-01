@@ -468,3 +468,12 @@ Done:
 
 Still open:
 - Apply the roof-covering migration and enter verified per-market prices.
+
+## Embeddable block calculator upgrade (`/embed/block-calculator/`, `/embed-calculator`)
+
+- Widget (`src/embed/block-calculator.ts`): wall-by-wall entry (up to 30 walls, each with its own height, renumbered on removal, running face-area total), editable door and window sizes, mortar mix (follows the block's usual mix until the reader picks one), single or two-leaf wall, water and labour figures, optional reader-typed prices for blocks, cement and sand (per m³ or tonne) with a cost table in the market's currency and a plain "prices you entered, not FRELUX market prices" note, live recalculation after the first answer (a stale note instead of a focus jump when a box becomes unusable), Copy results, Print, Start again, and a link to the full takeoff. Errors in folded sections open the section; errors list in screen order.
+- Publisher options (`src/embed/embed-config.ts`, `parseEmbedParams`): `theme=light|dark|auto`, `accent=<hex>` (validated; button text picks white or ink by WCAG contrast), `unit=m|ft`, `prices=0`, and prefill `length/height/doors/windows/waste/block/mix/leaves/walls=10x3,6x2.7`, which calculates on load; a bad prefill is marked without taking focus from the host page. Snippet iframe now has `allow="clipboard-write"`; default frame height 760 px.
+- Publisher page: colour theme, units, button colour with reset, price switch, prefill help; preview and snippet share the same address.
+- Bug fixed: `destroy()` left the accent and theme on the host element, so a remount kept the previous colour.
+- Tests: `src/embed/__tests__/block-calculator.upgrade.behavior.test.ts` (20), 4 more in `embed-config.test.ts`, 4 more in `EmbedCalculator.behavior.test.tsx`; 3 new Playwright cases in `e2e/embed-calculator.spec.ts` (wall by wall with prices and live update, prefill/theme/colour, 320 px phone). 53 unit/behaviour tests pass; Playwright not run in this sandbox (no site build).
+- Still open: widget strings are English only; Playwright run against a build.

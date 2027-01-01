@@ -151,3 +151,42 @@ test("the publisher page previews the chosen country", async ({ page }) => {
   const preview = page.frameLocator('iframe[title*="preview"]');
   await expect(preview.getByText(/Ghana/)).toBeVisible();
 });
+
+test("a reader works wall by wall with their own prices, and the answer follows the boxes", async ({ page }) => {
+  await page.goto("/embed/block-calculator/?market=NG");
+  await page.getByLabel("Wall by wall").check();
+  await page.getByLabel("Wall 1 length (m)").fill("10");
+  await page.getByLabel("Wall 1 height (m)").fill("3");
+  await page.getByRole("button", { name: "Add a wall" }).click();
+  await page.getByLabel("Wall 2 length (m)").fill("6");
+  await page.getByLabel("Wall 2 height (m)").fill("2.7");
+  await page.getByText(/Add your prices/).click();
+  await page.getByLabel("Price per block (NGN)").fill("650");
+  await page.getByRole("button", { name: "Calculate" }).click();
+  const results = page.getByRole("region", { name: "Results" });
+  await expect(results).toContainText("2 walls, 46.2 m²");
+  await expect(page.getByRole("region", { name: "Cost with your prices" })).toContainText("Not priced: cement, sand.");
+  const before = await results.locator(".fx-item dd").first().textContent();
+  await page.getByLabel("Wall 2 height (m)").fill("5.4");
+  await expect(results.locator(".fx-item dd").first()).not.toHaveText(before!);
+});
+
+test("a publisher's prefill, dark theme and colour reach the frame", async ({ page }) => {
+  await page.goto("/embed/block-calculator/?market=GH&theme=dark&accent=ffeb3b&length=20&height=3");
+  await expect(page.locator("html")).toHaveAttribute("data-fx-theme", "dark");
+  await expect(page.getByRole("heading", { name: "You need" })).toBeVisible();
+  const colours = await page.getByRole("button", { name: "Calculate" }).evaluate((b) => {
+    const s = getComputedStyle(b);
+    return [s.backgroundColor, s.color];
+  });
+  expect(colours).toEqual(["rgb(255, 235, 59)", "rgb(15, 23, 42)"]);
+});
+
+test("the widget stays usable on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/embed/block-calculator/?market=KE");
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const box = await page.getByRole("button", { name: "Calculate" }).boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(44);
+});

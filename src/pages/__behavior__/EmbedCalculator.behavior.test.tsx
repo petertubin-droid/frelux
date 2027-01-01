@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -79,5 +79,51 @@ describe("Embed calculator page", () => {
     page();
     await user.click(screen.getByRole("button", { name: "Copy embed code" }));
     expect(await screen.findByRole("status")).toHaveTextContent(/Select the code above/);
+  });
+
+  it("carries theme, units and the price switch into both the snippet and the preview", async () => {
+    const user = userEvent.setup();
+    page();
+    await user.selectOptions(screen.getByLabelText("Colour theme"), "dark");
+    await user.selectOptions(screen.getByLabelText("Units"), "ft");
+    await user.click(screen.getByLabelText(/Let readers add their own prices/));
+    const src = new URL(screen.getByTitle(/preview, Nigeria/).getAttribute("src")!, "https://x.test");
+    expect(Object.fromEntries(src.searchParams)).toEqual({ market: "NG", theme: "dark", unit: "ft", prices: "0" });
+    expect(snippet()).toContain("/embed/block-calculator/?market=NG&amp;theme=dark&amp;unit=ft&amp;prices=0");
+    expect(snippet()).toContain('allow="clipboard-write"');
+  });
+
+  it("adds a custom button colour and can put the FRELUX blue back", async () => {
+    const user = userEvent.setup();
+    page();
+    const reset = screen.getByRole("button", { name: "Use the FRELUX blue" });
+    expect(reset).toBeDisabled();
+    const picker = screen.getByLabelText("Button colour");
+    fireEvent.input(picker, { target: { value: "#ff6600" } });
+    fireEvent.change(picker, { target: { value: "#ff6600" } });
+    expect(snippet()).toContain("accent=ff6600");
+    expect(screen.getByTitle(/preview/).getAttribute("src")).toContain("accent=ff6600");
+    await user.click(screen.getByRole("button", { name: "Use the FRELUX blue" }));
+    expect(snippet()).not.toContain("accent=");
+  });
+
+  it("resets the copied confirmation when a setting changes", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      configurable: true,
+    });
+    page();
+    await user.click(screen.getByRole("button", { name: "Copy embed code" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Embed code copied.");
+    await user.selectOptions(screen.getByLabelText("Colour theme"), "auto");
+    expect(screen.getByRole("status")).toHaveTextContent("");
+    expect(screen.getByRole("button", { name: "Copy embed code" })).toBeInTheDocument();
+  });
+
+  it("explains how to prefill a wall for readers", () => {
+    page();
+    expect(screen.getByText("&length=40&height=3&doors=2")).toBeInTheDocument();
+    expect(screen.getByText("&walls=10x3,6x2.7")).toBeInTheDocument();
   });
 });

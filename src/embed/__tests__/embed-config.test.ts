@@ -64,3 +64,58 @@ describe("markets", () => {
     expect(embedSrc("us")).toBe("https://freluxtools.com/embed/block-calculator/?market=US");
   });
 });
+
+import {
+  EMBED_MARKET_CURRENCY,
+  embedPreviewSrc,
+  normalizeAccent,
+  parseEmbedParams,
+  textOnAccent,
+} from "@/embed/embed-config";
+
+describe("publisher display options", () => {
+  it("puts only non-default settings in the frame address and the snippet", () => {
+    expect(embedSrc("NG", { theme: "light", prices: true })).toBe(
+      "https://freluxtools.com/embed/block-calculator/?market=NG",
+    );
+    const src = new URL(embedSrc("GH", { theme: "dark", accent: "#F60", unit: "ft", prices: false }));
+    expect(Object.fromEntries(src.searchParams)).toEqual({
+      market: "GH",
+      theme: "dark",
+      accent: "ff6600",
+      unit: "ft",
+      prices: "0",
+    });
+    expect(embedPreviewSrc("GH", { theme: "auto" })).toBe("/embed/block-calculator/?market=GH&theme=auto");
+    const frame = parse(buildEmbedSnippet({ market: "GH", theme: "dark" })).querySelector("iframe")!;
+    expect(new URL(frame.src).searchParams.get("theme")).toBe("dark");
+    expect(frame.getAttribute("allow")).toBe("clipboard-write");
+  });
+
+  it("reads the frame address and throws away anything it cannot trust", () => {
+    const good = parseEmbedParams("?market=ke&theme=auto&accent=%23abc&unit=m&prices=0&length=12&walls=3x2");
+    expect(good.market).toBe("KE");
+    expect(good.display).toEqual({ theme: "auto", accent: "#aabbcc", unit: "m", prices: false });
+    expect(good.prefill).toEqual({ length: "12", walls: "3x2" });
+    const bad = parseEmbedParams("?theme=neon&accent=javascript:1&unit=yards&length=" + "9".repeat(500));
+    expect(bad.display).toEqual({ theme: "light", accent: null, unit: null, prices: true });
+    expect(bad.prefill.length).toBeUndefined();
+  });
+
+  it("accepts only hex colours and picks readable button text", () => {
+    expect(normalizeAccent("1D4ED8")).toBe("#1d4ed8");
+    expect(normalizeAccent("#fff")).toBe("#ffffff");
+    expect(normalizeAccent("red")).toBeNull();
+    expect(normalizeAccent("#12345g")).toBeNull();
+    expect(textOnAccent("#1d4ed8")).toBe("#ffffff");
+    expect(textOnAccent("#fde047")).toBe("#0f172a");
+  });
+
+  it("has a real currency for every market the widget serves", () => {
+    for (const code of Object.keys(MASONRY_MARKET_REGISTRY)) {
+      const currency = EMBED_MARKET_CURRENCY[code];
+      expect(currency, code).toMatch(/^[A-Z]{3}$/);
+      expect(() => new Intl.NumberFormat("en", { style: "currency", currency })).not.toThrow();
+    }
+  });
+});
