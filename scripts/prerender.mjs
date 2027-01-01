@@ -52,6 +52,7 @@ import {
   articlesInCategory as articlesInLearnCategory,
   childSlugsByParent,
 } from "./lib/learn-category-articles.mjs";
+import { isThinPage } from "./lib/thin-pages.mjs";
 import {
   fetchAll,
   hasCategoryPrices,
@@ -7415,8 +7416,18 @@ for (const route of routes) {
     }
     route.structuredData = sd;
   }
+  // Pages with nothing to say yet are not offered to search engines. They stay
+  // reachable and followable, and public/_headers carries the same rule as an
+  // X-Robots-Tag so a hydrated page cannot talk its way back into the index.
+  let thinCount = 0;
+  for (const route of routes) {
+    if (!isThinPage(route.path)) continue;
+    if (String(route.robots ?? "").startsWith("noindex")) continue;
+    route.robots = "noindex, follow";
+    thinCount += 1;
+  }
   console.log(
-    `[prerender] SEO pass: ${aliasCount} aliases canonicalised to their target (noindex, follow), ${clamped} descriptions shortened, ${crumbs} breadcrumbs added, ${pages} page schemas added`,
+    `[prerender] SEO pass: ${aliasCount} aliases canonicalised to their target (noindex, follow), ${thinCount} thin page(s) noindexed, ${clamped} descriptions shortened, ${crumbs} breadcrumbs added, ${pages} page schemas added`,
   );
 }
 

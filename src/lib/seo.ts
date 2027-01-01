@@ -126,6 +126,19 @@ const PRERENDERED_PATH =
     ? ""
     : window.location.pathname.replace(/(.)\/$/, "$1");
 
+// The robots value the prerenderer wrote into that static HTML, captured before
+// this module can overwrite it. The build decides which pages are held back from
+// the index (scripts/lib/thin-pages.mjs, mirrored as an X-Robots-Tag in
+// public/_headers); the client must not loosen that decision on the page it
+// landed on, or the page argues with its own header. Client-side navigation is
+// unaffected: the header is per request, and the decision belongs to the URL the
+// crawler asked for.
+const PRERENDERED_ROBOTS =
+  typeof document === "undefined"
+    ? ""
+    : (document.querySelector('meta[name="robots"]')?.getAttribute("content") ??
+      "");
+
 function removePrerenderedStructuredData() {
   document
     .querySelectorAll(
@@ -317,7 +330,16 @@ export function useSeo(meta: SeoMeta | null) {
       typeof window !== "undefined" &&
       isStagingHostname(window.location.hostname);
 
-    if (meta.noIndex || !localeIsIndexable || isStaging) {
+    const holdsPrerenderedNoindex =
+      PRERENDERED_ROBOTS.toLowerCase().includes("noindex") &&
+      PRERENDERED_PATH === window.location.pathname.replace(/(.)\/$/, "$1");
+
+    if (
+      meta.noIndex ||
+      !localeIsIndexable ||
+      isStaging ||
+      holdsPrerenderedNoindex
+    ) {
       setMeta("name", "robots", "noindex, nofollow");
     } else {
       setMeta(

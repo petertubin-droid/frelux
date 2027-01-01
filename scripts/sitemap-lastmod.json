@@ -389,16 +389,6 @@
     "hash": "70c6f9749b5f26dc",
     "v": 2
   },
-  "/credits": {
-    "lastmod": "2026-12-28",
-    "hash": "f782c0f09d51bed8",
-    "v": 2
-  },
-  "/data-request": {
-    "lastmod": "2026-12-28",
-    "hash": "80f92052a92f68fe",
-    "v": 2
-  },
   "/decking": {
     "lastmod": "2026-12-28",
     "hash": "847c94f86e7053cf",
@@ -422,16 +412,6 @@
   "/design-plans": {
     "lastmod": "2027-01-01",
     "hash": "716ea0199ac1c283",
-    "v": 2
-  },
-  "/developers": {
-    "lastmod": "2026-12-28",
-    "hash": "b3faaa569e889393",
-    "v": 2
-  },
-  "/developers/merchant-webhooks": {
-    "lastmod": "2026-12-28",
-    "hash": "d86bb4624e893573",
     "v": 2
   },
   "/diaspora-budget-tracker": {
@@ -467,11 +447,6 @@
   "/earthworks-cut-fill": {
     "lastmod": "2026-12-28",
     "hash": "fba7dbd3373bd925",
-    "v": 2
-  },
-  "/editorial": {
-    "lastmod": "2026-12-28",
-    "hash": "aff85001d87672bd",
     "v": 2
   },
   "/eifs-wall-estimator": {
@@ -1139,11 +1114,6 @@
     "hash": "1184353ded41410d",
     "v": 2
   },
-  "/feedback": {
-    "lastmod": "2026-12-28",
-    "hash": "897d9ef1cc41f6c1",
-    "v": 2
-  },
   "/fence-block-calculator": {
     "lastmod": "2026-12-28",
     "hash": "4a3c13bb141b4785",
@@ -1182,11 +1152,6 @@
   "/four-view-envelope": {
     "lastmod": "2026-12-28",
     "hash": "d1e0203189a3e50b",
-    "v": 2
-  },
-  "/gallery": {
-    "lastmod": "2026-12-28",
-    "hash": "ebe48c6107459eb2",
     "v": 2
   },
   "/generator": {
@@ -1352,16 +1317,6 @@
   "/learn/category/finishing-guides": {
     "lastmod": "2026-12-05",
     "hash": "72b117b628761114",
-    "v": 2
-  },
-  "/learn/category/market-intelligence": {
-    "lastmod": "2026-12-05",
-    "hash": "8eac9a08e87bb3bc",
-    "v": 2
-  },
-  "/learn/category/painting": {
-    "lastmod": "2026-12-05",
-    "hash": "17185512bfd00e65",
     "v": 2
   },
   "/learn/category/painting-guides": {
@@ -2257,11 +2212,6 @@
   "/learn/vertical-blinds-for-sliding-doors-and-offices": {
     "lastmod": "2026-12-05",
     "hash": "3ec0299a3276242f",
-    "v": 2
-  },
-  "/learn/wall-finishing/ae": {
-    "lastmod": "2026-12-05",
-    "hash": "5c2bb22ba178002a",
     "v": 2
   },
   "/learn/wall-finishing/ae/ae-rc-block-gypsum-installation": {
@@ -3429,11 +3379,6 @@
     "hash": "5c0ffdb34d84ea41",
     "v": 2
   },
-  "/learn/wall-finishing/ng": {
-    "lastmod": "2026-12-05",
-    "hash": "3df9753dca773a88",
-    "v": 2
-  },
   "/learn/wall-finishing/ng/ng-sandcrete-block-installation": {
     "lastmod": "2026-12-05",
     "hash": "3483d305bf2781ef",
@@ -3784,49 +3729,9 @@
     "hash": "f81f5d1d55940f7b",
     "v": 2
   },
-  "/map": {
-    "lastmod": "2026-12-28",
-    "hash": "2ab4511b9922275f",
-    "v": 2
-  },
   "/margin-calculator": {
     "lastmod": "2027-01-01",
     "hash": "d3d8e1eb0e8c0a10",
-    "v": 2
-  },
-  "/market-intelligence": {
-    "lastmod": "2026-12-28",
-    "hash": "ea1bd6db27e9fdec",
-    "v": 2
-  },
-  "/market-intelligence/companies": {
-    "lastmod": "2026-12-28",
-    "hash": "a4b51295d353ddc3",
-    "v": 2
-  },
-  "/market-intelligence/investment": {
-    "lastmod": "2026-12-28",
-    "hash": "19cdbf1b417f46a6",
-    "v": 2
-  },
-  "/market-intelligence/materials": {
-    "lastmod": "2026-12-28",
-    "hash": "9095723eaca0ac6c",
-    "v": 2
-  },
-  "/market-intelligence/news": {
-    "lastmod": "2026-12-28",
-    "hash": "56d2a2a2bac00e89",
-    "v": 2
-  },
-  "/market-intelligence/stocks": {
-    "lastmod": "2026-12-28",
-    "hash": "309c8d1e2d26a841",
-    "v": 2
-  },
-  "/market-intelligence/trends": {
-    "lastmod": "2026-12-28",
-    "hash": "764cbaeafd67d5f5",
     "v": 2
   },
   "/market/ae": {
@@ -5694,76 +5599,6 @@
     "hash": "e4399f46582ae03c",
     "v": 2
   },
-  "/marketplace": {
-    "lastmod": "2026-12-28",
-    "hash": "975841914eebe967",
-    "v": 2
-  },
-  "/marketplace/category/building-materials": {
-    "lastmod": "2026-12-28",
-    "hash": "0bb88b16910b1cec",
-    "v": 2
-  },
-  "/marketplace/category/cement-aggregates": {
-    "lastmod": "2026-12-28",
-    "hash": "e07b9ffe3e5cab6d",
-    "v": 2
-  },
-  "/marketplace/category/doors-windows": {
-    "lastmod": "2026-12-28",
-    "hash": "982611ddae04647d",
-    "v": 2
-  },
-  "/marketplace/category/electrical": {
-    "lastmod": "2026-12-28",
-    "hash": "f3036fef78963b88",
-    "v": 2
-  },
-  "/marketplace/category/flooring": {
-    "lastmod": "2026-12-28",
-    "hash": "0d776daf8200757b",
-    "v": 2
-  },
-  "/marketplace/category/iron-steel": {
-    "lastmod": "2026-12-28",
-    "hash": "8fac1905c39372f7",
-    "v": 2
-  },
-  "/marketplace/category/painting-materials": {
-    "lastmod": "2026-12-28",
-    "hash": "7ace7c4e18d3a067",
-    "v": 2
-  },
-  "/marketplace/category/plumbing": {
-    "lastmod": "2026-12-28",
-    "hash": "6d4cee1797df88e1",
-    "v": 2
-  },
-  "/marketplace/category/pop-ceiling": {
-    "lastmod": "2026-12-28",
-    "hash": "40def22706e223d7",
-    "v": 2
-  },
-  "/marketplace/category/roofing": {
-    "lastmod": "2026-12-28",
-    "hash": "e9d34973461bff27",
-    "v": 2
-  },
-  "/marketplace/category/sand-gravel": {
-    "lastmod": "2026-12-28",
-    "hash": "6157e854d589e60b",
-    "v": 2
-  },
-  "/marketplace/category/services": {
-    "lastmod": "2026-12-28",
-    "hash": "cef32cc86a7b8281",
-    "v": 2
-  },
-  "/marketplace/category/tools-kits": {
-    "lastmod": "2026-12-28",
-    "hash": "843380913d1a3961",
-    "v": 2
-  },
   "/masonry-calculator": {
     "lastmod": "2026-12-28",
     "hash": "2a125ec90dcff37b",
@@ -5812,11 +5647,6 @@
   "/parapet-fascia-calculator": {
     "lastmod": "2026-12-28",
     "hash": "de7979d1bf857a05",
-    "v": 2
-  },
-  "/partners": {
-    "lastmod": "2026-12-28",
-    "hash": "83df4b0dd0728094",
     "v": 2
   },
   "/paving-calculator": {
@@ -5869,19 +5699,9 @@
     "hash": "f4c31005c576a39b",
     "v": 2
   },
-  "/printables": {
-    "lastmod": "2026-12-28",
-    "hash": "7dbcee8e9762bbf9",
-    "v": 2
-  },
   "/privacy-policy": {
     "lastmod": "2026-12-28",
     "hash": "bda51abeedfba5be",
-    "v": 2
-  },
-  "/pro-connect": {
-    "lastmod": "2026-12-28",
-    "hash": "1ffb9784651eb736",
     "v": 2
   },
   "/procurement": {
@@ -5927,11 +5747,6 @@
   "/retaining-wall-calculator": {
     "lastmod": "2026-12-28",
     "hash": "ccb11c6f6a6967f3",
-    "v": 2
-  },
-  "/rewards": {
-    "lastmod": "2026-12-28",
-    "hash": "3a17e2380b70a9d0",
     "v": 2
   },
   "/roof-covering-calculator": {
@@ -6047,16 +5862,6 @@
   "/suppliers": {
     "lastmod": "2026-12-28",
     "hash": "bbebee389c867d43",
-    "v": 2
-  },
-  "/suppliers/compare": {
-    "lastmod": "2026-12-28",
-    "hash": "d8c91272f05b41cf",
-    "v": 2
-  },
-  "/suppliers/register": {
-    "lastmod": "2026-12-28",
-    "hash": "15de941995b3d759",
     "v": 2
   },
   "/surface-assessment": {
@@ -6407,11 +6212,6 @@
   "/user-guide": {
     "lastmod": "2026-12-28",
     "hash": "09e8bc5741a33bf1",
-    "v": 2
-  },
-  "/verify": {
-    "lastmod": "2026-12-28",
-    "hash": "d434ea88cd53cded",
     "v": 2
   },
   "/wall-finish-estimator": {

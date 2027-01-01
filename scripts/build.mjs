@@ -46,6 +46,9 @@ const steps = [
   // an error boundary. They are pure functions under scripts/lib, and they run
   // here as well as in CI, so a deploy cannot ship a rule nobody tested.
   ["build script tests", "node", ["--test", ...scriptTests]],
+  // The thin-page list is code; public/_headers is generated from it before the
+  // copy into dist, so the header and the prerendered meta can never disagree.
+  ["thin page headers", "node", ["scripts/generate-thin-page-headers.mjs"]],
   // Google indexed two pages titled "Something went wrong" after a build
   // captured the error boundary. The build reads what it wrote before it ships.
   ["prerender output", "node", ["scripts/verify-prerender-output.mjs"]],

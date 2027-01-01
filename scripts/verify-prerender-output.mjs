@@ -13,6 +13,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { auditPages } from "./lib/prerender-output-rules.mjs";
+import { isThinPage, thinPageReason } from "./lib/thin-pages.mjs";
 
 const distDir = "dist";
 const maxReport = Number(
@@ -62,6 +63,22 @@ const pages = found.map((page) => ({
   html: readFileSync(join(distDir, page.file), "utf8"),
 }));
 const problems = auditPages(pages);
+
+// A page on the thin list must say noindex in its own HTML, not only in the
+// header: the file is what a crawler reads first, and the header is a second
+// lock on the same door. A page that drifts out of the rule fails here.
+for (const page of pages) {
+  if (!isThinPage(page.path)) continue;
+  const robots = page.html.match(
+    /<meta\s+name="robots"\s+content="([^"]*)"/i,
+  );
+  if (!robots || !/noindex/i.test(robots[1])) {
+    problems.push({
+      path: page.path,
+      problem: `on the thin list (${thinPageReason(page.path)}) but its HTML says "${robots ? robots[1] : "no robots meta"}"`,
+    });
+  }
+}
 
 if (problems.length === 0) {
   console.log(
