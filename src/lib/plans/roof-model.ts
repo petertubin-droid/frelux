@@ -70,8 +70,18 @@ export interface RoofModel {
   pitchDeg: number;
   /** Sloping roof faces, as flat [x, y, z] triangles. */
   slopes: number[];
-  /** Gable-end infill walls under a gable roof, as triangles. */
+  /**
+   * Gable-end infills along the roof's edge, as triangles: the outline of the
+   * roof's raked ends, which tells a verge from a hip.
+   */
   gables: number[];
+  /**
+   * The gable walls as built, as triangles facing out: each gable end set
+   * back from the verge onto the wall line below it, and filled up to the
+   * underside of the roof. Over an open porch this is the triangle above the
+   * porch beam. Absent on roofs with no gable ends.
+   */
+  gableWalls?: number[];
   /** Flat roof deck and parapets. */
   boxes: RoofBox[];
   /** Eaves (wall top) and the highest point of the roof, metres. */
@@ -99,7 +109,8 @@ export function roofOf(document: Pick<PresetDocument, "roof">): PresetRoof {
     : DEFAULT_ROOF.style;
   const pitch = Number(stored?.pitchDeg);
   const overhang =
-    stored?.overhangMm !== undefined && Number.isFinite(Number(stored.overhangMm))
+    stored?.overhangMm !== undefined &&
+    Number.isFinite(Number(stored.overhangMm))
       ? Math.min(1200, Math.max(0, Number(stored.overhangMm)))
       : undefined;
   const material =
@@ -117,7 +128,9 @@ export function roofOf(document: Pick<PresetDocument, "roof">): PresetRoof {
       : DEFAULT_ROOF.pitchDeg,
     ...(overhang !== undefined ? { overhangMm: overhang } : {}),
     ...(load !== undefined ? { loadKnM2: load } : {}),
-    ...(material !== undefined ? { material: material as PresetRoof["material"] } : {}),
+    ...(material !== undefined
+      ? { material: material as PresetRoof["material"] }
+      : {}),
   };
 }
 

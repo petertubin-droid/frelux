@@ -80,7 +80,12 @@ import {
   type DesignStyleKey,
   type WallCladding,
 } from "@/lib/plans/compound-scene";
-import { TILE_SIZES, worldBoxUvs, type TileSize } from "@/lib/plans/box-uv";
+import {
+  TILE_SIZES,
+  wallTriangleUvs,
+  worldBoxUvs,
+  type TileSize,
+} from "@/lib/plans/box-uv";
 import {
   defaultHd,
   isCoarsePointer,
@@ -207,6 +212,10 @@ export default function PresetShell3D({
       ...main,
       slopes: [...main.slopes, ...leanTos.flatMap((item) => item.slopes)],
       gables: [...main.gables, ...leanTos.flatMap((item) => item.gables)],
+      gableWalls: [
+        ...(main.gableWalls ?? []),
+        ...leanTos.flatMap((item) => item.gableWalls ?? []),
+      ],
     };
   }, [
     document.rooms,
@@ -770,11 +779,59 @@ export default function PresetShell3D({
       };
 
       addTriangles(roofModel.slopes, roofMaterial, true);
-      addTriangles(
-        roofModel.gables,
-        materialFor({ kind: "wall", x: 0, y: 0, z: 0, w: 0, h: 0, d: 0 }),
-        false,
-      );
+      // The gable walls as built: set back on the wall line under the verge
+      // and filled to the roof's underside, the triangle over an open porch
+      // included. They are faced like the outer walls below them, brick
+      // courses at true size, and drawn from both sides so a cutaway shows
+      // the inner face.
+      const gablePositions = roofModel.gableWalls ?? roofModel.gables;
+      if (gablePositions.length > 0) {
+        const gableClad = cladMaterial !== null && cladding !== "plaster";
+        const gableMaterial = (
+          (gableClad
+            ? cladMaterial
+            : materialFor({
+                kind: "wall",
+                x: 0,
+                y: 0,
+                z: 0,
+                w: 0,
+                h: 0,
+                d: 0,
+              })) as THREE.MeshStandardMaterial
+        ).clone();
+        gableMaterial.side = THREE.DoubleSide;
+        materials.set("gable-wall", gableMaterial);
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(gablePositions, 3),
+        );
+        geometry.setAttribute(
+          "uv",
+          new THREE.Float32BufferAttribute(
+            wallTriangleUvs(
+              gablePositions,
+              gableClad ? TILE_SIZES[cladding] : TILE_SIZES.plaster,
+            ),
+            2,
+          ),
+        );
+        geometry.computeVertexNormals();
+        const mesh = new THREE.Mesh(geometry, gableMaterial);
+        mesh.castShadow = finish !== "lines";
+        mesh.receiveShadow = finish !== "lines";
+        mesh.userData.kind = "roof";
+        mesh.userData.part = "gable-wall";
+        if (gableClad) mesh.userData.cladding = cladding;
+        scene.add(mesh);
+        scene.add(
+          new THREE.LineSegments(
+            new THREE.EdgesGeometry(geometry),
+            edgeMaterial,
+          ),
+        );
+      }
 
       // The roof as a builder finishes it: half-round caps on the ridge and
       // hips, a fascia and gutter along every eave, a boxed soffit under the
@@ -865,14 +922,17 @@ export default function PresetShell3D({
               -Math.PI / 2,
               Math.PI,
             );
-            add(member(crest.start, crest.end, section), capMat, "trim", "ridge-cap");
+            add(
+              member(crest.start, crest.end, section),
+              capMat,
+              "trim",
+              "ridge-cap",
+            );
           }
 
-          const fasciaMat = detailMaterial(
-            "fascia",
-            design.accent,
-            { roughness: 0.55 },
-          );
+          const fasciaMat = detailMaterial("fascia", design.accent, {
+            roughness: 0.55,
+          });
           const gutterMat = detailMaterial("gutter", 0x3a3f46, {
             roughness: 0.4,
             metalness: 0.5,
@@ -971,7 +1031,11 @@ export default function PresetShell3D({
             board.applyMatrix4(
               new THREE.Matrix4().makeBasis(across, along, down),
             );
-            board.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+            board.translate(
+              (a[0] + b[0]) / 2,
+              (a[1] + b[1]) / 2,
+              (a[2] + b[2]) / 2,
+            );
             add(board, fasciaMat, "roof-detail", "barge-board");
           }
 
@@ -1023,7 +1087,11 @@ export default function PresetShell3D({
             );
             g.translate(pipe.x, pipe.bottomY + h / 2, pipe.z);
             add(g, gutterMat, "roof-detail", "downpipe");
-            const from = new THREE.Vector3(pipe.outletX, pipe.topY, pipe.outletZ);
+            const from = new THREE.Vector3(
+              pipe.outletX,
+              pipe.topY,
+              pipe.outletZ,
+            );
             const to = new THREE.Vector3(pipe.x, pipe.topY - neckDrop, pipe.z);
             const neckLen = from.distanceTo(to);
             if (neckLen > 0.02) {
@@ -1343,7 +1411,11 @@ export default function PresetShell3D({
           side: THREE.DoubleSide,
         });
         const bark = new THREE.MeshStandardMaterial({
-          color: plain ? 0xd8d4cc : design.tree === "palm" ? 0x8a7a62 : 0x5e4330,
+          color: plain
+            ? 0xd8d4cc
+            : design.tree === "palm"
+              ? 0x8a7a62
+              : 0x5e4330,
           roughness: 0.95,
         });
         const fruit = new THREE.MeshStandardMaterial({
@@ -1364,11 +1436,12 @@ export default function PresetShell3D({
             hd,
           });
           const mats = treeMaterials();
-          const parts: [THREE.BufferGeometry | null, THREE.Material, string][] = [
-            [model.bark, mats.bark, "tree-trunk"],
-            [model.foliage, mats.foliage, "tree-crown"],
-            [model.fruit, mats.fruit, "tree-fruit"],
-          ];
+          const parts: [THREE.BufferGeometry | null, THREE.Material, string][] =
+            [
+              [model.bark, mats.bark, "tree-trunk"],
+              [model.foliage, mats.foliage, "tree-crown"],
+              [model.fruit, mats.fruit, "tree-fruit"],
+            ];
           for (const [geometry, material, part] of parts) {
             if (!geometry) continue;
             const mesh = new THREE.Mesh(geometry, material);

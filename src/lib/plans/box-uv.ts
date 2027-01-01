@@ -29,9 +29,12 @@ export function worldBoxUvs(
   tile: TileSize,
 ): Float32Array {
   if (uv.length !== 48) {
-    throw new Error(`worldBoxUvs expects a one-segment box (48 values), got ${uv.length}`);
+    throw new Error(
+      `worldBoxUvs expects a one-segment box (48 values), got ${uv.length}`,
+    );
   }
-  const safe = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0);
+  const safe = (value: number) =>
+    Number.isFinite(value) && value > 0 ? value : 0;
   const w = safe(size.w);
   const h = safe(size.h);
   const d = safe(size.d);
@@ -79,3 +82,45 @@ export const TILE_SIZES = {
   /** Road surface grain. */
   asphalt: { widthM: 4, heightM: 4 },
 } as const satisfies Record<string, TileSize>;
+
+/**
+ * Real-size texture coordinates for upright wall triangles, such as a gable
+ * end. `positions` is a flat [x, y, z] list, three corners per triangle, with
+ * y up. Each triangle reads across along the wall it stands in (plan x or z,
+ * whichever it runs along) and up in metres of height, both counted in tiles,
+ * so a gable's brick courses carry on from the wall below at the same size.
+ */
+export function wallTriangleUvs(
+  positions: ArrayLike<number>,
+  tile: TileSize,
+): Float32Array {
+  const count = Math.floor(positions.length / 3);
+  const out = new Float32Array(count * 2);
+  const tw = tile.widthM > 0 ? tile.widthM : 1;
+  const th = tile.heightM > 0 ? tile.heightM : 1;
+  for (let t = 0; t + 2 < count; t += 3) {
+    const o = t * 3;
+    const e1x = positions[o + 3] - positions[o];
+    const e1y = positions[o + 4] - positions[o + 1];
+    const e1z = positions[o + 5] - positions[o + 2];
+    const e2x = positions[o + 6] - positions[o];
+    const e2y = positions[o + 7] - positions[o + 1];
+    const e2z = positions[o + 8] - positions[o + 2];
+    // Horizontal part of the normal: the wall runs square to it.
+    const nx = e1y * e2z - e1z * e2y;
+    const nz = e1x * e2y - e1y * e2x;
+    const len = Math.hypot(nx, nz);
+    // Unit direction along the wall in plan.
+    const ax = len > 1e-12 ? -nz / len : 1;
+    const az = len > 1e-12 ? nx / len : 0;
+    for (let c = 0; c < 3; c++) {
+      const i = o + c * 3;
+      const along = positions[i] * ax + positions[i + 2] * az;
+      out[(t + c) * 2] = Number.isFinite(along) ? along / tw : 0;
+      out[(t + c) * 2 + 1] = Number.isFinite(positions[i + 1])
+        ? positions[i + 1] / th
+        : 0;
+    }
+  }
+  return out;
+}

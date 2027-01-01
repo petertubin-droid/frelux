@@ -13,7 +13,7 @@
 
 import type { ParametricRoof } from "./roof-parametric";
 import type { RoofBox, RoofModel, RoofStyle } from "./roof-model";
-import type { Pt } from "./polygon-kernel";
+import { pointInRing, type Pt } from "./polygon-kernel";
 
 /** Height of the eaves above the ground, from the plan's storeys. */
 export interface RoofShellOptions {
@@ -118,6 +118,8 @@ export function roofModelFromParametric(
     }
   }
 
+  const gableWalls: number[] = [];
+  const wallEdges = wallEdgesOf(roof);
   for (const infill of roof.infills) {
     const ring = infill.plan;
     if (ring.length < 3) continue;
@@ -129,6 +131,31 @@ export function roofModelFromParametric(
         at(ring[i + 1], infill.heights[i + 1] ?? 0),
       );
     }
+    const wall = gableWallOf(
+      infill,
+      wallEdges,
+      roof.settings.overhangMm / 1000,
+      roof.wallOutline?.outer ?? null,
+    );
+    if (!wall) continue;
+    // A strip of quads from the wall top up to the roof's underside, wound
+    // so each faces out of the building.
+    for (let i = 0; i + 1 < wall.length; i += 1) {
+      const p = wall[i];
+      const q = wall[i + 1];
+      if (p.h < 1e-4 && q.h < 1e-4) continue;
+      const a = at(p.pt, 0);
+      const b = at(q.pt, 0);
+      const c = at(q.pt, q.h);
+      const d = at(p.pt, p.h);
+      // A quad, or a triangle where one end of the strip meets the eave.
+      if (q.h > 1e-4) {
+        push(gableWalls, ...wind([a, b, c], wall.out));
+        if (p.h > 1e-4) push(gableWalls, ...wind([a, c, d], wall.out));
+      } else {
+        push(gableWalls, ...wind([a, b, d], wall.out));
+      }
+    }
   }
 
   return {
@@ -136,6 +163,164 @@ export function roofModelFromParametric(
     footprint,
     slopes,
     gables,
+    ...(gableWalls.length > 0 ? { gableWalls } : {}),
     topM: round(eaveM + roof.riseM),
   };
+}
+
+type V3 = [number, number, number];
+
+/** A triangle turned, if need be, so its face points along `out` in plan. */
+function wind(tri: [V3, V3, V3], out: { x: number; y: number }): V3[] {
+  const [a, b, c] = tri;
+  const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  // Normal x and z (plan x and y); world y is up.
+  const nx = e1[1] * e2[2] - e1[2] * e2[1];
+  const nz = e1[0] * e2[1] - e1[1] * e2[0];
+  return nx * out.x + nz * out.y >= 0 ? [a, b, c] : [a, c, b];
+}
+
+interface WallEdge {
+  a: Pt;
+  b: Pt;
+}
+
+/** Every edge of the wall line the roof stands on. */
+function wallEdgesOf(roof: ParametricRoof): WallEdge[] {
+  const outline = roof.wallOutline;
+  if (!outline) return [];
+  const edges: WallEdge[] = [];
+  for (const ring of [outline.outer, ...outline.holes]) {
+    for (let i = 0; i < ring.length; i += 1)
+      edges.push({ a: ring[i], b: ring[(i + 1) % ring.length] });
+  }
+  return edges;
+}
+
+interface GableWallPoint {
+  pt: Pt;
+  /** Height of the roof's underside above the wall top, metres. */
+  h: number;
+}
+
+/**
+ * The gable wall under one gable infill. The infill runs along the verge, out
+ * at the overhang; the wall itself stands on the wall line below, set back by
+ * the overhang, and reaches the roof wherever the wall runs. Along a gable the
+ * roof keeps the same height across the overhang (the ridge runs square to
+ * the wall), so the infill's own height profile, cut to the wall's length,
+ * is the wall's top. Returns null when no wall line stands under the verge.
+ */
+function gableWallOf(
+  infill: ParametricRoof["infills"][number],
+  walls: WallEdge[],
+  overhangM: number,
+  outer: Pt[] | null,
+): (GableWallPoint[] & { out: { x: number; y: number } }) | null {
+  if (infill.kind !== "gable") return null;
+  // The base of the infill: its two farthest-apart points at eave height.
+  const base = infill.plan
+    .map((pt, i) => ({ pt, h: infill.heights[i] ?? 0 }))
+    .filter((p) => p.h < 1e-4);
+  if (base.length < 2) return null;
+  let s0 = base[0].pt;
+  let s1 = base[1].pt;
+  let best = -1;
+  for (const p of base)
+    for (const q of base) {
+      const d = Math.hypot(q.pt.x - p.pt.x, q.pt.y - p.pt.y);
+      if (d > best) {
+        best = d;
+        s0 = p.pt;
+        s1 = q.pt;
+      }
+    }
+  const len = best;
+  if (len < 1e-3) return null;
+  const ux = (s1.x - s0.x) / len;
+  const uy = (s1.y - s0.y) / len;
+  // The infill's profile along the verge: distance along it, and height.
+  const profile = infill.plan
+    .map((pt, i) => ({
+      t: (pt.x - s0.x) * ux + (pt.y - s0.y) * uy,
+      h: infill.heights[i] ?? 0,
+    }))
+    .sort((p, q) => p.t - q.t || q.h - p.h);
+  const heightAt = (t: number) => {
+    let h = 0;
+    for (let i = 0; i + 1 < profile.length; i += 1) {
+      const p = profile[i];
+      const q = profile[i + 1];
+      if (t < p.t - 1e-6 || t > q.t + 1e-6) continue;
+      const span = q.t - p.t;
+      h = Math.max(
+        h,
+        span < 1e-9
+          ? Math.max(p.h, q.h)
+          : p.h + ((q.h - p.h) * (t - p.t)) / span,
+      );
+    }
+    return h;
+  };
+  // The wall edge under the verge: parallel to it, set back by about the
+  // overhang, and overlapping it along its length.
+  const tolerance = 0.05;
+  let chosen: {
+    t0: number;
+    t1: number;
+    offset: number;
+    nx: number;
+    ny: number;
+  } | null = null;
+  for (const wall of walls) {
+    const wl = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+    if (wl < 1e-3) continue;
+    const wx = (wall.b.x - wall.a.x) / wl;
+    const wy = (wall.b.y - wall.a.y) / wl;
+    if (Math.abs(wx * uy - wy * ux) > 1e-3) continue;
+    // Signed offset of the wall line from the verge, across it.
+    const nx = -uy;
+    const ny = ux;
+    const offset = (wall.a.x - s0.x) * nx + (wall.a.y - s0.y) * ny;
+    if (Math.abs(Math.abs(offset) - overhangM) > tolerance) continue;
+    const ta = (wall.a.x - s0.x) * ux + (wall.a.y - s0.y) * uy;
+    const tb = (wall.b.x - s0.x) * ux + (wall.b.y - s0.y) * uy;
+    const t0 = Math.max(0, Math.min(ta, tb));
+    const t1 = Math.min(len, Math.max(ta, tb));
+    if (t1 - t0 < 1e-3) continue;
+    if (!chosen || t1 - t0 > chosen.t1 - chosen.t0)
+      chosen = { t0, t1, offset, nx, ny };
+  }
+  if (!chosen) return null;
+  const { t0, t1, offset, nx, ny } = chosen;
+  // The wall runs t0..t1; its top follows the profile, with every corner of
+  // the profile in between kept so the apex stays sharp.
+  const ts = [
+    t0,
+    ...profile.map((p) => p.t).filter((t) => t > t0 + 1e-6 && t < t1 - 1e-6),
+    t1,
+  ];
+  const uniq = ts.filter((t, i) => i === 0 || t - ts[i - 1] > 1e-6);
+  const pts: GableWallPoint[] = uniq.map((t) => ({
+    pt: {
+      x: s0.x + ux * t + nx * offset,
+      y: s0.y + uy * t + ny * offset,
+    },
+    h: heightAt(t),
+  }));
+  // Out of the building is the side of the wall away from the floor it
+  // encloses.
+  if (!outer) return null;
+  const midT = (t0 + t1) / 2;
+  const centre = {
+    x: s0.x + ux * midT + nx * offset,
+    y: s0.y + uy * midT + ny * offset,
+  };
+  const inside = pointInRing(
+    { x: centre.x + nx * 0.05, y: centre.y + ny * 0.05 },
+    outer,
+  );
+  const out = inside ? { x: -nx, y: -ny } : { x: nx, y: ny };
+  return Object.assign(pts, { out });
 }
