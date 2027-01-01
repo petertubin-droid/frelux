@@ -44,7 +44,11 @@ const MARKET_TERMS: Array<{
   byMarket: Record<string, { term: string; note: string }>;
 }> = [
   {
-    slug: /screeding|screed/,
+    // Wall screeding only (slugs say "screeding"). A floor screed
+    // ("balcony-screed", "bathroom-floor-screed", "large-hall-screed") is a
+    // sand-cement floor topping in every market, so it keeps its name: calling
+    // a balcony floor "Drywall Skim Coat" describes different work entirely.
+    slug: /screeding/,
     words: /screeding|screed(?:ing)?/gi,
     byMarket: {
       US: {

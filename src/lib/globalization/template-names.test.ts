@@ -81,4 +81,28 @@ describe("market template names", () => {
     expect(usesDrywallCeiling("us")).toBe(true);
     expect(usesDrywallCeiling("NG")).toBe(false);
   });
+
+  it("keeps floor screeds named as floor screeds in every market (balcony-screed regression)", () => {
+    const floors = [
+      { name: "Balcony Screed", slug: "balcony-screed", description: "3m x 1.5m floor, 40mm thickness, standard mix." },
+      { name: "Bathroom Floor Screed", slug: "bathroom-floor-screed", description: "2.5m x 2m floor, 40mm thickness, standard mix." },
+      { name: "Large Hall Screed", slug: "large-hall-screed", description: "8m x 10m floor, 50mm thickness, standard mix." },
+      { name: "Standard Room Floor Screed", slug: "standard-room-floor-screed", description: "4m x 5m floor, 50mm thickness, standard mix." },
+    ];
+    for (const market of ["US", "CA", "GB", "NG", "AU"]) {
+      for (const t of floors) {
+        const copy = marketTemplateCopy(t, market);
+        expect(copy.name, `${market} ${t.slug}`).toBe(t.name);
+        expect(copy.name.toLowerCase(), `${market} ${t.slug}`).not.toMatch(/drywall|skim/);
+        expect(copy.description, `${market} ${t.slug}`).toBe(t.description);
+        expect(copy.note, `${market} ${t.slug}`).toBeNull();
+      }
+    }
+  });
+
+  it("still renames wall screeding for US, Canadian and UK visitors", () => {
+    expect(marketTemplateCopy({ name: "Corridor Walls", slug: "corridor-walls-screeding" }, "US").note).toMatch(/drywall/i);
+    expect(marketTemplateCopy({ name: "Dining Room Screeding", slug: "dining-room-screeding" }, "GB").name).toBe("Dining Room Wall Skimming");
+    expect(marketTemplateCopy({ name: "Dining Room Screeding", slug: "dining-room-screeding" }, "CA").name).toBe("Dining Room Drywall Skim Coat");
+  });
 });
