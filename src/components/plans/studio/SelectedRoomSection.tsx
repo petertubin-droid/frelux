@@ -54,7 +54,12 @@ import {
   openingDefaultsForMarket,
   type OpeningWall,
 } from "@/lib/estimation/openings";
-import { Trash2, Copy, Plus } from "lucide-react";
+import { Trash2, Copy, Plus, Expand, RotateCcw } from "lucide-react";
+import {
+  hasCustomPolygon,
+  resetRoomShape,
+  type StretchMode,
+} from "@/lib/plans/elastic-stretch";
 import {
   offsetOnAnotherWall,
   OPENING_POSITIONS,
@@ -113,6 +118,10 @@ export interface SelectedRoomSectionProps {
   setOpeningWall: React.Dispatch<React.SetStateAction<OpeningWall>>;
   setSelectedOpeningId: React.Dispatch<React.SetStateAction<string | null>>;
   setStatus: React.Dispatch<React.SetStateAction<string | null>>;
+  stretchingRoom?: boolean;
+  stretchMode?: StretchMode;
+  onToggleStretchRoom?: () => void;
+  onStretchModeChange?: (mode: StretchMode) => void;
 }
 
 export function SelectedRoomSection({
@@ -136,6 +145,10 @@ export function SelectedRoomSection({
   setOpeningWall,
   setSelectedOpeningId,
   setStatus,
+  stretchingRoom = false,
+  stretchMode = "area",
+  onToggleStretchRoom,
+  onStretchModeChange,
 }: SelectedRoomSectionProps) {
   const { t, language } = useLanguage();
   /** A type name inside a sentence: lower case, except German nouns. */
@@ -1207,6 +1220,93 @@ export function SelectedRoomSection({
               {t("Place opening")}
             </button>
           </div>
+
+          {onToggleStretchRoom && (
+            <div
+              data-testid="room-stretch-section"
+              className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  {t("Elastic stretch")}
+                </span>
+                {hasCustomPolygon(selected) && (
+                  <button
+                    type="button"
+                    data-testid="room-stretch-reset"
+                    onClick={() => {
+                      const name = roomLabel(selected);
+                      commit(
+                        (current) => resetRoomShape(current, selected.id),
+                        undefined,
+                        `reset ${name} shape`,
+                      );
+                      setStatus(
+                        `Reset ${name} back to its bounding rectangle.`,
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 text-xs hover:bg-accent"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden />
+                    {t("Reset shape")}
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Stretch any wall or corner across a gap without moving nearby rooms. Works for rooms, porches, verandas, and corners with no double pricing.",
+                )}
+              </p>
+              <button
+                type="button"
+                data-testid="room-stretch-toggle"
+                aria-pressed={stretchingRoom}
+                onClick={onToggleStretchRoom}
+                className={`inline-flex w-full items-center justify-center gap-1.5 rounded border px-2 py-1.5 text-xs font-semibold transition-colors ${
+                  stretchingRoom
+                    ? "border-teal-600 bg-teal-600 text-white hover:bg-teal-700"
+                    : "border-border bg-background hover:bg-accent"
+                }`}
+              >
+                <Expand className="h-3.5 w-3.5" aria-hidden />
+                {stretchingRoom
+                  ? t("Stop stretching")
+                  : t("Stretch wall / corner")}
+              </button>
+              {stretchingRoom && onStretchModeChange && (
+                <div
+                  role="group"
+                  aria-label={t("Stretch mode")}
+                  className="grid grid-cols-2 gap-1.5"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={stretchMode === "area"}
+                    onClick={() => onStretchModeChange("area")}
+                    className={`rounded border px-2 py-1 text-xs ${
+                      stretchMode === "area"
+                        ? "border-teal-600 bg-teal-50 font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-200"
+                        : "border-border bg-background hover:bg-accent"
+                    }`}
+                  >
+                    {t("Map gap (2 pts)")}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={stretchMode === "corner"}
+                    onClick={() => onStretchModeChange("corner")}
+                    className={`rounded border px-2 py-1 text-xs ${
+                      stretchMode === "corner"
+                        ? "border-teal-600 bg-teal-50 font-semibold text-teal-800 dark:bg-teal-950/60 dark:text-teal-200"
+                        : "border-border bg-background hover:bg-accent"
+                    }`}
+                  >
+                    {t("Corner / angle")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex gap-2">
             <button

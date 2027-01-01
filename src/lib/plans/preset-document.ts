@@ -15,6 +15,17 @@
  */
 
 import polygonClipping from "polygon-clipping";
+import {
+  hasCustomPolygon,
+  normalizePolygonRing,
+  pointInPolygon,
+  polygonArea,
+  polygonBounds,
+  polygonPerimeter,
+  polygonsOverlapArea,
+  rotateRoomWithPolygon,
+  translateRoomWithPolygon,
+} from "./elastic-stretch";
 import type { PlanGeometry, PlacedRoom } from "./layout";
 import type { PlanRoom, PlanSpecification } from "./plan-presets";
 import type { SpaceType } from "@/lib/measurement/types";
@@ -368,6 +379,14 @@ export interface PresetRoom {
   rotationDeg?: number;
   /** Openings placed on a chosen wall of this room. */
   openings?: PresetOpening[];
+  /**
+   * Optional custom outline polygon (drawing space, metres, clockwise) created
+   * when a wall or corner is elastically stretched. Absent for ordinary
+   * rectangles. When present, `x`, `y`, `w`, and `h` remain synced to its
+   * bounding box while all area, wall, overlap, roof, and costing maths use
+   * this exact polygon so nothing overlaps or double-prices.
+   */
+  polygon?: Point[];
 }
 
 /** An opening placed on one wall of one room. */
@@ -425,7 +444,9 @@ export function roomRotationDeg(room: Pick<PresetRoom, "rotationDeg">): number {
 
 /** True when the drawing still reads as rectangles, so the grid maths holds. */
 export function isAxisAligned(rooms: PresetRoom[]): boolean {
-  return rooms.every((room) => roomRotationDeg(room) === 0);
+  return rooms.every(
+    (room) => roomRotationDeg(room) === 0 && !hasCustomPolygon(room),
+  );
 }
 
 export function roomCentre(
@@ -440,6 +461,9 @@ export function roomCentre(
  * worked before this existed changes.
  */
 export function roomCorners(room: PresetRoom): Point[] {
+  if (hasCustomPolygon(room)) {
+    return room.polygon.map((p) => ({ x: clean(p.x), y: clean(p.y) }));
+  }
   const centre = roomCentre(room);
   const hx = room.w / 2;
   const hy = room.h / 2;
@@ -467,6 +491,9 @@ export function roomCorners(room: PresetRoom): Point[] {
 
 /** Whether a point falls inside a room, whatever its angle. */
 export function pointInRoom(room: PresetRoom, point: Point): boolean {
+  if (hasCustomPolygon(room)) {
+    return pointInPolygon(point, room.polygon, -1e-9);
+  }
   const centre = roomCentre(room);
   let dx = point.x - centre.x;
   let dy = point.y - centre.y;
@@ -1240,11 +1267,7 @@ export function translatePlan(
   if (dx === 0 && dy === 0) return document;
   return {
     ...document,
-    rooms: document.rooms.map((room) => ({
-      ...room,
-      x: clean(room.x + dx),
-      y: clean(room.y + dy),
-    })),
+    rooms: document.rooms.map((room) => translateRoomWithPolygon(room, dx, dy)),
     // Furniture is laid out in the same frame, so it moves with the rooms.
     ...(document.furniture
       ? {
@@ -1271,7 +1294,12 @@ export function translatePlan(
   };
 }
 
-export function roomArea(room: Pick<PresetRoom, "w" | "h">): number {
+export function roomArea(
+  room: Pick<PresetRoom, "w" | "h" | "polygon">,
+): number {
+  if (hasCustomPolygon(room)) {
+    return polygonArea(room.polygon);
+  }
   return Math.max(0, room.w) * Math.max(0, room.h);
 }
 
@@ -1280,6 +1308,9 @@ const overlaps1D = (a1: number, a2: number, b1: number, b2: number) =>
 
 /** True when two rooms share floor area, beyond a hairline tolerance. */
 export function roomsOverlap(a: PresetRoom, b: PresetRoom): boolean {
+  if (hasCustomPolygon(a) || hasCustomPolygon(b)) {
+    return polygonsOverlapArea(roomCorners(a), roomCorners(b)) > 0.001;
+  }
   if (roomRotationDeg(a) !== 0 || roomRotationDeg(b) !== 0) {
     return boxesOverlap(roomCorners(a), roomCorners(b), 0.001);
   }
@@ -1298,9 +1329,16 @@ export function roomContains(
   inner: PresetRoom,
   tolerance = 0.001,
 ): boolean {
-  const outerArea = outer.w * outer.h;
-  const innerArea = inner.w * inner.h;
+  const outerArea = roomArea(outer);
+  const innerArea = roomArea(inner);
   if (outerArea <= innerArea + tolerance) return false;
+  if (hasCustomPolygon(outer) || hasCustomPolygon(inner)) {
+    const outerRing = roomCorners(outer);
+    const innerRing = roomCorners(inner);
+    return (
+      polygonsOverlapArea(outerRing, innerRing) >= innerArea - tolerance * 2
+    );
+  }
   if (roomRotationDeg(outer) === 0 && roomRotationDeg(inner) === 0) {
     return (
       inner.x >= outer.x - tolerance &&
@@ -1354,7 +1392,11 @@ let outlineComputations = 0;
 function outlineKey(rooms: PresetRoom[]): string {
   let key = "";
   for (const room of rooms) {
-    key += `${room.x},${room.y},${room.w},${room.h},${roomRotationDeg(room)};`;
+    if (hasCustomPolygon(room)) {
+      key += `P:${room.polygon.map((p) => `${p.x},${p.y}`).join(",")};`;
+    } else {
+      key += `${room.x},${room.y},${room.w},${room.h},${roomRotationDeg(room)};`;
+    }
   }
   return key;
 }
@@ -1502,22 +1544,9 @@ function traceOutline(rooms: PresetRoom[]): PresetOutline {
   };
 }
 
-/** True when a point lies inside a convex corner ring, clear of its edges. */
+/** True when a point lies inside a ring (convex or concave), clear of its edges. */
 function strictlyInside(point: Point, ring: Point[], margin: number): boolean {
-  let sign = 0;
-  for (let i = 0; i < ring.length; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (length < 1e-9) continue;
-    const cross =
-      ((b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)) / length;
-    if (Math.abs(cross) <= margin) return false;
-    const s = Math.sign(cross);
-    if (sign === 0) sign = s;
-    else if (s !== sign) return false;
-  }
-  return true;
+  return pointInPolygon(point, ring, margin);
 }
 
 /**
@@ -1565,11 +1594,15 @@ function edgeInsideOtherRooms(rooms: PresetRoom[]): number {
         // the outline once, so each room takes out half.
         const nx = -(b.y - a.y) / length;
         const ny = (b.x - a.x) / length;
-        const side = (cx - p.x) * nx + (cy - p.y) * ny >= 0 ? 1 : -1;
-        const inward = {
-          x: p.x + nx * side * 0.002,
-          y: p.y + ny * side * 0.002,
-        };
+        const probePos = { x: p.x + nx * 0.002, y: p.y + ny * 0.002 };
+        const probeNeg = { x: p.x - nx * 0.002, y: p.y - ny * 0.002 };
+        const inward = pointInPolygon(probePos, ring, 0.0001)
+          ? probePos
+          : pointInPolygon(probeNeg, ring, 0.0001)
+            ? probeNeg
+            : (cx - p.x) * nx + (cy - p.y) * ny >= 0
+              ? probePos
+              : probeNeg;
         if (others.some((other) => strictlyInside(inward, other, 0.0005)))
           total += piece / 2;
       }
@@ -1585,7 +1618,10 @@ export function internalWallRun(rooms: PresetRoom[]): number {
     // Every wall is counted twice, once on each room's own perimeter, and the
     // boundary walls are the union's perimeter, so half of what is left is the
     // length of the partitions. This holds for any angles.
-    const own = rooms.reduce((total, room) => total + 2 * (room.w + room.h), 0);
+    const own = rooms.reduce(
+      (total, room) => total + polygonPerimeter(roomCorners(room)),
+      0,
+    );
     // Where turned rooms overlap, the edge of one runs inside the other. That
     // edge is on no outline, so the formula above read it as half a wall and
     // priced walls that are not there (audit 2026-12-15, item 18). Edge that
@@ -2344,6 +2380,20 @@ export function setRoomRect(
           Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
           grid,
         );
+      if (hasCustomPolygon(room)) {
+        const dx = rect.x !== undefined ? place(rect.x, grid) - room.x : 0;
+        const dy = rect.y !== undefined ? place(rect.y, grid) - room.y : 0;
+        const shifted = translateRoomWithPolygon(room, dx, dy);
+        next.x = shifted.x;
+        next.y = shifted.y;
+        next.polygon = shifted.polygon;
+        if (shifted.polygon) {
+          const bounds = polygonBounds(shifted.polygon);
+          next.w = bounds.w;
+          next.h = bounds.h;
+        }
+        return fitOpeningsToRoom(next);
+      }
       if (rect.x !== undefined) next.x = place(rect.x, grid);
       if (rect.y !== undefined) next.y = place(rect.y, grid);
       if (rect.w !== undefined) next.w = side(rect.w);
@@ -2412,7 +2462,7 @@ export function setRoomRotation(
     ...document,
     rooms: document.rooms.map((room) =>
       room.id === roomId
-        ? { ...room, rotationDeg: roomRotationDeg({ rotationDeg: degrees }) }
+        ? rotateRoomWithPolygon(room, roomRotationDeg({ rotationDeg: degrees }))
         : room,
     ),
   };
@@ -3818,7 +3868,9 @@ function placeOnLoad(
   const rotationDeg = Number.isFinite(entry.rotationDeg)
     ? (entry.rotationDeg as number)
     : 0;
-  if (roomRotationDeg({ rotationDeg }) === 0) return snapImported(value);
+  if (roomRotationDeg({ rotationDeg }) === 0 && !hasCustomPolygon(entry)) {
+    return snapImported(value);
+  }
   if (!Number.isFinite(value)) return 0;
   const rounded = Math.round(value * 10000) / 10000;
   // A size cannot be negative; a turned room's corner can sit left of or above
@@ -3901,17 +3953,29 @@ export function parsePreset(raw: string): PresetDocument | null {
           ? opening
           : { ...opening, id: openingId };
       });
+    const parsedPolygon = Array.isArray(entry.polygon)
+      ? normalizePolygonRing(
+          entry.polygon.filter(
+            (pt): pt is Point =>
+              Boolean(pt) &&
+              typeof pt === "object" &&
+              Number.isFinite((pt as Point).x) &&
+              Number.isFinite((pt as Point).y),
+          ),
+        )
+      : null;
+    const polyBounds = parsedPolygon ? polygonBounds(parsedPolygon) : null;
     rooms.push({
       id: roomId,
       name: entry.name,
       spaceType: (entry.spaceType as SpaceType) ?? "other",
-      // A turned room keeps the place its edits gave it, to a tenth of a
-      // millimetre: snapping its box to the plan grid on load pulled divided
-      // turned rooms apart and lost the wall between them.
-      x: placeOnLoad(entry, "x"),
-      y: placeOnLoad(entry, "y"),
-      w: size.w,
-      h: size.h,
+      // A turned or elastically stretched room keeps the place its edits gave
+      // it, to a tenth of a millimetre: snapping its box to the plan grid on
+      // load pulled divided rooms apart and lost the wall between them.
+      x: polyBounds ? polyBounds.x : placeOnLoad(entry, "x"),
+      y: polyBounds ? polyBounds.y : placeOnLoad(entry, "y"),
+      w: polyBounds ? polyBounds.w : size.w,
+      h: polyBounds ? polyBounds.h : size.h,
       ceilingM: Number.isFinite(entry.ceilingM)
         ? (entry.ceilingM as number)
         : 3,
@@ -3927,6 +3991,7 @@ export function parsePreset(raw: string): PresetDocument | null {
           ? Math.trunc(entry.floor as number)
           : 0,
       openings,
+      ...(parsedPolygon ? { polygon: parsedPolygon } : {}),
     });
     const added = rooms[rooms.length - 1];
     if (!Array.isArray(entry.openings) || entry.openings.length === 0) {

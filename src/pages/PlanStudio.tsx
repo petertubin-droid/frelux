@@ -41,6 +41,7 @@ import {
   RotateCw,
   Sofa,
   Waves,
+  Expand,
   Diamond,
   ArrowLeftRight,
   Magnet,
@@ -72,6 +73,12 @@ import {
 } from "@/components/plans/WallShapeTool";
 import { OpeningPlacer } from "@/components/plans/OpeningPlacer";
 import type { WallPointPick } from "@/lib/plans/wall-pick";
+import {
+  hasCustomPolygon,
+  resetRoomShape,
+  stretchRoomByPoints,
+  type StretchMode,
+} from "@/lib/plans/elastic-stretch";
 
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
@@ -479,6 +486,9 @@ export default function PlanStudio() {
   } | null>(null);
   /** When true alongside drawingWall, dragging creates a curved arc wall. */
   const [drawingCurve, setDrawingCurve] = useState(false);
+  /** Elastic stretch mode: map two points to pull any wall or corner across a gap. */
+  const [stretchingRoom, setStretchingRoom] = useState(false);
+  const [stretchMode, setStretchMode] = useState<StretchMode>("area");
   /** Signed bow depth (mm) used by curved wall draw mode. */
   const [curveDepthMm, setCurveDepthMm] = useState(600);
   /** Reshaping a stretch of the selected hand-drawn wall. */
@@ -995,6 +1005,7 @@ export default function PlanStudio() {
     setSelectedRoomWallKey(null);
     setDrawingWall(false);
     setDrawingCurve(false);
+    setStretchingRoom(false);
   }, [floor]);
 
   /**
@@ -1938,6 +1949,7 @@ export default function PlanStudio() {
     setOpeningPick(null);
     setDrawingWall(false);
     setDrawingCurve(false);
+    setStretchingRoom(false);
   }, []);
   const resetToBlankPlan = useCallback(
     (label: string, message: string) => {
@@ -1988,6 +2000,12 @@ export default function PlanStudio() {
       // Escape first lets go of what is chosen; only an Escape with nothing
       // chosen leaves the workspace. One press did both, so letting go of a
       // room threw an architect out of the full-screen drawing.
+      if (stretchingRoom) {
+        event.preventDefault();
+        setStretchingRoom(false);
+        setStatus("Exited stretch mode.");
+        return;
+      }
       if (
         drawingWall ||
         selectedId ||
@@ -2174,7 +2192,8 @@ export default function PlanStudio() {
       selectedRoomWallKey ||
       selectedSegmentIndex !== null ||
       selectedFurnitureId ||
-      drawingWall,
+      drawingWall ||
+      stretchingRoom,
     ),
   };
   useEffect(() => {
@@ -2193,6 +2212,21 @@ export default function PlanStudio() {
     window.document.addEventListener("keydown", onKey, true);
     return () => window.document.removeEventListener("keydown", onKey, true);
   }, []);
+  // Pressing Escape anywhere (even if focus returned to body after Reset shape)
+  // exits elastic stretch mode cleanly without clearing the selected room.
+  useEffect(() => {
+    if (!stretchingRoom) return;
+    const onStretchEsc = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (isTypingTarget(event.target)) return;
+      event.preventDefault();
+      setStretchingRoom(false);
+      setStatus("Exited stretch mode.");
+    };
+    window.document.addEventListener("keydown", onStretchEsc, true);
+    return () =>
+      window.document.removeEventListener("keydown", onStretchEsc, true);
+  }, [stretchingRoom]);
   // ? opens the shortcuts sheet from anywhere in the studio, or from the page
   // body while the workspace has the screen (the sheet closes itself).
   const shortcutsKeyContext = useRef({ workspace: false, open: false });
@@ -2866,6 +2900,39 @@ export default function PlanStudio() {
                       </button>
                       <button
                         type="button"
+                        data-testid="stretch-room-tool"
+                        aria-pressed={stretchingRoom}
+                        onClick={() => {
+                          if (!selected) {
+                            setStatus(
+                              "Select any room, porch, or veranda first, then click Stretch to map the gap or corner.",
+                            );
+                            return;
+                          }
+                          const activating = !stretchingRoom;
+                          setStretchingRoom(activating);
+                          setDrawingWall(false);
+                          setDrawingCurve(false);
+                          setPlacingOpening(false);
+                          setShapeDraft(null);
+                          if (activating) {
+                            setStatus(
+                              `Stretch mode for ${roomLabel(selected)}: click or drag two points across the gap (any direction or angle). Neighbors stay locked with zero double pricing.`,
+                            );
+                          } else {
+                            setStatus("Exited stretch mode.");
+                          }
+                        }}
+                        title="Elastic stretch wall or corner"
+                        className={toolTileClass(stretchingRoom)}
+                      >
+                        <Expand className="h-4 w-4 shrink-0" aria-hidden />
+                        <ToolLabel show={railLabels} caption="Stretch">
+                          Stretch wall
+                        </ToolLabel>
+                      </button>
+                      <button
+                        type="button"
                         data-testid="draw-curved-wall"
                         aria-pressed={drawingWall && drawingCurve}
                         onClick={() => {
@@ -2874,6 +2941,7 @@ export default function PlanStudio() {
                           setDrawingCurve(activating);
                           setPlacingOpening(false);
                           setShapeDraft(null);
+                          if (activating) setStretchingRoom(false);
                           if (activating) {
                             setStatus(
                               "Curved wall mode: drag across the board to draw an arc wall. Choose a bow depth or Flip bow above the board.",
@@ -3351,6 +3419,74 @@ export default function PlanStudio() {
                       }
                     />
                   ) : null}
+                  {stretchingRoom && selected && sheetView !== "drawing" && (
+                    <div
+                      data-testid="stretch-room-bar"
+                      role="region"
+                      aria-label={`Elastic stretch for ${roomLabel(selected)}`}
+                      className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-teal-600/40 bg-teal-950/30 px-2.5 py-1.5 text-xs text-foreground"
+                    >
+                      <span className="inline-flex items-center gap-1 font-semibold text-teal-300">
+                        <Expand className="h-3.5 w-3.5" aria-hidden />
+                        Stretch: {roomLabel(selected)}
+                      </span>
+                      <span className="text-muted-foreground">
+                        Pick or drag 2 points across the gap. Neighbors stay fixed.
+                      </span>
+                      <button
+                        type="button"
+                        aria-pressed={stretchMode === "area"}
+                        onClick={() => setStretchMode("area")}
+                        className={`rounded border px-2 py-0.5 transition-colors ${
+                          stretchMode === "area"
+                            ? "border-teal-400 bg-teal-500/20 font-semibold text-teal-200"
+                            : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Map gap (2 pts)
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={stretchMode === "corner"}
+                        onClick={() => setStretchMode("corner")}
+                        className={`rounded border px-2 py-0.5 transition-colors ${
+                          stretchMode === "corner"
+                            ? "border-teal-400 bg-teal-500/20 font-semibold text-teal-200"
+                            : "border-border bg-background/40 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Corner / angle
+                      </button>
+                      {hasCustomPolygon(selected) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const name = roomLabel(selected);
+                            commit(
+                              (current) => resetRoomShape(current, selected.id),
+                              undefined,
+                              `reset ${name} shape`,
+                            );
+                            setStatus(`Reset ${name} back to its rectangle.`);
+                          }}
+                          className="inline-flex items-center gap-1 rounded border border-border bg-background/40 px-2 py-0.5 text-muted-foreground hover:text-foreground"
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden />
+                          Reset shape
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStretchingRoom(false);
+                          setStatus("Exited stretch mode.");
+                        }}
+                        className="ml-auto rounded border border-border bg-background/40 px-2 py-0.5 text-muted-foreground hover:text-foreground"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  )}
                   {drawingWall && drawingCurve && sheetView !== "drawing" && (
                     <div
                       data-testid="curve-draw-bar"
@@ -3643,6 +3779,28 @@ export default function PlanStudio() {
                         drawingWall={drawingWall}
                         drawingCurve={drawingCurve}
                         curveDepthMm={curveDepthMm}
+                        stretchingRoom={stretchingRoom && Boolean(selected)}
+                        stretchMode={stretchMode}
+                        onStretchRoom={(pointA, pointB) => {
+                          if (!selected) return;
+                          const result = stretchRoomByPoints(
+                            document,
+                            selected.id,
+                            pointA,
+                            pointB,
+                            { mode: stretchMode },
+                          );
+                          if (result.ok) {
+                            commit(
+                              () => result.document,
+                              undefined,
+                              `stretch ${roomLabel(selected)}`,
+                            );
+                            setStatus(result.summary);
+                          } else {
+                            setStatus(result.reason);
+                          }
+                        }}
                         wallPick={
                           shapeDraft?.picking
                             ? "section"
@@ -4708,6 +4866,7 @@ export default function PlanStudio() {
                       setDrawingCurve(false);
                       setPlacingOpening(false);
                       setShapeDraft(null);
+                      if (nextOn) setStretchingRoom(false);
                     }}
                     drawingCurve={drawingCurve}
                     onToggleDrawCurvedWall={() => {
@@ -4841,6 +5000,23 @@ export default function PlanStudio() {
                       setOpeningWall={setOpeningWall}
                       setSelectedOpeningId={setSelectedOpeningId}
                       setStatus={setStatus}
+                      stretchingRoom={stretchingRoom}
+                      stretchMode={stretchMode}
+                      onToggleStretchRoom={() => {
+                        if (!selected) return;
+                        const next = !stretchingRoom;
+                        setStretchingRoom(next);
+                        setDrawingWall(false);
+                        setDrawingCurve(false);
+                        setPlacingOpening(false);
+                        setShapeDraft(null);
+                        setStatus(
+                          next
+                            ? `Stretch mode for ${roomLabel(selected)}: click or drag two points across the gap (any direction or angle). Neighbors stay locked with zero double pricing.`
+                            : "Exited stretch mode.",
+                        );
+                      }}
+                      onStretchModeChange={setStretchMode}
                     />
                   </InspectorGroup>
                 </HeldWhileDragging>

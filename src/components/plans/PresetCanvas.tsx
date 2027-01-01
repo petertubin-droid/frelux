@@ -62,6 +62,7 @@ import {
   roomArea,
   roomCentre,
   roomContains,
+  roomCorners,
   roomRotationDeg,
   roomOpenings,
   countedOpenings,
@@ -74,6 +75,14 @@ import {
   partitionSharedSpans,
 } from "@/lib/plans/preset-document";
 import type { SpaceType } from "@/lib/measurement/types";
+import {
+  buildStretchPatch,
+  hasCustomPolygon,
+  polygonCentroid,
+  snapStretchPoint,
+  stretchDirectionLabel,
+  type StretchMode,
+} from "@/lib/plans/elastic-stretch";
 import {
   HANDLE_CURSOR,
   RESIZE_HANDLES,
@@ -176,6 +185,7 @@ interface DragState {
     | "wall"
     | "wallEnd"
     | "drawWall"
+    | "stretchRoom"
     | "pickWall"
     | "roomWall"
     | "wallOpening"
@@ -404,6 +414,15 @@ export interface PresetCanvasProps {
   curveDepthMm?: number;
   onDrawWall?: (start: Point, end: Point) => void;
   /**
+   * Elastic stretch mode: map two points (tap-tap or press-drag-release) to
+   * stretch part of the selected room's wall or corner across a gap without
+   * moving neighboring rooms. Applies to every room type including porches
+   * and verandas.
+   */
+  stretchingRoom?: boolean;
+  stretchMode?: StretchMode;
+  onStretchRoom?: (pointA: Point, pointB: Point) => void;
+  /**
    * The walls between rooms on this floor. Taking hold of one selects it, and
    * dragging slides it across, the rooms either side following.
    */
@@ -553,6 +572,9 @@ export function PresetCanvas({
   drawingCurve = false,
   curveDepthMm = 600,
   onDrawWall,
+  stretchingRoom = false,
+  stretchMode = "area",
+  onStretchRoom,
   roomWalls = [],
   selectedRoomWallKey = null,
   onSelectRoomWall,
@@ -596,6 +618,9 @@ export function PresetCanvas({
     setWallDraft(null);
     pickRef.current = null;
     setPickHover(null);
+    stretchDraftRef.current = null;
+    stretchAnchorRef.current = null;
+    setStretchDraft(null);
   }, [floor]);
 
   /**
@@ -757,6 +782,19 @@ export function PresetCanvas({
     null,
   );
   const wallDraftRef = useRef<{ from: Point; to: Point } | null>(null);
+  const [stretchDraft, setStretchDraft] = useState<{
+    from: Point;
+    to: Point;
+  } | null>(null);
+  const stretchDraftRef = useRef<{ from: Point; to: Point } | null>(null);
+  const stretchAnchorRef = useRef<Point | null>(null);
+  useEffect(() => {
+    if (!stretchingRoom) {
+      stretchDraftRef.current = null;
+      stretchAnchorRef.current = null;
+      setStretchDraft(null);
+    }
+  }, [stretchingRoom, selectedId]);
   /**
    * What has keyboard focus on the board, drawn by the board itself. The
    * browser's own focus ring is measured in the drawing's units, which are
@@ -1250,6 +1288,39 @@ export function PresetCanvas({
     });
   };
 
+  /** Elastic stretch mode: supports both tap-tap (P1 then P2) and drag (P1 to P2). */
+  const beginStretchPointer = (event: React.PointerEvent) => {
+    if (!onStretchRoom || !selectedId) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const frame = captureFrame();
+    const raw = toPlan(event.clientX, event.clientY, frame);
+    const snapped = snapStretchPoint(raw, rooms);
+    // Second tap when Point 1 is already anchored: complete the stretch now.
+    const anchor = stretchAnchorRef.current;
+    if (anchor) {
+      const dist = Math.hypot(snapped.x - anchor.x, snapped.y - anchor.y);
+      stretchAnchorRef.current = null;
+      stretchDraftRef.current = null;
+      setStretchDraft(null);
+      if (dist >= 0.05) {
+        onStretchRoom(anchor, snapped);
+      }
+      return;
+    }
+    captureBoardPointer(event.pointerId);
+    const draft = { from: snapped, to: snapped };
+    stretchDraftRef.current = draft;
+    setStretchDraft(draft);
+    setDrag({
+      kind: "stretchRoom",
+      originX: snapped.x,
+      originY: snapped.y,
+      start: { x: snapped.x, y: snapped.y, w: 0, h: 0 },
+      frame,
+    });
+  };
+
   /** One end of a wall, held: the other end stays exactly where it is. */
   const beginWallEndDrag = (
     event: React.PointerEvent,
@@ -1680,7 +1751,16 @@ export function PresetCanvas({
       pinchMove();
       return;
     }
-    if (!drag) return;
+    if (!drag) {
+      if (stretchingRoom && stretchAnchorRef.current) {
+        const point = toPlan(event.clientX, event.clientY, captureFrame());
+        const to = snapStretchPoint(point, rooms);
+        const draft = { from: stretchAnchorRef.current, to };
+        stretchDraftRef.current = draft;
+        setStretchDraft(draft);
+      }
+      return;
+    }
     if (
       event.pointerType !== "mouse" &&
       drag.kind !== "pan" &&
@@ -1872,6 +1952,15 @@ export function PresetCanvas({
       return;
     }
 
+    if (drag.kind === "stretchRoom") {
+      const from = { x: drag.start.x, y: drag.start.y };
+      const to = snapStretchPoint(point, rooms);
+      const draft = { from, to };
+      stretchDraftRef.current = draft;
+      setStretchDraft(draft);
+      return;
+    }
+
     if (drag.kind === "drawWall") {
       const from = { x: drag.start.x, y: drag.start.y };
       let to = { x: snapSigned(point.x), y: snapSigned(point.y) };
@@ -2044,6 +2133,31 @@ export function PresetCanvas({
       if (pick) onPickWallPoint?.(pick);
       return;
     }
+    if (drag?.kind === "stretchRoom") {
+      const draft = stretchDraftRef.current;
+      setDrag(null);
+      if (!draft) {
+        stretchDraftRef.current = null;
+        setStretchDraft(null);
+        return;
+      }
+      const dist = Math.hypot(
+        draft.to.x - draft.from.x,
+        draft.to.y - draft.from.y,
+      );
+      // Short click/tap anchors Point 1 for tap-tap stretch; drag applies right away.
+      if (dist < 0.15) {
+        stretchAnchorRef.current = draft.from;
+        stretchDraftRef.current = { from: draft.from, to: draft.from };
+        setStretchDraft({ from: draft.from, to: draft.from });
+        return;
+      }
+      stretchAnchorRef.current = null;
+      stretchDraftRef.current = null;
+      setStretchDraft(null);
+      onStretchRoom?.(draft.from, draft.to);
+      return;
+    }
     if (drag?.kind === "drawWall") {
       const draft = wallDraftRef.current;
       wallDraftRef.current = null;
@@ -2116,6 +2230,9 @@ export function PresetCanvas({
     }
     wallDraftRef.current = null;
     setWallDraft(null);
+    stretchAnchorRef.current = null;
+    stretchDraftRef.current = null;
+    setStretchDraft(null);
     setDrag(null);
     setHeldGuides([]);
     setOpeningHold(null);
@@ -2123,6 +2240,7 @@ export function PresetCanvas({
       drag.kind === "pan" ||
       drag.kind === "page" ||
       drag.kind === "drawWall" ||
+      drag.kind === "stretchRoom" ||
       drag.kind === "pickWall"
     ) {
       pickRef.current = null;
@@ -2984,7 +3102,7 @@ export function PresetCanvas({
           key={`${room.id}:handles`}
           data-room-handles={room.id}
           {...loupeLive(selected, "handles")}
-          transform={frame}
+          transform={hasCustomPolygon(room) ? undefined : frame}
         >
           {selected &&
             onRotateRoom &&
@@ -3021,7 +3139,23 @@ export function PresetCanvas({
                 />
               </g>
             )}
-          {selected && (
+          {selected && hasCustomPolygon(room) && (
+            <g data-stretch-vertices={room.id} pointerEvents="none">
+              {room.polygon.map((vertex, idx) => (
+                <circle
+                  key={`v-${idx}`}
+                  data-stretch-vertex={idx}
+                  cx={vertex.x}
+                  cy={vertex.y}
+                  r={grip * 0.36}
+                  fill="#ffffff"
+                  stroke="#0f766e"
+                  strokeWidth={grip * 0.16}
+                />
+              ))}
+            </g>
+          )}
+          {selected && !hasCustomPolygon(room) && (
             <>
               {RESIZE_HANDLES.map((handle) => {
                 const cx = handle.includes("w")
@@ -3094,23 +3228,36 @@ export function PresetCanvas({
         </g>
       );
     }
+    const isStretched = hasCustomPolygon(room);
+    const labelPoint = isStretched
+      ? polygonCentroid(room.polygon)
+      : { x: room.x + room.w / 2, y: room.y + room.h / 2 };
+    const ShapeTag = isStretched ? "polygon" : "rect";
+    const shapeGeometry = isStretched
+      ? {
+          points: room.polygon.map((pt) => `${pt.x},${pt.y}`).join(" "),
+          "data-stretched": "true",
+        }
+      : {
+          x: room.x,
+          y: room.y,
+          width: room.w,
+          height: room.h,
+        };
     return (
       <g
         key={room.id}
         data-room-id={room.id}
         {...loupeLive(selected, "body")}
         data-faulty={faulty || undefined}
+        data-stretched={isStretched || undefined}
         data-rotation={angle || undefined}
-        // Everything about the room is drawn in its own frame: the walls,
-        // the label, the openings and the handles all turn together, so
-        // what is drawn is what the costing reads.
-        transform={frame}
+        // Everything about a rectangular room is drawn in its own frame.
+        // Stretched polygons already carry world-space vertices.
+        transform={isStretched ? undefined : frame}
       >
-        <rect
-          x={room.x}
-          y={room.y}
-          width={room.w}
-          height={room.h}
+        <ShapeTag
+          {...shapeGeometry}
           fill={FILL[room.spaceType] ?? FILL.other}
           stroke={selected ? "#0f766e" : faulty ? "#dc2626" : WALL_INK}
           strokeWidth={partitionM}
@@ -3365,8 +3512,8 @@ export function PresetCanvas({
           );
         })()}
         <text
-          x={room.x + room.w / 2}
-          y={room.y + room.h / 2 - 0.15}
+          x={labelPoint.x}
+          y={labelPoint.y - 0.15}
           textAnchor="middle"
           fontSize={Math.min(0.34, Math.max(0.2, Math.min(room.w, room.h) / 6))}
           className="pointer-events-none fill-slate-800 dark:fill-slate-100"
@@ -3376,8 +3523,8 @@ export function PresetCanvas({
         </text>
         <text
           data-room-size={showSize ? "full" : "area"}
-          x={room.x + room.w / 2}
-          y={room.y + room.h / 2 + 0.45}
+          x={labelPoint.x}
+          y={labelPoint.y + 0.45}
           textAnchor="middle"
           fontSize={Math.min(
             0.28,
@@ -3398,8 +3545,8 @@ export function PresetCanvas({
         </text>
         {showSize && formatLength !== metres && (
           <text
-            x={room.x + room.w / 2}
-            y={room.y + room.h / 2 + 0.85}
+            x={labelPoint.x}
+            y={labelPoint.y + 0.85}
             textAnchor="middle"
             fontSize={Math.min(
               0.28,
@@ -3600,7 +3747,7 @@ export function PresetCanvas({
           clear of doors are live, so a door in the wall is still the door's to
           drag, and a selected room keeps its own grips.
         */}
-          {onSelectRoomWall && roomWalls.length > 0 && !drawingWall && (
+          {onSelectRoomWall && roomWalls.length > 0 && !drawingWall && !stretchingRoom && (
             <g data-room-wall-layer>
               {roomWalls.map((wall) => {
                 const chosen = wall.key === selectedRoomWallKey;
@@ -4566,6 +4713,98 @@ export function PresetCanvas({
           )}
           {/* Draw mode lays a sheet over everything, so a wall can start inside
             a room as easily as on the empty grid. */}
+          {stretchingRoom && onStretchRoom && selectedId && (
+            <g data-stretch-layer>
+              <rect
+                data-testid="stretch-surface"
+                x={gridRect.x}
+                y={gridRect.y}
+                width={gridRect.w}
+                height={gridRect.h}
+                fill="transparent"
+                style={{ cursor: "crosshair" }}
+                onPointerDown={beginStretchPointer}
+                onClick={(event) => event.stopPropagation()}
+              />
+              {stretchDraft &&
+                (() => {
+                  const target = rooms.find((room) => room.id === selectedId);
+                  if (!target) return null;
+                  const targetRing = roomCorners(target);
+                  const patch = buildStretchPatch(
+                    targetRing,
+                    stretchDraft.from,
+                    stretchDraft.to,
+                    stretchMode,
+                  );
+                  const dir = stretchDirectionLabel(
+                    stretchDraft.from,
+                    stretchDraft.to,
+                  );
+                  const spanX = Math.abs(stretchDraft.to.x - stretchDraft.from.x);
+                  const spanY = Math.abs(stretchDraft.to.y - stretchDraft.from.y);
+                  const midX = (stretchDraft.from.x + stretchDraft.to.x) / 2;
+                  const midY = (stretchDraft.from.y + stretchDraft.to.y) / 2;
+                  return (
+                    <g pointerEvents="none" data-stretch-preview>
+                      {patch && (
+                        <polygon
+                          data-stretch-preview-poly
+                          points={patch.map((pt) => `${pt.x},${pt.y}`).join(" ")}
+                          fill="#0f766e"
+                          fillOpacity={0.22}
+                          stroke="#0f766e"
+                          strokeWidth={0.05}
+                          strokeDasharray="0.16 0.1"
+                        />
+                      )}
+                      <line
+                        x1={stretchDraft.from.x}
+                        y1={stretchDraft.from.y}
+                        x2={stretchDraft.to.x}
+                        y2={stretchDraft.to.y}
+                        stroke="#0f766e"
+                        strokeWidth={0.04}
+                        strokeDasharray="0.12 0.08"
+                      />
+                      <circle
+                        data-stretch-pin="1"
+                        cx={stretchDraft.from.x}
+                        cy={stretchDraft.from.y}
+                        r={0.14}
+                        fill="#0f766e"
+                        stroke="#ffffff"
+                        strokeWidth={0.04}
+                      />
+                      {(spanX >= 0.05 || spanY >= 0.05) && (
+                        <>
+                          <circle
+                            data-stretch-pin="2"
+                            cx={stretchDraft.to.x}
+                            cy={stretchDraft.to.y}
+                            r={0.14}
+                            fill="#ffffff"
+                            stroke="#0f766e"
+                            strokeWidth={0.05}
+                          />
+                          <text
+                            data-stretch-badge
+                            x={midX}
+                            y={midY - 0.28}
+                            textAnchor="middle"
+                            fontSize={0.26}
+                            fill="#0f766e"
+                            style={{ fontWeight: 700 }}
+                          >
+                            {`${dir} · ${formatLength(spanX)} × ${formatLength(spanY)}`}
+                          </text>
+                        </>
+                      )}
+                    </g>
+                  );
+                })()}
+            </g>
+          )}
           {drawingWall && onDrawWall && (
             <g data-wall-draw-layer>
               <rect
@@ -4794,7 +5033,7 @@ export function PresetCanvas({
       {emptyState &&
       rooms.length === 0 &&
       walls.length === 0 &&
-      !drawingWall ? (
+      !drawingWall && !stretchingRoom ? (
         <div
           data-board-empty
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-3 pt-14 sm:p-4"
