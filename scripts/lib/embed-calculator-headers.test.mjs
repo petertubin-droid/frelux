@@ -45,6 +45,10 @@ const configs = {
 for (const [name, [site, embed]] of Object.entries(configs)) {
   test(`${name}: the rest of the site still refuses framing`, () => {
     assert.equal(site["X-Frame-Options"], "DENY");
+    // Modern browsers follow CSP frame-ancestors and ignore X-Frame-Options
+    // once it is present, so the site-wide policy must carry it too.
+    assert.match(site["Content-Security-Policy"], /frame-ancestors 'self'$/);
+    assert.doesNotMatch(site["Content-Security-Policy"], /frame-ancestors \*/);
   });
   test(`${name}: /embed/ may be framed by any site, and loads only its own code`, () => {
     const csp = embed["Content-Security-Policy"];
@@ -52,9 +56,23 @@ for (const [name, [site, embed]] of Object.entries(configs)) {
     assert.match(csp, /script-src 'self'(;|$)/);
     assert.notEqual(embed["X-Frame-Options"], "DENY");
     assert.equal(embed["Cross-Origin-Resource-Policy"], "cross-origin");
-    assert.match(embed["X-Robots-Tag"], /noindex/);
+    assert.equal(embed["X-Robots-Tag"], "noindex, follow");
+    // One frame-ancestors only, and no DENY/SAMEORIGIN left to conflict.
+    assert.equal(csp.match(/frame-ancestors/g).length, 1);
+    assert.ok(!/^(DENY|SAMEORIGIN)$/i.test(embed["X-Frame-Options"] ?? ""));
   });
 }
+
+// The host applies the later matching rule for a header both rules set, so the
+// /embed/ rule must come after the site-wide one in every config.
+test("the /embed/ rule follows the site-wide rule in every config", () => {
+  const h = read("public/_headers");
+  assert.ok(h.indexOf("\n/embed/*\n") > h.indexOf("\n/*\n"));
+  const t = read("netlify.toml");
+  assert.ok(t.indexOf('for = "/embed/*"') > t.indexOf('for = "/*"\n  [headers.values]\n    X-Content-Type'));
+  const order = vercel.headers.map((r) => r.source);
+  assert.ok(order.indexOf("/embed/(.*)") > order.indexOf("/(.*)"));
+});
 
 test("the embed page is its own build entry with no app shell or ads", () => {
   const html = read("embed/block-calculator/index.html");

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -7,17 +8,56 @@ import { expect, test, type Page } from "@playwright/test";
  * The publisher's page is served at a made-up outside origin, and requests for
  * https://freluxtools.com are answered by the local build, so the snippet is
  * tested exactly as copied, origin check included. The preview server does not
- * apply Netlify's header rules (X-Frame-Options, frame-ancestors); those are
- * pinned by scripts/lib/embed-calculator-headers.test.mjs.
+ * apply Netlify's header rules, so the framing headers from public/_headers are
+ * replayed on those answers: every matching rule applies and, as on the live
+ * host, a later rule replaces a header an earlier one set. That lets a real
+ * browser enforce X-Frame-Options and frame-ancestors in the tests below.
  */
 const PUBLISHER = "https://publisher.example";
 
+type HeaderRule = { pattern: RegExp; headers: [string, string][] };
+
+function readHostHeaderRules(): HeaderRule[] {
+  const rules: HeaderRule[] = [];
+  for (const line of readFileSync("public/_headers", "utf8").split("\n")) {
+    if (line.startsWith("/")) {
+      const glob = line.trim().replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+      rules.push({ pattern: new RegExp(`^${glob}$`), headers: [] });
+    } else if (/^\s+[A-Za-z-]+:/.test(line) && rules.length) {
+      const i = line.indexOf(":");
+      rules[rules.length - 1].headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+    }
+  }
+  return rules;
+}
+
+const FRAMING_HEADERS = new Set(["x-frame-options", "content-security-policy"]);
+
+function hostHeadersFor(pathname: string, rules: HeaderRule[]) {
+  const out: Record<string, string> = {};
+  for (const rule of rules)
+    if (rule.pattern.test(pathname))
+      for (const [name, value] of rule.headers)
+        if (FRAMING_HEADERS.has(name.toLowerCase())) out[name.toLowerCase()] = value;
+  return out;
+}
+
 async function serveFreluxFromBuild(page: Page, baseURL: string) {
+  const rules = readHostHeaderRules();
   await page.route("https://freluxtools.com/**", async (route) => {
     const url = new URL(route.request().url());
     const local = await page.request.get(new URL(url.pathname + url.search, baseURL).toString());
-    await route.fulfill({ response: local });
+    const headers = { ...local.headers() };
+    for (const name of Object.keys(headers)) if (FRAMING_HEADERS.has(name)) delete headers[name];
+    await route.fulfill({ response: local, headers: { ...headers, ...hostHeadersFor(url.pathname, rules) } });
   });
+}
+
+async function publish(page: Page, body: string) {
+  await page.route(`${PUBLISHER}/**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: `<!doctype html><html><body>${body}</body></html>` }),
+  );
+  await page.goto(`${PUBLISHER}/blog/how-many-blocks`);
 }
 
 async function copySnippet(page: Page, market: string) {
@@ -29,13 +69,7 @@ async function copySnippet(page: Page, market: string) {
 test("the copied snippet works on someone else's site", async ({ page, baseURL }) => {
   const snippet = await copySnippet(page, "NG");
   await serveFreluxFromBuild(page, baseURL!);
-  await page.route(`${PUBLISHER}/**`, (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: `<!doctype html><html><body><h1>Building blog</h1>${snippet}</body></html>`,
-    }),
-  );
-  await page.goto(`${PUBLISHER}/blog/how-many-blocks`);
+  await publish(page, `<h1>Building blog</h1>${snippet}`);
 
   const frame = page.frameLocator("#frelux-block-calculator");
   await expect(frame.getByRole("heading", { name: "Block and cement calculator" })).toBeVisible();
@@ -63,6 +97,35 @@ test("the copied snippet works on someone else's site", async ({ page, baseURL }
   // The credit is a real link on the publisher's page, not only inside the frame.
   const credit = page.getByRole("link", { name: "Block and cement calculator" });
   await expect(credit).toHaveAttribute("href", /freluxtools\.com\/masonry-calculator\?.*utm_source=embed/);
+});
+
+test("the host rules let other sites frame /embed/ but not the rest of FRELUX", async ({ page, baseURL }) => {
+  const rules = readHostHeaderRules();
+  const embed = hostHeadersFor("/embed/block-calculator/", rules);
+  expect(embed["content-security-policy"]).toMatch(/frame-ancestors \*/);
+  expect(embed["x-frame-options"]).not.toMatch(/^(DENY|SAMEORIGIN)$/i);
+  expect(hostHeadersFor("/masonry-calculator", rules)["content-security-policy"]).toMatch(/frame-ancestors 'self'$/);
+
+  await serveFreluxFromBuild(page, baseURL!);
+  const appResponse = page.waitForResponse("https://freluxtools.com/embed-calculator");
+  await publish(
+    page,
+    `<iframe id="widget" src="https://freluxtools.com/embed/block-calculator/?market=NG" style="width:100%;height:600px"></iframe>
+     <iframe id="app" src="https://freluxtools.com/embed-calculator" style="width:100%;height:600px"></iframe>`,
+  );
+
+  await expect(
+    page.frameLocator("#widget").getByRole("heading", { name: "Block and cement calculator" }),
+  ).toBeVisible();
+
+  // The browser refuses to render the normal site inside someone else's page:
+  // The page was delivered, but Chromium never commits it into the frame.
+  expect((await appResponse).status()).toBe(200);
+  const app = await (await page.locator("#app").elementHandle())!.contentFrame();
+  await page.waitForTimeout(1000);
+  expect(app!.url()).not.toContain("freluxtools.com");
+  const text = await app!.evaluate(() => document.body?.innerText ?? "").catch(() => "");
+  expect(text).not.toMatch(/embed|calculator/i);
 });
 
 test("a reader who leaves the wall empty is told what to fix", async ({ page }) => {
