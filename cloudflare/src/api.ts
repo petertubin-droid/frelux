@@ -370,6 +370,12 @@ export async function handleHook(
   if (!headers.has("apikey") && env.SUPABASE_ANON_KEY) {
     headers.set("apikey", env.SUPABASE_ANON_KEY);
   }
+  // Supabase's function gateway rejects a request without Authorization
+  // (401 UNAUTHORIZED_NO_AUTH_HEADER). A visitor's cacheable GET arrives
+  // without one on purpose, so it goes upstream as the anon role.
+  if (!headers.has("authorization") && env.SUPABASE_ANON_KEY) {
+    headers.set("authorization", `Bearer ${env.SUPABASE_ANON_KEY}`);
+  }
 
   let upstream: Response;
   try {

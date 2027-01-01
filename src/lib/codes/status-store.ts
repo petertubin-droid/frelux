@@ -11,6 +11,7 @@
  * guessed status.
  */
 
+import { hasSignedInSession } from "@/lib/session-gate";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { StatusOverlay } from "./resolver";
 
@@ -42,6 +43,11 @@ export interface StatusLoadResult {
 
 export async function fetchStatusOverlay(): Promise<StatusLoadResult> {
   if (!isSupabaseConfigured) {
+    return { overlay: {}, rows: [], error: null };
+  }
+  // Review statuses are read by signed-in users; visitors see the registry as
+  // published, without the overlay, and no refused request.
+  if (!(await hasSignedInSession())) {
     return { overlay: {}, rows: [], error: null };
   }
   try {

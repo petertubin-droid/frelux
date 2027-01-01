@@ -1,6 +1,7 @@
 // Client for the live escrow functions. The page reads contracts it is allowed
 // to see (row level security enforces ownership) and can only ask the server to
 // move money; no amount or state is ever written from the browser.
+import { hasSignedInSession } from "@/lib/session-gate";
 import { supabase } from "@/lib/supabase";
 
 export type EscrowStatus =
@@ -107,6 +108,8 @@ export function contractFigures(contract: EscrowContractRow): ContractFigures {
 }
 
 export async function fetchMyEscrowContracts(): Promise<EscrowContractRow[]> {
+  // Contracts belong to a signed-in user; a visitor has none to list.
+  if (!(await hasSignedInSession())) return [];
   const { data, error } = await supabase
     .from("escrow_contracts")
     .select(

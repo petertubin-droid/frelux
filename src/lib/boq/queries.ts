@@ -7,6 +7,7 @@
  * admin-managed configuration tables.
  */
 
+import { hasSignedInSession } from "@/lib/session-gate";
 import { supabase } from "@/lib/supabase";
 import type {
   BoqSectionLibraryRow,
@@ -36,6 +37,8 @@ export async function fetchTemplates(): Promise<{
   templates: BoqTemplateRow[];
   error: string | null;
 }> {
+  // Saved templates are for signed-in users (the table refuses visitors).
+  if (!(await hasSignedInSession())) return { templates: [], error: null };
   const { data, error } = await supabase
     .from("boq_templates")
     .select("*")

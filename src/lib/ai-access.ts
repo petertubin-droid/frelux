@@ -107,17 +107,12 @@ export async function getAiUsageStatus(
       .eq("user_id", userId!)
       .eq("usage_date", today)
       .maybeSingle();
-  } else {
-    const clientId = getClientId();
-    query = supabase
-      .from("ai_usage_daily")
-      .select("uses_consumed")
-      .eq("client_hash", clientId)
-      .eq("usage_date", today)
-      .maybeSingle();
   }
 
-  const { data } = await query;
+  // Guests' rows are not readable from the browser (the open SELECT policy was
+  // removed for privacy), so asking only produced a refused request. The
+  // server still counts and enforces a guest's uses.
+  const { data } = query ? await query : { data: null };
   const usedToday = data?.uses_consumed ?? 0;
   const remaining = Math.max(0, config.dailyFreeUses - usedToday);
 

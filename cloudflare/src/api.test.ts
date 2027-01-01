@@ -160,6 +160,28 @@ describe("edge API", () => {
     expect(await response.json()).toEqual({ reply: "hi" });
   });
 
+  it("sends a visitor's call upstream as the anon role (no 401 UNAUTHORIZED_NO_AUTH_HEADER)", async () => {
+    let seenHeaders: Headers | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo, init?: RequestInit) => {
+        seenHeaders = new Headers(init?.headers);
+        return jsonResponse({ ok: true });
+      }),
+    );
+    const response = await worker.fetch(
+      new Request(url("/api/fn/ai-livechat"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message: "hello" }),
+      }),
+      makeEnv({ SUPABASE_ANON_KEY: "anon-key" }),
+    );
+    expect(response.status).toBe(200);
+    expect(seenHeaders?.get("authorization")).toBe("Bearer anon-key");
+    expect(seenHeaders?.get("apikey")).toBe("anon-key");
+  });
+
   it("refuses a gateway name that is not a slug", async () => {
     const response = await worker.fetch(
       new Request(url("/api/fn/Ai_Livechat")),

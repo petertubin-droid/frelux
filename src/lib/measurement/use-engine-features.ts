@@ -113,6 +113,34 @@ interface EmEngineSettingRow {
   description: string | null;
 }
 
+/** Row shapes as stored, mapped to the shapes the hook works with. */
+interface DbWasteConfigRow extends Omit<EmWasteConfigRow, 'category'> {
+  material_category: string | null;
+}
+
+interface DbEngineSettingRow {
+  id: string;
+  setting_key: string;
+  setting_value: unknown;
+  category: string;
+  description: string | null;
+}
+
+export function toWasteConfigRow(row: DbWasteConfigRow): EmWasteConfigRow {
+  const { material_category, ...rest } = row;
+  return { ...rest, category: material_category };
+}
+
+export function toEngineSettingRow(row: DbEngineSettingRow): EmEngineSettingRow {
+  return {
+    id: row.id,
+    key: row.setting_key,
+    value: row.setting_value,
+    category: row.category,
+    description: row.description,
+  };
+}
+
 // ============================================================
 // OPTIONS
 // ============================================================
@@ -144,18 +172,25 @@ export function useEngineFeatures(options: UseEngineFeaturesOptions) {
     async function load() {
       setLoading(true);
       try {
+        // Column names follow the table (phase42 migration): the category column
+        // is material_category and settings are setting_key / setting_value.
+        // Asking for category / key / value made every load a 400.
         const [wc, es] = await Promise.all([
           supabase
             .from('em_waste_configs')
-            .select('id, scope_level, country_code, market_code, category, waste_percent, is_active')
+            .select('id, scope_level, country_code, market_code, material_category, waste_percent, is_active')
             .eq('is_active', true)
             .order('scope_level', { ascending: true })
-            .then(({ data }) => (data ?? []) as unknown as EmWasteConfigRow[]),
+            .then(({ data }) =>
+              ((data ?? []) as unknown as DbWasteConfigRow[]).map(toWasteConfigRow),
+            ),
           supabase
             .from('em_engine_settings')
-            .select('id, key, value, category, description')
+            .select('id, setting_key, setting_value, category, description')
             .order('category', { ascending: true })
-            .then(({ data }) => (data ?? []) as unknown as EmEngineSettingRow[]),
+            .then(({ data }) =>
+              ((data ?? []) as unknown as DbEngineSettingRow[]).map(toEngineSettingRow),
+            ),
         ]);
 
         if (!cancelled) {

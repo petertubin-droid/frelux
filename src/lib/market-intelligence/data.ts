@@ -8,6 +8,7 @@
  *    "unknown". Pages render "—" and say why.
  */
 import { invokeAtEdge } from "@/lib/edge/gateway";
+import { hasSignedInSession } from "@/lib/session-gate";
 import { supabase } from "@/lib/supabase";
 import type { Candle } from "./chart";
 
@@ -233,6 +234,8 @@ export async function listNews(options: { limit?: number; category?: string } = 
 
 // ── Official index series (BLS PPI and similar, with attribution) ───────
 export async function listIndexSeries(options: { market?: string; category?: string; limit?: number } = {}): Promise<Result<IndexSeriesRow[]>> {
+  // The series table is readable by signed-in users only.
+  if (!(await hasSignedInSession())) return { ok: true, data: [] };
   let query = supabase
     .from("market_index_series")
     .select("market,country_name,index_code,index_name,category,period_start,period_label,index_value,base_period,publisher,source_url,licence_name,attribution_text")

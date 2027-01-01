@@ -5,6 +5,7 @@
  * a reviewer sees what they are entitled to review, everyone sees the public
  * soil classifications and sourced regional profiles. No query here widens that.
  */
+import { hasSignedInSession } from "@/lib/session-gate";
 import { supabase } from "@/lib/supabase";
 import type {
   GeotechReport,
@@ -37,6 +38,7 @@ export async function fetchMyProjects(): Promise<
 }
 
 export async function fetchSites(): Promise<ProjectSite[]> {
+  if (!(await hasSignedInSession())) return [];
   const { data, error } = await supabase
     .from("project_sites")
     .select("*")

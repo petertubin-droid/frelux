@@ -47,8 +47,16 @@ export async function invokeAtEdge<T>(
     "content-type": "application/json",
   };
   if (ANON_KEY) headers.apikey = ANON_KEY;
-  if (options.accessToken)
+  if (options.accessToken) {
     headers.authorization = `Bearer ${options.accessToken}`;
+  } else if (ANON_KEY && !options.cacheable) {
+    // Supabase's function gateway refuses a call with no Authorization header
+    // (401 UNAUTHORIZED_NO_AUTH_HEADER) before the function runs, which made
+    // every visitor's Market Intelligence call fail once and retry directly.
+    // The anon key is what supabase-js sends for a visitor. Cacheable GETs go
+    // without it: the Worker caches only unauthenticated reads.
+    headers.authorization = `Bearer ${ANON_KEY}`;
+  }
 
   try {
     const method = options.cacheable ? "GET" : "POST";
