@@ -99,6 +99,7 @@ export function CompareResults({
     <div className="fixed inset-0 z-[90] flex items-start justify-center pt-[8vh] px-4">
       <div
         role="button"
+        aria-label="Close comparison"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

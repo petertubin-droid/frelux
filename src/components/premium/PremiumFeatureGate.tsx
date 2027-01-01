@@ -195,6 +195,7 @@ export function PremiumFeatureGate({
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
           role="button"
+          aria-label="Close"
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -223,6 +224,7 @@ export function PremiumFeatureGate({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
         role="button"
+        aria-label="Close"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

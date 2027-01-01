@@ -52,6 +52,7 @@ export default function StudioLayout() {
           <div className="fixed inset-0 z-50 lg:hidden">
             <div
               role="button"
+              aria-label="Close menu"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {

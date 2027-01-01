@@ -1133,6 +1133,7 @@ export default function TvConsoleCalculator() {
                 ref={inputRef}
                 className="sr-only"
                 type="file"
+                aria-label="Photo of the TV wall or console to design from"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => chooseImage(e.target.files?.[0])}
               />

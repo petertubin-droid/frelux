@@ -313,6 +313,7 @@ export function CommandPalette({
       {/* Backdrop */}
       <div
         role="button"
+        aria-label="Close command palette"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

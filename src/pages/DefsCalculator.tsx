@@ -284,10 +284,11 @@ export default function DefsCalculator() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label className="text-xs">
+                <Label htmlFor="defs-facade-length" className="text-xs">
                   Facade length ({unitShortLabel(unit)})
                 </Label>
                 <Input
+                  id="defs-facade-length"
                   type="number"
                   min="0"
                   step="0.1"
@@ -297,10 +298,11 @@ export default function DefsCalculator() {
                 />
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">
+                <Label htmlFor="defs-wall-height" className="text-xs">
                   Wall height ({unitShortLabel(unit)})
                 </Label>
                 <Input
+                  id="defs-wall-height"
                   type="number"
                   min="0"
                   step="0.1"
@@ -359,10 +361,11 @@ export default function DefsCalculator() {
               </select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">
+              <Label htmlFor="defs-wastage" className="text-xs">
                 Cutting and breakage allowance (%)
               </Label>
               <Input
+                id="defs-wastage"
                 type="number"
                 min="0"
                 max="25"

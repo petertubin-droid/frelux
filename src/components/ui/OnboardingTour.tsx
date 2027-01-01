@@ -197,6 +197,7 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
       {/* Dark overlay */}
       <div
         role="button"
+        aria-label="Skip the tour"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

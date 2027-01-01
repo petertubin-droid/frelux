@@ -12,7 +12,7 @@
 // - Illustrative quantities, phase durations, and costs from user-entered rates
 // =========================================================
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useId } from "react";
 import {
   Layers,
   Compass,
@@ -46,6 +46,7 @@ export function MathematicalElevationDiagram({
   className = "",
   onApplyToEstimate,
 }: DiagramProps) {
+  const viewControlId = useId();
   const [viewMode, setViewMode] = useState<ViewMode>("3d_isometric");
   const [activeLevel, setActiveLevel] = useState<number>(5); // 1 to 5, default full roof
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
@@ -1251,10 +1252,14 @@ export function MathematicalElevationDiagram({
         {viewMode === "3d_isometric" && (
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-muted-foreground font-mono">
+              <label
+                htmlFor={`${viewControlId}-elevation-view-angle`}
+                className="text-muted-foreground font-mono"
+              >
                 View angle:
-              </span>
+              </label>
               <input
+                id={`${viewControlId}-elevation-view-angle`}
                 type="range"
                 min="0"
                 max="360"
@@ -1265,10 +1270,14 @@ export function MathematicalElevationDiagram({
               <span className="font-mono text-xs w-7">{yawDeg}°</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-muted-foreground font-mono">
+              <label
+                htmlFor={`${viewControlId}-elevation-view-pitch`}
+                className="text-muted-foreground font-mono"
+              >
                 View elevation:
-              </span>
+              </label>
               <input
+                id={`${viewControlId}-elevation-view-pitch`}
                 type="range"
                 min="10"
                 max="65"

@@ -861,6 +861,7 @@ function CalculatorModal({
       {/* Backdrop */}
       <div
         role="button"
+        aria-label="Close room builder"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {

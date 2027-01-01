@@ -609,10 +609,14 @@ export default function IcfWallEstimator() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      htmlFor="icf-foam-per-face"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Foam per Face ({unitSystem === "metric" ? "mm" : "in"})
                     </Label>
                     <Input
+                      id="icf-foam-per-face"
                       type="number"
                       min={1}
                       step={0.25}
@@ -666,10 +670,14 @@ export default function IcfWallEstimator() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      htmlFor="icf-concrete-overorder"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       Concrete Over-order (%)
                     </Label>
                     <Input
+                      id="icf-concrete-overorder"
                       type="number"
                       min={0}
                       max={25}
@@ -690,10 +698,14 @@ export default function IcfWallEstimator() {
                 {/* Corners and Intersections */}
                 <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/40">
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      htmlFor="icf-corners-90"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       90° Corners
                     </Label>
                     <Input
+                      id="icf-corners-90"
                       type="number"
                       min="0"
                       value={corners90}
@@ -704,10 +716,14 @@ export default function IcfWallEstimator() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      htmlFor="icf-corners-45"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       45° Splay Corners
                     </Label>
                     <Input
+                      id="icf-corners-45"
                       type="number"
                       min="0"
                       value={corners45}
@@ -718,10 +734,14 @@ export default function IcfWallEstimator() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-[11px] text-muted-foreground">
+                    <Label
+                      htmlFor="icf-t-intersections"
+                      className="text-[11px] text-muted-foreground"
+                    >
                       T-Intersections
                     </Label>
                     <Input
+                      id="icf-t-intersections"
                       type="number"
                       min="0"
                       value={tWalls}
