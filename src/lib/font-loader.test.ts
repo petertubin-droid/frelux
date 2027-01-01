@@ -13,30 +13,30 @@ describe("font-loader", () => {
   });
 
   it("loadFont injects a link tag into the document head", () => {
-    loadFont("Inter");
-    const link = document.head.querySelector('link[data-font-loader="Inter"]');
+    loadFont("Roboto");
+    const link = document.head.querySelector('link[data-font-loader="Roboto"]');
     expect(link).toBeTruthy();
     expect((link as HTMLLinkElement)?.rel).toBe("stylesheet");
     expect((link as HTMLLinkElement)?.href).toContain(
       "fonts.googleapis.com/css2",
     );
-    expect((link as HTMLLinkElement)?.href).toContain("family=Inter");
+    expect((link as HTMLLinkElement)?.href).toContain("family=Roboto");
   });
 
   it("loadFont does not duplicate for same family", () => {
-    loadFont("Inter");
-    loadFont("Inter");
+    loadFont("Roboto");
+    loadFont("Roboto");
     const links = document.head.querySelectorAll(
-      'link[data-font-loader="Inter"]',
+      'link[data-font-loader="Roboto"]',
     );
     expect(links.length).toBe(1);
   });
 
   it("loadFont uses weights from font-library when available", () => {
-    const font = getFont("Inter");
-    loadFont("Inter");
+    const font = getFont("Roboto");
+    loadFont("Roboto");
     const link = document.head.querySelector(
-      'link[data-font-loader="Inter"]',
+      'link[data-font-loader="Roboto"]',
     ) as HTMLLinkElement;
     if (font) {
       expect(link.href).toContain(font.weights.join(";"));
@@ -53,19 +53,19 @@ describe("font-loader", () => {
 
   it("loadTypographyFonts loads all unique families from config", () => {
     loadTypographyFonts({
-      body: "Inter",
-      headings: "Plus Jakarta Sans",
-      navigation: "Inter",
-      buttons: "Plus Jakarta Sans",
-      calculatorTitles: "Inter",
-      calculatorResults: "Plus Jakarta Sans",
-      admin: "Inter",
+      body: "Roboto",
+      headings: "Poppins",
+      navigation: "Roboto",
+      buttons: "Poppins",
+      calculatorTitles: "Roboto",
+      calculatorResults: "Poppins",
+      admin: "Roboto",
     });
     const interLink = document.head.querySelector(
-      'link[data-font-loader="Inter"]',
+      'link[data-font-loader="Roboto"]',
     );
     const pjkLink = document.head.querySelector(
-      'link[data-font-loader="Plus Jakarta Sans"]',
+      'link[data-font-loader="Poppins"]',
     );
     expect(interLink).toBeTruthy();
     expect(pjkLink).toBeTruthy();
@@ -78,8 +78,8 @@ describe("font-loader", () => {
   });
 
   it("clearDynamicFonts removes all loaded font links", () => {
-    loadFont("Inter");
     loadFont("Roboto");
+    loadFont("Poppins");
     expect(
       document.head.querySelectorAll("link[data-font-loader]").length,
     ).toBe(2);
@@ -90,10 +90,39 @@ describe("font-loader", () => {
   });
 
   it("buildFontUrl encodes spaces as +", () => {
-    loadFont("Plus Jakarta Sans");
+    loadFont("Roboto Condensed");
     const link = document.head.querySelector(
-      'link[data-font-loader="Plus Jakarta Sans"]',
+      'link[data-font-loader="Roboto Condensed"]',
     ) as HTMLLinkElement;
-    expect(link.href).toContain("family=Plus+Jakarta+Sans");
+    expect(link.href).toContain("family=Roboto+Condensed");
+  });
+
+  it("never asks Google for the self-hosted families (the refused requests on every page)", () => {
+    loadTypographyFonts({
+      body: "Inter",
+      headings: "Plus Jakarta Sans",
+      navigation: "Clash Display",
+      buttons: "Inter",
+      calculatorTitles: "Clash Display",
+      calculatorResults: "Plus Jakarta Sans",
+      admin: "Inter",
+    });
+    expect(document.head.querySelectorAll("link[data-font-loader]")).toHaveLength(0);
+    expect(document.head.querySelector('link[href*="fonts.googleapis.com"]')).toBeNull();
+  });
+
+  it("still loads a Google family an admin picks alongside the self-hosted ones", () => {
+    loadTypographyFonts({
+      body: "Inter",
+      headings: "Poppins",
+      navigation: "Inter",
+      buttons: "Inter",
+      calculatorTitles: "Inter",
+      calculatorResults: "Inter",
+      admin: "Inter",
+    });
+    const links = document.head.querySelectorAll("link[data-font-loader]");
+    expect(links).toHaveLength(1);
+    expect((links[0] as HTMLLinkElement).href).toContain("family=Poppins");
   });
 });

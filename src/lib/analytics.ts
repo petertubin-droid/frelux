@@ -45,6 +45,7 @@ export type TrackEvent =
   | "image_upload_invalid"
   | "ai_recommendation_generated"
   | "ai_request_failed"
+  | "web_vital"
   | "ai_usage_limit_reached"
   | "rewarded_access_requested"
   | "rewarded_access_verified"

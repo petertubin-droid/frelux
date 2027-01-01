@@ -1,4 +1,3 @@
-import { supabase } from '@/lib/supabase';
 import { useEffect } from 'react';
 import { track } from '@/lib/analytics';
 
@@ -66,37 +65,15 @@ function reportVital(name: string, value: number): void {
   const roundedVal = Math.round(value * 100) / 100;
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
 
-  track('ai_request_failed', {
-    type: 'web_vital',
+  // Analytics only. Storage is the sampled reporter in src/lib/perf/vitals.ts,
+  // which posts to the vitals-report function: web_vitals only accepts writes
+  // from the server, so a direct browser insert was refused (401) every page.
+  track('web_vital', {
     name,
     value: roundedVal,
     rating,
     path: currentPath,
   });
-
-  if (typeof window !== 'undefined') {
-    const device = window.innerWidth < 768 ? 'mobile' : window.innerWidth < 1024 ? 'tablet' : 'desktop';
-    const connection = (navigator as unknown as { connection?: { effectiveType?: string } })?.connection?.effectiveType || null;
-    void (async () => {
-      try {
-        const { error } = await supabase
-          .from('web_vitals')
-          .insert({
-            metric: name,
-            value: roundedVal,
-            rating,
-            path: currentPath,
-            device,
-            connection,
-          });
-        if (error && import.meta.env.DEV) {
-          console.debug('[WebVitals] Persist error:', error.message);
-        }
-      } catch {
-        // ignore background metric logging failures
-      }
-    })();
-  }
 
   if (import.meta.env.DEV) {
     console.debug(`[WebVitals] ${name}: ${value.toFixed(2)} (${rating})`);
@@ -156,6 +133,8 @@ export function useWebVitals(): void {
     // FCP (First Contentful Paint)
     const fcpObserver = new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as FCPEntry[]) {
+        // 'paint' also lists first-paint; only first-contentful-paint is FCP.
+        if (entry.name !== 'first-contentful-paint') continue;
         fcpValue = entry.startTime;
         reportVital('FCP', fcpValue);
       }

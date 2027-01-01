@@ -9,6 +9,17 @@
 import { getFont, type TypographyConfig } from './font-library';
 
 const loadedFonts = new Set<string>();
+
+/**
+ * Families served from /fonts/fonts.css (linked in index.html). Asking Google
+ * for them again cost two refused stylesheet requests on every page, and
+ * Clash Display is not on Google Fonts at all (it is Fontshare's).
+ */
+export const SELF_HOSTED_FAMILIES: ReadonlySet<string> = new Set([
+  'Inter',
+  'Plus Jakarta Sans',
+  'Clash Display',
+]);
 const pendingLinks = new Map<string, HTMLLinkElement>();
 
 /**
@@ -26,6 +37,7 @@ function buildFontUrl(family: string, weights: number[]): string {
  */
 export function loadFont(family: string): void {
   if (loadedFonts.has(family) || pendingLinks.has(family)) return;
+  if (SELF_HOSTED_FAMILIES.has(family)) return;
 
   const font = getFont(family);
   const weights = font?.weights ?? [400, 500, 600, 700];
