@@ -15,10 +15,20 @@ type SignupState = "idle" | "submitting" | "done" | "error";
 export default function NewsletterSignup({
   source = "footer",
   className = "",
+  tone = "default",
 }: {
   source?: string;
   className?: string;
+  /**
+   * "onDark" for the dark footer: the theme's muted grey reads at about
+   * 3.4:1 on #0B0B14, so captions there use white at 70% (AA) instead.
+   */
+  tone?: "default" | "onDark";
 }) {
+  const quiet =
+    tone === "onDark"
+      ? "text-white/70"
+      : "text-muted-foreground dark:text-muted-foreground";
   const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<SignupState>("idle");
@@ -70,7 +80,7 @@ export default function NewsletterSignup({
       <form onSubmit={onSubmit} className="space-y-2" noValidate>
         <label
           htmlFor={`newsletter-email-${source}`}
-          className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground dark:text-muted-foreground"
+          className={`text-xs font-semibold uppercase tracking-[0.14em] ${quiet}`}
         >
           {t("Weekly price updates")}
         </label>
@@ -109,7 +119,7 @@ export default function NewsletterSignup({
           {message}
         </p>
       )}
-      <p className="mt-2 text-xs text-muted-foreground dark:text-muted-foreground">
+      <p className={`mt-2 text-xs ${quiet}`}>
         One email every Monday: tracked material prices and what they mean for
         your estimates. Unsubscribe any time.
       </p>

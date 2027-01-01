@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { applyBrandTokens } from "@/lib/brand-contrast";
 import { getSupabase } from "@/lib/supabase-lazy";
 import type { DbSiteBranding } from "@/types/database";
 
@@ -94,38 +95,6 @@ function hexToRgbChannels(hex: string): string {
   return `${r} ${g} ${b}`;
 }
 
-/** Convert hex (#RRGGBB) to HSL channels "H S% L%" for shadcn/ui variables. */
-function hexToHslChannels(hex: string): string {
-  const cleaned = hex.replace("#", "");
-  const r = parseInt(cleaned.slice(0, 2), 16) / 255;
-  const g = parseInt(cleaned.slice(2, 4), 16) / 255;
-  const b = parseInt(cleaned.slice(4, 6), 16) / 255;
-
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  let s = 0;
-  const l = (max + min) / 2;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = (g - b) / d + (g < b ? 6 : 0);
-        break;
-      case g:
-        h = (b - r) / d + 2;
-        break;
-      case b:
-        h = (r - g) / d + 4;
-        break;
-    }
-    h /= 6;
-  }
-  return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
-}
-
 export function BrandingProvider({ children }: { children: ReactNode }) {
   // Start from the FRELUX defaults (not null) so the very first paint already
   // carries the final brand name/tagline; the DB row then only refines colours,
@@ -179,10 +148,11 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
       hexToRgbChannels(branding.accent_color),
     );
 
-    // Sync shadcn/ui semantic tokens with brand colors
-    const primaryHsl = hexToHslChannels(branding.primary_color);
-    root.style.setProperty("--primary", primaryHsl);
-    root.style.setProperty("--ring", primaryHsl);
+    // Sync shadcn/ui semantic tokens with brand colors. The admin's colour is
+    // used as text on tints and as a fill behind white text, so it is moved
+    // (lightness only) until both themes read at WCAG AA. A stylesheet, not
+    // inline style, so dark mode and high-contrast mode keep their own value.
+    applyBrandTokens(branding.primary_color);
 
     // Favicon. Only an icon that carries transparency can replace the shipped
     // set: a JPEG upload has no alpha channel and renders as a white tile in

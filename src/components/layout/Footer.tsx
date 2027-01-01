@@ -115,12 +115,12 @@ const marketHubLinks = listTemplateMarkets().map((m) => ({
 }));
 
 const HEADING =
-  "text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45";
+  "text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60";
 
 const LINK_ROW =
   "flex min-h-10 items-center text-[13.5px] leading-5 text-white/65 transition-colors duration-150 hover:text-white hover:underline hover:decoration-white/40 hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B14]";
 
-const QUIET = "text-[12px] leading-5 text-white/45";
+const QUIET = "text-[12px] leading-5 text-white/60";
 
 const SMALL_LINK =
   "flex min-h-9 items-center text-[12.5px] leading-5 text-white/55 transition-colors hover:text-white hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B14]";
@@ -176,15 +176,15 @@ export default function Footer() {
             </p>
 
             <div className="mt-6">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
                 {t("Weekly price updates")}
               </p>
               <div className="mt-3">
                 <Suspense fallback={null}>
-                  <NewsletterSignup source="footer" />
+                  <NewsletterSignup source="footer" tone="onDark" />
                 </Suspense>
               </div>
-              <p className="mt-2 text-[12px] leading-5 text-white/45">
+              <p className="mt-2 text-[12px] leading-5 text-white/60">
                 {t("One email every Monday. Unsubscribe any time.")}
               </p>
             </div>
@@ -245,7 +245,7 @@ export default function Footer() {
                 FRELUX DIGITAL TECHNOLOGIES LIMITED (RC-7492815).{" "}
                 {t("All rights reserved.")}
               </p>
-              <p className="mt-1 text-[11.5px] text-white/45">
+              <p className="mt-1 text-[11.5px] text-white/60">
                 {t(
                   "Calibrated in consultation with Nigerian Registered Quantity Surveyors (NIQS) & Civil Structural Engineers.",
                 )}
@@ -276,7 +276,7 @@ export default function Footer() {
                 "256-bit TLS, ISO and Eurocode takeoff logic, Google AdSense and AdChoices compliant.",
               )}
             </p>
-            <p className="inline-flex items-center gap-1.5 text-[12px] leading-5 text-white/45">
+            <p className="inline-flex items-center gap-1.5 text-[12px] leading-5 text-white/60">
               <Globe aria-hidden="true" className="h-3.5 w-3.5" />
               <span>{t("Prices shown for")}</span>
               <span className="font-medium text-white/80">{marketCode}</span>

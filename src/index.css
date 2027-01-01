@@ -1929,7 +1929,8 @@
     hanging-punctuation: first allow-end;
   }
   .faq-marker {
-    @apply font-display text-primary/70;
+    /* Full primary: at 70% the 01, 02… markers read at about 3.2:1. */
+    @apply font-display text-primary;
     font-size: 0.6875rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;

@@ -75,3 +75,23 @@ describe("NewsletterSignup", () => {
     );
   });
 });
+
+describe("NewsletterSignup contrast (audit item 16)", () => {
+  it("uses AA-readable white captions on the dark footer", () => {
+    render(<NewsletterSignup source="footer" tone="onDark" />);
+    const label = screen.getByText(/^weekly price updates$/i, {
+      selector: "label",
+    });
+    expect(label.className).toContain("text-white/70");
+    expect(label.className).not.toContain("text-muted-foreground");
+    const caption = screen.getByText(/one email every monday/i);
+    expect(caption.className).toContain("text-white/70");
+  });
+
+  it("keeps the theme's muted text on light pages", () => {
+    render(<NewsletterSignup source="price_book" />);
+    const caption = screen.getByText(/one email every monday/i);
+    expect(caption.className).toContain("text-muted-foreground");
+    expect(caption.className).not.toContain("text-white/70");
+  });
+});

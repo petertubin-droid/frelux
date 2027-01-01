@@ -132,7 +132,7 @@ export default function MarketplaceHero({
                   <dd className="text-xl font-semibold text-white">
                     {stat.value}
                   </dd>
-                  <dt className="mt-0.5 text-[11px] uppercase tracking-wide text-white/50">
+                  <dt className="mt-0.5 text-[11px] uppercase tracking-wide text-white/60">
                     {stat.label}
                   </dt>
                 </div>
@@ -177,7 +177,7 @@ export default function MarketplaceHero({
 
             {quickCategories.length > 0 ? (
               <div className="mt-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
                   {t("Popular shelves")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -194,7 +194,7 @@ export default function MarketplaceHero({
               </div>
             ) : null}
 
-            <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-white/45">
+            <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-white/60">
               <ShieldCheck
                 aria-hidden="true"
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300/80"

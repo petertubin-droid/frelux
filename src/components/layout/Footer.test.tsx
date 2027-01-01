@@ -178,3 +178,29 @@ describe("Footer layout contract (premium surface, phone-first)", () => {
     ).toHaveAttribute("href", "/");
   });
 });
+
+describe("Footer text contrast (audit item 16)", () => {
+  // The footer is #0B0B14 under a faint overlay. White at 45% measured
+  // 4.46:1 on the live site, so footer text stays at 55% or more.
+  const MIN_WHITE_OPACITY = 55;
+
+  it("paints no text in white below the AA opacity", () => {
+    const { container } = renderComponent();
+    const faint: string[] = [];
+    container.querySelectorAll<HTMLElement>("footer *").forEach((el) => {
+      for (const cls of el.classList) {
+        const m = /^text-white\/(\d+)$/.exec(cls);
+        if (m && Number(m[1]) < MIN_WHITE_OPACITY && el.textContent?.trim()) {
+          faint.push(`${cls}: ${el.textContent.trim().slice(0, 40)}`);
+        }
+      }
+    });
+    expect(faint).toEqual([]);
+  });
+
+  it("keeps the newsletter caption readable", () => {
+    renderComponent();
+    const caption = screen.getByText("Weekly price updates");
+    expect(caption.className).not.toMatch(/text-white\/(1|2|3|4)\d\b/);
+  });
+});

@@ -160,3 +160,17 @@ describe("FAQ trade filter", () => {
 function escape(s: string) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+describe("FAQ number markers contrast (audit item 16)", () => {
+  it("paints the 01, 02… markers in full primary, not a faded tint", () => {
+    const { container } = page();
+    const markers = Array.from(
+      container.querySelectorAll<HTMLElement>("button[aria-expanded] > span[aria-hidden='true']"),
+    ).filter((el) => /^\d{2}$/.test(el.textContent ?? ""));
+    expect(markers.length).toBeGreaterThan(0);
+    for (const m of markers) {
+      expect(m.classList.contains("text-primary")).toBe(true);
+      expect([...m.classList].some((c) => /^text-primary\/\d+$/.test(c))).toBe(false);
+    }
+  });
+});
