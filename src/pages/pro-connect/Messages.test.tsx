@@ -26,7 +26,12 @@ vi.mock("@/lib/credits", () => ({
 }));
 
 vi.mock("@/lib/storage/files", () => ({
-  uploadStoredFile: vi.fn().mockResolvedValue({ publicUrl: "https://example.com/file.pdf", error: null }),
+  uploadStoredFile: vi
+    .fn()
+    .mockResolvedValue({
+      publicUrl: "https://example.com/file.pdf",
+      error: null,
+    }),
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -140,7 +145,9 @@ describe("Pro Connect messages", () => {
     renderAt("/messages/convo-1");
 
     // The thread names the professional it fetched directly.
-    await waitFor(() => expect(screen.getAllByText("Ada Obi").length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText("Ada Obi").length).toBeGreaterThan(0),
+    );
     expect(
       screen.queryByText("This conversation could not be opened"),
     ).toBeNull();
@@ -155,7 +162,9 @@ describe("Pro Connect messages", () => {
       ).toBeInTheDocument(),
     );
     // The empty conversation list also offers this link, hence the plural match.
-    expect(screen.getAllByText("Browse professionals").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Browse professionals").length).toBeGreaterThan(
+      0,
+    );
   });
 
   it("asks for a conversation when none is addressed", async () => {
@@ -172,14 +181,22 @@ describe("Pro Connect messages", () => {
   it("keeps the draft visible and reports an error when sending fails", async () => {
     conversations.list = [convo];
     const { sendMessage } = await import("@/lib/pro-connect");
-    vi.mocked(sendMessage).mockResolvedValue({ error: "Not enough FRELUX Credits. Sending costs 5 credits." });
+    vi.mocked(sendMessage).mockResolvedValue({
+      error: "Not enough FRELUX Credits. Sending costs 5 credits.",
+    });
     renderAt("/messages/convo-1");
 
     const input = await screen.findByPlaceholderText("Type a message...");
-    fireEvent.change(input, { target: { value: "Can you help with this job?" } });
+    fireEvent.change(input, {
+      target: { value: "Can you help with this job?" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /send/i }));
 
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Not enough FRELUX Credits"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Not enough FRELUX Credits",
+      ),
+    );
     expect(input).toHaveValue("Can you help with this job?");
   });
 
@@ -217,7 +234,9 @@ describe("Pro Connect messages", () => {
       renderAt("/messages/convo-1");
       await screen.findByPlaceholderText("Type a message...");
       expect(
-        screen.queryByRole("button", { name: /alert me when a reply arrives/i }),
+        screen.queryByRole("button", {
+          name: /alert me when a reply arrives/i,
+        }),
       ).not.toBeInTheDocument();
     });
 
@@ -225,7 +244,9 @@ describe("Pro Connect messages", () => {
       conversations.list = [convo];
       class FakeNotification {
         static permission = "default" as NotificationPermission;
-        static requestPermission = vi.fn(async () => "granted" as NotificationPermission);
+        static requestPermission = vi.fn(
+          async () => "granted" as NotificationPermission,
+        );
       }
       vi.stubGlobal("Notification", FakeNotification);
       localStorage.removeItem("frelux:message-alerts");
@@ -250,18 +271,24 @@ describe("Pro Connect messages", () => {
       conversations.list = [convo];
       class FakeNotification {
         static permission = "default" as NotificationPermission;
-        static requestPermission = vi.fn(async () => "denied" as NotificationPermission);
+        static requestPermission = vi.fn(
+          async () => "denied" as NotificationPermission,
+        );
       }
       vi.stubGlobal("Notification", FakeNotification);
       localStorage.removeItem("frelux:message-alerts");
 
       renderAt("/messages/convo-1");
       fireEvent.click(
-        await screen.findByRole("button", { name: /alert me when a reply arrives/i }),
+        await screen.findByRole("button", {
+          name: /alert me when a reply arrives/i,
+        }),
       );
 
       await waitFor(() =>
-        expect(screen.getByRole("alert")).toHaveTextContent(/blocked notifications/i),
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          /blocked notifications/i,
+        ),
       );
       expect(localStorage.getItem("frelux:message-alerts")).toBeNull();
       vi.unstubAllGlobals();
@@ -287,7 +314,10 @@ describe("Pro Connect messages", () => {
     async function sendHello(afterSend: { ok: boolean; messages: unknown[] }) {
       conversations.list = [convo];
       const lib = await import("@/lib/pro-connect");
-      vi.mocked(lib.getMessagesChecked).mockResolvedValue({ ok: true, messages: [] });
+      vi.mocked(lib.getMessagesChecked).mockResolvedValue({
+        ok: true,
+        messages: [],
+      });
       vi.mocked(lib.sendMessage).mockResolvedValue(sent);
       renderAt("/messages/convo-1");
       const input = await screen.findByPlaceholderText("Type a message...");
@@ -305,17 +335,23 @@ describe("Pro Connect messages", () => {
       const lib = await sendHello({ ok: true, messages: [] });
       expect(await screen.findByText("Hello there")).toBeInTheDocument();
       await waitFor(() =>
-        expect(vi.mocked(lib.getMessagesChecked).mock.calls.length).toBeGreaterThan(1),
+        expect(
+          vi.mocked(lib.getMessagesChecked).mock.calls.length,
+        ).toBeGreaterThan(1),
       );
       expect(screen.getByText("Hello there")).toBeInTheDocument();
-      expect(screen.queryByText("Start the conversation")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Start the conversation"),
+      ).not.toBeInTheDocument();
     });
 
     it("when the read after sending fails outright", async () => {
       const lib = await sendHello({ ok: false, messages: [] });
       expect(await screen.findByText("Hello there")).toBeInTheDocument();
       await waitFor(() =>
-        expect(vi.mocked(lib.getMessagesChecked).mock.calls.length).toBeGreaterThan(1),
+        expect(
+          vi.mocked(lib.getMessagesChecked).mock.calls.length,
+        ).toBeGreaterThan(1),
       );
       expect(screen.getByText("Hello there")).toBeInTheDocument();
       // A failed read is reported, not disguised as an empty conversation.
@@ -326,7 +362,9 @@ describe("Pro Connect messages", () => {
       const lib = await sendHello({ ok: true, messages: [sent] });
       await screen.findByText("Hello there");
       await waitFor(() =>
-        expect(vi.mocked(lib.getMessagesChecked).mock.calls.length).toBeGreaterThan(1),
+        expect(
+          vi.mocked(lib.getMessagesChecked).mock.calls.length,
+        ).toBeGreaterThan(1),
       );
       expect(screen.getAllByText("Hello there")).toHaveLength(1);
     });
@@ -359,7 +397,9 @@ describe("Pro Connect messages", () => {
     fireEvent.click(promptBtn);
 
     const input = screen.getByPlaceholderText("Type a message...");
-    expect(input).toHaveValue("Can you provide a formal quotation for this project?");
+    expect(input).toHaveValue(
+      "Can you provide a formal quotation for this project?",
+    );
   });
 
   it("displays credit cost and wallet balance in active conversation", async () => {
@@ -367,8 +407,29 @@ describe("Pro Connect messages", () => {
     renderAt("/messages/convo-1");
 
     await waitFor(() => {
-      expect(screen.getByText(/Each message costs 5 FRELUX Credits/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Each message costs 5 FRELUX Credits/i),
+      ).toBeInTheDocument();
       expect(screen.getByText("40")).toBeInTheDocument();
     });
+  });
+
+  it("names the icon-only attachment buttons and removes a picked file (audit item 13)", async () => {
+    conversations.list = [convo];
+    const { container } = renderAt("/messages/convo-1");
+    await screen.findByPlaceholderText("Type a message...");
+    expect(
+      screen.getByRole("button", { name: "Attach document or photo" }),
+    ).toBeInTheDocument();
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(["%PDF"], "quote.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [file] } });
+    const remove = await screen.findByRole("button", {
+      name: "Remove attachment quote.pdf",
+    });
+    fireEvent.click(remove);
+    await waitFor(() => expect(screen.queryByText("quote.pdf")).toBeNull());
   });
 });

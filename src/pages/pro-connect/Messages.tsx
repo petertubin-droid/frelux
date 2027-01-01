@@ -1063,6 +1063,10 @@ export default function Messages() {
                       <button
                         type="button"
                         onClick={removeAttachedFile}
+                        aria-label={t("Remove attachment {name}").replace(
+                          "{name}",
+                          attachedFile.name,
+                        )}
                         className="rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground"
                       >
                         <X className="h-3.5 w-3.5" />
