@@ -399,9 +399,6 @@ export default function EifsWallEstimator() {
               Continuous Insulation (ci)
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            EIFS / ETICS Wall Estimator & Takeoff
-          </h1>
           <p className="text-sm text-muted-foreground max-w-3xl leading-relaxed">
             Deterministic material takeoff and building envelope scorecard for
             Exterior Insulation and Finish Systems (EIFS) and External Thermal

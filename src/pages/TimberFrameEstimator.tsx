@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import Container from "@/components/ui/Container";
 import ToolShell from "@/components/tools/ToolShell";
-import PageHeader from "@/components/ui/PageHeader";
 import AdSlot from "@/components/ui/AdSlot";
 import UnitToggle from "@/components/measurement/UnitToggle";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
-import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { useMarket } from "@/lib/international/market-context";
 import OpeningsEditor, {
@@ -234,12 +232,11 @@ export default function TimberFrameEstimator() {
     : null;
 
   return (
-    <ToolShell route="/timber-frame">
+    <ToolShell
+      route="/timber-frame"
+      subtitle="Studs, plates, noggings, lintels, sheathing and fixings from your wall runs, priced from your market's own timber rate."
+    >
       <Container className="py-8">
-        <PageHeader
-          title="Timber Frame & Carpentry Takeoff"
-          subtitle="Studs, plates, noggings, lintels, sheathing and fixings from your wall runs, priced from your market's own timber rate."
-        />
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
           <div className="space-y-4 rounded-2xl border border-border/80 bg-card p-5 shadow-sm dark:border-white/5">
@@ -593,7 +590,6 @@ export default function TimberFrameEstimator() {
             )}
 
             <AdSlot slotKey="calculator_mid" />
-            <StandaloneEstimateAccuracyFeedback />
           </div>
         </div>
       </Container>

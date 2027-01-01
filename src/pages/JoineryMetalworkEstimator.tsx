@@ -6,7 +6,6 @@ import UnitToggle from "@/components/measurement/UnitToggle";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import EstimateDisclaimer from "@/components/calculators/EstimateDisclaimer";
-import StandaloneEstimateAccuracyFeedback from "@/components/calculators/StandaloneEstimateAccuracyFeedback";
 import { ShareEstimateButton } from "@/components/ShareEstimateButton";
 import { useMarket } from "@/lib/international/market-context";
 import { formatCurrency, unitLongLabel, unitToMeters } from "@/lib/utils";
@@ -265,9 +264,6 @@ export default function JoineryMetalworkEstimator() {
       <Container className="pb-12">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">
-              Joinery, glass and metalwork estimator
-            </h1>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               Cabinets, wardrobes, balustrades, burglary proof, security doors
               and aluminium windows, counted the way a fabricator quotes them.
@@ -859,7 +855,6 @@ export default function JoineryMetalworkEstimator() {
                   }))}
                 />
                 <EstimateDisclaimer />
-                <StandaloneEstimateAccuracyFeedback />
               </>
             )}
           </section>

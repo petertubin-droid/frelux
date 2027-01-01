@@ -196,13 +196,15 @@ export function ArticleMarkdown({
       const text = line.slice(2);
       const id = slugifyHeading(text);
       elements.push(
-        <h1
+        // The article page's header already holds the one h1, so a "# " line
+        // in the body is a section title, not a second page title.
+        <h2
           key={key++}
           id={id}
           className="mt-12 scroll-mt-20 font-display text-3xl font-bold text-foreground dark:text-primary-foreground"
         >
           {renderInline(text)}
-        </h1>,
+        </h2>,
       );
     } else if (line.startsWith("- ") || line.startsWith("* ")) {
       const items: string[] = [];

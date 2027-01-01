@@ -1,4 +1,5 @@
 import { UpgradeLink } from "@/components/app/UpgradeLink";
+import { useLanguage } from "@/lib/i18n";
 import { methodologyText } from "@/lib/calculatorMethodology";
 import HowCalculatedSection from "@/components/calculators/HowCalculatedSection";
 import CalculatorResetButton from "@/components/calculators/CalculatorResetButton";
@@ -1036,6 +1037,7 @@ function LockedView({
   // server-side grant through the verify-rewarded-ad edge function.
   // The old inline flow bypassed the real ad and sent no attestation
   // token, so the server always rejected the unlock.
+  const { t } = useLanguage();
   const rewarded = useRewardedAccess("image_estimator");
   const adProviderReady =
     !!rewarded.primaryProvider || !!rewarded.fallbackProvider;
@@ -1060,6 +1062,11 @@ function LockedView({
         <div className="mb-4 flex justify-center">
           <PremiumBadge size="lg" glow />
         </div>
+        {/* The locked screen replaces the whole page, header included, so it
+            carries the page's one top heading (a11y audit item 24). */}
+        <h1 className="mb-2 text-xl font-bold text-foreground">
+          {t("Building Photo Estimator")}
+        </h1>
         <p className="text-sm text-muted-foreground mb-6">
           {decision.reason === "disabled" &&
             "AI Building Photo Estimation is currently disabled."}

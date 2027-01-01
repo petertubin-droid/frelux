@@ -954,7 +954,7 @@ export default function BuildToRoofEstimator({
   }, [planInUrl, setBuilding]);
 
   return (
-    <SubscriptionGate feature="build_to_roof_estimator">
+    <SubscriptionGate feature="build_to_roof_estimator" headingLevel="h1">
       <div className="min-h-screen bg-gradient-to-b from-muted/50 to-muted/50">
         <MarketScopeNotice />
         {/* Shared page header. The marketing mesh, shimmer, grid overlay and

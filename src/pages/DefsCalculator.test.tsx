@@ -63,7 +63,7 @@ const normalise = (value: string) => value.replace(/\s+/g, " ").trim();
 async function renderPage() {
   const { default: Page } = await import("@/pages/DefsCalculator");
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/defs-calculator"]}>
       <Page />
     </MemoryRouter>,
   );
@@ -74,8 +74,9 @@ async function renderPage() {
 describe("DefsCalculator page", () => {
   it("renders the DEFS heading, the system switcher and the substrate choice", async () => {
     const body = await renderPage();
+    // The shared tool header carries the page's one h1 (a11y audit item 25).
     expect(body).toContain(
-      "DEFS (Direct-Applied Exterior Finish System) Material & Cost Calculator",
+      "DEFS (Direct-Applied Exterior Finish System) Calculator",
     );
     expect(body).toContain("EIFS (with foam insulation)");
     expect(body).toContain("DEFS (direct-applied, no foam)");

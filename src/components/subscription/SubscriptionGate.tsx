@@ -16,6 +16,13 @@ interface SubscriptionGateProps {
   children: React.ReactNode;
   /** Optional fallback content to show when the user is not subscribed */
   fallback?: React.ReactNode;
+  /**
+   * The locked card's heading level. A gate that wraps a whole page hides the
+   * page's own header when locked, so its card title is the page's only top
+   * heading and must be an h1. A gate inside a page that already has an h1
+   * keeps the default h2.
+   */
+  headingLevel?: "h1" | "h2";
 }
 
 /**
@@ -33,7 +40,9 @@ export function SubscriptionGate({
   feature,
   children,
   fallback,
+  headingLevel = "h2",
 }: SubscriptionGateProps) {
+  const Heading = headingLevel;
   const { t } = useLanguage();
   const { isAdmin, isPaid, paidStatus, user } = useAuth();
   const [premiumLive, setPremiumLive] = useState<boolean | null>(null);
@@ -99,9 +108,9 @@ export function SubscriptionGate({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
             <Gem className="h-7 w-7 text-brand-purple" />
           </div>
-          <h2 className="mt-4 text-xl font-bold text-foreground dark:text-primary-foreground">
+          <Heading className="mt-4 text-xl font-bold text-foreground dark:text-primary-foreground">
             {featureLabel}
-          </h2>
+          </Heading>
           <p className="mt-2 text-sm text-muted-foreground">
             This premium feature is coming soon. We're putting the finishing
             touches on FRELUX Premium subscriptions.
@@ -166,9 +175,9 @@ export function SubscriptionGate({
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
           <Lock aria-hidden="true" className="h-7 w-7 text-brand-purple" />
         </div>
-        <h2 className="mt-4 text-xl font-bold text-foreground dark:text-primary-foreground">
+        <Heading className="mt-4 text-xl font-bold text-foreground dark:text-primary-foreground">
           {featureLabel}
-        </h2>
+        </Heading>
         <p className="mt-2 text-sm text-muted-foreground">
           This feature requires the{" "}
           <span className="font-semibold capitalize text-brand-purple">

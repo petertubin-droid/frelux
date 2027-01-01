@@ -92,7 +92,7 @@ export default function BrandStudio() {
   }, [user]);
 
   return (
-    <SubscriptionGate feature="brand_studio">
+    <SubscriptionGate feature="brand_studio" headingLevel="h1">
       <PageHeader
         variant="tool"
         breadcrumbs={[

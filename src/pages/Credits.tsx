@@ -14,6 +14,7 @@ export default function CreditsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
+        <h1 className="sr-only">{t("FRELUX Credits")}</h1>
         <Loader2
           aria-hidden="true"
           className="h-6 w-6 animate-spin text-brand-purple"
@@ -25,6 +26,9 @@ export default function CreditsPage() {
   if (!user) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
+        <h1 className="font-display text-2xl font-bold text-foreground">
+          {t("FRELUX Credits")}
+        </h1>
         <p className="text-sm text-muted-foreground dark:text-muted-foreground">
           {t("Sign in to view your FRELUX Credits and start earning.")}
         </p>

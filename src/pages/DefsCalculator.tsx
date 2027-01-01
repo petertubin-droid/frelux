@@ -249,10 +249,6 @@ export default function DefsCalculator() {
               No continuous insulation
             </Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            DEFS (Direct-Applied Exterior Finish System) Material &amp; Cost
-            Calculator
-          </h1>
           <p className="text-sm text-muted-foreground max-w-3xl leading-relaxed">
             The same reinforced base coat and textured finish as EIFS, applied
             straight onto cement board, exterior gypsum or masonry with no foam
