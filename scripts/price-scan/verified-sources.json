@@ -118,7 +118,10 @@
       "source_format": "json",
       "products": 250,
       "building_products": 36,
-      "examples": ["Casofour Rhinolite Plaster", "Builders cement PPC 50kg"],
+      "examples": [
+        "Casofour Rhinolite Plaster",
+        "Builders cement PPC 50kg"
+      ],
       "access_status": "ok",
       "live_state": "registered 2026-11-11 via migration 20261111160500; no matched price promoted yet",
       "access_notes": "Plaster, cement, blocks, timber and paint in ZAR. Shopify payload omits currency, so the registry currency is the assertion.",
@@ -135,7 +138,11 @@
       "source_format": "json",
       "products": 100,
       "building_products": 35,
-      "examples": ["Cement 50kg", "Rapid set cement", "Roofing screw"],
+      "examples": [
+        "Cement 50kg",
+        "Rapid set cement",
+        "Roofing screw"
+      ],
       "access_status": "ok",
       "live_state": "registered 2026-11-11 via migration 20261111160500; no matched price promoted yet",
       "access_notes": "Paint, timber, cement, rebar and roofing in ZAR.",
@@ -160,6 +167,286 @@
       "live_state": "registered 2026-11-11 via migration 20261111160500; no matched price promoted yet",
       "access_notes": "Cement, sand, timber, roofing, paint and pipe in AUD. Store currency asserted at registry level.",
       "probed_at": "2026-11-11T16:05:00.000Z"
+    },
+    {
+      "market": "US",
+      "retailer": "Tile Club",
+      "publisher": "Tile Club (US)",
+      "base_url": "https://www.tileclub.com",
+      "catalogue_url": "https://www.tileclub.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 127,
+      "examples": [
+        "Melange Natural Geometric Porcelain Tile",
+        "Midland Nude Natural Porcelain Tile 12\"x24\"",
+        "Midland Nude Polished Porcelain Tile 12\"x24\""
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 127 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Porcelain, ceramic, glass and stone tiles in USD."
+    },
+    {
+      "market": "US",
+      "retailer": "Riad Tile",
+      "publisher": "Riad Tile (US)",
+      "base_url": "https://www.riadtile.com",
+      "catalogue_url": "https://www.riadtile.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 144,
+      "examples": [
+        "Saharan Sand & French Linen 12x12 Octagon & Dot Limestone Tile | Tumbled",
+        "Saharan Sand & Chateau Grey 12x12 Octagon & Dot Limestone Tile | Tumbled",
+        "French Linen 12x12 Octagon & Dot Limestone Tile | Tumbled"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 144 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Zellige, terrazzo, marble and cement tiles in USD."
+    },
+    {
+      "market": "US",
+      "retailer": "TileMart",
+      "publisher": "TileMart (US)",
+      "base_url": "https://www.tilemart.com",
+      "catalogue_url": "https://www.tilemart.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 250,
+      "examples": [
+        "Remedy Vitality 2X10 Glossy Glazed Porcelain Subway Tile",
+        "Remedy Oasis 2X10 Glossy Glazed Porcelain Subway Tile",
+        "Remedy Aura 2X10 Glossy Glazed Porcelain Subway Tile"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 250 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Porcelain and ceramic architectural tiles in USD."
+    },
+    {
+      "market": "US",
+      "retailer": "BuildDirect",
+      "publisher": "BuildDirect (US)",
+      "base_url": "https://www.builddirect.com",
+      "catalogue_url": "https://www.builddirect.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 248,
+      "examples": [
+        "XL Endure Waterproof 6mm Rigid Core Luxury Vinyl Planks",
+        "Capilano Waterproof Laminate Flooring",
+        "Engineered Hardwood Moldings - Kensington Collection - Whitlock"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 248 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Flooring, laminate, vinyl plank and engineered wood in USD."
+    },
+    {
+      "market": "GB",
+      "retailer": "UK Building Supplies",
+      "publisher": "UK Building Supplies (GB)",
+      "base_url": "https://www.ukbuildingsupplies.co.uk",
+      "catalogue_url": "https://www.ukbuildingsupplies.co.uk/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 143,
+      "examples": [
+        "ClassicBond EPDM Flat Roof Kit \u2013 6 \u00d7 7.5 m",
+        "ClassicBond EPDM Garage Roof Kit \u2013 3 \u00d7 7 m",
+        "ClassicBond EPDM Garage Roof Kit \u2013 6.1 \u00d7 7.5 m"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 143 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "EPDM flat roofing membranes, primers, adhesives and drainage in GBP."
+    },
+    {
+      "market": "GB",
+      "retailer": "Sheet Materials Wholesale",
+      "publisher": "Sheet Materials Wholesale (GB)",
+      "base_url": "https://www.sheetmaterialswholesale.co.uk",
+      "catalogue_url": "https://www.sheetmaterialswholesale.co.uk/wp-json/wc/store/products?per_page=100",
+      "platform": "woocommerce",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 100,
+      "building_products": 41,
+      "examples": [
+        "12mm WISA Spruce Softwood Plywood II/III 2440 x 1220mm (8&#8242; x 4&#8242;) FSC\u00ae",
+        "18mm WISA Spruce Softwood Plywood II/III 2440 x 1220mm (8&#8242; x 4&#8242;) FSC\u00ae",
+        "18mm Premium Moisture Resistant MDF Board 3050 x 1525mm (10&#8242; x 5&#8242;)  FSC\u00ae"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 41 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Structural plywood, OSB, MDF and sheet timber in GBP."
+    },
+    {
+      "market": "GB",
+      "retailer": "Direct Tile Warehouse",
+      "publisher": "Direct Tile Warehouse (GB)",
+      "base_url": "https://www.directtilewarehouse.com",
+      "catalogue_url": "https://www.directtilewarehouse.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 97,
+      "examples": [
+        "Darwen Green Gloss Marble Effect Wall & Floor Tiles - 60 \u00d7 60cm",
+        "UltraTile ProGrout Flexible Terracotta \u2013 3kg",
+        "Cronos Marfil Cream Matt Marble Effect Wall & Floor Tiles - 60 x 60cm"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 97 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Porcelain, ceramic wall and floor tiles and adhesives in GBP."
+    },
+    {
+      "market": "AU",
+      "retailer": "Buildmat AU",
+      "publisher": "Buildmat AU (AU)",
+      "base_url": "https://buildmat.com.au",
+      "catalogue_url": "https://buildmat.com.au/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 49,
+      "examples": [
+        "Fienza Kaya Wall Mixer Dress Kit Large Round Plate Brushed Nickel",
+        "Fienza Kaya Wall Mixer Large (Dress Kit Only) Round Plate Chrome Lead Free",
+        "Fienza Alix Wall Faced Toilet Suite Slim Seat P Trap R&T In-Wall Cistern White"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 49 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Sanitaryware, taps, basins and building fixtures in AUD."
+    },
+    {
+      "market": "AU",
+      "retailer": "Highgrove Bathrooms",
+      "publisher": "Highgrove Bathrooms (AU)",
+      "base_url": "https://www.highgrovebathrooms.com.au",
+      "catalogue_url": "https://www.highgrovebathrooms.com.au/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 143,
+      "examples": [
+        "ZARA Pull-Out Kitchen Mixer Titanium Bronze",
+        "ZARA Pull-Out Kitchen Mixer Polished Stainless Steel",
+        "ZARA Pull-Out Kitchen Mixer Matte Black"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 143 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Bathroom fixtures, mixers, toilets and plumbing hardware in AUD."
+    },
+    {
+      "market": "AU",
+      "retailer": "Flooring Online AU",
+      "publisher": "Flooring Online AU (AU)",
+      "base_url": "https://flooringonline.com",
+      "catalogue_url": "https://flooringonline.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 196,
+      "examples": [
+        "Tasmanian Oak Wideboard Smooth Matte",
+        "Beach Oak T&G",
+        "Beach Oak Timber Flooring T&G"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 196 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Engineered timber, hybrid and laminate flooring in AUD."
+    },
+    {
+      "market": "CA",
+      "retailer": "KJP Select Hardwoods",
+      "publisher": "KJP Select Hardwoods (CA)",
+      "base_url": "https://kjpselecthardwoods.com",
+      "catalogue_url": "https://kjpselecthardwoods.com/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 87,
+      "examples": [
+        "4/4 Roasted Bird's Eye Maple Lumber Pack",
+        "Walnut #700529",
+        "Walnut #700532"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 87 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Hardwood lumber, boards, slabs and sheet goods in CAD."
+    },
+    {
+      "market": "CA",
+      "retailer": "TimberTown",
+      "publisher": "TimberTown (CA)",
+      "base_url": "https://timbertown.ca",
+      "catalogue_url": "https://timbertown.ca/wp-json/wc/store/products?per_page=100",
+      "platform": "woocommerce",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 100,
+      "building_products": 80,
+      "examples": [
+        "Cashew Luxury Vinyl",
+        "Susquehanna Walnut Luxury Vinyl",
+        "Muskoka Oak Luxury Vinyl"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 80 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Flooring, lumber, decking and building materials in CAD."
+    },
+    {
+      "market": "IE",
+      "retailer": "TileStyle IE",
+      "publisher": "TileStyle IE (IE)",
+      "base_url": "https://www.tilestyle.ie",
+      "catalogue_url": "https://www.tilestyle.ie/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 144,
+      "examples": [
+        "BAL Rapid Flex One Adhesive 20kg - White",
+        "BAL Micromax3 ECO Rapid Set Grout 10kg - Smoke",
+        "BAL XL Floor One Adhesive 20kg - White"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 144 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Tiles, BAL adhesives, grouts, trims and waterproofing in EUR."
+    },
+    {
+      "market": "NL",
+      "retailer": "Houtdirect NL",
+      "publisher": "Houtdirect NL (NL)",
+      "base_url": "https://www.houtdirect.nl",
+      "catalogue_url": "https://www.houtdirect.nl/products.json?limit=250",
+      "platform": "shopify",
+      "source_class": "retail_catalogue",
+      "source_format": "json",
+      "products": 250,
+      "building_products": 121,
+      "examples": [
+        "Eiken plank 27x250x4500 mm",
+        "Hardhout/Douglas combipaal 143x143",
+        "Douglas balk 75x155x5000"
+      ],
+      "access_status": "ok",
+      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 121 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
+      "access_notes": "Hardwood, Douglas fir timber, posts and cladding boards in EUR."
     }
   ],
   "rejected": [
@@ -342,6 +629,26 @@
       "base_url": "https://binja.ae",
       "market": "AE",
       "reason": "fetchable but only 6 building products cleared the filter: waterproofing and tanking lines only, below the 10 item threshold for a market source. Revisit if the catalogue grows."
+    },
+    {
+      "market": "DE",
+      "base_url": "https://www.obi.de",
+      "reason": "Search path /search/<term>/ returned HTTP 404 on 2027-01-02; replaced by Toom DE search link."
+    },
+    {
+      "market": "CH",
+      "base_url": "https://www.obi.ch",
+      "reason": "Search path /search/<term>/ returned HTTP 404 on 2027-01-02; needs refreshed URL format."
+    },
+    {
+      "market": "PL",
+      "base_url": "https://www.obi.pl",
+      "reason": "Search path /search/<term>/ returned HTTP 404 on 2027-01-02; needs refreshed URL format."
+    },
+    {
+      "market": "NG",
+      "base_url": "https://www.supermart.ng",
+      "reason": "Shopify products.json is reachable but sells groceries and household goods, not building materials."
     }
   ],
   "false_matches_found": [
@@ -353,5 +660,5 @@
       "action": "observation deleted, row quarantined as rejected_tool, and catalogue_title_is_tool() now blocks tool titles at the write boundary (migration 20261031130000)"
     }
   ],
-  "swept_at": "2026-11-11T16:05:00.000Z"
+  "swept_at": "2027-01-02T11:55:00.000Z"
 }

@@ -1643,7 +1643,11 @@ serveWithCors(async (req: Request) => {
     }
   }
 
-  // ── Auto-apply phase: promote gated candidate groups ──────
+  // ── Auto-apply phase: autonomous approval-free updates by default ──────
+  // Valid positive matching-currency observations update estimation_prices
+  // directly with full audit history. Pass { require_approval: true } only
+  // when explicitly running in legacy gated review mode.
+  const autonomousMode = parsedBody.require_approval !== true;
   let autoApplied = 0;
   const autoApplySkipped: Array<{
     market: string;
@@ -1673,6 +1677,20 @@ serveWithCors(async (req: Request) => {
       observations: number | null;
       review_note: string | null;
     }>;
+
+    const { data: marketProfilesRows } = await supabase
+      .from("market_profiles")
+      .select("country_code, currency_code");
+    const marketCurrencies = new Map(
+      (
+        (marketProfilesRows ?? []) as Array<{
+          country_code: string;
+          currency_code: string | null;
+        }>
+      )
+        .filter((m) => m.currency_code && m.currency_code.trim().length === 3)
+        .map((m) => [m.country_code, m.currency_code!.trim().toUpperCase()]),
+    );
 
     const { data: rulesRows } = await supabase
       .from("price_auto_apply_rules")
@@ -1715,40 +1733,76 @@ serveWithCors(async (req: Request) => {
         continue;
       }
 
-      const rule = rules.get(market);
-      if (!rule) {
-        autoApplySkipped.push({ market, slug, reason: "no active rule" });
-        continue;
-      }
+      const expectedCurrency = marketCurrencies.get(market) ?? null;
+      let ranked = group.filter((c) => {
+        const price = Number(c.scraped_price);
+        if (!Number.isFinite(price) || price <= 0) return false;
+        const actual = (c.currency ?? "").trim().toUpperCase();
+        if (actual.length !== 3) return false;
+        if (expectedCurrency && actual !== expectedCurrency) return false;
+        return true;
+      });
 
-      // Gate 1: every candidate meets the confidence floor.
-      const ranked = group.filter(
-        (c) => (rank[c.confidence] ?? -1) >= (rank[rule.min_confidence] ?? 2),
-      );
       if (ranked.length === 0) {
         autoApplySkipped.push({
           market,
           slug,
-          reason: `below min_confidence ${rule.min_confidence}`,
+          reason: expectedCurrency
+            ? `no valid positive ${expectedCurrency} observations`
+            : "no valid positive matching-currency observations",
         });
         continue;
       }
 
-      // Gate 2: total agreeing observations.
+      let rule:
+        | {
+            market: string;
+            min_confidence: string;
+            max_deviation_percent: number;
+            min_agreeing_observations: number;
+          }
+        | undefined;
+
+      if (!autonomousMode) {
+        rule = rules.get(market);
+        if (!rule) {
+          autoApplySkipped.push({ market, slug, reason: "no active rule" });
+          continue;
+        }
+
+        // Legacy Gate 1: every candidate meets the confidence floor.
+        ranked = ranked.filter(
+          (c) => (rank[c.confidence] ?? -1) >= (rank[rule!.min_confidence] ?? 2),
+        );
+        if (ranked.length === 0) {
+          autoApplySkipped.push({
+            market,
+            slug,
+            reason: `below min_confidence ${rule.min_confidence}`,
+          });
+          continue;
+        }
+
+        // Legacy Gate 2: total agreeing observations.
+        const gatedObs = ranked.reduce(
+          (sum, c) => sum + (c.observations ?? 1),
+          0,
+        );
+        if (gatedObs < rule.min_agreeing_observations) {
+          autoApplySkipped.push({
+            market,
+            slug,
+            reason: `only ${gatedObs} agreeing observations (need ${rule.min_agreeing_observations})`,
+          });
+          continue;
+        }
+      }
+
       const observations = ranked.reduce(
         (sum, c) => sum + (c.observations ?? 1),
         0,
       );
-      if (observations < rule.min_agreeing_observations) {
-        autoApplySkipped.push({
-          market,
-          slug,
-          reason: `only ${observations} agreeing observations (need ${rule.min_agreeing_observations})`,
-        });
-        continue;
-      }
 
-      // Gate 3: prices agree within 25% of the group median.
       const prices = ranked
         .map((c) => Number(c.scraped_price))
         .sort((a, b) => a - b);
@@ -1756,19 +1810,25 @@ serveWithCors(async (req: Request) => {
         prices.length % 2 === 1
           ? prices[(prices.length - 1) / 2]
           : (prices[prices.length / 2 - 1] + prices[prices.length / 2]) / 2;
-      const inBand = prices.every(
-        (p) => p >= median * 0.75 && p <= median * 1.25,
-      );
-      if (!inBand) {
-        autoApplySkipped.push({
-          market,
-          slug,
-          reason: "sources disagree by more than 25%",
-        });
-        continue;
+
+      if (!autonomousMode) {
+        // Legacy Gate 3: prices agree within 25% of the group median.
+        const inBand = prices.every(
+          (p) => p >= median * 0.75 && p <= median * 1.25,
+        );
+        if (!inBand) {
+          autoApplySkipped.push({
+            market,
+            slug,
+            reason: "sources disagree by more than 25%",
+          });
+          continue;
+        }
       }
 
-      const currency = ranked[0].currency;
+      const currency = (expectedCurrency ?? ranked[0].currency)
+        .trim()
+        .toUpperCase();
 
       // Resolve the market material record.
       const { data: material } = await supabase
@@ -1786,7 +1846,7 @@ serveWithCors(async (req: Request) => {
         continue;
       }
 
-      // Current book price (latest active) + origin protection.
+      // Current book price (latest active).
       const { data: currentRows } = await supabase
         .from("estimation_prices")
         .select("id, price, origin")
@@ -1803,36 +1863,38 @@ serveWithCors(async (req: Request) => {
         origin: string;
       } | null;
 
-      if (current && current.origin === "manual") {
-        autoApplySkipped.push({
-          market,
-          slug,
-          reason: "current price is admin-manual; stays pending for review",
-        });
-        continue;
-      }
-
-      // Gate 4: deviation vs the current book price.
-      if (current && Number(current.price) > 0) {
-        const deviation = (median / Number(current.price) - 1) * 100;
-        if (Math.abs(deviation) > Number(rule.max_deviation_percent)) {
+      if (!autonomousMode && rule) {
+        if (current && current.origin === "manual") {
           autoApplySkipped.push({
             market,
             slug,
-            reason: `deviation ${deviation.toFixed(1)}% exceeds ${rule.max_deviation_percent}% gate`,
+            reason: "current price is admin-manual; stays pending for review",
           });
           continue;
         }
+
+        // Legacy Gate 4: deviation vs the current book price.
+        if (current && Number(current.price) > 0) {
+          const deviation = (median / Number(current.price) - 1) * 100;
+          if (Math.abs(deviation) > Number(rule.max_deviation_percent)) {
+            autoApplySkipped.push({
+              market,
+              slug,
+              reason: `deviation ${deviation.toFixed(1)}% exceeds ${rule.max_deviation_percent}% gate`,
+            });
+            continue;
+          }
+        }
       }
 
-      // Deactivate the current active row, insert the scan row.
+      // Deactivate the current active row (any origin in autonomous mode), insert the scan row.
       if (current) {
         await supabase
           .from("estimation_prices")
           .update({ is_active: false, updated_at: new Date().toISOString() })
           .eq("id", current.id);
       }
-      const appliedNote = `Weekly auto-scan (run ${runId.slice(0, 8)}): median of ${observations} agreeing observations from ${[...new Set(ranked.map((c) => c.retailer))].join(", ")}. Replaces the previous ${current ? current.origin : "first"} price.`;
+      const appliedNote = `Autonomous price scan (run ${runId.slice(0, 8)}): median of ${observations} observation(s) from ${[...new Set(ranked.map((c) => c.retailer))].join(", ")}. Replaces the previous ${current ? current.origin : "first"} price.`;
       const { data: appliedRow, error: applyError } = await supabase
         .from("estimation_prices")
         .insert({
@@ -1863,12 +1925,11 @@ serveWithCors(async (req: Request) => {
       await supabase.from("estimation_price_history").insert({
         price_type: "material",
         ref_id: material.id,
-        market,
         old_price: current ? Number(current.price) : null,
         new_price: median,
         currency,
         changed_by: null,
-        change_reason: `weekly_auto_scan (run ${runId.slice(0, 8)}): ${appliedNote}`,
+        change_reason: `autonomous_price_scan (run ${runId.slice(0, 8)}): ${appliedNote}`,
       });
 
       // Mark the group's candidates applied.
@@ -1904,6 +1965,7 @@ serveWithCors(async (req: Request) => {
       observations_failed: observationsFailed,
       markets_scanned: touchedMarkets.length,
       prices_updated: [...appliedByMarket.values()].reduce((a, b) => a + b, 0),
+      autonomous: autonomousMode,
       auto_applied: autoApplied,
       finished_at: finishedAt,
       notes:

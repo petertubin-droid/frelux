@@ -92,6 +92,10 @@ describe("price scan registry", () => {
       MX: "MXN",
       KE: "KES",
       ZA: "ZAR",
+      US: "USD",
+      GB: "GBP",
+      IE: "EUR",
+      NL: "EUR",
     };
     for (const c of doc.catalogues) {
       expect(c.url.startsWith("https://")).toBe(true);

@@ -173,6 +173,8 @@ export default function AdminPricePipeline() {
         sources?: number;
         candidates_created?: number;
         candidates_failed?: number;
+        auto_applied?: number;
+        prices_updated?: number;
       }>("price-intel-scan", {
         body: {
           trigger: "admin",
@@ -181,7 +183,7 @@ export default function AdminPricePipeline() {
       });
       if (fnError) throw fnError;
       setNotice(
-        `Scan run ${data?.run_id?.slice(0, 8) ?? ""}: ${data?.sources ?? 0} sources walked, ${data?.candidates_created ?? 0} candidates filed for review, ${data?.candidates_failed ?? 0} failed. Nothing was auto-applied — approve candidates in Price Scan.`,
+        `Scan run ${data?.run_id?.slice(0, 8) ?? ""}: ${data?.sources ?? 0} sources walked, ${data?.candidates_created ?? 0} observations collected, ${data?.auto_applied ?? data?.prices_updated ?? 0} prices updated automatically, ${data?.candidates_failed ?? 0} failed. Valid matching-currency prices apply directly with no manual approval required.`,
       );
       await load();
     } catch (e) {
@@ -273,7 +275,7 @@ export default function AdminPricePipeline() {
         <div>
           <AdminPageHeader
             title={t("Price Pipeline")}
-            description="Recurring price intelligence runs, sourced market rankings, and scan failures. Scans only file candidates for review. Prices never change without an explicit admin approval."
+            description="Recurring autonomous price scanner runs, sourced market rankings, and scan failures. Valid matching-currency scanned prices update the live price book directly with audit history and no manual approval required."
           />
         </div>
         <button
@@ -310,8 +312,8 @@ export default function AdminPricePipeline() {
           >
             {describeNextPriceUpdate()}
           </span>
-          . Each result lands as a pending candidate in Price Scan with its
-          deviation vs the current book price and a confidence grade.
+          . Valid positive matching-currency prices update the live price book
+          directly with audit history and no manual approval required.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select

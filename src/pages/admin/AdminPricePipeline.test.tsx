@@ -164,13 +164,14 @@ describe("AdminPricePipeline page", () => {
     });
   });
 
-  it("shows the scan notice explaining nothing was auto-applied", async () => {
+  it("shows the scan notice confirming autonomous approval-free updates", async () => {
     const { supabase } = await import("@/lib/supabase");
     (supabase.functions.invoke as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: {
         run_id: "ccccdddd-1111-2222-3333-444455556666",
         sources: 49,
         candidates_created: 40,
+        auto_applied: 38,
         candidates_failed: 9,
       },
     });
@@ -180,7 +181,9 @@ describe("AdminPricePipeline page", () => {
     });
     fireEvent.click(screen.getByText("Run scheduled scan now"));
     await waitFor(() => {
-      expect(screen.getByText(/Nothing was auto-applied/i)).toBeTruthy();
+      expect(
+        screen.getByText(/38 prices updated automatically.*no manual approval required/i),
+      ).toBeTruthy();
     });
   });
 

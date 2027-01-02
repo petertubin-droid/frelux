@@ -58,6 +58,104 @@
       "currency": "ZAR",
       "url": "https://buildmat.co.za/wp-json/wc/store/products?per_page=100",
       "note": "Store API publishes price 0 to anonymous callers, so this feed yields no prices until they expose them."
+    },
+    {
+      "market": "US",
+      "retailer": "Tile Club",
+      "platform": "shopify",
+      "currency": "USD",
+      "url": "https://www.tileclub.com/products.json?limit=250"
+    },
+    {
+      "market": "US",
+      "retailer": "Riad Tile",
+      "platform": "shopify",
+      "currency": "USD",
+      "url": "https://www.riadtile.com/products.json?limit=250"
+    },
+    {
+      "market": "US",
+      "retailer": "TileMart",
+      "platform": "shopify",
+      "currency": "USD",
+      "url": "https://www.tilemart.com/products.json?limit=250"
+    },
+    {
+      "market": "US",
+      "retailer": "BuildDirect",
+      "platform": "shopify",
+      "currency": "USD",
+      "url": "https://www.builddirect.com/products.json?limit=250"
+    },
+    {
+      "market": "GB",
+      "retailer": "UK Building Supplies",
+      "platform": "shopify",
+      "currency": "GBP",
+      "url": "https://www.ukbuildingsupplies.co.uk/products.json?limit=250"
+    },
+    {
+      "market": "GB",
+      "retailer": "Sheet Materials Wholesale",
+      "platform": "woocommerce",
+      "currency": "GBP",
+      "url": "https://www.sheetmaterialswholesale.co.uk/wp-json/wc/store/products?per_page=100"
+    },
+    {
+      "market": "GB",
+      "retailer": "Direct Tile Warehouse",
+      "platform": "shopify",
+      "currency": "GBP",
+      "url": "https://www.directtilewarehouse.com/products.json?limit=250"
+    },
+    {
+      "market": "AU",
+      "retailer": "Buildmat AU",
+      "platform": "shopify",
+      "currency": "AUD",
+      "url": "https://buildmat.com.au/products.json?limit=250"
+    },
+    {
+      "market": "AU",
+      "retailer": "Highgrove Bathrooms",
+      "platform": "shopify",
+      "currency": "AUD",
+      "url": "https://www.highgrovebathrooms.com.au/products.json?limit=250"
+    },
+    {
+      "market": "AU",
+      "retailer": "Flooring Online AU",
+      "platform": "shopify",
+      "currency": "AUD",
+      "url": "https://flooringonline.com/products.json?limit=250"
+    },
+    {
+      "market": "CA",
+      "retailer": "KJP Select Hardwoods",
+      "platform": "shopify",
+      "currency": "CAD",
+      "url": "https://kjpselecthardwoods.com/products.json?limit=250"
+    },
+    {
+      "market": "CA",
+      "retailer": "TimberTown",
+      "platform": "woocommerce",
+      "currency": "CAD",
+      "url": "https://timbertown.ca/wp-json/wc/store/products?per_page=100"
+    },
+    {
+      "market": "IE",
+      "retailer": "TileStyle IE",
+      "platform": "shopify",
+      "currency": "EUR",
+      "url": "https://www.tilestyle.ie/products.json?limit=250"
+    },
+    {
+      "market": "NL",
+      "retailer": "Houtdirect NL",
+      "platform": "shopify",
+      "currency": "EUR",
+      "url": "https://www.houtdirect.nl/products.json?limit=250"
     }
   ],
   "sources": [],
