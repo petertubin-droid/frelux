@@ -140,7 +140,13 @@ describe("MarketSelector", () => {
       },
     ]);
     render(<MarketSelector />);
-    fireEvent.click(screen.getByRole("button", { name: /Market: Nigeria/ }));
+    // The spoken name starts with the code shown on the button ("NG"), so
+    // voice-control users can say what they see (WCAG 2.5.3).
+    const marketButton = screen.getByRole("button", {
+      name: "NG market: Nigeria, NGN",
+    });
+    expect(marketButton).toHaveTextContent("NG");
+    fireEvent.click(marketButton);
 
     expect(screen.getByRole("group", { name: "Africa" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Europe" })).toBeTruthy();

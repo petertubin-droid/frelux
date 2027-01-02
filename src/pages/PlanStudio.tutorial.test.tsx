@@ -273,7 +273,9 @@ describe("the written tutorial", () => {
       within(guide).getByRole("button", { name: "Tutorial step 4" }),
     );
     fireEvent.click(
-      within(guide).getByRole("button", { name: "Show step 4 on the board" }),
+      within(guide).getByRole("button", {
+        name: "Show me step 4 on the board",
+      }),
     );
     expect(
       within(tour()).getByRole("heading", { name: desktopSteps[3].title }),

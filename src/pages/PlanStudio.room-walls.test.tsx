@@ -39,7 +39,7 @@ const renderStudio = () =>
 const addRoom = () =>
   fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
 const addWall = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Add a wall" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add wall" }));
 
 const wallList = () => {
   const panel = screen.getByRole("region", { name: "Walls" });

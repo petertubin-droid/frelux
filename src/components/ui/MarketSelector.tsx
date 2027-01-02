@@ -241,7 +241,13 @@ export function MarketSelector({
           "inline-flex items-center gap-1.5 rounded-lg p-2 text-muted-foreground transition-all hover:bg-muted hover:text-card-foreground dark:text-muted-foreground dark:hover:bg-white/5 dark:hover:text-muted-foreground/60",
           compact && "p-1.5",
         )}
-        aria-label={`Market: ${current.country_name}`}
+        // Starts with the visible code ("US") so a voice-control user can say
+        // what they see; a screen reader hears the full country and currency.
+        aria-label={
+          compact
+            ? `Market: ${current.country_name}, ${current.currency_code}`
+            : `${current.country_code} market: ${current.country_name}, ${current.currency_code}`
+        }
         title={`${current.country_name} (${current.currency_code})`}
       >
         <MapPin className={compact ? "h-4 w-4" : "h-[18px] w-[18px]"} />

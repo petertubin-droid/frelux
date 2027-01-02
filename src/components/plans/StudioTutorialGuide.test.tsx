@@ -34,7 +34,9 @@ describe("the written Plan Studio tutorial", () => {
     const { items, header } = renderGuide();
     expect(header(0).getAttribute("aria-expanded")).toBe("true");
     expect(items[0].dataset.active).toBe("true");
-    expect(items.filter((item) => item.dataset.active === "true")).toHaveLength(1);
+    expect(items.filter((item) => item.dataset.active === "true")).toHaveLength(
+      1,
+    );
   });
 
   it("highlights the clicked step and closes the one that was open", () => {
@@ -58,8 +60,12 @@ describe("the written Plan Studio tutorial", () => {
 
   it("does not give a step the name of a board control", () => {
     renderGuide();
-    expect(screen.queryAllByRole("button", { name: /Add room/ })).toHaveLength(0);
-    expect(screen.queryAllByRole("button", { name: /Add floor/ })).toHaveLength(0);
+    expect(screen.queryAllByRole("button", { name: /Add room/ })).toHaveLength(
+      0,
+    );
+    expect(screen.queryAllByRole("button", { name: /Add floor/ })).toHaveLength(
+      0,
+    );
   });
 
   it("closes an open step when it is clicked again", () => {
@@ -72,7 +78,9 @@ describe("the written Plan Studio tutorial", () => {
   it("keeps every step's text in the page for crawlers, hiding closed ones", () => {
     const { items } = renderGuide();
     steps.forEach((step, index) => {
-      const region = items[index].querySelector('[role="region"]') as HTMLElement;
+      const region = items[index].querySelector(
+        '[role="region"]',
+      ) as HTMLElement;
       expect(region.textContent).toContain(tutorialBody(step, "desktop"));
       expect(region.hidden).toBe(index !== 0);
     });
@@ -82,7 +90,9 @@ describe("the written Plan Studio tutorial", () => {
     const { items, header, onShowStep } = renderGuide();
     fireEvent.click(header(5));
     fireEvent.click(
-      within(items[5]).getByRole("button", { name: "Show step 6 on the board" }),
+      within(items[5]).getByRole("button", {
+        name: "Show me step 6 on the board",
+      }),
     );
     expect(onShowStep).toHaveBeenCalledWith(5);
   });

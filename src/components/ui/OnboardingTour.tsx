@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { X, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { TOUR_STEPS, completeOnboarding } from "@/lib/onboarding";
 import { classNames } from "@/lib/utils";
@@ -13,6 +13,14 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
   });
   const [targetVisible, setTargetVisible] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  // Where focus was before the tour opened, so closing returns it there.
+  const returnFocusRef = useRef<HTMLElement | null>(
+    typeof document !== "undefined"
+      ? (document.activeElement as HTMLElement | null)
+      : null,
+  );
   const currentTour = TOUR_STEPS[step];
 
   // Scroll target into view when step changes, then position tooltip
@@ -189,28 +197,66 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
     };
   }, [step, currentTour.target]);
 
+  // Each step moves focus to its main action, so a screen reader announces
+  // the dialog and the step and the keyboard starts inside the card.
+  useEffect(() => {
+    if (targetVisible) primaryRef.current?.focus({ preventScroll: true });
+  }, [step, targetVisible]);
+
+  useEffect(() => {
+    const previous = returnFocusRef.current;
+    return () => {
+      if (previous && document.contains(previous)) previous.focus();
+    };
+  }, []);
+
+  function onDialogKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      skip();
+      return;
+    }
+    if (e.key !== "Tab" || !dialogRef.current) return;
+    // Keep Tab inside the card while the page behind it is covered.
+    const items = Array.from(
+      dialogRef.current.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])",
+      ),
+    );
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   const isLast = step === TOUR_STEPS.length - 1;
   const progress = ((step + 1) / TOUR_STEPS.length) * 100;
 
   return (
     <div className="fixed inset-0 z-[90]" ref={overlayRef}>
-      {/* Dark overlay */}
+      {/* Dark overlay: a click outside the card skips, as before. It is not a
+          control of its own for keyboard or screen-reader users: they have the
+          card's Skip button and Escape, and focus stays inside the card. */}
       <div
-        role="button"
-        aria-label="Skip the tour"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            (e.currentTarget as HTMLElement).click();
-          }
-        }}
+        aria-hidden="true"
         className="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
         onClick={skip}
       />
 
       {/* Tooltip */}
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="onboarding-tour-title"
+        aria-describedby="onboarding-tour-body"
+        onKeyDown={onDialogKeyDown}
         className={classNames(
           "absolute w-[350px] max-w-[calc(100vw-2rem)] transition-opacity duration-300",
           targetVisible
@@ -224,11 +270,16 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
           <div className="relative bg-gradient-to-r from-primary to-primary-light px-5 py-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">{currentTour.icon}</span>
+                <span className="text-2xl" aria-hidden="true">
+                  {currentTour.icon}
+                </span>
                 <div>
-                  <h3 className="text-base font-bold text-primary-foreground">
+                  <h2
+                    id="onboarding-tour-title"
+                    className="text-base font-bold text-primary-foreground"
+                  >
                     {currentTour.title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-primary-foreground/70">
                     Step {step + 1} of {TOUR_STEPS.length}
                   </p>
@@ -254,7 +305,10 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
 
           {/* Body */}
           <div className="px-5 py-4">
-            <p className="text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground/80">
+            <p
+              id="onboarding-tour-body"
+              className="text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground/80"
+            >
               {currentTour.description}
             </p>
           </div>
@@ -275,6 +329,7 @@ export function OnboardingTour({ onComplete }: { onComplete: () => void }) {
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
             <Button
+              ref={primaryRef}
               variant="default"
               onClick={next}
               className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-all hover:bg-primary/90 press-scale"

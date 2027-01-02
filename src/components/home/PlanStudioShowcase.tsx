@@ -118,7 +118,7 @@ export default function PlanStudioShowcase() {
       />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr]">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
+          <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-violet-800 dark:text-primary">
             <Layers aria-hidden="true" className="h-3.5 w-3.5" />
             {t("Plan Studio")}
           </p>

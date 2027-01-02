@@ -39,7 +39,7 @@ const renderStudio = () =>
 const addRoom = () =>
   fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
 const addWall = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Add a wall" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add wall" }));
 
 const wallList = () => {
   const panel = screen.getByRole("region", { name: "Walls" });
@@ -108,7 +108,7 @@ describe("drawing a wall on the board", () => {
     renderStudio();
     addRoom();
     const draw = screen.getByRole("button", {
-      name: "Draw a wall on the board",
+      name: "Draw wall",
     });
     expect(draw.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(draw);
@@ -134,9 +134,7 @@ describe("drawing a wall on the board", () => {
   it("undoes a drawn wall in one step", () => {
     renderStudio();
     addRoom();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Draw a wall on the board" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Draw wall" }));
     const { svg, client } = sizeBoard();
     fireEvent.pointerDown(screen.getByTestId("wall-draw-surface"), {
       ...client(0.5, 0.5),

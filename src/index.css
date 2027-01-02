@@ -4132,8 +4132,11 @@ html[data-frelux-wide-view="true"]
   --card-foreground: 210 30% 94%;
   --popover: 222 28% 12.5%;
   --popover-foreground: 210 30% 94%;
-  --primary: 217 91% 60%;
-  --primary-foreground: 0 0% 100%;
+  /* 64% so blue text stays readable on the dark chrome (5.2:1), and dark
+     ink on blue buttons (5.7:1): white on this blue was 3.6:1, too faint
+     for the small button labels (WCAG AA needs 4.5:1). 2027-01-02. */
+  --primary: 217 91% 64%;
+  --primary-foreground: 222 47% 11%;
   --primary-light: 217 91% 68%;
   --primary-lighter: 217 91% 78%;
   --secondary: 222 24% 16%;

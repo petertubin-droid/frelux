@@ -56,13 +56,17 @@ export function StartFromSection({
 
       <div
         className="mt-3 border-t border-border/60 pt-3"
-        aria-label={
-          isNigeria ? "Nigerian house templates" : "Starter house templates"
-        }
-        role="region"
+        // A titled group, not a landmark: the empty board already offers the
+        // same templates as a region with this name, and two regions with one
+        // name cannot be told apart in a screen reader's landmark list.
+        role="group"
+        aria-labelledby="starter-templates-heading"
         data-testid="starter-templates-section"
       >
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <h3
+          id="starter-templates-heading"
+          className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+        >
           {isNigeria ? "Nigerian house templates" : "Starter house templates"}
         </h3>
         <div className="mt-2 grid grid-cols-2 gap-1.5">

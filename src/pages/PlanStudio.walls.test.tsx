@@ -39,7 +39,7 @@ const renderStudio = () =>
 const addRoom = () =>
   fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
 const addWall = () =>
-  fireEvent.click(screen.getByRole("button", { name: "Add a wall" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add wall" }));
 
 const wallList = () => {
   const panel = screen.getByRole("region", { name: "Walls" });
@@ -315,8 +315,7 @@ describe("walls drawn by hand", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Add a door to this wall" }),
     );
-    const at = () =>
-      Number(field("Position of the door along the wall").value);
+    const at = () => Number(field("Position of the door along the wall").value);
     const start = at();
 
     const door = drawnWallOpenings()[0];

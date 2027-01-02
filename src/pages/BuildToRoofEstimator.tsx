@@ -89,6 +89,13 @@ import { EnvelopePhase } from "@/components/build-to-roof/EnvelopePhase";
 import EstimateResult from "@/components/build-to-roof/EstimateResult";
 import AuditTrackNextSteps from "@/components/audit-track/AuditTrackNextSteps";
 import { baselineFromResult } from "@/lib/quote-audit/estimate-baseline";
+import { useSeo } from "@/lib/seo";
+import { CONSTRUCTION_TOOLS } from "@/config/construction-tools";
+
+/** The catalogue entry holds the title the prerender gives crawlers. */
+const CATALOGUE_ENTRY = CONSTRUCTION_TOOLS.find(
+  (tool) => tool.to === "/build-to-roof-estimator",
+);
 
 const PHASES = [
   {
@@ -205,6 +212,19 @@ export default function BuildToRoofEstimator({
 }: { embedded?: boolean } = {}) {
   const { t } = useLanguage();
   const location = useLocation();
+  // The page used to set no title, so after loading it kept the home page's
+  // ("FRELUX: Building Cost in Nigeria...") in the tab and in what a screen
+  // reader announces. It now keeps the one crawlers already get.
+  useSeo(
+    !embedded && CATALOGUE_ENTRY?.seoTitle
+      ? {
+          title: CATALOGUE_ENTRY.seoTitle,
+          description: CATALOGUE_ENTRY.seoDescription ?? CATALOGUE_ENTRY.does,
+          canonicalPath: "/build-to-roof-estimator",
+          ogType: "website",
+        }
+      : null,
+  );
   const navigate = useNavigate();
   // The plan arrives in the query string from a design-plan card. Read it from
   // the router so a client-side navigation re-seeds, and so a test can assert it:

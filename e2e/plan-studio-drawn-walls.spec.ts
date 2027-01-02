@@ -45,10 +45,16 @@ async function addRoom(page: Page) {
   const add = page.getByRole("button", { name: /^Add room$/ });
   const floor = page.getByRole("tab", { name: /^Floor 1 / }).first();
   await expect(async () => {
-    if (/\b0 rooms\b/.test((await floor.getAttribute("aria-label")) ?? (await floor.innerText()))) {
+    if (
+      /\b0 rooms\b/.test(
+        (await floor.getAttribute("aria-label")) ?? (await floor.innerText()),
+      )
+    ) {
       await add.click();
     }
-    await expect(floor).toHaveAccessibleName(/^Floor 1 1 room$/, { timeout: 3_000 });
+    await expect(floor).toHaveAccessibleName(/^Floor 1 1 room$/, {
+      timeout: 3_000,
+    });
   }).toPass({ timeout: 45_000 });
 }
 const wallsPanel = (page: Page) => page.getByRole("region", { name: "Walls" });
@@ -62,7 +68,7 @@ async function setField(page: Page, label: string, value: string) {
 
 /** Add one drawn wall and give it a length of 6 m. */
 async function addSixMetreWall(page: Page) {
-  await wallsPanel(page).getByRole("button", { name: "Add a wall" }).click();
+  await wallsPanel(page).getByRole("button", { name: "Add wall" }).click();
   await expect(board(page).locator("[data-wall-id]")).toHaveCount(1);
   await setField(page, "Wall length", "6");
   await expect(
@@ -159,6 +165,8 @@ test.describe("Plan Studio drawn walls", () => {
     await expect(board(page).locator("[data-wall-id]")).toHaveCount(0);
     await showShell();
     await expect.poll(openings).toBe(withWall - 1);
-    expect(Buffer.compare(await canvas.screenshot(), pictureWithWall)).not.toBe(0);
+    expect(Buffer.compare(await canvas.screenshot(), pictureWithWall)).not.toBe(
+      0,
+    );
   });
 });

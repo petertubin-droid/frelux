@@ -218,7 +218,7 @@ function StudioTutorialGuide({
                   <button
                     type="button"
                     onClick={() => onShowStep(index)}
-                    aria-label={`Show step ${index + 1} on the board`}
+                    aria-label={`Show me step ${index + 1} on the board`}
                     className="mt-3 inline-flex w-fit items-center gap-1 text-xs font-semibold text-primary hover:underline"
                   >
                     <PlayCircle className="h-3.5 w-3.5" aria-hidden /> Show me

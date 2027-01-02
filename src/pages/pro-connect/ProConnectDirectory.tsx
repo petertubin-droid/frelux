@@ -331,6 +331,9 @@ export default function ProConnectDirectory() {
           <Button
             variant="ghost"
             onClick={() => setShowFilters(!showFilters)}
+            // On phones only the icon shows; the word stays for screen
+            // readers (below), and the button says whether filters are open.
+            aria-expanded={showFilters}
             className={classNames(
               "flex items-center gap-2 rounded-lg border px-4 py-3 text-sm font-medium transition-colors",
               showFilters || hasActiveFilters
@@ -338,8 +341,8 @@ export default function ProConnectDirectory() {
                 : "border-border bg-card text-card-foreground dark:border-white/10 dark:bg-card dark:text-muted-foreground/60",
             )}
           >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="hidden sm:inline">{t("Filters")}</span>
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">{t("Filters")}</span>
             {hasActiveFilters && (
               <span className="ml-1 rounded-full bg-white/20 px-1.5 text-xs">
                 {

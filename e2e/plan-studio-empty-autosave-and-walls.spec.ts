@@ -34,7 +34,9 @@ test.describe("Plan Studio empty auto-save, persistent walls, and standalone wal
       "saved",
     );
 
-    await page.getByRole("button", { name: /Remove room|Delete room/i }).click();
+    await page
+      .getByRole("button", { name: /Remove room|Delete room/i })
+      .click();
     await expect(board(page).locator("[data-room-id]")).toHaveCount(0);
     await expect(page.getByTestId("studio-autosave-state")).toHaveAttribute(
       "data-autosave-state",
@@ -53,7 +55,7 @@ test.describe("Plan Studio empty auto-save, persistent walls, and standalone wal
   }) => {
     await openStudio(page);
     // Standalone wall with zero rooms: must render on board and show real cost.
-    await wallsPanel(page).getByRole("button", { name: "Add a wall" }).click();
+    await wallsPanel(page).getByRole("button", { name: "Add wall" }).click();
     await expect(board(page).locator("[data-wall-id]")).toHaveCount(1);
     await expect(page.getByTestId("studio-cost-total")).toContainText("₦");
 
@@ -62,6 +64,8 @@ test.describe("Plan Studio empty auto-save, persistent walls, and standalone wal
     if (box) {
       await page.mouse.click(box.x + 12, box.y + 12);
     }
-    await expect(board(page).locator("[data-wall-id] [data-wall-run]")).toHaveCount(1);
+    await expect(
+      board(page).locator("[data-wall-id] [data-wall-run]"),
+    ).toHaveCount(1);
   });
 });

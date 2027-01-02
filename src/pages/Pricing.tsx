@@ -1,4 +1,7 @@
-import { digitalCheckoutAllowed, storeBillingNote } from "@/lib/payments/app-store-policy";
+import {
+  digitalCheckoutAllowed,
+  storeBillingNote,
+} from "@/lib/payments/app-store-policy";
 import { getStoreBilling } from "@/lib/payments/store-billing";
 import BtcPayCheckoutModal from "@/components/payments/BtcPayCheckoutModal";
 import type { BtcPayInvoiceResult } from "@/lib/payments/btcpay";
@@ -255,8 +258,9 @@ export default function Pricing() {
   // charge can work: Paystack or Flutterwave, a currency a card settles, and a
   // secure page. The device itself is asked when the buyer turns the option
   // on, which keeps Google's script off a page nobody pays on.
-  const [walletChoice, setWalletChoice] =
-    useState<WalletPaymentMethod | null>(null);
+  const [walletChoice, setWalletChoice] = useState<WalletPaymentMethod | null>(
+    null,
+  );
   const [checkingGooglePay, setCheckingGooglePay] = useState(false);
   const chargeCurrency = useMemo(
     () => currencyForMarket(effectivePriceMarketCode) ?? "USD",
@@ -452,7 +456,11 @@ export default function Pricing() {
       });
       navigate("/dashboard");
     } else if (!result.cancelled) {
-      toast({ title: "Purchase not completed", message: result.error, type: "error" });
+      toast({
+        title: "Purchase not completed",
+        message: result.error,
+        type: "error",
+      });
     }
   }
 
@@ -472,7 +480,11 @@ export default function Pricing() {
         type: "info",
       });
     } catch {
-      toast({ title: "Couldn't reach the store", message: "Please try again.", type: "error" });
+      toast({
+        title: "Couldn't reach the store",
+        message: "Please try again.",
+        type: "error",
+      });
     } finally {
       setStoreBusy(false);
     }
@@ -854,7 +866,7 @@ export default function Pricing() {
               )}
             >
               {t("Yearly")}
-              <span className="ml-1.5 rounded-full bg-accent-green/15 px-2 py-0.5 text-xs font-bold text-accent-green">
+              <span className="ml-1.5 rounded-full bg-accent-green/15 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:text-accent-green">
                 {t("Save up to")} {MAX_YEARLY_SAVING}%
               </span>
             </Button>
@@ -911,9 +923,9 @@ export default function Pricing() {
               <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brand-purple">
                 Building once?
               </p>
-              <h3 className="mt-1 text-lg font-bold text-foreground dark:text-primary-foreground">
+              <h2 className="mt-1 text-lg font-bold text-foreground dark:text-primary-foreground">
                 Project Pass: full access, no subscription
-              </h3>
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Branded QR-verified PDFs, BOQ exports and cloud saving for the
                 length of your build. One payment, no renewal.

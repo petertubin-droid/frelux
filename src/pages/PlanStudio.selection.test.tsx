@@ -45,7 +45,7 @@ describe("Plan Studio selections", () => {
   it("hands the arrow keys to a room chosen after a wall", () => {
     renderStudio();
     fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Add a wall" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add wall" }));
     expect(document.querySelector("[data-wall-selected]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Add room$/ }));
     expect(document.querySelector("[data-wall-selected]")).toBeNull();

@@ -79,8 +79,9 @@ describe("Plan Studio angled rooms and curved walls", () => {
       "Rotation in degrees",
     ) as HTMLInputElement;
     expect(rotationInput.value).toBe("45");
-    expect(screen.getByRole("button", { name: "Set room angle to 45 degrees" }))
-      .toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Set room angle to 45 degrees" }),
+    ).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(
       screen.getByRole("button", { name: "Set room angle to 30 degrees" }),
@@ -100,7 +101,9 @@ describe("Plan Studio angled rooms and curved walls", () => {
     // Consecutive rotation edits coalesce into one Undo step back to 45°;
     // a second Undo removes the added angled room altogether.
     fireEvent.click(screen.getByRole("button", { name: /^Undo$/ }));
-    expect((screen.getByLabelText("Rotation in degrees") as HTMLInputElement).value).toBe("45");
+    expect(
+      (screen.getByLabelText("Rotation in degrees") as HTMLInputElement).value,
+    ).toBe("45");
     fireEvent.click(screen.getByRole("button", { name: /^Undo$/ }));
     expect(screen.queryByLabelText("Rotation in degrees")).toBeNull();
   });
@@ -142,22 +145,30 @@ describe("Plan Studio angled rooms and curved walls", () => {
     });
 
     // Committed wall should contain real curved arc wall pieces on the board.
-    expect(document.querySelectorAll("[data-wall-arc]").length).toBeGreaterThan(0);
+    expect(document.querySelectorAll("[data-wall-arc]").length).toBeGreaterThan(
+      0,
+    );
     expect(curveBtn).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByTestId("curve-draw-bar")).toBeNull();
 
     // Selected piece can be straightened straight from the Walls inspector.
-    expect(screen.getByRole("button", { name: "Straighten" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Straighten" }),
+    ).toBeInTheDocument();
   });
 
   it("curves a straight wall in one click via Curve whole wall", () => {
     renderStudio();
-    fireEvent.click(screen.getByRole("button", { name: "Add a wall" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add wall" }));
     const curveWhole = screen.getByTestId("curve-whole-wall");
     fireEvent.click(curveWhole);
 
-    expect(document.querySelectorAll("[data-wall-arc]").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Straighten" })).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-wall-arc]").length).toBeGreaterThan(
+      0,
+    );
+    expect(
+      screen.getByRole("button", { name: "Straighten" }),
+    ).toBeInTheDocument();
   });
 
   it("exits curved wall mode cleanly when pressing Escape or clicking Done", () => {
@@ -165,7 +176,9 @@ describe("Plan Studio angled rooms and curved walls", () => {
     fireEvent.click(screen.getByTestId("draw-curved-wall"));
     expect(screen.getByTestId("curve-draw-bar")).toBeInTheDocument();
 
-    fireEvent.keyDown(screen.getByTestId("draw-curved-wall"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByTestId("draw-curved-wall"), {
+      key: "Escape",
+    });
     expect(screen.queryByTestId("curve-draw-bar")).toBeNull();
     expect(screen.getByTestId("draw-curved-wall")).toHaveAttribute(
       "aria-pressed",
@@ -173,9 +186,7 @@ describe("Plan Studio angled rooms and curved walls", () => {
     );
 
     // Also works from the Walls inspector toggle + Done button.
-    fireEvent.click(
-      screen.getByRole("button", { name: "Draw a curved wall on the board" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Draw curve" }));
     expect(screen.getByTestId("curve-draw-bar")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.queryByTestId("curve-draw-bar")).toBeNull();
