@@ -9,7 +9,8 @@
  *
  * No demo threads, no placeholder prices. An empty board renders as empty.
  */
-import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import * as supabaseEnv from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import { uploadStoredFile } from "@/lib/storage/files";
 import { compressDiscussionImage } from "@/lib/discussions-images";
 import {
@@ -32,10 +33,24 @@ import type {
 
 export const DISCUSSION_BUCKET = "discussion-attachments";
 
+/**
+ * Whether a Supabase connection exists.
+ *
+ * Read defensively: a test that mocks the client module without the flag should
+ * see an empty board, not an exception thrown from a widget on another page.
+ */
+function isConfigured(): boolean {
+  try {
+    return Boolean(
+      (supabaseEnv as { isSupabaseConfigured?: boolean }).isSupabaseConfigured,
+    );
+  } catch {
+    return false;
+  }
+}
+
 function requireConfigured(): string | null {
-  return isSupabaseConfigured
-    ? null
-    : "Discussions need a connection to FRELUX.";
+  return isConfigured() ? null : "Discussions need a connection to FRELUX.";
 }
 
 type Row = Record<string, unknown>;

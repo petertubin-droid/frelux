@@ -22,7 +22,6 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-
 /**
  * Canonical URL form. Pages on the site are served with a trailing slash
  * (`/paint-calculator` 301s to `/paint-calculator/`), so a sitemap must list
@@ -56,7 +55,9 @@ serveWithCors(async (req: Request) => {
     // existing sitemap endpoint so no extra edge function slot is required.
     const reqUrl = new URL(req.url);
     const feedFormat = reqUrl.searchParams.get("format");
-    const feedKind = (reqUrl.searchParams.get("feed") || "marketplace").trim().toLowerCase();
+    const feedKind = (reqUrl.searchParams.get("feed") || "marketplace")
+      .trim()
+      .toLowerCase();
     if (feedFormat !== null) {
       if (req.method !== "GET" && req.method !== "HEAD") {
         return new Response(JSON.stringify({ error: "Method not allowed" }), {
@@ -87,6 +88,10 @@ serveWithCors(async (req: Request) => {
     // No private, auth, admin, dashboard, or nonexistent URLs
     const staticUrls = [
       { loc: "/", priority: "1.0", changefreq: "weekly" },
+      // The forum hub. Boards and answered threads are added below from the
+      // read model, never from a guess.
+      { loc: "/discussions", priority: "0.7", changefreq: "daily" },
+      { loc: "/discussions/nigeria", priority: "0.7", changefreq: "daily" },
       { loc: "/paint-calculator", priority: "0.9", changefreq: "monthly" },
       { loc: "/cost-estimator", priority: "0.9", changefreq: "monthly" },
       { loc: "/screeding-calculator", priority: "0.9", changefreq: "monthly" },
@@ -166,6 +171,8 @@ serveWithCors(async (req: Request) => {
       marketplaceListingsRes,
       marketplaceProductsRes,
       marketplaceProductCategoriesRes,
+      discussionBoardsRes,
+      discussionThreadsRes,
     ] = await Promise.all([
       fetch(
         `${supabaseUrl}/rest/v1/paint_colors?select=slug,updated_at&is_active=eq.true&order=slug.asc`,
@@ -211,9 +218,23 @@ serveWithCors(async (req: Request) => {
         `${supabaseUrl}/rest/v1/marketplace_product_categories?select=id,slug,seo_indexable,is_active&is_active=eq.true&seo_indexable=eq.true&order=sort_order.asc`,
         { headers },
       ),
+      // Discussions. A board is listed only once it has a thread, and a thread
+      // only when the database says it is indexable (at least one live reply),
+      // which is the same rule the page's robots meta reads. An unanswered
+      // thread is therefore absent here the moment it is created.
+      fetch(`${supabaseUrl}/rest/v1/rpc/discussion_board_overview`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_country: "NG" }),
+      }),
+      fetch(`${supabaseUrl}/rest/v1/rpc/discussion_indexable_threads`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ p_limit: 20000 }),
+      }),
     ]);
 
-    const safeJsonArray = async <T,>(res: Response): Promise<T[]> => {
+    const safeJsonArray = async <T>(res: Response): Promise<T[]> => {
       if (!res.ok) return [];
       try {
         const data = await res.json();
@@ -291,26 +312,31 @@ serveWithCors(async (req: Request) => {
   </url>`);
     }
 
-      // Reviewed translations: each published locale page is its own URL in
-      // its own language, so it belongs in the sitemap alongside the English
-      // original (they are linked by hreflang in the prerendered HTML).
-      try {
-        const trRes = await fetch(
-          `${supabaseUrl}/rest/v1/content_translations?select=content_key,locale&status=eq.published`,
-          { headers },
-        );
-        const trans = await safeJsonArray<{ locale?: string; content_key?: string }>(trRes);
-        for (const t of trans) {
-          if (!t.locale || !t.content_key) continue;
-          const locale = escapeXml(t.locale);
-          const contentKey = escapeXml(t.content_key);
-          urls.push(`  <url>
+    // Reviewed translations: each published locale page is its own URL in
+    // its own language, so it belongs in the sitemap alongside the English
+    // original (they are linked by hreflang in the prerendered HTML).
+    try {
+      const trRes = await fetch(
+        `${supabaseUrl}/rest/v1/content_translations?select=content_key,locale&status=eq.published`,
+        { headers },
+      );
+      const trans = await safeJsonArray<{
+        locale?: string;
+        content_key?: string;
+      }>(trRes);
+      for (const t of trans) {
+        if (!t.locale || !t.content_key) continue;
+        const locale = escapeXml(t.locale);
+        const contentKey = escapeXml(t.content_key);
+        urls.push(`  <url>
     <loc>${SITE_URL}/${locale}/learn/${contentKey}/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>`);
-        }
-      } catch { /* translations are additive; never break the sitemap */ }
+      }
+    } catch {
+      /* translations are additive; never break the sitemap */
+    }
 
     // Add published public templates — /templates/{slug}
     const templates = await safeJsonArray<{
@@ -373,8 +399,10 @@ serveWithCors(async (req: Request) => {
     }>(proProfilesRes);
     for (const pro of proProfiles) {
       if (!pro.slug || !pro.seo_indexable) continue;
-      if (pro.is_listed === false || pro.allow_search_indexing === false) continue;
-      if (pro.verification_status && pro.verification_status !== "verified") continue;
+      if (pro.is_listed === false || pro.allow_search_indexing === false)
+        continue;
+      if (pro.verification_status && pro.verification_status !== "verified")
+        continue;
       const slug = escapeXml(pro.slug);
       urls.push(`  <url>
     <loc>${SITE_URL}/pro-connect/${slug}</loc>${lastmodTag(pro.updated_at)}
@@ -398,8 +426,10 @@ serveWithCors(async (req: Request) => {
     const activeMarketplaceCategoryIds = new Set<string>();
     for (const listing of marketplaceListings) {
       if (!listing.id || !listing.seo_indexable) continue;
-      if (listing.is_active === false || listing.admin_removed === true) continue;
-      if (listing.category_id) activeMarketplaceCategoryIds.add(listing.category_id);
+      if (listing.is_active === false || listing.admin_removed === true)
+        continue;
+      if (listing.category_id)
+        activeMarketplaceCategoryIds.add(listing.category_id);
       const id = escapeXml(listing.id);
       urls.push(`  <url>
     <loc>${SITE_URL}/marketplace/${id}</loc>${lastmodTag(listing.updated_at)}
@@ -441,7 +471,13 @@ serveWithCors(async (req: Request) => {
       is_active?: boolean;
     }>(marketplaceProductCategoriesRes);
     for (const cat of marketplaceProductCategories) {
-      if (!cat.id || !cat.slug || cat.seo_indexable === false || cat.is_active === false) continue;
+      if (
+        !cat.id ||
+        !cat.slug ||
+        cat.seo_indexable === false ||
+        cat.is_active === false
+      )
+        continue;
       if (!activeMarketplaceCategoryIds.has(cat.id)) continue;
       const slug = escapeXml(cat.slug);
       urls.push(`  <url>
@@ -524,7 +560,16 @@ serveWithCors(async (req: Request) => {
       if (!cat.slug || !cat.seo_indexable) continue;
       for (const loc of proLocations) {
         if (!loc.slug || !loc.seo_indexable) continue;
-        if (!matrixHasInventory("pro", (cat as { id?: string }).id ?? "", (loc as { id?: string }).id ?? "", cat.slug, loc.slug)) continue;
+        if (
+          !matrixHasInventory(
+            "pro",
+            (cat as { id?: string }).id ?? "",
+            (loc as { id?: string }).id ?? "",
+            cat.slug,
+            loc.slug,
+          )
+        )
+          continue;
         const catSlug = escapeXml(cat.slug);
         const locSlug = escapeXml(loc.slug);
         urls.push(`  <url>
@@ -533,6 +578,42 @@ serveWithCors(async (req: Request) => {
     <priority>0.5</priority>
   </url>`);
       }
+    }
+
+    type DiscussionBoardRow = {
+      slug?: string;
+      thread_count?: number | string;
+    };
+    const discussionBoards =
+      await safeJsonArray<DiscussionBoardRow>(discussionBoardsRes);
+    const listedBoards = new Set<string>();
+    for (const board of discussionBoards) {
+      if (!board.slug) continue;
+      if (Number(board.thread_count ?? 0) < 1) continue;
+      listedBoards.add(board.slug);
+      urls.push(`  <url>
+    <loc>${SITE_URL}/discussions/nigeria/${escapeXml(board.slug)}</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>`);
+    }
+
+    type DiscussionThreadRow = {
+      country_slug?: string;
+      board_slug?: string;
+      thread_slug?: string;
+      last_activity_at?: string;
+    };
+    const discussionThreads =
+      await safeJsonArray<DiscussionThreadRow>(discussionThreadsRes);
+    for (const thread of discussionThreads) {
+      if (!thread.country_slug || !thread.board_slug || !thread.thread_slug)
+        continue;
+      urls.push(`  <url>
+    <loc>${SITE_URL}/discussions/${escapeXml(thread.country_slug)}/${escapeXml(thread.board_slug)}/${escapeXml(thread.thread_slug)}</loc>${lastmodTag(thread.last_activity_at)}
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>`);
     }
 
     const seenLocs = new Set<string>();

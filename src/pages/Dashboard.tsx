@@ -1,5 +1,6 @@
 import { UpgradeLink } from "@/components/app/UpgradeLink";
 import { useEffect, useState } from "react";
+import TrendingDiscussions from "@/components/discussions/TrendingDiscussions";
 import { Link, useSearchParams } from "react-router-dom";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -463,6 +464,8 @@ export default function Dashboard() {
                 </>
               )}
             </section>
+
+            <TrendingDiscussions />
 
             {/* Recent Calculations */}
             <section
