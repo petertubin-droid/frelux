@@ -75,6 +75,27 @@ export interface DraftRoom {
   floor: number;
   /** Extraction confidence 0..1, or null for a room the admin added. */
   confidence: number | null;
+  /**
+   * The side (m) the admin confirmed is really that long, for a compact room
+   * over 30 m that would otherwise be refused as a slipped decimal. Tied to
+   * the size: change the length or width and the confirmation no longer
+   * applies. Absent or null when nothing was confirmed.
+   */
+  longSpanConfirmedM?: number | null;
+}
+
+/**
+ * Whether the admin has confirmed this room's current longest side, so a
+ * compact room over 30 m (a hall typed as a bedroom, say) may publish.
+ */
+export function isLongSpanConfirmed(room: DraftRoom): boolean {
+  const confirmed = room.longSpanConfirmedM;
+  if (typeof confirmed !== "number" || !Number.isFinite(confirmed)) return false;
+  const sides = [room.lengthM, room.widthM].filter(
+    (side): side is number => typeof side === "number" && Number.isFinite(side),
+  );
+  if (sides.length === 0) return false;
+  return Math.abs(Math.max(...sides) - confirmed) < 0.001;
 }
 
 /** One line of the door and window schedule, sizes in millimetres. */
@@ -152,6 +173,9 @@ export interface PresetDraftIssue {
     | "opening-out-of-range"
     | "opening-room-unknown"
     | "low-confidence"
+    | "room-side-suspect"
+    | "long-span"
+    | "long-span-confirmed"
     | "no-image";
   message: string;
   /** Room or opening id the issue belongs to. */
@@ -412,8 +436,10 @@ export function validateDraft(draft: PresetDraft): PresetDraftIssue[] {
         issues.push({ level: "error", code: "room-too-large", message: `${label}: no side may exceed ${PRESET_MAX_ROOM_M} m. Check the unit (mm vs m).`, target: room.id });
       } else {
         const verdict = judgeLongSpan(room, [room.lengthM, room.widthM]);
-        if (verdict.kind === "slipped-decimal") {
-          issues.push({ level: "error", code: "room-side-suspect", message: `${label}: ${formatSide(verdict.sideM)} m is far too long for this kind of room. Did you mean ${formatSide(verdict.suggestedM)} m? If the space really is that long, name it as one (e.g. "Main hall") or change its type.`, target: room.id });
+        if (verdict.kind === "slipped-decimal" && isLongSpanConfirmed(room)) {
+          issues.push({ level: "warning", code: "long-span-confirmed", message: `${label}: ${formatSide(verdict.sideM)} m confirmed as correct, although it is long for this kind of room.`, target: room.id });
+        } else if (verdict.kind === "slipped-decimal") {
+          issues.push({ level: "error", code: "room-side-suspect", message: `${label}: ${formatSide(verdict.sideM)} m is far too long for this kind of room. Did you mean ${formatSide(verdict.suggestedM)} m? If the space really is that long, confirm the size, name it as one (e.g. "Main hall") or change its type.`, target: room.id });
         } else if (verdict.kind === "long-span") {
           issues.push({ level: "warning", code: "long-span", message: `${label}: a ${formatSide(verdict.sideM)} m side is longer than ${LONG_SPAN_REVIEW_M} m. Check it against the drawing, not a slipped decimal (36 for 3.6 m).`, target: room.id });
         }

@@ -181,4 +181,55 @@ describe("admin plan ingestion", () => {
     renderAdmin(`/admin/presets/${id}`);
     await waitFor(() => expect(screen.getAllByDisplayValue("Ante-room bungalow").length).toBeGreaterThan(1));
   });
+
+  it("blocks a bedroom side typed as 36 m until the admin fixes or confirms it", async () => {
+    renderAdmin();
+    await uploadAndExtract();
+    fireEvent.change(screen.getByLabelText("Room 4 width"), { target: { value: "1.5" } });
+    fireEvent.change(screen.getByLabelText("Room 1 name"), { target: { value: "Bedroom 1" } });
+    fireEvent.change(screen.getByLabelText("Room 1 type"), { target: { value: "bedroom" } });
+    const publish = screen.getByRole("button", { name: /^Publish$/ }) as HTMLButtonElement;
+    await waitFor(() => expect(publish.disabled).toBe(false));
+    expect(screen.queryByText(/Long sides to confirm/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Room 1 length"), { target: { value: "36" } });
+    const checks = screen.getByRole("list", { name: "Checks before publishing" });
+    expect(within(checks).getByText(/Bedroom 1: 36 m is far too long.*Did you mean 3.6 m/)).toBeTruthy();
+    await waitFor(() => expect(publish.disabled).toBe(true));
+
+    // Confirming the size lets it publish and is saved with the room.
+    const tick = screen.getByRole("checkbox", { name: /Room 1 \(Bedroom 1\): 36 m is correct/ }) as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    fireEvent.click(tick);
+    await waitFor(() => expect(publish.disabled).toBe(false));
+    expect(within(checks).getByText(/Bedroom 1: 36 m confirmed as correct/)).toBeTruthy();
+
+    // Editing the size clears the confirmation.
+    fireEvent.change(screen.getByLabelText("Room 1 length"), { target: { value: "37" } });
+    await waitFor(() => expect(publish.disabled).toBe(true));
+    const retick = screen.getByRole("checkbox", { name: /37 m is correct/ }) as HTMLInputElement;
+    expect(retick.checked).toBe(false);
+    fireEvent.click(retick);
+    await waitFor(() => expect(publish.disabled).toBe(false));
+
+    fireEvent.click(publish);
+    await screen.findByText(/is published and live on the site/);
+    const rooms = db.rows[0].rooms as Array<{ name: string; longSpanConfirmedM?: number | null }>;
+    expect(rooms.find((room) => room.name === "Bedroom 1")?.longSpanConfirmedM).toBe(37);
+  });
+
+  it("fixing the typo removes the confirm box and publishes with no long-side check", async () => {
+    renderAdmin();
+    await uploadAndExtract();
+    fireEvent.change(screen.getByLabelText("Room 4 width"), { target: { value: "1.5" } });
+    fireEvent.change(screen.getByLabelText("Room 1 name"), { target: { value: "Bedroom 1" } });
+    fireEvent.change(screen.getByLabelText("Room 1 type"), { target: { value: "bedroom" } });
+    fireEvent.change(screen.getByLabelText("Room 1 length"), { target: { value: "36" } });
+    expect(await screen.findByText(/Long sides to confirm/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Room 1 length"), { target: { value: "3.6" } });
+    await waitFor(() => expect(screen.queryByText(/Long sides to confirm/)).toBeNull());
+    const publish = screen.getByRole("button", { name: /^Publish$/ }) as HTMLButtonElement;
+    await waitFor(() => expect(publish.disabled).toBe(false));
+    expect(screen.queryByText(/far too long/)).toBeNull();
+  });
 });

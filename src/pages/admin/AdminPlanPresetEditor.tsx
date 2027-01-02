@@ -25,6 +25,7 @@ import { useMarket } from "@/lib/international/market-context";
 import { useAuthSafe } from "@/lib/auth";
 import { formatByCode } from "@/lib/international/currency-format";
 import { SPACE_TYPE_LABELS, type SpaceType } from "@/lib/measurement/types";
+import { PRESET_MAX_ROOM_M, judgeLongSpan } from "@/lib/plans/preset-document";
 import {
   PLAN_ROOF_LABELS,
   PLAN_TIER_LABELS,
@@ -41,6 +42,7 @@ import {
   emptyDraft,
   emptyOpening,
   emptyRoom,
+  isLongSpanConfirmed,
   planFromDraft,
   publishableTypes,
   validateDraft,
@@ -154,6 +156,21 @@ export default function AdminPlanPresetEditor() {
 
   const issues = useMemo(() => validateDraft(draft), [draft]);
   const errors = issues.filter((issue) => issue.level === "error");
+  // Compact rooms with a side over 30 m: refused as a slipped decimal unless
+  // the admin confirms the size here.
+  const longSpanRooms = useMemo(
+    () =>
+      draft.rooms.flatMap((room, index) => {
+        const sides = [room.lengthM, room.widthM].filter(
+          (side): side is number => typeof side === "number" && Number.isFinite(side),
+        );
+        const verdict = judgeLongSpan(room, sides);
+        return verdict.kind === "slipped-decimal" && verdict.sideM <= PRESET_MAX_ROOM_M
+          ? [{ room, index, sideM: verdict.sideM }]
+          : [];
+      }),
+    [draft.rooms],
+  );
   const plan = useMemo(() => {
     try {
       return planFromDraft(draft, marketCode);
@@ -553,6 +570,27 @@ export default function AdminPlanPresetEditor() {
         <p className="mt-3 text-xs text-muted-foreground">
           The generated plan packs the verified rooms; it is not a copy of the architect's layout. Prices come from the room schedule; the wall runs are measured from the packed plan.
         </p>
+
+        {longSpanRooms.length > 0 && (
+          <fieldset className="mt-4 space-y-1 rounded-md border border-amber-500/40 p-3 text-sm">
+            <legend className="px-1 font-medium">Long sides to confirm</legend>
+            <p className="text-xs text-muted-foreground">
+              Tick only if the drawing really shows this size. Changing the length or width clears the tick.
+            </p>
+            {longSpanRooms.map(({ room, index, sideM }) => (
+              <label key={room.id} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isLongSpanConfirmed(room)}
+                  onChange={(e) => patchRoom(room.id, { longSpanConfirmedM: e.target.checked ? sideM : null })}
+                />
+                <span>
+                  {`Room ${index + 1} (${room.name.trim() || "Unnamed room"}): ${sideM} m is correct`}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
 
         {issues.length > 0 && (
           <ul className="mt-4 space-y-1 text-sm" aria-label="Checks before publishing">

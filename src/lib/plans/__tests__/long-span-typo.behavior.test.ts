@@ -16,6 +16,7 @@ import { LONG_SPAN_REVIEW_M, judgeLongSpan } from "../preset-document";
 import {
   canPublish,
   draftFromExtraction,
+  isLongSpanConfirmed,
   validateDraft,
   type PresetDraft,
 } from "../published-presets";
@@ -129,6 +130,36 @@ describe("publishing a template", () => {
     const draft = withRoom({ name: "Female ward", spaceType: "bedroom", lengthM: 36, widthM: 8 });
     expect(issue(draft, "room-side-suspect")).toEqual([]);
     expect(canPublish(draft)).toBe(true);
+  });
+
+  it("publishes a compact-typed room once its exact size is confirmed", () => {
+    const draft = withRoom({ name: "Room 1", spaceType: "bedroom", lengthM: 36, widthM: 12, longSpanConfirmedM: 36 });
+    expect(isLongSpanConfirmed(draft.rooms[0])).toBe(true);
+    expect(issue(draft, "room-side-suspect")).toEqual([]);
+    const note = issue(draft, "long-span-confirmed");
+    expect(note).toHaveLength(1);
+    expect(note[0].level).toBe("warning");
+    expect(canPublish(draft)).toBe(true);
+  });
+
+  it("drops a confirmation when the size changes afterwards", () => {
+    const draft = withRoom({ name: "Room 1", spaceType: "bedroom", lengthM: 38, widthM: 12, longSpanConfirmedM: 36 });
+    expect(isLongSpanConfirmed(draft.rooms[0])).toBe(false);
+    expect(issue(draft, "room-side-suspect")).toHaveLength(1);
+    expect(canPublish(draft)).toBe(false);
+  });
+
+  it("ignores a malformed saved confirmation", () => {
+    for (const bad of [null, Number.NaN, "36" as unknown as number]) {
+      const draft = withRoom({ name: "Room 1", spaceType: "bedroom", lengthM: 36, widthM: 4, longSpanConfirmedM: bad });
+      expect(canPublish(draft)).toBe(false);
+    }
+  });
+
+  it("cannot confirm past the 60 m limit", () => {
+    const draft = withRoom({ name: "Room 1", spaceType: "bedroom", lengthM: 3600, widthM: 4, longSpanConfirmedM: 3600 });
+    expect(issue(draft, "room-too-large")).toHaveLength(1);
+    expect(canPublish(draft)).toBe(false);
   });
 
   it("does not add a second error on top of the 60 m or millimetre refusal", () => {
