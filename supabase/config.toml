@@ -4,6 +4,14 @@
 [functions.health]
 verify_jwt = false
 
+# Newsletter sender. The pg_cron job "newsletter-campaign-dispatcher" calls it
+# every five minutes with only x-scheduler-token, so the platform gateway
+# refused every run with 401 and scheduled campaigns never went out. The
+# function authorises every request itself: a scheduler token found in
+# newsletter_scheduler_tokens, or a signed-in admin checked against GoTrue.
+[functions.broadcast-campaign]
+verify_jwt = false
+
 # Counter-Vision photo counting — anonymous visitors allowed;
 # the function accepts an optional user token for logging and
 # rate limiting but never requires login.
