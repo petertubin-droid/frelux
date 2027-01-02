@@ -24,7 +24,7 @@
 
 import {
   PRESET_GRID_M,
-  PRESET_MAX_ROOM_M,
+  PLAN_EDIT_MAX_ROOM_M,
   floorOf,
   roomBounds,
   snapSigned,
@@ -40,7 +40,7 @@ import type { OpeningStyle } from "./opening-styles";
 /** The shortest wall worth drawing: a nib beside a door. */
 export const WALL_MIN_LENGTH_M = 0.3;
 /** The longest, matching the single-room limit the document already keeps. */
-export const WALL_MAX_LENGTH_M = PRESET_MAX_ROOM_M;
+export const WALL_MAX_LENGTH_M = PLAN_EDIT_MAX_ROOM_M;
 /** A stud partition, up to a block wall. */
 export const WALL_MIN_THICKNESS_MM = 50;
 export const WALL_MAX_THICKNESS_MM = 1000;
@@ -1145,8 +1145,8 @@ export function distanceToWall(
     const twoPi = Math.PI * 2;
     const rawDelta =
       arc.sweepFlag === 1
-        ? ((aPoint - aStart) % twoPi + twoPi) % twoPi
-        : ((aStart - aPoint) % twoPi + twoPi) % twoPi;
+        ? (((aPoint - aStart) % twoPi) + twoPi) % twoPi
+        : (((aStart - aPoint) % twoPi) + twoPi) % twoPi;
     if (rawDelta <= arc.sweepRad + 1e-9) {
       const radial = Math.hypot(point.x - arc.centre.x, point.y - arc.centre.y);
       return Math.abs(radial - arc.radiusM);

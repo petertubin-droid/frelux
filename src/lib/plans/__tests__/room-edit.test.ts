@@ -97,7 +97,7 @@ describe("resizeFromHandle: the edge you did not touch stays put", () => {
   });
 
   it("holds the single-room maximum", () => {
-    expect(resizeFromHandle(start, "e", 100, 0, 1.5).w).toBe(30);
+    expect(resizeFromHandle(start, "e", 100, 0, 1.5).w).toBe(60);
   });
 
   it("corner grips change both sides", () => {

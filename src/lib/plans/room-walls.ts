@@ -31,7 +31,7 @@ import {
   nextRoomId,
   placeCountedOpenings,
   PRESET_GRID_M,
-  PRESET_MAX_ROOM_M,
+  PLAN_EDIT_MAX_ROOM_M,
   roomNestedPair,
   roomRotationDeg,
   roomsOverlap,
@@ -246,11 +246,23 @@ function squareRoomWalls(
       if (Math.abs(inner.x - outer.x) < EPS)
         pushNested("vertical", outer.x, inner.y, inner.y + inner.h, false);
       if (Math.abs(inner.x + inner.w - (outer.x + outer.w)) < EPS)
-        pushNested("vertical", outer.x + outer.w, inner.y, inner.y + inner.h, true);
+        pushNested(
+          "vertical",
+          outer.x + outer.w,
+          inner.y,
+          inner.y + inner.h,
+          true,
+        );
       if (Math.abs(inner.y - outer.y) < EPS)
         pushNested("horizontal", outer.y, inner.x, inner.x + inner.w, false);
       if (Math.abs(inner.y + inner.h - (outer.y + outer.h)) < EPS)
-        pushNested("horizontal", outer.y + outer.h, inner.x, inner.x + inner.w, true);
+        pushNested(
+          "horizontal",
+          outer.y + outer.h,
+          inner.x,
+          inner.x + inner.w,
+          true,
+        );
       // Inner room's interior partition walls that stand strictly inside outer
       if (inner.x > outer.x + EPS && inner.x < outer.x + outer.w - EPS)
         pushNested("vertical", inner.x, inner.y, inner.y + inner.h, false);
@@ -258,14 +270,26 @@ function squareRoomWalls(
         inner.x + inner.w > outer.x + EPS &&
         inner.x + inner.w < outer.x + outer.w - EPS
       )
-        pushNested("vertical", inner.x + inner.w, inner.y, inner.y + inner.h, true);
+        pushNested(
+          "vertical",
+          inner.x + inner.w,
+          inner.y,
+          inner.y + inner.h,
+          true,
+        );
       if (inner.y > outer.y + EPS && inner.y < outer.y + outer.h - EPS)
         pushNested("horizontal", inner.y, inner.x, inner.x + inner.w, false);
       if (
         inner.y + inner.h > outer.y + EPS &&
         inner.y + inner.h < outer.y + outer.h - EPS
       )
-        pushNested("horizontal", inner.y + inner.h, inner.x, inner.x + inner.w, true);
+        pushNested(
+          "horizontal",
+          inner.y + inner.h,
+          inner.x,
+          inner.x + inner.w,
+          true,
+        );
     }
   }
   return walls;
@@ -356,10 +380,18 @@ function moveIsSound(
     if (!moved.has(room.id)) continue;
     const side = minSideForRoom(room) - EPS;
     if (room.w < side || room.h < side) return false;
-    if (room.w > PRESET_MAX_ROOM_M + EPS || room.h > PRESET_MAX_ROOM_M + EPS)
+    if (
+      room.w > PLAN_EDIT_MAX_ROOM_M + EPS ||
+      room.h > PLAN_EDIT_MAX_ROOM_M + EPS
+    )
       return false;
     for (const other of onFloor) {
-      if (other.id !== room.id && roomsOverlap(room, other) && !roomNestedPair(room, other)) return false;
+      if (
+        other.id !== room.id &&
+        roomsOverlap(room, other) &&
+        !roomNestedPair(room, other)
+      )
+        return false;
     }
   }
   return true;
@@ -792,10 +824,10 @@ function removeRoomWallInFrame(
     };
   }
   const total = r3(vertical ? a.w + b.w : a.h + b.h);
-  if (total > PRESET_MAX_ROOM_M + EPS) {
+  if (total > PLAN_EDIT_MAX_ROOM_M + EPS) {
     return {
       document,
-      reason: `The joined room would be longer than ${PRESET_MAX_ROOM_M} m.`,
+      reason: `The joined room would be longer than ${PLAN_EDIT_MAX_ROOM_M} m.`,
     };
   }
   const sharedSide: OpeningWall = vertical ? "east" : "south";
@@ -839,7 +871,6 @@ function removeRoomWallInFrame(
     reason: null,
   };
 }
-
 
 /**
  * Promote a shared/merged room wall to an editable partition wall spanning the
@@ -908,7 +939,6 @@ export function promoteRoomWallToPartition(
   };
 }
 
-
 /**
  * Place a new smaller room cleanly inside an existing outer room, flush with
  * its top-left corner so both edges merge into shared walls immediately.
@@ -922,10 +952,18 @@ export function addRoomInside(
     name?: string;
     spaceType?: PresetRoom["spaceType"];
   } = {},
-): { document: PresetDocument; newRoomId: string | null; reason: string | null } {
+): {
+  document: PresetDocument;
+  newRoomId: string | null;
+  reason: string | null;
+} {
   const outer = document.rooms.find((r) => r.id === outerRoomId);
   if (!outer) {
-    return { document, newRoomId: null, reason: "That room is no longer there." };
+    return {
+      document,
+      newRoomId: null,
+      reason: "That room is no longer there.",
+    };
   }
   const spaceType = options.spaceType ?? "bathroom";
   const minInner = 1.2;
@@ -939,10 +977,15 @@ export function addRoomInside(
     };
   }
   const snapDown = (v: number) => Math.round(v / PRESET_GRID_M) * PRESET_GRID_M;
-  const w = r3(Math.max(minInner, Math.min(maxW, snapDown(Math.min(2.1, outer.w * 0.45)))));
-  const h = r3(Math.max(minInner, Math.min(maxH, snapDown(Math.min(2.1, outer.h * 0.45)))));
+  const w = r3(
+    Math.max(minInner, Math.min(maxW, snapDown(Math.min(2.1, outer.w * 0.45)))),
+  );
+  const h = r3(
+    Math.max(minInner, Math.min(maxH, snapDown(Math.min(2.1, outer.h * 0.45)))),
+  );
   const id = options.id ?? nextRoomId();
-  const baseName = options.name ?? (spaceType === "bathroom" ? "Ensuite" : "Inner Room");
+  const baseName =
+    options.name ?? (spaceType === "bathroom" ? "Ensuite" : "Inner Room");
   const inner: PresetRoom = {
     id,
     name: baseName,

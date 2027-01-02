@@ -22,6 +22,7 @@ import { useLanguage } from "@/lib/i18n";
 import { fill } from "@/lib/diaspora/display";
 import {
   minSideForRoom,
+  PLAN_EDIT_MAX_ROOM_M,
   PRESET_MAX_ROOM_M,
   PRESET_GRID_M,
   setRoomRect,
@@ -249,11 +250,27 @@ export function SelectedRoomSection({
           <div className="grid grid-cols-2 gap-2">
             {(
               [
-                ["x", selected.x, fill(t("Left ({unit})"), { unit: inputUnitLabel() })],
-                ["y", selected.y, fill(t("Top ({unit})"), { unit: inputUnitLabel() })],
-                ["w", selected.w, fill(t("Width ({unit})"), { unit: inputUnitLabel() })],
-                ["h", selected.h, fill(t("Depth ({unit})"), { unit: inputUnitLabel() })],
-              ] as [ "x" | "y" | "w" | "h", number, string][]
+                [
+                  "x",
+                  selected.x,
+                  fill(t("Left ({unit})"), { unit: inputUnitLabel() }),
+                ],
+                [
+                  "y",
+                  selected.y,
+                  fill(t("Top ({unit})"), { unit: inputUnitLabel() }),
+                ],
+                [
+                  "w",
+                  selected.w,
+                  fill(t("Width ({unit})"), { unit: inputUnitLabel() }),
+                ],
+                [
+                  "h",
+                  selected.h,
+                  fill(t("Depth ({unit})"), { unit: inputUnitLabel() }),
+                ],
+              ] as ["x" | "y" | "w" | "h", number, string][]
             ).map(([key, metres, label]) => (
               <label key={key} className="block">
                 <span className="text-xs text-muted-foreground">{label}</span>
@@ -265,8 +282,8 @@ export function SelectedRoomSection({
                   }
                   max={metresToInput(
                     key === "x" || key === "y"
-                      ? PRESET_MAX_ROOM_M * 10
-                      : PRESET_MAX_ROOM_M,
+                      ? PLAN_EDIT_MAX_ROOM_M * 10
+                      : PLAN_EDIT_MAX_ROOM_M,
                   )}
                   value={metresToInput(metres)}
                   aria-label={label}
@@ -313,7 +330,9 @@ export function SelectedRoomSection({
           </div>
 
           <div className="block">
-            <span className="text-xs text-muted-foreground">{t("Rotation")}</span>
+            <span className="text-xs text-muted-foreground">
+              {t("Rotation")}
+            </span>
             <div className="mt-1 flex items-center gap-1">
               <button
                 type="button"
@@ -444,7 +463,9 @@ export function SelectedRoomSection({
                 min={metresToInput(PRESET_MIN_CEILING_M)}
                 max={metresToInput(PRESET_MAX_CEILING_M)}
                 value={metresToInput(selected.ceilingM)}
-                aria-label={fill(t("Ceiling ({unit})"), { unit: inputUnitLabel() })}
+                aria-label={fill(t("Ceiling ({unit})"), {
+                  unit: inputUnitLabel(),
+                })}
                 step={getStoredUnitSystem() === "imperial" ? 1 / 12 : 0.05}
                 onCommit={(next) =>
                   patchSelected(
@@ -694,10 +715,13 @@ export function SelectedRoomSection({
                       </span>
                       <button
                         type="button"
-                        aria-label={fill(t("Remove {type} on the {wall} wall"), {
-                          type: t(OPENING_CATEGORY_LABELS[opening.category]),
-                          wall: t(opening.wall),
-                        })}
+                        aria-label={fill(
+                          t("Remove {type} on the {wall} wall"),
+                          {
+                            type: t(OPENING_CATEGORY_LABELS[opening.category]),
+                            wall: t(opening.wall),
+                          },
+                        )}
                         onClick={() => {
                           commit((current) =>
                             removeOpening(current, selected.id, opening.id),
@@ -848,7 +872,11 @@ export function SelectedRoomSection({
                       {styleHasPaneChoice(opening) ? (
                         <label className="block">
                           <span className="text-[10px] uppercase text-muted-foreground">
-                            {t(opening.category === "window" ? "Panes" : "Leaves")}
+                            {t(
+                              opening.category === "window"
+                                ? "Panes"
+                                : "Leaves",
+                            )}
                           </span>
                           <select
                             value={panesOf(opening)}
@@ -905,9 +933,14 @@ export function SelectedRoomSection({
                             onCommit={(next) =>
                               commit(
                                 (current) =>
-                                  updateOpening(current, selected.id, opening.id, {
-                                    projectionMm: Math.round(next),
-                                  }),
+                                  updateOpening(
+                                    current,
+                                    selected.id,
+                                    opening.id,
+                                    {
+                                      projectionMm: Math.round(next),
+                                    },
+                                  ),
                                 `opening:${opening.id}:projection`,
                                 "change how far the bay stands out",
                               )
@@ -1047,7 +1080,9 @@ export function SelectedRoomSection({
                           >
                             {fill(t("Hinge: {end}"), {
                               end: t(
-                                opening.hinge === "end" ? "far end" : "near end",
+                                opening.hinge === "end"
+                                  ? "far end"
+                                  : "near end",
                               ),
                             })}
                           </button>

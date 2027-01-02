@@ -240,7 +240,7 @@ describe("editing a wall", () => {
     ).toBeCloseTo(WALL_MIN_LENGTH_M);
     expect(
       wallLengthM(findWall(setWallLength(document, wall.id, 999), wall.id)!),
-    ).toBeLessThanOrEqual(30);
+    ).toBeLessThanOrEqual(60);
   });
 
   it("clamps thickness to what can be built", () => {

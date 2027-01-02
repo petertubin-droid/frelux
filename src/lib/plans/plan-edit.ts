@@ -16,7 +16,7 @@ import {
 import { planPrice, type PlanPrice } from "./plan-pricing";
 import {
   PRESET_GRID_M,
-  PRESET_MAX_ROOM_M,
+  PLAN_EDIT_MAX_ROOM_M,
   minSideForRoom,
   snapToGrid,
 } from "./preset-document";
@@ -27,7 +27,7 @@ export const PLAN_ROOM_MIN_M = 1.5;
  * The longest side an edit accepts: the plan document's single-room limit.
  * 12 m refused the halls, sales floors and wards the catalogue itself draws.
  */
-export const PLAN_ROOM_MAX_M = PRESET_MAX_ROOM_M;
+export const PLAN_ROOM_MAX_M = PLAN_EDIT_MAX_ROOM_M;
 
 /** Round to 50 mm, the way the plans are drawn. */
 export const roundToHalf = (value: number) => Math.round(value * 20) / 20;

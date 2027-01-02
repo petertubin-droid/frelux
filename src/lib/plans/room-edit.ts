@@ -13,7 +13,7 @@ import {
   nextRoomId,
   PRESET_GRID_M,
   PRESET_MAX_CEILING_M,
-  PRESET_MAX_ROOM_M,
+  PLAN_EDIT_MAX_ROOM_M,
   PRESET_MIN_CEILING_M,
   setRoomRect,
   shiftToOrigin,
@@ -73,7 +73,7 @@ export function resizeFromHandle(
   dx: number,
   dy: number,
   minSide: number,
-  maxSide: number = PRESET_MAX_ROOM_M,
+  maxSide: number = PLAN_EDIT_MAX_ROOM_M,
   grid: number = PRESET_GRID_M,
   /**
    * Let the dragged edge go past the board's origin. The board asks for this

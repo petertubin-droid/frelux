@@ -327,6 +327,14 @@ export const GRID_TOLERANCE_M = 0.01;
 /** Largest single dimension, so a typo cannot produce an absurd building. */
 export const PRESET_MAX_ROOM_M = 30;
 /**
+ * Largest side a person may draw, type, drag, join or load. Halls, shops,
+ * churches and warehouse bays run past 30 m, so hand edits allow 60 m.
+ * Generated layouts, plan-reading and published presets keep the 30 m
+ * PRESET_MAX_ROOM_M, which still splits long generated rooms and catches a
+ * mm-for-m typo in a template.
+ */
+export const PLAN_EDIT_MAX_ROOM_M = 60;
+/**
  * Most a plan file may hold. A file is read into the board in one go and
  * missing floors are copied up from the one below, so a file claiming a
  * million storeys used to keep the page busy until the browser gave up. These
@@ -1864,11 +1872,11 @@ function validateRooms(rooms: PresetRoom[], where: string): PresetIssue[] {
         roomIds: [room.id],
       });
     }
-    if (room.w > PRESET_MAX_ROOM_M || room.h > PRESET_MAX_ROOM_M) {
+    if (room.w > PLAN_EDIT_MAX_ROOM_M || room.h > PLAN_EDIT_MAX_ROOM_M) {
       issues.push({
         level: "error",
         code: "too-large",
-        message: `${where}${room.name} has a side over ${PRESET_MAX_ROOM_M} m. Split it or bring it back inside the limit.`,
+        message: `${where}${room.name} has a side over ${PLAN_EDIT_MAX_ROOM_M} m. Split it or bring it back inside the limit.`,
         roomIds: [room.id],
       });
     }
@@ -2281,7 +2289,7 @@ export function moveOutlineSegment(
       if (onRight) {
         room.w = snapToGrid(
           Math.min(
-            PRESET_MAX_ROOM_M,
+            PLAN_EDIT_MAX_ROOM_M,
             Math.max(minSideForRoom(room), room.w + deltaM),
           ),
         );
@@ -2290,7 +2298,7 @@ export function moveOutlineSegment(
         const nextW = snapToGrid(room.x + room.w - nextX);
         if (
           nextW >= minSideForRoom(room) &&
-          nextW <= PRESET_MAX_ROOM_M + 1e-9
+          nextW <= PLAN_EDIT_MAX_ROOM_M + 1e-9
         ) {
           room.x = nextX;
           room.w = nextW;
@@ -2305,7 +2313,7 @@ export function moveOutlineSegment(
       if (onBottom) {
         room.h = snapToGrid(
           Math.min(
-            PRESET_MAX_ROOM_M,
+            PLAN_EDIT_MAX_ROOM_M,
             Math.max(minSideForRoom(room), room.h + deltaM),
           ),
         );
@@ -2314,7 +2322,7 @@ export function moveOutlineSegment(
         const nextH = snapToGrid(room.y + room.h - nextY);
         if (
           nextH >= minSideForRoom(room) &&
-          nextH <= PRESET_MAX_ROOM_M + 1e-9
+          nextH <= PLAN_EDIT_MAX_ROOM_M + 1e-9
         ) {
           room.y = nextY;
           room.h = nextH;
@@ -2377,7 +2385,7 @@ export function setRoomRect(
       // was touched.
       const side = (value: number) =>
         snapToGrid(
-          Math.min(PRESET_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
+          Math.min(PLAN_EDIT_MAX_ROOM_M, Math.max(minSideForRoom(room), value)),
           grid,
         );
       if (hasCustomPolygon(room)) {

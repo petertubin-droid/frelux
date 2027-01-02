@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PRESET_MAX_ROOM_M,
+  PLAN_EDIT_MAX_ROOM_M,
   customPlotFor,
   emptyPreset,
   moveOutlineSegment,
@@ -78,13 +78,22 @@ describe("rotated rooms are measured by their turned footprint (item 17)", () =>
 
 describe("an outline edge drag never makes a room past the limit (item 14)", () => {
   it("holds a room at the maximum size", () => {
-    const start = doc([room("big", 0, 0, PRESET_MAX_ROOM_M - 1, 4)]);
+    const start = doc([room("big", 0, 0, PLAN_EDIT_MAX_ROOM_M - 1, 4)]);
     const outline = outlineOf(start.rooms);
     const right = outline.segments.find(
       (segment) => segment.axis === "vertical" && segment.at > 1,
     )!;
     const next = moveOutlineSegment(start, right, 5, 0);
-    expect(next.rooms[0].w).toBeLessThanOrEqual(PRESET_MAX_ROOM_M + 1e-9);
+    expect(next.rooms[0].w).toBeLessThanOrEqual(PLAN_EDIT_MAX_ROOM_M + 1e-9);
+  });
+  it("lets a hand-drawn hall grow past the 30 m generated-layout limit", () => {
+    const start = doc([room("hall", 0, 0, 40, 4)]);
+    const outline = outlineOf(start.rooms);
+    const right = outline.segments.find(
+      (segment) => segment.axis === "vertical" && segment.at > 1,
+    )!;
+    const next = moveOutlineSegment(start, right, 5, 0);
+    expect(next.rooms[0].w).toBe(45);
   });
 });
 
