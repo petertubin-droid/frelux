@@ -124,6 +124,16 @@ const Learn = lazy(() => import("@/pages/learn/Learn"));
 const MaterialPrices = lazy(() => import("@/pages/MaterialPrices"));
 const PriceBook = lazy(() => import("@/pages/PriceBook"));
 const Glossary = lazy(() => import("@/pages/Glossary"));
+const DiscussionsHub = lazy(() => import("@/pages/discussions/DiscussionsHub"));
+const DiscussionBoard = lazy(
+  () => import("@/pages/discussions/DiscussionBoard"),
+);
+const DiscussionThread = lazy(
+  () => import("@/pages/discussions/DiscussionThread"),
+);
+const DiscussionNewThread = lazy(
+  () => import("@/pages/discussions/DiscussionNewThread"),
+);
 const Printables = lazy(() => import("@/pages/Printables"));
 const UnitConverter = lazy(() => import("@/pages/UnitConverter"));
 const ProjectSettings = lazy(() => import("@/pages/ProjectSettings"));
@@ -668,7 +678,9 @@ const MaterialAdvisor = lazy(() => import("@/pages/MaterialAdvisor"));
 const CodeReference = lazy(() => import("@/pages/CodeReference"));
 const PlanningApprovals = lazy(() => import("@/pages/PlanningApprovals"));
 const MaterialPriceIndex = lazy(() => import("@/pages/MaterialPriceIndex"));
-const NigeriaMaterialPrices = lazy(() => import("@/pages/NigeriaMaterialPrices"));
+const NigeriaMaterialPrices = lazy(
+  () => import("@/pages/NigeriaMaterialPrices"),
+);
 const EmbedCalculator = lazy(() => import("@/pages/EmbedCalculator"));
 const CementPriceReport = lazy(() => import("@/pages/CementPriceReport"));
 const CircularReuse = lazy(() => import("@/pages/CircularReuse"));
@@ -1795,6 +1807,48 @@ export default function App() {
                               element={
                                 <RoutePage>
                                   <UnitConverter />
+                                </RoutePage>
+                              }
+                            />
+                            {/* Discussions. The composer sits before the thread
+                                route so /new is never read as a thread slug. */}
+                            <Route
+                              path="/discussions"
+                              element={
+                                <RoutePage>
+                                  <DiscussionsHub />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/discussions/:countrySlug"
+                              element={
+                                <RoutePage>
+                                  <DiscussionsHub />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/discussions/:countrySlug/:boardSlug"
+                              element={
+                                <RoutePage>
+                                  <DiscussionBoard />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/discussions/:countrySlug/:boardSlug/new"
+                              element={
+                                <RoutePage>
+                                  <DiscussionNewThread />
+                                </RoutePage>
+                              }
+                            />
+                            <Route
+                              path="/discussions/:countrySlug/:boardSlug/:threadSlug"
+                              element={
+                                <RoutePage>
+                                  <DiscussionThread />
                                 </RoutePage>
                               }
                             />
