@@ -59,7 +59,7 @@ export default function ProConnectDirectory() {
     title: "FRELUX Pro Connect: Find Construction Professionals",
     description:
       "Find construction professionals by trade and location. Directory availability varies by market.",
-    canonicalPath: "/pro-connect",
+    canonicalPath: "/pro-connect/",
     ogType: "website",
     structuredData: {
       "@context": "https://schema.org",
@@ -67,7 +67,7 @@ export default function ProConnectDirectory() {
       name: "FRELUX Pro Connect",
       description:
         "Find construction professionals by trade and location. Directory availability varies by market.",
-      url: `${SITE_URL}/pro-connect`,
+      url: `${SITE_URL}/pro-connect/`,
       provider: {
         "@type": "Organization",
         name: "FRELUX",

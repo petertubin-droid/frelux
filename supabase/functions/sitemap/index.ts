@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { getSiteUrl } from "../_shared/site.ts";
 import { serveWithCors } from "../_shared/serve.ts";
 import { handleMarketplaceFeed } from "../_shared/marketplace-feed.ts";
+import { handleProConnectFeed } from "../_shared/pro-connect-feed.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -54,6 +55,7 @@ serveWithCors(async (req: Request) => {
     // existing sitemap endpoint so no extra edge function slot is required.
     const reqUrl = new URL(req.url);
     const feedFormat = reqUrl.searchParams.get("format");
+    const feedKind = (reqUrl.searchParams.get("feed") || "marketplace").trim().toLowerCase();
     if (feedFormat !== null) {
       if (req.method !== "GET" && req.method !== "HEAD") {
         return new Response(JSON.stringify({ error: "Method not allowed" }), {
@@ -61,13 +63,17 @@ serveWithCors(async (req: Request) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      return await handleMarketplaceFeed({
+      const feedArgs = {
         format: feedFormat.trim().toLowerCase(),
         siteUrl: SITE_URL,
         supabaseUrl,
         serviceKey,
         corsHeaders,
-      });
+      };
+      if (feedKind === "pro") {
+        return await handleProConnectFeed(feedArgs);
+      }
+      return await handleMarketplaceFeed(feedArgs);
     }
 
     const headers = {
@@ -189,7 +195,7 @@ serveWithCors(async (req: Request) => {
         { headers },
       ),
       fetch(
-        `${supabaseUrl}/rest/v1/pro_profiles?select=slug,updated_at,seo_indexable&is_listed=eq.true&seo_indexable=eq.true&verification_status=neq.suspended&order=updated_at.desc`,
+        `${supabaseUrl}/rest/v1/pro_profiles?select=slug,updated_at,seo_indexable,is_listed,verification_status,allow_search_indexing&is_listed=eq.true&verification_status=eq.verified&seo_indexable=eq.true&allow_search_indexing=eq.true&order=updated_at.desc&limit=1000`,
         { headers },
       ),
       fetch(
@@ -355,14 +361,19 @@ serveWithCors(async (req: Request) => {
   </url>`);
     }
 
-    // Add pro profile pages — /pro-connect/{slug}
+    // Add verified, complete, opted-in pro profile pages: /pro-connect/{slug}
     const proProfiles = await safeJsonArray<{
       slug: string;
       updated_at?: string | null;
       seo_indexable: boolean;
+      is_listed?: boolean;
+      verification_status?: string;
+      allow_search_indexing?: boolean;
     }>(proProfilesRes);
     for (const pro of proProfiles) {
       if (!pro.slug || !pro.seo_indexable) continue;
+      if (pro.is_listed === false || pro.allow_search_indexing === false) continue;
+      if (pro.verification_status && pro.verification_status !== "verified") continue;
       const slug = escapeXml(pro.slug);
       urls.push(`  <url>
     <loc>${SITE_URL}/pro-connect/${slug}</loc>${lastmodTag(pro.updated_at)}

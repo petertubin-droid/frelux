@@ -230,9 +230,6 @@
 # rewriting that meta on navigation. Remove an entry from the list, rebuild,
 # and the page returns to the index.
 
-/pro-connect
-  X-Robots-Tag: noindex, follow
-
 /suppliers/compare
   X-Robots-Tag: noindex, follow
 

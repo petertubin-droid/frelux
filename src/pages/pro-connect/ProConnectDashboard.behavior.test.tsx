@@ -13,6 +13,7 @@ const mockGetReviews = vi.fn();
 const mockGetConvos = vi.fn();
 const mockGetUnread = vi.fn();
 const mockGetVerifReqs = vi.fn();
+const mockUpdateProProfile = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   useAuth: () => mockUseAuth(),
@@ -35,6 +36,7 @@ vi.mock("@/lib/pro-connect", async (importOriginal) => {
     getMyConversations: (...a: unknown[]) => mockGetConvos(...a),
     getUnreadCount: (...a: unknown[]) => mockGetUnread(...a),
     getMyVerificationRequests: (...a: unknown[]) => mockGetVerifReqs(...a),
+    updateProProfile: (...a: unknown[]) => mockUpdateProProfile(...a),
     checkProLevelEligibility: vi.fn().mockResolvedValue(false),
   };
 });
@@ -142,6 +144,46 @@ describe("ProConnectDashboard page behavior", () => {
     fireEvent.click(btn);
     expect(
       screen.getByRole("button", { name: /^Cancel$/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets a professional toggle search engine visibility on and off", async () => {
+    mockGetMyProProfile.mockResolvedValue({
+      id: "pro-vis",
+      user_id: "u1",
+      slug: "kingjoe",
+      display_name: "Kingjoe",
+      business_name: "Kingjoe Interiors",
+      bio: "Professional painter and POP installer serving Owerri and Imo State.",
+      category_id: "cat-paint",
+      service_area_text: "Owerri, Imo",
+      verification_status: "verified",
+      is_listed: true,
+      allow_search_indexing: true,
+      seo_indexable: true,
+      rating_avg: 0,
+      rating_count: 0,
+      created_at: "2026-10-01T00:00:00Z",
+    });
+    mockUpdateProProfile.mockResolvedValue(true);
+
+    await renderPage();
+    await waitFor(() => {
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    });
+    expect(
+      screen.getByText(/Your verified profile can appear in Google and AI search/i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("switch"));
+    await waitFor(() => {
+      expect(mockUpdateProProfile).toHaveBeenCalledWith("pro-vis", {
+        allow_search_indexing: false,
+      });
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    });
+    expect(
+      screen.getByText(/Hidden from Google and AI search at your request/i),
     ).toBeInTheDocument();
   });
 });

@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "拉伸墙体 / 墙角",
   "Stretch mode": "拉伸模式",
   "Map gap (2 pts)": "标记空隙（2 点）",
-  "Corner / angle": "墙角 / 角度"
+  "Corner / angle": "墙角 / 角度",
+  "Search engine visibility": "搜索引擎可见性",
+  "Hidden from Google and AI search at your request.": "已应您的要求在 Google 和 AI 搜索中隐藏。",
+  "Your verified profile can appear in Google and AI search.": "您的已认证资料可出现在 Google 和 AI 搜索中。",
+  "Add a bio, trade, service area, and verification to appear in search.": "添加简介、工种、服务区域并完成认证后即可显示。",
+  "Could not update search visibility. Please try again.": "无法更新搜索可见性，请重试。",
+  "Hide from search": "从搜索中隐藏",
+  "Allow search indexing": "允许搜索收录"
 }

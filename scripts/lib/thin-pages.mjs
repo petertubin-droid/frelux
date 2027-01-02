@@ -27,7 +27,6 @@
 export const THIN_PAGE_PATHS = new Map([
   // Marketplace and directory surfaces with no inventory or listings yet. They
   // come back the moment there is something to list.
-  ["/pro-connect", "professional directory with no professionals"],
   ["/suppliers/compare", "supplier comparison with no suppliers"],
   ["/suppliers/register", "supplier registration form"],
 

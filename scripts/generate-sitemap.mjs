@@ -883,6 +883,28 @@ async function fetchLearnRoutes() {
       // Marketplace fetch is additive; never drop Learn routes on failure.
     }
 
+    // Verified, complete, opted-in Pro Connect profiles: /pro-connect/{slug}
+    try {
+      const proRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/pro_profiles?select=slug,updated_at,seo_indexable,is_listed,verification_status,allow_search_indexing&is_listed=eq.true&verification_status=eq.verified&seo_indexable=eq.true&allow_search_indexing=eq.true&order=updated_at.desc&limit=1000`,
+        { headers },
+      );
+      if (proRes.ok) {
+        for (const pro of await proRes.json()) {
+          if (!pro.slug || pro.seo_indexable === false) continue;
+          if (pro.is_listed === false || pro.allow_search_indexing === false) continue;
+          learnRoutes.push({
+            path: `/pro-connect/${pro.slug}`,
+            priority: "0.7",
+            changefreq: "weekly",
+            lastmod: pro.updated_at,
+          });
+        }
+      }
+    } catch {
+      // Pro Connect fetch is additive; never drop Learn routes on failure.
+    }
+
     // Active supplier profiles (RLS: public read), isolated from Learn routes.
     try {
       const supplierRes = await fetch(

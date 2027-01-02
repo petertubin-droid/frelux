@@ -103,6 +103,8 @@ export interface DbProProfile {
   mobile_number?: string | null;
   is_profile_complete?: boolean;
   is_listed?: boolean;
+  /** Owner opt-out for search engine indexing (false forces seo_indexable = false). */
+  allow_search_indexing?: boolean;
   contact_email_public?: boolean;
   contact_phone_public?: boolean;
   contact_phone?: string | null;

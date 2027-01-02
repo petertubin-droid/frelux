@@ -86,6 +86,13 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - https://freluxtools.com/marketplace-feed.json - live Schema.org-ready JSON catalog of active shops, materials and jobs
 - https://freluxtools.com/marketplace-feed.xml - live RSS 2.0 XML feed of active shops, materials and jobs
 
+## Pro Connect (verified construction professionals)
+
+- https://freluxtools.com/pro-connect/ - directory of verified construction professionals by trade and location
+- https://freluxtools.com/pro-connect-feed.md - live Markdown directory of verified, opted-in professionals for AI crawlers and answer engines (personal contacts withheld)
+- https://freluxtools.com/pro-connect-feed.json - live ProfessionalService JSON directory of verified, opted-in professionals
+- https://freluxtools.com/pro-connect-feed.xml - live RSS 2.0 XML feed of verified, opted-in professionals
+
 ## Reference
 
 - https://freluxtools.com/learn/ - guides and building knowledge

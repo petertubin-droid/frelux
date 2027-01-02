@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Wand / hoek rekken",
   "Stretch mode": "Rekmodus",
   "Map gap (2 pts)": "Opening vastleggen (2 ptn)",
-  "Corner / angle": "Hoek / hoekmaat"
+  "Corner / angle": "Hoek / hoekmaat",
+  "Search engine visibility": "Zichtbaarheid in zoekmachines",
+  "Hidden from Google and AI search at your request.": "Op uw verzoek verborgen voor Google en AI-zoekmachines.",
+  "Your verified profile can appear in Google and AI search.": "Uw geverifieerde profiel kan in Google en AI-zoekmachines verschijnen.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Voeg bio, vakgebied, werkgebied en verificatie toe om te verschijnen.",
+  "Could not update search visibility. Please try again.": "Kon zoekzichtbaarheid niet bijwerken. Probeer het opnieuw.",
+  "Hide from search": "Verbergen voor zoekmachines",
+  "Allow search indexing": "Zoekindexering toestaan"
 }

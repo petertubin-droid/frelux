@@ -36,6 +36,7 @@ import { supabase } from "@/lib/supabase";
 import { toE164 } from "@/lib/phone/msisdn";
 import { classNames } from "@/lib/utils";
 import { useSeo } from "@/lib/seo";
+import { isProProfileIndexable, proProfileSchema } from "@/lib/pro-connect-schema";
 import { VerificationBadge } from "@/components/pro-connect/VerificationBadge";
 import { getVerificationTier, verificationTierInfo } from "@/types/pro-connect";
 import {
@@ -168,38 +169,32 @@ export default function ProConnectProfile() {
     setMessageModalOpen(true);
   }
 
+  const profileIndexable = isProProfileIndexable(profile, {
+    services,
+    locations,
+  });
+  const profileOgImage =
+    profile?.profile_image_url && /^https?:\/\//i.test(profile.profile_image_url)
+      ? profile.profile_image_url
+      : undefined;
+
   useSeo({
     title:
       profile?.seo_title ||
       (profile
-        ? `${profile.display_name}${profile.business_name ? ", " + profile.business_name : ""} | FRELUX Pro Connect`
+        ? `${profile.business_name || profile.display_name} | FRELUX Pro Connect`
         : "Professional Profile | FRELUX Pro Connect"),
     description:
       profile?.seo_description ||
       profile?.bio?.slice(0, 160) ||
-      "View this professional's profile on FRELUX Pro Connect, services, portfolio, reviews, and contact information.",
-    canonicalPath: profile ? `/pro-connect/${profile.slug}` : "/pro-connect",
-    noIndex: false,
+      "View this verified construction professional's trade skills, service areas, portfolio and credentials on FRELUX Pro Connect.",
+    canonicalPath: profile ? `/pro-connect/${profile.slug}/` : "/pro-connect/",
+    // Thin, unverified, unlisted or opted-out profiles stay out of search results.
+    noIndex: profile ? !profileIndexable : false,
     ogType: "profile",
-    structuredData: profile
-      ? {
-          "@context": "https://schema.org",
-          "@type": "Person",
-          name: profile.business_name || profile.display_name,
-          description: profile.bio || undefined,
-          ...(profile.verification_status === "verified"
-            ? {
-                hasCredential: {
-                  "@type": "EducationalOccupationalCredential",
-                  name: "FRELUX Verified Professional",
-                },
-              }
-            : {}),
-          ...(profile.slug
-            ? { url: `${window.location.origin}/pro-connect/${profile.slug}` }
-            : {}),
-        }
-      : undefined,
+    ...(profileOgImage ? { ogImage: profileOgImage } : {}),
+    // Privacy-safe ProfessionalService schema (no phone, email, NIN or street address).
+    structuredData: proProfileSchema(profile, { services, locations }),
   });
 
   if (loading) {

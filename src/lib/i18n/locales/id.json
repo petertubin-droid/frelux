@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Regangkan dinding / sudut",
   "Stretch mode": "Mode regang",
   "Map gap (2 pts)": "Tandai celah (2 titik)",
-  "Corner / angle": "Sudut / kemiringan"
+  "Corner / angle": "Sudut / kemiringan",
+  "Search engine visibility": "Visibilitas mesin pencari",
+  "Hidden from Google and AI search at your request.": "Disembunyikan dari Google dan pencarian AI atas permintaan Anda.",
+  "Your verified profile can appear in Google and AI search.": "Profil terverifikasi Anda dapat muncul di Google dan pencarian AI.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Tambahkan bio, bidang, area layanan, dan verifikasi agar tampil di pencarian.",
+  "Could not update search visibility. Please try again.": "Tidak dapat memperbarui visibilitas pencarian. Silakan coba lagi.",
+  "Hide from search": "Sembunyikan dari pencarian",
+  "Allow search indexing": "Izinkan pengindeksan"
 }

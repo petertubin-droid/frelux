@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/auth";
 import IdentityBadgePrompt from "@/components/pro-connect/IdentityBadgePrompt";
 import {
   getMyProProfile,
+  updateProProfile,
   getProProfileServices,
   getProProfileLocations,
   getProPortfolio,
@@ -56,6 +57,7 @@ import { useLanguage } from "@/lib/i18n";
 import PageHeader from "@/components/ui/PageHeader";
 import Container from "@/components/ui/Container";
 import { proConnectCountryName } from "@/pages/pro-connect/coverage";
+import { isProProfileIndexable } from "@/lib/pro-connect-schema";
 import WorkerSafetyNotice from "@/components/pro-connect/WorkerSafetyNotice";
 
 type Translate = (s: string) => string;
@@ -161,6 +163,8 @@ export default function ProConnectDashboard() {
   const [myOrders, setMyOrders] = useState<DbMarketplaceOrder[]>([]);
   const [showPortfolioForm, setShowPortfolioForm] = useState(false);
   const [portfolioError, setPortfolioError] = useState("");
+  const [savingSearchVisibility, setSavingSearchVisibility] = useState(false);
+  const [searchVisibilityError, setSearchVisibilityError] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showVerificationForm, setShowVerificationForm] = useState(false);
   const [verifSuccess, setVerifSuccess] = useState(false);
@@ -352,6 +356,32 @@ export default function ProConnectDashboard() {
     PROFILE_STATUS_LABELS[currentProfile.verification_status] ??
       currentProfile.verification_status,
   );
+
+  async function handleToggleSearchIndexing() {
+    if (!currentProfile || savingSearchVisibility) return;
+    const next = currentProfile.allow_search_indexing === false;
+    setSavingSearchVisibility(true);
+    setSearchVisibilityError("");
+    const ok = await updateProProfile(currentProfile.id, {
+      allow_search_indexing: next,
+    });
+    setSavingSearchVisibility(false);
+    if (!ok) {
+      setSearchVisibilityError(
+        t("Could not update search visibility. Please try again."),
+      );
+      return;
+    }
+    setProfile((prev) =>
+      prev
+        ? {
+            ...prev,
+            allow_search_indexing: next,
+            seo_indexable: next ? prev.seo_indexable : false,
+          }
+        : prev,
+    );
+  }
 
   async function handleDelete(item: DbProPortfolioItem) {
     if (
@@ -564,6 +594,47 @@ export default function ProConnectDashboard() {
               <Settings aria-hidden="true" className="h-4 w-4" />
               {t("Edit Profile")}
             </Link>
+          </div>
+
+          {/* Search engine visibility opt-out control */}
+          <div className="mt-4 flex flex-col gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/5">
+            <div>
+              <p className="text-sm font-medium text-foreground dark:text-primary-foreground">
+                {t("Search engine visibility")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {currentProfile.allow_search_indexing === false
+                  ? t("Hidden from Google and AI search at your request.")
+                  : isProProfileIndexable(currentProfile, {
+                        services,
+                        locations,
+                      })
+                    ? t("Your verified profile can appear in Google and AI search.")
+                    : t("Add a bio, trade, service area, and verification to appear in search.")}
+              </p>
+              {searchVisibilityError && (
+                <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {searchVisibilityError}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={currentProfile.allow_search_indexing !== false}
+              disabled={savingSearchVisibility}
+              onClick={handleToggleSearchIndexing}
+              className={classNames(
+                "inline-flex shrink-0 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-60",
+                currentProfile.allow_search_indexing !== false
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+                  : "border-border bg-card text-muted-foreground hover:bg-muted dark:border-white/10 dark:text-muted-foreground/80",
+              )}
+            >
+              {currentProfile.allow_search_indexing !== false
+                ? t("Hide from search")
+                : t("Allow search indexing")}
+            </button>
           </div>
 
           {failed.has("services") && (

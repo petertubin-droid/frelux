@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Растянуть стену / угол",
   "Stretch mode": "Режим растяжения",
   "Map gap (2 pts)": "Отметить промежуток (2 точки)",
-  "Corner / angle": "Угол / наклон"
+  "Corner / angle": "Угол / наклон",
+  "Search engine visibility": "Видимость в поисковых системах",
+  "Hidden from Google and AI search at your request.": "Скрыто из Google и ИИ-поиска по вашему запросу.",
+  "Your verified profile can appear in Google and AI search.": "Ваш подтвержденный профиль может отображаться в Google и ИИ-поиске.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Добавьте описание, специализацию, регион и верификацию.",
+  "Could not update search visibility. Please try again.": "Не удалось обновить видимость в поиске. Попробуйте еще раз.",
+  "Hide from search": "Скрыть из поиска",
+  "Allow search indexing": "Разрешить индексацию"
 }

@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "تمديد جدار / زاوية",
   "Stretch mode": "وضع التمديد",
   "Map gap (2 pts)": "تحديد الفجوة (نقطتان)",
-  "Corner / angle": "زاوية / ركن"
+  "Corner / angle": "زاوية / ركن",
+  "Search engine visibility": "الظهور في محركات البحث",
+  "Hidden from Google and AI search at your request.": "مخفي عن بحث Google ومحركات الذكاء الاصطناعي بناء على طلبك.",
+  "Your verified profile can appear in Google and AI search.": "يمكن أن يظهر ملفك الموثق في بحث Google ومحركات الذكاء الاصطناعي.",
+  "Add a bio, trade, service area, and verification to appear in search.": "أضف نبذة وتخصصا ومنطقة خدمة وتوثيقا للظهور في البحث.",
+  "Could not update search visibility. Please try again.": "تعذر تحديث إعدادات الظهور في البحث. يرجى المحاولة مرة أخرى.",
+  "Hide from search": "إخفاء من البحث",
+  "Allow search indexing": "السماح بالفهرسة"
 }

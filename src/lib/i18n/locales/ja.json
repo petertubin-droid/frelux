@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "壁 / 角を伸ばす",
   "Stretch mode": "伸縮モード",
   "Map gap (2 pts)": "隙間を指定（2点）",
-  "Corner / angle": "角 / 角度"
+  "Corner / angle": "角 / 角度",
+  "Search engine visibility": "検索エンジンでの表示",
+  "Hidden from Google and AI search at your request.": "ご希望によりGoogleとAI検索から非表示になっています。",
+  "Your verified profile can appear in Google and AI search.": "認証済みプロフィールはGoogleとAI検索に表示されます。",
+  "Add a bio, trade, service area, and verification to appear in search.": "表示するには自己紹介、職種、対応エリア、認証を追加してください。",
+  "Could not update search visibility. Please try again.": "表示設定を更新できませんでした。もう一度お試しください。",
+  "Hide from search": "検索から非表示にする",
+  "Allow search indexing": "検索インデックスを許可"
 }

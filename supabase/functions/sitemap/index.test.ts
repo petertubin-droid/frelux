@@ -496,3 +496,147 @@ describe("marketplace feed formats via sitemap endpoint", () => {
     expect(body.counts.categories).toBe(0);
   });
 });
+
+describe("Pro Connect feed and sitemap privacy guardrails", () => {
+  function seedProFetch(overrides: Record<string, Response> = {}) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string | URL) => {
+        const sUrl = String(url);
+        if (sUrl.includes("/rest/v1/pro_profiles")) {
+          if (overrides.profiles) return Promise.resolve(overrides.profiles);
+          return Promise.resolve(
+            jsonRes([
+              {
+                id: "pro-good",
+                slug: "kingjoe",
+                display_name: "kingjoe",
+                business_name: "Kingjoe <script>x</script>",
+                bio: "Experienced painter and POP ceiling installer in Owerri.",
+                category_id: "cat-paint",
+                years_experience: 10,
+                availability: "available",
+                verification_status: "verified",
+                is_listed: true,
+                allow_search_indexing: true,
+                seo_indexable: true,
+                country: "NG",
+                profile_image_url: "https://cdn.example.com/kingjoe.jpg",
+                rating_avg: 4.9,
+                rating_count: 5,
+                updated_at: "2027-01-02T10:00:00Z",
+                user_id: "secret-uid-1",
+                nin_number: "99988877766",
+                phone_number: "+2349000000001",
+                mobile_number: "+2349000000002",
+                contact_phone: "+2349000000003",
+              },
+              {
+                id: "pro-optout",
+                slug: "hidden-pro",
+                display_name: "Hidden Pro",
+                bio: "Complete verified bio but opted out of search indexing.",
+                category_id: "cat-paint",
+                verification_status: "verified",
+                is_listed: true,
+                allow_search_indexing: false,
+                seo_indexable: false,
+                service_area_text: "Lagos",
+              },
+              {
+                id: "pro-thin",
+                slug: "thin-pro",
+                display_name: "Thin Pro",
+                bio: "",
+                category_id: "cat-paint",
+                verification_status: "verified",
+                is_listed: true,
+                allow_search_indexing: true,
+                seo_indexable: true,
+                service_area_text: "Lagos",
+              },
+              {
+                id: "pro-unverified",
+                slug: "unverified-pro",
+                display_name: "Unverified Pro",
+                bio: "Has enough bio text but is not verified yet.",
+                category_id: "cat-paint",
+                verification_status: "unverified",
+                is_listed: true,
+                allow_search_indexing: true,
+                seo_indexable: true,
+                service_area_text: "Abuja",
+              },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/pro_categories")) {
+          return Promise.resolve(jsonRes([{ id: "cat-paint", name: "Painting", slug: "painting" }]));
+        }
+        if (sUrl.includes("/rest/v1/pro_services")) {
+          return Promise.resolve(jsonRes([{ id: "svc-pop", name: "POP Ceiling" }]));
+        }
+        if (sUrl.includes("/rest/v1/pro_locations")) {
+          return Promise.resolve(jsonRes([{ id: "loc-ow", city: "Owerri", state: "Imo", country: "NG", slug: "owerri" }]));
+        }
+        if (sUrl.includes("/rest/v1/pro_profile_services")) {
+          return Promise.resolve(jsonRes([{ profile_id: "pro-good", service_id: "svc-pop" }]));
+        }
+        if (sUrl.includes("/rest/v1/pro_profile_locations")) {
+          return Promise.resolve(jsonRes([{ profile_id: "pro-good", location_id: "loc-ow" }]));
+        }
+        return Promise.resolve(jsonRes([]));
+      }),
+    );
+  }
+
+  it("includes only verified, listed, opted-in pro profiles in sitemap XML", async () => {
+    seedProFetch();
+    const res = await handler(new Request("https://edge.local/sitemap", { method: "GET" }));
+    expect(res.status).toBe(200);
+    const xml = await res.text();
+    expect(xml).toContain("<loc>https://freluxtools.com/pro-connect/kingjoe/</loc>");
+    expect(xml).not.toContain("/pro-connect/hidden-pro/");
+    expect(xml).not.toContain("/pro-connect/unverified-pro/");
+  });
+
+  it("serves privacy-safe JSON, Markdown, and escaped XML Pro Connect feeds", async () => {
+    seedProFetch();
+
+    const jsonResObj = await handler(new Request("https://edge.local/sitemap?feed=pro&format=json"));
+    expect(jsonResObj.status).toBe(200);
+    const raw = await jsonResObj.text();
+    const body = JSON.parse(raw);
+    expect(body.count).toBe(1);
+    expect(body.professionals[0]).toMatchObject({
+      slug: "kingjoe",
+      schemaType: "ProfessionalService",
+      trade: "Painting",
+      services: ["POP Ceiling"],
+      serviceAreas: ["Owerri, Imo, NG"],
+      rating: { average: 4.9, reviewCount: 5 },
+    });
+    // Strict PII check
+    for (const secret of ["secret-uid-1", "99988877766", "2349000000001", "2349000000002", "2349000000003"]) {
+      expect(raw).not.toContain(secret);
+    }
+
+    const md = await (await handler(new Request("https://edge.local/sitemap?feed=pro&format=md"))).text();
+    expect(md).toContain("# FRELUX Pro Connect Verified Professionals");
+    expect(md).toContain("Owerri, Imo, NG");
+    expect(md).not.toContain("99988877766");
+
+    const xml = await (await handler(new Request("https://edge.local/sitemap?feed=pro&format=xml"))).text();
+    expect(xml).toContain("&lt;script&gt;x&lt;/script&gt;");
+    expect(xml).not.toContain("<script>");
+    expect(xml).not.toContain("hidden-pro");
+    expect(xml).not.toContain("thin-pro");
+    expect(xml).not.toContain("unverified-pro");
+  });
+
+  it("rejects bad format or non-GET methods on Pro Connect feed", async () => {
+    seedProFetch();
+    expect((await handler(new Request("https://edge.local/sitemap?feed=pro&format=yaml"))).status).toBe(400);
+    expect((await handler(new Request("https://edge.local/sitemap?feed=pro&format=json", { method: "POST" }))).status).toBe(405);
+  });
+});

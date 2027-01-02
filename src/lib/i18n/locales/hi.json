@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "दीवार / कोना खींचें",
   "Stretch mode": "खिंचाव मोड",
   "Map gap (2 pts)": "खाली जगह मापें (2 बिंदु)",
-  "Corner / angle": "कोना / कोण"
+  "Corner / angle": "कोना / कोण",
+  "Search engine visibility": "सर्च इंजन दृश्यता",
+  "Hidden from Google and AI search at your request.": "आपके अनुरोध पर Google और AI खोज से छिपाया गया है।",
+  "Your verified profile can appear in Google and AI search.": "आपकी सत्यापित प्रोफाइल Google और AI खोज में दिख सकती है।",
+  "Add a bio, trade, service area, and verification to appear in search.": "खोज में दिखने के लिए बायो, कार्य, सेवा क्षेत्र और सत्यापन जोड़ें।",
+  "Could not update search visibility. Please try again.": "खोज दृश्यता अपडेट नहीं हो सकी। कृपया पुनः प्रयास करें।",
+  "Hide from search": "खोज से छिपाएं",
+  "Allow search indexing": "खोज अनुक्रमण की अनुमति दें"
 }

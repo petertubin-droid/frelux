@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Nyoosha ukuta / kona",
   "Stretch mode": "Hali ya kunyoosha",
   "Map gap (2 pts)": "Weka alama ya pengo (pointi 2)",
-  "Corner / angle": "Kona / pembe"
+  "Corner / angle": "Kona / pembe",
+  "Search engine visibility": "Muonekano kwenye injini za utafutaji",
+  "Hidden from Google and AI search at your request.": "Imefichwa kutoka Google na utafutaji wa AI kwa ombi lako.",
+  "Your verified profile can appear in Google and AI search.": "Wasifu wako uliothibitishwa unaweza kuonekana Google na AI.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Ongeza maelezo, taaluma, eneo la huduma na uthibitisho.",
+  "Could not update search visibility. Please try again.": "Haikuwezekana kusasisha muonekano wa utafutaji. Jaribu tena.",
+  "Hide from search": "Ficha kwenye utafutaji",
+  "Allow search indexing": "Ruhusu kuorodheshwa"
 }

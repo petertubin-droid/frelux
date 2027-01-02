@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Estirar muro / esquina",
   "Stretch mode": "Modo de estiramiento",
   "Map gap (2 pts)": "Marcar hueco (2 pts)",
-  "Corner / angle": "Esquina / ángulo"
+  "Corner / angle": "Esquina / ángulo",
+  "Search engine visibility": "Visibilidad en buscadores",
+  "Hidden from Google and AI search at your request.": "Oculto de Google y la búsqueda por IA por tu solicitud.",
+  "Your verified profile can appear in Google and AI search.": "Tu perfil verificado puede aparecer en Google y la búsqueda por IA.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Agrega biografía, oficio, zona de servicio y verificación para aparecer.",
+  "Could not update search visibility. Please try again.": "No se pudo actualizar la visibilidad. Inténtalo de nuevo.",
+  "Hide from search": "Ocultar de la búsqueda",
+  "Allow search indexing": "Permitir indexación"
 }

@@ -5148,5 +5148,12 @@
   "Stretch wall / corner": "Wand / Ecke dehnen",
   "Stretch mode": "Dehnmodus",
   "Map gap (2 pts)": "Lücke erfassen (2 Pkt.)",
-  "Corner / angle": "Ecke / Winkel"
+  "Corner / angle": "Ecke / Winkel",
+  "Search engine visibility": "Sichtbarkeit in Suchmaschinen",
+  "Hidden from Google and AI search at your request.": "Auf Ihren Wunsch vor Google und KI-Suche verborgen.",
+  "Your verified profile can appear in Google and AI search.": "Ihr verifiziertes Profil kann in Google und KI-Suche erscheinen.",
+  "Add a bio, trade, service area, and verification to appear in search.": "Fügen Sie Beschreibung, Gewerk, Einsatzgebiet und Verifizierung hinzu.",
+  "Could not update search visibility. Please try again.": "Suchsichtbarkeit konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+  "Hide from search": "Aus der Suche ausblenden",
+  "Allow search indexing": "Suchindexierung erlauben"
 }

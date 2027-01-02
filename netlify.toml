@@ -161,6 +161,24 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/pro-connect-feed.json"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?feed=pro&format=json"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pro-connect-feed.md"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?feed=pro&format=md"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/pro-connect-feed.xml"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?feed=pro&format=xml"
+  status = 200
+  force = true
+
 # Must stay FIRST: every other rule runs after host consolidation, otherwise
 # the old host keeps serving a full duplicate copy of the site and splits
 # ranking signals between two origins.
