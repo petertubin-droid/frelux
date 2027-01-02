@@ -11,6 +11,10 @@ import {
 } from "@/lib/measurement/building-schedule";
 import { masonryTakeoffFromSchedule } from "@/lib/estimation/building-schedule-takeoff";
 import { calculateGermanFloor } from "@/lib/estimation/german-floor";
+import {
+  BUNDLED_BOOK_VERSION,
+  getBundledPrice,
+} from "@/lib/international/bundled-price-books";
 
 /**
  * The homepage samples are claims about what the site's engines produce, so
@@ -67,12 +71,27 @@ describe("homepage sample: blockwork matches the masonry engine", () => {
   });
 
   it("costs the quantities at the bundled book's NG rates", () => {
-    // 9 inch block 800, cement 50 kg bag 12,500, sharp sand 21,000 per m3.
+    // The rates are read from the price book, never typed here, so a price
+    // change (cement is now 13,000 a 50 kg bag) moves the sample and the test
+    // together instead of leaving a stale figure on the homepage.
+    const rate = (slug: string) => {
+      const price = getBundledPrice(slug, "NG");
+      expect(price, `NG price for ${slug}`).toBeTruthy();
+      return price!.p;
+    };
     const expected =
-      sample.blockwork.blocks * 800 +
-      sample.blockwork.cementBags * 12500 +
-      sample.blockwork.sandM3 * 21000;
+      sample.blockwork.blocks * rate("block-per-piece") +
+      sample.blockwork.cementBags * rate("cement-per-bag") +
+      sample.blockwork.sandM3 * rate("sand-per-m3");
     expect(sample.blockwork.cost).toBeCloseTo(expected, 0);
+  });
+
+  it("prices cement at the current Nigerian rate of 13,000 a bag", () => {
+    expect(getBundledPrice("cement-per-bag", "NG")?.p).toBe(13000);
+    const cementLine = sample.walls.lines.find((line) =>
+      /cement/i.test(line.label),
+    );
+    expect(cementLine?.rate).toBe(13000);
   });
 });
 
@@ -174,7 +193,9 @@ describe("homepage sample: paint and provenance", () => {
   it("says which price book and market the money came from", () => {
     expect(sample.market).toBe("NG");
     expect(sample.currency).toBe("NGN");
-    expect(sample.priceBookVersion).toContain("production catalog");
+    // The sample names the book it was priced from, whichever sync that is.
+    expect(sample.priceBookVersion).toBe(BUNDLED_BOOK_VERSION);
+    expect(sample.priceBookVersion.length).toBeGreaterThan(0);
   });
 });
 
