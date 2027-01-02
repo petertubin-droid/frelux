@@ -3,6 +3,7 @@ import { getSiteUrl } from "../_shared/site.ts";
 import { serveWithCors } from "../_shared/serve.ts";
 import { handleMarketplaceFeed } from "../_shared/marketplace-feed.ts";
 import { handleProConnectFeed } from "../_shared/pro-connect-feed.ts";
+import { proCoverageFromProfiles } from "../_shared/pro-coverage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -458,17 +459,15 @@ serveWithCors(async (req: Request) => {
     const marketCoverage = new Set<string>();
     let proCoverage = new Set<string>();
     try {
-      const [mktRes, proSvcRes, proLocRes] = await Promise.all([
+      const [mktRes, proRes] = await Promise.all([
         fetch(
           `${supabaseUrl}/rest/v1/marketplace_listings?select=category_id,location_state,location_city&is_active=eq.true&admin_removed=eq.false&seo_indexable=eq.true`,
           { headers },
         ),
+        // Only professionals whose own profile may be indexed count as supply
+        // for a trade + place page, so the page never lists nobody.
         fetch(
-          `${supabaseUrl}/rest/v1/pro_profile_services?select=profile_id,service_id`,
-          { headers },
-        ),
-        fetch(
-          `${supabaseUrl}/rest/v1/pro_profile_locations?select=profile_id,location_id`,
+          `${supabaseUrl}/rest/v1/pro_profiles?select=category_id,pro_profile_locations(location_id)&is_listed=eq.true&verification_status=eq.verified&seo_indexable=eq.true&allow_search_indexing=eq.true&limit=5000`,
           { headers },
         ),
       ]);
@@ -482,44 +481,14 @@ serveWithCors(async (req: Request) => {
           if (cat && loc) marketCoverage.add(`${cat}|${loc}`);
         }
       }
-      if (proSvcRes.ok && proLocRes.ok) {
-        const svcRows = await safeJsonArray<Record<string, unknown>>(proSvcRes);
-        const locRows = await safeJsonArray<Record<string, unknown>>(proLocRes);
-        const svcByProfile = new Map<string, Set<string>>();
-        for (const r of svcRows) {
-          const profileId = String(r.profile_id ?? "");
-          const serviceId = String(r.service_id ?? "");
-          if (!profileId || !serviceId) continue;
-          let set = svcByProfile.get(profileId);
-          if (!set) {
-            set = new Set<string>();
-            svcByProfile.set(profileId, set);
-          }
-          set.add(serviceId);
-        }
-        const locByProfile = new Map<string, Set<string>>();
-        for (const r of locRows) {
-          const profileId = String(r.profile_id ?? "");
-          const locationId = String(r.location_id ?? "");
-          if (!profileId || !locationId) continue;
-          let set = locByProfile.get(profileId);
-          if (!set) {
-            set = new Set<string>();
-            locByProfile.set(profileId, set);
-          }
-          set.add(locationId);
-        }
-        // A pair is covered only when the SAME profile offers that service
-        // AND works in that location (never a global cartesian product).
-        for (const [profileId, services] of svcByProfile) {
-          const locations = locByProfile.get(profileId);
-          if (!locations) continue;
-          for (const serviceId of services) {
-            for (const locationId of locations) {
-              proCoverage.add(`${serviceId}|${locationId}`);
-            }
-          }
-        }
+      if (proRes.ok) {
+        // The pages are /pro/{category}/{location}: a pair is covered when the
+        // SAME indexable profile is in that trade AND works in that place.
+        // (This used to key services against categories, which never matched,
+        // so no trade + place page was ever listed.)
+        proCoverage = proCoverageFromProfiles(
+          await safeJsonArray<Record<string, unknown>>(proRes),
+        );
       }
     } catch {
       // Coverage is an optimisation: on failure fall back to no programmatic

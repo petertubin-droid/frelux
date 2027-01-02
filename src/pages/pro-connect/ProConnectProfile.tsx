@@ -37,7 +37,11 @@ import { supabase } from "@/lib/supabase";
 import { toE164 } from "@/lib/phone/msisdn";
 import { classNames } from "@/lib/utils";
 import { useSeo } from "@/lib/seo";
-import { isProProfileIndexable, proProfileSchema } from "@/lib/pro-connect-schema";
+import {
+  isProProfileIndexable,
+  proProfileSchema,
+  redactContacts,
+} from "@/lib/pro-connect-schema";
 import { VerificationBadge } from "@/components/pro-connect/VerificationBadge";
 import { getVerificationTier, verificationTierInfo } from "@/types/pro-connect";
 import {
@@ -195,13 +199,13 @@ export default function ProConnectProfile() {
 
   useSeo({
     title:
-      profile?.seo_title ||
+      redactContacts(profile?.seo_title ?? "") ||
       (profile
         ? `${profile.business_name || profile.display_name} | FRELUX Pro Connect`
         : "Professional Profile | FRELUX Pro Connect"),
     description:
-      profile?.seo_description ||
-      profile?.bio?.slice(0, 160) ||
+      redactContacts(profile?.seo_description ?? "") ||
+      redactContacts(profile?.bio ?? "").slice(0, 160) ||
       "View this verified construction professional's trade skills, service areas, portfolio and credentials on FRELUX Pro Connect.",
     canonicalPath: profile ? `/pro-connect/${profile.slug}/` : "/pro-connect/",
     // Thin, unverified, unlisted or opted-out profiles stay out of search results.

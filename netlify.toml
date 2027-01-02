@@ -1910,6 +1910,32 @@
   to = "/index.html"
   status = 200
 
+# Pro Connect profiles and trade + place pages for crawlers. Not forced, so a
+# page the build wrote is served as a file first. Everything else reaches
+# netlify/functions/pro-connect-page.js, which answers with the page's own
+# title, canonical, structured data and text instead of the home-page shell
+# (app routes such as /pro-connect/register get the unchanged shell back).
+# Must stay above the /pro-connect/* and /pro/* SPA rules.
+[[redirects]]
+  from = "/pro-connect/:slug"
+  to = "/.netlify/functions/pro-connect-page?slug=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/pro-connect/:slug/"
+  to = "/.netlify/functions/pro-connect-page?slug=:slug"
+  status = 200
+
+[[redirects]]
+  from = "/pro/:category/:location"
+  to = "/.netlify/functions/pro-connect-page?kind=trade&category=:category&location=:location"
+  status = 200
+
+[[redirects]]
+  from = "/pro/:category/:location/"
+  to = "/.netlify/functions/pro-connect-page?kind=trade&category=:category&location=:location"
+  status = 200
+
 [[redirects]]
   from = "/pro-connect"
   to = "/index.html"

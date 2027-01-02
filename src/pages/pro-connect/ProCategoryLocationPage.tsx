@@ -249,6 +249,9 @@ export default function ProCategoryLocationPage() {
       notFound ||
       loadError ||
       (!loading && !location) ||
+      // An empty trade + place page is a thin page: it is kept out of the
+      // index until at least one professional is listed there.
+      (!loading && pros.length === 0) ||
       location?.seo_indexable === false,
     structuredData: breadcrumbSchema([
       { name: t("Home"), path: "/" },

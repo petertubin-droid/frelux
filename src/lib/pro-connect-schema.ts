@@ -143,7 +143,7 @@ export function proProfileSchema(
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
     name,
-    description: String(profile.bio ?? "").trim(),
+    description: redactContacts(String(profile.bio ?? "")),
     url,
     ...(images.length ? { image: images } : {}),
     ...(services.length ? { serviceType: services } : {}),
@@ -179,4 +179,23 @@ export function proProfileSchema(
         }
       : {}),
   };
+}
+
+const EMAIL_RE = /[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/gi;
+const PHONE_RE = /(?:\+?\d[\d\s().-]{7,}\d)/g;
+
+/**
+ * Phone numbers and e-mails a professional typed into free text are kept out
+ * of structured data and meta tags (same rule as
+ * scripts/lib/pro-connect-seo-page.mjs), so search results cannot be scraped
+ * for them.
+ */
+export function redactContacts(text: string): string {
+  return String(text ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(EMAIL_RE, "[contact via FRELUX]")
+    .replace(PHONE_RE, (m) =>
+      m.replace(/\D/g, "").length >= 9 ? "[contact via FRELUX]" : m,
+    );
 }

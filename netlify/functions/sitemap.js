@@ -390,11 +390,14 @@ export const handler = async () => {
     }
   }
 
-  // Dynamic active pro profiles
+  // Pro profiles that pass the thin-page rule (listed, verified, opted in,
+  // bio, trade and area: the seo_indexable column). Thin or opted-out
+  // profiles are noindex, so listing them here only produced Search Console
+  // "excluded by noindex" warnings.
   if (headers && supabaseUrl) {
     try {
       const proRes = await fetch(
-        `${supabaseUrl}/rest/v1/pro_profiles?select=slug,updated_at,is_listed,verification_status&is_listed=eq.true&verification_status=neq.suspended&order=slug.asc&limit=500`,
+        `${supabaseUrl}/rest/v1/pro_profiles?select=slug,updated_at&is_listed=eq.true&verification_status=eq.verified&seo_indexable=eq.true&allow_search_indexing=eq.true&order=slug.asc&limit=5000`,
         { headers },
       );
       if (proRes.ok) {
@@ -435,12 +438,13 @@ export const handler = async () => {
         : today;
     };
 
-    // Pro directory: /pro/:categorySlug/:locationSlug pages that have a listed pro.
+    // Pro directory: /pro/:categorySlug/:locationSlug pages that have at least
+    // one indexable pro (empty pages are noindex).
     const [proCats, proLocs, proRows, proLocRows] = await Promise.all([
       getJson("pro_categories?select=id,slug&is_active=eq.true&limit=500"),
       getJson("pro_locations?select=id,city&is_active=eq.true&limit=500"),
       getJson(
-        "pro_profiles?select=id,category_id,updated_at&is_listed=eq.true&verification_status=neq.suspended&limit=1000",
+        "pro_profiles?select=id,category_id,updated_at&is_listed=eq.true&verification_status=eq.verified&seo_indexable=eq.true&allow_search_indexing=eq.true&limit=5000",
       ),
       getJson("pro_profile_locations?select=profile_id,location_id&limit=2000"),
     ]);

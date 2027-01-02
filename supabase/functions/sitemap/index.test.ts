@@ -83,19 +83,15 @@ describe("sitemap edge function", () => {
             ]),
           );
         }
-        if (s.includes("/rest/v1/pro_profile_services")) {
+        // Regression: supply comes from indexable profiles (their own trade
+        // + their own places). The old lookup keyed service ids as if they
+        // were category ids, so no /pro/ page ever matched.
+        if (s.includes("/rest/v1/pro_profiles") && s.includes("pro_profile_locations")) {
           return Promise.resolve(
             jsonRes([
-              { profile_id: "alice", service_id: "cat-plumbing" },
-              { profile_id: "bob", service_id: "cat-electrical" },
-            ]),
-          );
-        }
-        if (s.includes("/rest/v1/pro_profile_locations")) {
-          return Promise.resolve(
-            jsonRes([
-              { profile_id: "alice", location_id: "loc-lagos" },
-              { profile_id: "bob", location_id: "loc-abuja" },
+              { category_id: "cat-plumbing", pro_profile_locations: [{ location_id: "loc-lagos" }] },
+              { category_id: "cat-electrical", pro_profile_locations: [{ location_id: "loc-abuja" }] },
+              { category_id: "cat-hidden", pro_profile_locations: [{ location_id: "loc-hidden" }] },
             ]),
           );
         }
@@ -110,6 +106,11 @@ describe("sitemap edge function", () => {
     // Regression: pro_categories & pro_locations must request `id`.
     expect(requestedUrls.find((u) => u.includes("pro_categories"))).toContain("select=id,");
     expect(requestedUrls.find((u) => u.includes("pro_locations"))).toContain("select=id,");
+
+    const supply = requestedUrls.find((u) => u.includes("pro_profile_locations"))!;
+    expect(supply).toContain("verification_status=eq.verified");
+    expect(supply).toContain("seo_indexable=eq.true");
+    expect(supply).toContain("allow_search_indexing=eq.true");
 
     // True per-profile pairs are emitted.
     expect(xml).toContain("<loc>https://freluxtools.com/pro/plumbing/lagos/</loc>");
