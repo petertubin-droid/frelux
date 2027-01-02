@@ -126,7 +126,7 @@ describe("autonomous price updater policy", () => {
 });
 
 describe("verified scan sources and autonomous scanner wiring", () => {
-  it("lists 22 unique HTTPS JSON building-material catalogues with no CN or tools-only stores", () => {
+  it("lists 21 unique HTTPS JSON building-material catalogues with no CN or tools-only stores", () => {
     const verified = JSON.parse(
       fs.readFileSync(
         path.join(REPO_ROOT, "scripts/price-scan/verified-sources.json"),
@@ -156,11 +156,11 @@ describe("verified scan sources and autonomous scanner wiring", () => {
       }>;
     };
 
-    expect(verified.sources).toHaveLength(22);
-    expect(active.catalogues).toHaveLength(22);
+    expect(verified.sources).toHaveLength(21);
+    expect(active.catalogues).toHaveLength(21);
 
     const urls = new Set(verified.sources.map((s) => s.catalogue_url));
-    expect(urls.size).toBe(22);
+    expect(urls.size).toBe(21);
     expect(new Set(active.catalogues.map((s) => s.url))).toEqual(urls);
 
     const markets = new Set(verified.sources.map((s) => s.market));
@@ -249,7 +249,7 @@ describe("verified scan sources and autonomous scanner wiring", () => {
       "tilemart.com",
       "builddirect.com",
       "ukbuildingsupplies.co.uk",
-      "sheetmaterialswholesale.co.uk",
+      
       "directtilewarehouse.com",
       "buildmat.com.au",
       "highgrovebathrooms.com.au",
@@ -298,6 +298,13 @@ describe("verified scan sources and autonomous scanner wiring", () => {
     expect(fn).toContain("if (expectedCurrency && actual !== expectedCurrency) return false;");
     expect(fn).toContain("if (!autonomousMode && rule)");
     expect(fn).toContain("autonomous: autonomousMode,");
+    const closeSection = fn.slice(
+      fn.indexOf('.from("price_scan_runs")'),
+      fn.indexOf("return new Response("),
+    );
+    expect(closeSection).not.toContain("autonomous: autonomousMode");
+    const responseSection = fn.slice(fn.indexOf("return new Response("));
+    expect(responseSection).toContain("autonomous: autonomousMode,");
     expect(fn).toContain('estimation_price_history');
   });
 });

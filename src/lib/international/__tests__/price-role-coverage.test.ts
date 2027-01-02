@@ -90,11 +90,11 @@ describe("an unpriced slot says what kind of gap it is", () => {
     expect(ci.entries).toHaveLength(MATERIAL_ROLES.length);
   });
 
-  it("reports nothing priced anywhere for a product no market holds", () => {
+  it("reports the Nigerian market once joint-tape is synced from the live price book", () => {
     const ng = roleCoverageForMarket("NG");
     const tape = ng.entries.find((e) => e.role === "joint-tape");
-    expect(tape?.priced).toBe(false);
-    expect(tape?.pricedIn).toEqual(["GB"]);
+    expect(tape?.priced).toBe(true);
+    expect(tape?.pricedIn).toEqual(["NG"]);
   });
 
   it("flags a market whose book is too thin to estimate with", () => {

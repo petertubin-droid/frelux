@@ -4580,9 +4580,9 @@ export const DEFAULT_PRICES = {
   cement_per_bag: 13000,
   block_per_piece: 800, // 9-inch vibrated hollow block
   sand_per_m3: 21000, // sharp sand per m³ (reference only)
-  sand_per_trip: 65000, // per 5-tonne trip = 3.13 m³ at 1,600 kg/m³, PRIMARY
+  sand_per_trip: 80000, // per 5-tonne trip = 3.13 m³ at 1,600 kg/m³, PRIMARY
   granite_per_m3: 30000, // 3/4" granite per m³ (reference only)
-  granite_per_trip: 95000, // per 5-tonne trip = 3.13 m³, PRIMARY
+  granite_per_trip: 160000, // per 5-tonne trip = 3.13 m³, PRIMARY
   hardcore_per_m3: 18000, // hardcore stone/laterite
   reinforcement_per_tonne: 950000, // bulk steel per tonne (fallback)
   // Per-diameter rebar prices (₦ per 12m standard length)
@@ -4596,8 +4596,8 @@ export const DEFAULT_PRICES = {
   ridge_cap_per_meter: 2500, // aluminium ridge cap
   roofing_screws_per_piece: 150, // roofing screws with washers
   fascia_per_meter: 3000, // fascia board
-  dpc_per_meter: 500, // DPC roll
-  dpm_per_m2: 1500, // DPM membrane
+  dpc_per_meter: 2300, // DPC roll
+  dpm_per_m2: 2500, // DPM membrane
   formwork_per_m2: 8000, // plywood formwork + nails
   // Adjustable steel prop, bought outright. Jiji.ng Orile listings, November
   // 2026: new 3 m prop ₦24,000 (ABSAAD Steel), used ₦20,000-20,500, heavy-duty
@@ -4610,7 +4610,7 @@ export const DEFAULT_PRICES = {
   // Landalyst 7 Dec 2026.
   internal_block_per_piece: 700,
   // The survey date, not today: a fixed list must age like one.
-  price_date: "2026-10-10",
+  price_date: "2027-01-01",
   price_source:
     "FRELUX reference prices, Nigerian market (edit in Step 8; verify before ordering)",
 };

@@ -1965,7 +1965,6 @@ serveWithCors(async (req: Request) => {
       observations_failed: observationsFailed,
       markets_scanned: touchedMarkets.length,
       prices_updated: [...appliedByMarket.values()].reduce((a, b) => a + b, 0),
-      autonomous: autonomousMode,
       auto_applied: autoApplied,
       finished_at: finishedAt,
       notes:
@@ -2004,6 +2003,7 @@ serveWithCors(async (req: Request) => {
       observations_error: observationsError,
       markets_scanned: touchedMarkets.length,
       prices_updated: [...appliedByMarket.values()].reduce((a, b) => a + b, 0),
+      autonomous: autonomousMode,
       auto_applied: autoApplied,
       auto_apply_skipped: autoApplySkipped.slice(0, 20),
       failures: failures.slice(0, 20),

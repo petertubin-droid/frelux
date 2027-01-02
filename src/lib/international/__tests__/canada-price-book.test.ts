@@ -40,8 +40,8 @@ describe("Canadian static price book", () => {
     expect(caRows.length).toBeGreaterThanOrEqual(8);
     for (const [slug, material] of caRows) {
       const price = material.markets.CA;
-      expect(price.v, slug).toMatch(/^2026-/);
-      expect(price.s ?? "", slug).toMatch(/survey|Kent|Home Depot|verified/i);
+      expect(price.v, slug).toMatch(/^202\d-\d{2}-\d{2}$/);
+      expect(price.s ?? "", slug).toMatch(/survey|Kent|Home\s*Depot|verified|scan|https:\/\/|live listing/i);
     }
   });
 

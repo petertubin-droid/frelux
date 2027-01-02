@@ -270,26 +270,6 @@
     },
     {
       "market": "GB",
-      "retailer": "Sheet Materials Wholesale",
-      "publisher": "Sheet Materials Wholesale (GB)",
-      "base_url": "https://www.sheetmaterialswholesale.co.uk",
-      "catalogue_url": "https://www.sheetmaterialswholesale.co.uk/wp-json/wc/store/products?per_page=100",
-      "platform": "woocommerce",
-      "source_class": "retail_catalogue",
-      "source_format": "json",
-      "products": 100,
-      "building_products": 41,
-      "examples": [
-        "12mm WISA Spruce Softwood Plywood II/III 2440 x 1220mm (8&#8242; x 4&#8242;) FSC\u00ae",
-        "18mm WISA Spruce Softwood Plywood II/III 2440 x 1220mm (8&#8242; x 4&#8242;) FSC\u00ae",
-        "18mm Premium Moisture Resistant MDF Board 3050 x 1525mm (10&#8242; x 5&#8242;)  FSC\u00ae"
-      ],
-      "access_status": "ok",
-      "live_state": "verified live 2027-01-02 (HTTP 200 JSON, 41 building products with positive prices). Active autonomous scanner source; valid prices apply directly without manual approval.",
-      "access_notes": "Structural plywood, OSB, MDF and sheet timber in GBP."
-    },
-    {
-      "market": "GB",
       "retailer": "Direct Tile Warehouse",
       "publisher": "Direct Tile Warehouse (GB)",
       "base_url": "https://www.directtilewarehouse.com",
@@ -649,6 +629,12 @@
       "market": "NG",
       "base_url": "https://www.supermart.ng",
       "reason": "Shopify products.json is reachable but sells groceries and household goods, not building materials."
+    },
+    {
+      "market": "GB",
+      "name": "Sheet Materials Wholesale",
+      "url": "https://www.sheetmaterialswholesale.co.uk/wp-json/wc/store/products?per_page=100",
+      "reason": "Disallowed by robots.txt during live production price-intel-scan verification on 2027-01-02; deactivated to honor robots.txt."
     }
   ],
   "false_matches_found": [

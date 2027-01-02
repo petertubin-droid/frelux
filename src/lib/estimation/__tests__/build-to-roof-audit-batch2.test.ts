@@ -144,7 +144,8 @@ describe("8. one mortar rule", () => {
 
 describe("13 and 26", () => {
   it("13. the reference prices carry their survey date", () => {
-    expect(DEFAULT_PRICES.price_date).toBe("2026-10-10");
+    expect(DEFAULT_PRICES.price_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(DEFAULT_PRICES.price_date >= "2027-01-01").toBe(true);
   });
 
   it("26. turning every stage off is an error, not a full estimate", () => {

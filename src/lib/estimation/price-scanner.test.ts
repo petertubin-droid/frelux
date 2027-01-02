@@ -44,10 +44,11 @@ describe("estimation/price-scanner", () => {
     }
   });
 
-  it("catalog entries without a reference price are explicitly null, never guessed", () => {
-    // Tier 2 electrical materials are tracked but unpriced by design
-    expect(FALLBACK_PRICES.elec_cable_lighting.price).toBeNull();
-    expect(FALLBACK_PRICES.elec_breaker.price).toBeNull();
+  it("catalog entries without a live price stay null, while synced electrical entries carry live values", () => {
+    expect(FALLBACK_PRICES.plumb_pipe_hot.price).toBeNull();
+    expect(FALLBACK_PRICES.window_aluminium.price).toBeNull();
+    expect(FALLBACK_PRICES.elec_cable_lighting.price).toBeGreaterThan(0);
+    expect(FALLBACK_PRICES.elec_breaker.price).toBeGreaterThan(0);
     expect(FALLBACK_PRICES.elec_cable_lighting.slug).toBe(
       "elec-cable-lighting",
     );
@@ -117,11 +118,11 @@ describe("estimation/price-scanner", () => {
 
   it("an entry with no reference reports low confidence and asks for admin entry", async () => {
     const report = await scanMaterialPrices({}, { market: "NG" });
-    const cable = report.results.find(
-      (r) => r.material_key === "elec_cable_lighting",
+    const unpriced = report.results.find(
+      (r) => r.material_key === "plumb_pipe_hot",
     );
-    expect(cable!.reference_price).toBeNull();
-    expect(cable!.confidence).toBe("low");
+    expect(unpriced!.reference_price).toBeNull();
+    expect(unpriced!.confidence).toBe("low");
   });
 });
 

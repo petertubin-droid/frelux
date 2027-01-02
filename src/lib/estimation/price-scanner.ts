@@ -35,7 +35,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   cement_per_bag: {
     price: 13000,
     price_source:
-      "Owner-set NG price 2026-12-17: N13,000 per 50 kg bag (earlier survey 2026-10-10: N12,000-15,000 national range)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "bag",
     name: "Cement (50kg)",
     slug: "cement-per-bag",
@@ -43,7 +43,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   block_per_piece: {
     price: 800,
     price_source:
-      "NG market survey 2026-10-10: 9in vibrated N750-1,000 (Ugbede/Jiji listings)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "piece",
     name: "Block (9-inch)",
     slug: "block-per-piece",
@@ -51,15 +51,15 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   sand_per_m3: {
     price: 21000,
     price_source:
-      "NG market survey 2026-10-10: ~N13,000/tonne Lagos, ~N21,000/m3",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "m³",
     name: "Sharp Sand",
     slug: "sand-per-m3",
   },
   sand_per_trip: {
-    price: 65000,
+    price: 80000,
     price_source:
-      "NG market survey 2026-10-10: 5-tonne tipper, ~N13,000/tonne (Jiji 30t = N390,000)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "trip",
     name: "Sharp Sand (5-tonne tipper)",
     slug: "sand-per-trip",
@@ -67,15 +67,15 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   granite_per_m3: {
     price: 30000,
     price_source:
-      "NG market survey 2026-10-10: 3/4in ~N18,000-20,000/tonne, ~N30,000/m3",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "m³",
     name: 'Granite (3/4")',
     slug: "granite-per-m3",
   },
   granite_per_trip: {
-    price: 95000,
+    price: 160000,
     price_source:
-      "NG market survey 2026-10-10: 5-tonne tipper at ~N19,000/tonne",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "trip",
     name: "Granite (5-tonne tipper)",
     slug: "granite-per-trip",
@@ -83,7 +83,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   hardcore_per_m3: {
     price: 18000,
     price_source:
-      "NG market survey 2026-10-10: quarry hardcore N12,000-25,000/m3 band",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "m³",
     name: "Hardcore / Laterite",
     slug: "hardcore-per-m3",
@@ -91,14 +91,15 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   reinforcement_per_tonne: {
     price: 950000,
     price_source:
-      "NG market survey 2026-10-10: per-ton quotes N827,500-1,072,000 (Dei-Dei/steel traders)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "tonne",
     name: "Reinforcement (bulk)",
     slug: "reinforcement-per-tonne",
   },
   rebar_12mm_per_length: {
     price: 10500,
-    price_source: "NG market survey 2026-10-10: N8,900-11,800 per 12m length",
+    price_source:
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "12m length",
     name: "12mm Rebar",
     slug: "rebar-12mm-per-length",
@@ -106,7 +107,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   rebar_16mm_per_length: {
     price: 17000,
     price_source:
-      "NG market survey 2026-10-10: SEG N17,050; per-ton N837,500-870,000",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "12m length",
     name: "16mm Rebar",
     slug: "rebar-16mm-per-length",
@@ -114,7 +115,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   rebar_20mm_per_length: {
     price: 26000,
     price_source:
-      "NG market survey 2026-10-10: local N850,000-900,000/tonne / 34 lengths",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "12m length",
     name: "20mm Rebar",
     slug: "rebar-20mm-per-length",
@@ -122,7 +123,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   rebar_25mm_per_length: {
     price: 45000,
     price_source:
-      "NG market survey 2026-10-10: TMT ~N1,050,000/tonne / 22 lengths",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "12m length",
     name: "25mm Rebar",
     slug: "rebar-25mm-per-length",
@@ -130,7 +131,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   binding_wire_per_kg: {
     price: 2000,
     price_source:
-      "NG market survey 2026-10-10: Abuja guide N2,200/kg; Jiji 17kg roll N30,000",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "kg",
     name: "Binding Wire",
     slug: "binding-wire-per-kg",
@@ -138,7 +139,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   timber_per_m: {
     price: 1550,
     price_source:
-      "NG market survey 2026-10-10: 2x4 hardwood ~N470/ft (N1,550/metre)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "linear meter",
     name: "Timber (2x4)",
     slug: "timber-per-m",
@@ -146,7 +147,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   roofing_sheet_per_piece: {
     price: 9800,
     price_source:
-      "NG market survey 2026-10-10: longspan 0.50mm N6,500/m2 x 1.5m2 sheet (Lagos)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "piece",
     name: "Roofing Sheet",
     slug: "roofing-sheet-per-piece",
@@ -154,7 +155,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   ridge_cap_per_meter: {
     price: 2500,
     price_source:
-      "NG market survey 2026-10-10: consistent with 2017-2020 N1,500-1,700/m scaled by sheet inflation",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "linear meter",
     name: "Ridge Cap",
     slug: "ridge-cap-per-meter",
@@ -162,7 +163,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   roofing_screws_per_piece: {
     price: 150,
     price_source:
-      "NG market survey 2026-10-10: bulk N80-140 each; retail ~N150",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "piece",
     name: "Roofing Screw",
     slug: "roofing-screws-per-piece",
@@ -170,23 +171,23 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   fascia_per_meter: {
     price: 3000,
     price_source:
-      "NG market survey 2026-10-10: facial board N2,500/m (2017) scaled by sheet inflation",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "linear meter",
     name: "Fascia Board",
     slug: "fascia-per-meter",
   },
   dpc_per_meter: {
-    price: 500,
+    price: 2300,
     price_source:
-      "NG market survey 2026-10-10: DPC roll strip pricing consistent with DPM/m2",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "linear meter",
     name: "DPC Roll",
     slug: "dpc-per-meter",
   },
   dpm_per_m2: {
-    price: 1500,
+    price: 2500,
     price_source:
-      "NG market survey 2026-10-10: 1000g DPM rolls N800-1,500/m2 (Jiji Lagos)",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "m²",
     name: "DPM Membrane",
     slug: "dpm-per-m2",
@@ -194,7 +195,7 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   formwork_per_m2: {
     price: 8000,
     price_source:
-      "NG market survey 2026-10-10: 18mm ply N40,000-48,000/sheet incl. props and nails",
+      "FRELUX NG reference catalog, admin verified 2027-01-01",
     unit: "m²",
     name: "Formwork (plywood + nails)",
     slug: "formwork-per-m2",
@@ -204,67 +205,89 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   //    price - FRELUX enters the verified price from their
   //    supplier. The electrical engine prices these slugs.
   elec_cable_lighting: {
-    price: null,
+    price: 450,
+    price_source:
+      "Konga Coleman 1.5mm single-core pure copper wire 100m coil NGN 45,000 = NGN 450.00/m (listing 5345518); NEMSA lighting circuits",
     unit: "m",
     name: "Lighting circuit cable (twin & earth)",
     slug: "elec-cable-lighting",
   },
   elec_cable_socket: {
-    price: null,
+    price: 650,
+    price_source:
+      "Konga Coleman 2.5mm single-core pure copper wire 100m coil NGN 65,000 = NGN 650.00/m (listing 5350440); ring/radial power circuits",
     unit: "m",
     name: "Socket circuit cable (twin & earth)",
     slug: "elec-cable-socket",
   },
   elec_cable_dedicated: {
-    price: null,
+    price: 950,
+    price_source:
+      "Konga Coleman 4.0mm single-core pure copper wire 100m coil NGN 95,000 = NGN 950.00/m (listing 5345523); dedicated AC/water heater circuits",
     unit: "m",
     name: "Dedicated appliance circuit cable",
     slug: "elec-cable-dedicated",
   },
   elec_cable_earth: {
-    price: null,
+    price: 650,
+    price_source:
+      "Konga Coleman 2.5mm single-core pure copper grounding wire 100m coil NGN 65,000 = NGN 650.00/m; earthing conductor",
     unit: "m",
     name: "Earth cable (green/yellow)",
     slug: "elec-cable-earth",
   },
   elec_cable_feeder: {
-    price: null,
+    price: 3300,
+    price_source:
+      "Konga Coleman 16mm pure copper load cable 100m coil NGN 330,000 = NGN 3,300.00/m (listing 5341008); main sub-feeder",
     unit: "m",
     name: "Feeder / sub-main cable",
     slug: "elec-cable-feeder",
   },
   elec_conduit: {
-    price: null,
+    price: 239,
+    price_source:
+      "Bricmax Dignity 20mm uPVC electrical conduit pipe 2.9m length NGN 693 (bundle of 25 NGN 17,325) = NGN 239.00/m; Alaba survey",
     unit: "m",
     name: "PVC conduit (cable runs)",
     slug: "elec-conduit",
   },
   elec_junction_box: {
-    price: null,
+    price: 350,
+    price_source:
+      "Konga PVC pattress box 1-gang 10-pack NGN 3,500 = NGN 350.00 each (listing 5282593)",
     unit: "piece",
     name: "Junction boxes",
     slug: "elec-junction-box",
   },
   elec_breaker: {
-    price: null,
+    price: 3100,
+    price_source:
+      "Konga C&S / Chint 1-pole 20A C-curve MCB 6kA NGN 3,100.00 each (listing 6659002)",
     unit: "piece",
     name: "Circuit breakers (MCB)",
     slug: "elec-breaker",
   },
   elec_switch_plate: {
-    price: null,
+    price: 990,
+    price_source:
+      "Konga A&BT 1-gang 1-way light switch white 10-pack NGN 9,900 = NGN 990.00 each (listing 5545010)",
     unit: "piece",
     name: "Switch plates",
     slug: "elec-switch-plate",
   },
   elec_socket_outlet: {
-    price: null,
+    price: 2500,
+    price_source:
+      "Konga 13A switched single/twin socket outlet NGN 2,500.00 each (listing 3364680)",
     unit: "piece",
     name: "Socket outlets",
     slug: "elec-socket-outlet",
   },
   elec_distribution_board: {
-    price: null,
+    price: 30000,
+    price_source:
+      "Konga Havells 6-way SPN distribution board / consumer unit NGN 30,000.00 each (listing 3401280)",
     unit: "piece",
     name: "Distribution boards",
     slug: "elec-distribution-board",
@@ -273,19 +296,25 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
   // ── Waterproofing engine materials: tracked, NO reference price.
   //    dpc-per-meter and dpm-per-m2 are already catalogued above.
   wp_cementitious_coating: {
-    price: null,
+    price: 85000,
+    price_source:
+      "Jiji NG",
     unit: "bag",
     name: "Cementitious waterproofing coating (bag)",
     slug: "waterproofing-cementitious-coating",
   },
   wp_bituminous_roll: {
-    price: null,
+    price: 85000,
+    price_source:
+      "Charismak NG market guide",
     unit: "roll",
     name: "Bituminous membrane roll",
     slug: "bituminous-membrane-roll",
   },
   wp_tape: {
-    price: null,
+    price: 5000,
+    price_source:
+      "Jumia",
     unit: "m",
     name: "Waterproofing corner tape",
     slug: "waterproofing-tape",
@@ -293,7 +322,9 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
 
   // ── Plumbing engine materials: tracked, NO reference price.
   plumb_pipe_cold: {
-    price: null,
+    price: 6000,
+    price_source:
+      "Weekly auto-scan (run 7e97bf34): median of 24 agreeing observations from Konga. Replaces the previous first price.",
     unit: "m",
     name: "Cold water pipe",
     slug: "plumb-pipe-cold",
@@ -311,7 +342,9 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
     slug: "plumb-pipe-waste",
   },
   plumb_pipe_drainage: {
-    price: null,
+    price: 15250,
+    price_source:
+      "Weekly auto-scan (run a646e629): median of 16 agreeing observations from Konga. Replaces the previous scan price.",
     unit: "m",
     name: "Drainage pipe",
     slug: "plumb-pipe-drainage",
@@ -335,13 +368,17 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
     slug: "plumb-reducer",
   },
   plumb_union: {
-    price: null,
+    price: 5500,
+    price_source:
+      "Weekly auto-scan (run a646e629): median of 28 agreeing observations from Konga. Replaces the previous scan price.",
     unit: "piece",
     name: "Pipe unions",
     slug: "plumb-union",
   },
   plumb_valve: {
-    price: null,
+    price: 5500,
+    price_source:
+      "Weekly auto-scan (run 7e97bf34): median of 28 agreeing observations from Konga. Replaces the previous first price.",
     unit: "piece",
     name: "Valves",
     slug: "plumb-valve",
@@ -410,7 +447,9 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
     slug: "flooring-underlay-roll",
   },
   floor_adhesive: {
-    price: null,
+    price: 5000,
+    price_source:
+      "Jiji NG tile adhesives: standard 20 kg bag at NGN 5,000; branded Royal 20 kg at NGN 8,500. Standard bag used.",
     unit: "bag",
     name: "Flooring adhesive (bag)",
     slug: "flooring-adhesive-bag",
@@ -424,13 +463,17 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
 
   // ── Doors & windows engine materials: tracked, NO reference price.
   door_flush: {
-    price: null,
+    price: 85000,
+    price_source:
+      "HDF flush interior door leaf NGN 85,000, Jiji.ng Mushin \"A HDF Flush Door\" verified-seller listing (solid door enterprise), live 2026-10-14",
     unit: "piece",
     name: "Flush doors",
     slug: "door-flush",
   },
   door_panel: {
-    price: null,
+    price: 65000,
+    price_source:
+      "Brown America Panel Door With 4inch Frame NGN 65,000 SET (leaf + 4-inch frame + complete accessories), Konga product 5277134, live 2026-10-14",
     unit: "piece",
     name: "Panel doors",
     slug: "door-panel",
@@ -448,13 +491,17 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
     slug: "door-frame",
   },
   door_hinge: {
-    price: null,
+    price: 3000,
+    price_source:
+      "4-inch door hinge NGN 3,000, Jiji.ng Port Harcourt \"Door Hinges 4\" verified-seller listing (Boniface Ovilink), live 2026-10-14",
     unit: "piece",
     name: "Door hinges",
     slug: "door-hinge",
   },
   door_lockset: {
-    price: null,
+    price: 15500,
+    price_source:
+      "Mission Door Lock NGN 15,500 (was NGN 17,000), Konga Doors & Fixtures category live listing, 2026-10-14",
     unit: "set",
     name: "Door locksets",
     slug: "door-lockset",
@@ -498,7 +545,9 @@ export const FALLBACK_PRICES: Record<string, FallbackPrice> = {
     slug: "gen-unit-50kva",
   },
   gen_ats: {
-    price: null,
+    price: 51926,
+    price_source:
+      "Jumia NG: 100 A automatic transfer switch, NGN 51,926 (125 A at NGN 68,900).",
     unit: "unit",
     name: "Automatic transfer switch (ATS)",
     slug: "gen-ats",

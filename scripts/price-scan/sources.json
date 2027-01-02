@@ -96,13 +96,6 @@
     },
     {
       "market": "GB",
-      "retailer": "Sheet Materials Wholesale",
-      "platform": "woocommerce",
-      "currency": "GBP",
-      "url": "https://www.sheetmaterialswholesale.co.uk/wp-json/wc/store/products?per_page=100"
-    },
-    {
-      "market": "GB",
       "retailer": "Direct Tile Warehouse",
       "platform": "shopify",
       "currency": "GBP",
