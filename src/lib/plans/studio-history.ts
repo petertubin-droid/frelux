@@ -12,7 +12,7 @@
  * what they will undo or redo rather than leaving the visitor to guess.
  */
 
-export const HISTORY_LIMIT = 100;
+export const HISTORY_LIMIT = 250;
 /** Keystrokes in the same field within this window are one edit. */
 export const COMMIT_COALESCE_MS = 1200;
 

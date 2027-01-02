@@ -1529,9 +1529,10 @@ export default function PlanStudio() {
   };
 
   const importJson = async (file: File) => {
-    const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+    // A full 600-room, multi-floor plan with furniture passes 5 MB.
+    const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
     if (file.size > MAX_IMPORT_BYTES) {
-      setStatus("Import failed: file is larger than 5 MB.");
+      setStatus("Import failed: file is larger than 20 MB.");
       return;
     }
     let text: string;

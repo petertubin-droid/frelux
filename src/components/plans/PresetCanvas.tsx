@@ -518,7 +518,8 @@ const MARK_WEIGHT: Partial<Record<OpeningMark["role"], number>> = {
 };
 
 const MIN_ZOOM = 1;
-const MAX_ZOOM = 8;
+/** 16x lets a 60 m block be zoomed to a single door swing or stair nosing. */
+const MAX_ZOOM = 16;
 const metres = (value: number) => `${value.toFixed(2)} m`;
 /** "11.81 ft" → "11.81": the unit is said once per label. */
 const stripUnit = (text: string) => text.replace(/\s*[a-z²′″'"]+$/i, "");
