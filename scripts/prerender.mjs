@@ -69,6 +69,7 @@ import {
   boardStructuredData,
   breadcrumbList as discussionBreadcrumbs,
   renderBoardHtml,
+  renderHomeDiscussionsHtml,
   renderHubHtml,
   renderThreadHtml,
   threadPath as discussionThreadPath,
@@ -7481,6 +7482,17 @@ for (const route of routes) {
       p_country: country.code,
       p_limit: 2000,
     });
+    if (country.code === "NG" && contentMap["/"]) {
+      // Newest answered first, as the live homepage section orders them.
+      const newest = [...indexable].sort((a, b) =>
+        String(b.last_activity_at).localeCompare(String(a.last_activity_at)),
+      );
+      contentMap["/"] += renderHomeDiscussionsHtml({
+        countrySlug: country.slug,
+        countryName: country.name,
+        threads: newest,
+      });
+    }
     const hubPath = `/discussions/${country.slug}`;
     contentMap[hubPath] = renderHubHtml({ countrySlug: country.slug, countryName: country.name, boards });
     upsertRoute({

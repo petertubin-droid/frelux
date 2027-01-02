@@ -220,3 +220,16 @@ export function renderHubHtml({ countrySlug, countryName = "Nigeria", boards }) 
       .join("")}</ul>`,
   ].join("\n");
 }
+
+/** The homepage's forum block for crawlers: answered threads only. */
+export function renderHomeDiscussionsHtml({ countrySlug, countryName = "Nigeria", threads }) {
+  const list = (threads ?? []).slice(0, 6);
+  if (list.length === 0) return "";
+  return [
+    `<h2>What ${esc(countryName)} builders are asking</h2>`,
+    `<ul>${list
+      .map((t) => `<li><a href="${threadPath(countrySlug, t.board_slug, t.thread_slug)}">${esc(t.title)}</a></li>`)
+      .join("")}</ul>`,
+    `<p><a href="/discussions/${esc(countrySlug)}">Ask a question on the ${esc(countryName)} building forum</a></p>`,
+  ].join("");
+}

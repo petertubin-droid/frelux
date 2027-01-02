@@ -137,3 +137,16 @@ describe("renamed boards and threads", () => {
     assert.ok(titles.some((t) => /how much is a bag of cement in nigeria/i.test(t)));
   });
 });
+
+describe("homepage forum block for crawlers", async () => {
+  const { renderHomeDiscussionsHtml } = await import("./discussions-seo.mjs");
+  it("links answered threads and the forum, and is empty with none", () => {
+    const html = renderHomeDiscussionsHtml({
+      countrySlug: "nigeria",
+      threads: [{ board_slug: "building-material-prices", thread_slug: "a", title: "Cement <today>?" }],
+    });
+    assert.ok(html.includes('<a href="/discussions/nigeria/building-material-prices/a">Cement &lt;today&gt;?</a>'));
+    assert.ok(html.includes('href="/discussions/nigeria"'));
+    assert.equal(renderHomeDiscussionsHtml({ countrySlug: "nigeria", threads: [] }), "");
+  });
+});

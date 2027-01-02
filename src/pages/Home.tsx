@@ -10,6 +10,9 @@ const PlanStudioShowcase = lazy(
   () => import("@/components/home/PlanStudioShowcase"),
 );
 const PriceIndexStrip = lazy(() => import("@/components/home/PriceIndexStrip"));
+const DiscussionsStrip = lazy(
+  () => import("@/components/home/DiscussionsStrip"),
+);
 const BuildingCostTable = lazy(
   () => import("@/components/home/BuildingCostTable"),
 );
@@ -261,6 +264,12 @@ export default function Home() {
           date each one was verified. */}
       <Suspense fallback={<SectionSkeleton minHeight={260} />}>
         <PriceIndexStrip />
+      </Suspense>
+
+      {/* What builders in the visitor's country are asking about those
+          prices and their sites: answered forum threads only. */}
+      <Suspense fallback={null}>
+        <DiscussionsStrip />
       </Suspense>
 
       {/* Ad slot, placement "home_top" */}
