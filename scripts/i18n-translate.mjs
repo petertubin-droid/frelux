@@ -19,6 +19,7 @@
  * Usage:
  *   node scripts/i18n-translate.mjs --lang=es
  *   node scripts/i18n-translate.mjs --lang=es,fr --limit=200
+ *   node scripts/i18n-translate.mjs --lang=es --keys=/tmp/keys.json
  */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -258,7 +259,11 @@ const clean = (raw) =>
 
 async function run() {
   mkdirSync(OUT_DIR, { recursive: true });
-  const keys = inventory().slice(0, LIMIT);
+  // --keys=path.json translates only the listed strings (a JSON array), for
+  // strings rendered through t(variable) that the t("...") scan cannot see.
+  const keys = (
+    args.keys ? JSON.parse(readFileSync(String(args.keys), "utf8")) : inventory()
+  ).slice(0, LIMIT);
   console.log(`${keys.length} candidate strings, languages: ${LANGS.join(" ")}`);
 
   for (const lang of LANGS) {

@@ -48,11 +48,7 @@ export type RailingStyleKey =
   | "timber-slat";
 
 export type ColumnFinishKey =
-  | "match-wall"
-  | "stone-clad"
-  | "matte-steel"
-  | "warm-timber"
-  | "fluted-white";
+  "match-wall" | "stone-clad" | "matte-steel" | "warm-timber" | "fluted-white";
 
 export type DriveSurface = "interlock" | "paving" | "concrete";
 export type TreeStyle = "round" | "palm" | "cypress";
@@ -154,11 +150,41 @@ export const ROOF_MATERIAL_OPTIONS: readonly {
   metalness: number;
   bumpScale: number;
 }[] = [
-  { key: "clay-tile", label: "Clay tile", roughness: 0.72, metalness: 0.04, bumpScale: 0.055 },
-  { key: "standing-seam", label: "Standing seam", roughness: 0.36, metalness: 0.65, bumpScale: 0.032 },
-  { key: "long-span-aluminum", label: "Long-span aluminum", roughness: 0.42, metalness: 0.52, bumpScale: 0.04 },
-  { key: "asphalt-shingle", label: "Slate shingle", roughness: 0.84, metalness: 0.05, bumpScale: 0.048 },
-  { key: "concrete-deck", label: "Concrete deck", roughness: 0.88, metalness: 0.04, bumpScale: 0.018 },
+  {
+    key: "clay-tile",
+    label: "Clay tile",
+    roughness: 0.72,
+    metalness: 0.04,
+    bumpScale: 0.055,
+  },
+  {
+    key: "standing-seam",
+    label: "Standing seam",
+    roughness: 0.36,
+    metalness: 0.65,
+    bumpScale: 0.032,
+  },
+  {
+    key: "long-span-aluminum",
+    label: "Long-span aluminium",
+    roughness: 0.42,
+    metalness: 0.52,
+    bumpScale: 0.04,
+  },
+  {
+    key: "asphalt-shingle",
+    label: "Slate shingle",
+    roughness: 0.84,
+    metalness: 0.05,
+    bumpScale: 0.048,
+  },
+  {
+    key: "concrete-deck",
+    label: "Concrete deck",
+    roughness: 0.88,
+    metalness: 0.04,
+    bumpScale: 0.018,
+  },
 ];
 
 export const ROOF_COLOR_SWATCHES: readonly FinishSwatch[] = [
@@ -190,11 +216,41 @@ export const FRAME_COLOR_SWATCHES: readonly FinishSwatch[] = [
 ];
 
 export const GLASS_TINT_SWATCHES: readonly FinishSwatch[] = [
-  { key: "clear-sky", label: "Clear sky", hex: 0xbfd9e8, opacity: 0.36, roughness: 0.06 },
-  { key: "smoked-bronze", label: "Smoked bronze", hex: 0x6c5949, opacity: 0.56, roughness: 0.08 },
-  { key: "solar-grey", label: "Solar grey", hex: 0x56606a, opacity: 0.58, roughness: 0.07 },
-  { key: "blue-reflective", label: "Blue reflective", hex: 0x4a7ea1, opacity: 0.54, roughness: 0.04 },
-  { key: "frosted-privacy", label: "Frosted privacy", hex: 0xdde5ea, opacity: 0.72, roughness: 0.42 },
+  {
+    key: "clear-sky",
+    label: "Clear sky",
+    hex: 0xbfd9e8,
+    opacity: 0.36,
+    roughness: 0.06,
+  },
+  {
+    key: "smoked-bronze",
+    label: "Smoked bronze",
+    hex: 0x6c5949,
+    opacity: 0.56,
+    roughness: 0.08,
+  },
+  {
+    key: "solar-grey",
+    label: "Solar grey",
+    hex: 0x56606a,
+    opacity: 0.58,
+    roughness: 0.07,
+  },
+  {
+    key: "blue-reflective",
+    label: "Blue reflective",
+    hex: 0x4a7ea1,
+    opacity: 0.54,
+    roughness: 0.04,
+  },
+  {
+    key: "frosted-privacy",
+    label: "Frosted privacy",
+    hex: 0xdde5ea,
+    opacity: 0.72,
+    roughness: 0.42,
+  },
 ];
 
 export const DOOR_COLOR_SWATCHES: readonly FinishSwatch[] = [
@@ -215,11 +271,46 @@ export const RAILING_STYLES: readonly {
   metalness: number;
   opacity: number;
 }[] = [
-  { key: "frameless-glass", label: "Frameless glass", color: 0xbdd7e6, roughness: 0.08, metalness: 0.15, opacity: 0.48 },
-  { key: "matte-black-steel", label: "Black steel", color: 0x22262b, roughness: 0.42, metalness: 0.75, opacity: 1 },
-  { key: "bronze-cable", label: "Bronze rail", color: 0x5e4736, roughness: 0.38, metalness: 0.68, opacity: 1 },
-  { key: "white-iron", label: "White iron", color: 0xf1efe9, roughness: 0.52, metalness: 0.35, opacity: 1 },
-  { key: "timber-slat", label: "Timber slat", color: 0x875834, roughness: 0.76, metalness: 0.04, opacity: 1 },
+  {
+    key: "frameless-glass",
+    label: "Frameless glass",
+    color: 0xbdd7e6,
+    roughness: 0.08,
+    metalness: 0.15,
+    opacity: 0.48,
+  },
+  {
+    key: "matte-black-steel",
+    label: "Black steel",
+    color: 0x22262b,
+    roughness: 0.42,
+    metalness: 0.75,
+    opacity: 1,
+  },
+  {
+    key: "bronze-cable",
+    label: "Bronze rail",
+    color: 0x5e4736,
+    roughness: 0.38,
+    metalness: 0.68,
+    opacity: 1,
+  },
+  {
+    key: "white-iron",
+    label: "White iron",
+    color: 0xf1efe9,
+    roughness: 0.52,
+    metalness: 0.35,
+    opacity: 1,
+  },
+  {
+    key: "timber-slat",
+    label: "Timber slat",
+    color: 0x875834,
+    roughness: 0.76,
+    metalness: 0.04,
+    opacity: 1,
+  },
 ];
 
 export const COLUMN_FINISH_OPTIONS: readonly {
@@ -288,7 +379,9 @@ export const CAR_COLOR_SWATCHES: readonly FinishSwatch[] = [
   { key: "steel-blue", label: "Slate blue", hex: 0x45627c },
 ];
 
-function decorationFromDesignStyle(style: DesignStyle): Omit<BuildingDecoration, "presetKey"> {
+function decorationFromDesignStyle(
+  style: DesignStyle,
+): Omit<BuildingDecoration, "presetKey"> {
   const glass: GlassTintKey =
     style.key === "dark-luxe" || style.key === "modern-minimal"
       ? "solar-grey"
@@ -340,8 +433,7 @@ function decorationFromDesignStyle(style: DesignStyle): Omit<BuildingDecoration,
     railingStyle: railing,
     railingColor: railMeta.color,
     stepColor: style.paving,
-    livingFloorColor:
-      style.key === "nordic-timber" ? 0xb5895e : 0xedeae4,
+    livingFloorColor: style.key === "nordic-timber" ? 0xb5895e : 0xedeae4,
     wetFloorColor: 0xd7ccb8,
     fenceMaterial: style.fenceMaterial,
     fenceColor: style.fence,
@@ -654,96 +746,115 @@ export function resolveEffectiveDesign(
   };
 }
 
+function optionLabel<K extends string>(
+  options: readonly { key: K; label: string }[],
+  key: K,
+  translate: Translate,
+): string {
+  const found = options.find((option) => option.key === key);
+  return found ? translate(found.label) : key;
+}
+
+/** Shown with every copied or displayed schedule: the finishes are visual only. */
+export const FINISH_SCHEDULE_NOTE =
+  "Visual finish selection only. It does not change takeoff quantities or prices. Confirm product names, colour codes and availability with your local supplier.";
+
 export interface FinishScheduleLine {
   element: string;
   specification: string;
   hex?: string;
 }
 
-function labelForSwatch(
+export type Translate = (key: string) => string;
+const identity: Translate = (key) => key;
+
+/** Swatch name for a colour, or its CSS hex code when it is a custom colour. */
+export function labelForSwatch(
   swatches: readonly FinishSwatch[],
   hex: number,
+  translate: Translate = identity,
 ): string {
-  return swatches.find((s) => s.hex === hex)?.label ?? hexNumberToCss(hex).toUpperCase();
+  const found = swatches.find((s) => s.hex === hex);
+  return found ? translate(found.label) : hexNumberToCss(hex).toUpperCase();
 }
 
 /** Human-readable Finish Schedule matching the user's 3D decorative design. */
 export function decorationFinishSchedule(
   decoration: BuildingDecoration,
+  translate: Translate = identity,
 ): FinishScheduleLine[] {
+  const t = translate;
+  const swatch = (swatches: readonly FinishSwatch[], hex: number) =>
+    labelForSwatch(swatches, hex, t);
   const preset = DECORATOR_PRESETS.find((p) => p.key === decoration.presetKey);
-  const claddingLabel =
-    CLADDING_OPTIONS.find((c) => c.key === decoration.wallMaterial)?.label ??
-    decoration.wallMaterial;
-  const roofMat =
-    ROOF_MATERIAL_OPTIONS.find((r) => r.key === decoration.roofMaterial)?.label ??
-    decoration.roofMaterial;
-  const glassLabel =
-    GLASS_TINT_SWATCHES.find((g) => g.key === decoration.glassTint)?.label ??
-    decoration.glassTint;
-  const railLabel =
-    RAILING_STYLES.find((r) => r.key === decoration.railingStyle)?.label ??
-    decoration.railingStyle;
-  const colLabel =
-    COLUMN_FINISH_OPTIONS.find((c) => c.key === decoration.columnFinish)?.label ??
-    decoration.columnFinish;
-  const fenceMat =
-    CLADDING_OPTIONS.find((c) => c.key === decoration.fenceMaterial)?.label ??
-    decoration.fenceMaterial;
-  const driveLabel =
-    DRIVE_OPTIONS.find((d) => d.key === decoration.driveSurface)?.label ??
-    decoration.driveSurface;
-  const treeLabel =
-    TREE_OPTIONS.find((t) => t.key === decoration.treeStyle)?.label ??
-    decoration.treeStyle;
+  const claddingLabel = optionLabel(
+    CLADDING_OPTIONS,
+    decoration.wallMaterial,
+    t,
+  );
+  const roofMat = optionLabel(
+    ROOF_MATERIAL_OPTIONS,
+    decoration.roofMaterial,
+    t,
+  );
+  const glassLabel = optionLabel(GLASS_TINT_SWATCHES, decoration.glassTint, t);
+  const railLabel = optionLabel(RAILING_STYLES, decoration.railingStyle, t);
+  const colLabel = optionLabel(
+    COLUMN_FINISH_OPTIONS,
+    decoration.columnFinish,
+    t,
+  );
+  const fenceMat = optionLabel(CLADDING_OPTIONS, decoration.fenceMaterial, t);
+  const driveLabel = optionLabel(DRIVE_OPTIONS, decoration.driveSurface, t);
+  const treeLabel = optionLabel(TREE_OPTIONS, decoration.treeStyle, t);
 
   return [
     {
-      element: "Design style",
-      specification: preset?.label ?? decoration.presetKey,
+      element: t("Design style"),
+      specification: preset ? t(preset.label) : decoration.presetKey,
     },
     {
-      element: "Exterior walls",
-      specification: `${claddingLabel}, ${labelForSwatch(WALL_COLOR_SWATCHES, decoration.wallColor)}`,
+      element: t("Exterior walls"),
+      specification: `${claddingLabel}, ${swatch(WALL_COLOR_SWATCHES, decoration.wallColor)}`,
       hex: hexNumberToCss(decoration.wallColor),
     },
     {
-      element: "Accent band & coping",
-      specification: labelForSwatch(ACCENT_COLOR_SWATCHES, decoration.accentColor),
+      element: t("Accent band & coping"),
+      specification: swatch(ACCENT_COLOR_SWATCHES, decoration.accentColor),
       hex: hexNumberToCss(decoration.accentColor),
     },
     {
-      element: "Foundation plinth",
-      specification: `${CLADDING_OPTIONS.find((c) => c.key === decoration.plinthMaterial)?.label ?? "Concrete"}, ${labelForSwatch(PLINTH_COLOR_SWATCHES, decoration.plinthColor)}`,
+      element: t("Foundation plinth"),
+      specification: `${optionLabel(CLADDING_OPTIONS, decoration.plinthMaterial, t)}, ${swatch(PLINTH_COLOR_SWATCHES, decoration.plinthColor)}`,
       hex: hexNumberToCss(decoration.plinthColor),
     },
     {
-      element: "Porch columns & piers",
+      element: t("Porch columns & piers"),
       specification: colLabel,
       hex: hexNumberToCss(decoration.columnColor),
     },
     {
-      element: "Roof finish",
-      specification: `${roofMat}, ${labelForSwatch(ROOF_COLOR_SWATCHES, decoration.roofColor)}`,
+      element: t("Roof finish"),
+      specification: `${roofMat}, ${swatch(ROOF_COLOR_SWATCHES, decoration.roofColor)}`,
       hex: hexNumberToCss(decoration.roofColor),
     },
     {
-      element: "Ridge cap & fascia",
-      specification: `Cap ${labelForSwatch(ROOF_COLOR_SWATCHES, decoration.ridgeCapColor)} / Fascia ${labelForSwatch(ACCENT_COLOR_SWATCHES, decoration.fasciaColor)}`,
+      element: t("Ridge cap & fascia"),
+      specification: `${t("Cap")} ${swatch(ROOF_COLOR_SWATCHES, decoration.ridgeCapColor)} / ${t("Fascia")} ${swatch(ACCENT_COLOR_SWATCHES, decoration.fasciaColor)}`,
       hex: hexNumberToCss(decoration.fasciaColor),
     },
     {
-      element: "Gutters & soffits",
-      specification: `Gutter ${hexNumberToCss(decoration.gutterColor).toUpperCase()} / Soffit ${labelForSwatch(SOFFIT_COLOR_SWATCHES, decoration.soffitColor)}`,
+      element: t("Gutters & soffits"),
+      specification: `${t("Gutter")} ${swatch(ACCENT_COLOR_SWATCHES, decoration.gutterColor)} / ${t("Soffit")} ${swatch(SOFFIT_COLOR_SWATCHES, decoration.soffitColor)}`,
       hex: hexNumberToCss(decoration.soffitColor),
     },
     {
-      element: "Window & door frames",
-      specification: labelForSwatch(FRAME_COLOR_SWATCHES, decoration.frameColor),
+      element: t("Window & door frames"),
+      specification: swatch(FRAME_COLOR_SWATCHES, decoration.frameColor),
       hex: hexNumberToCss(decoration.frameColor),
     },
     {
-      element: "Window glazing",
+      element: t("Window glazing"),
       specification: glassLabel,
       hex: hexNumberToCss(
         GLASS_TINT_SWATCHES.find((g) => g.key === decoration.glassTint)?.hex ??
@@ -751,46 +862,140 @@ export function decorationFinishSchedule(
       ),
     },
     {
-      element: "Entry doors",
-      specification: labelForSwatch(DOOR_COLOR_SWATCHES, decoration.doorColor),
+      element: t("Entry doors"),
+      specification: swatch(DOOR_COLOR_SWATCHES, decoration.doorColor),
       hex: hexNumberToCss(decoration.doorColor),
     },
     {
-      element: "Balustrades & railings",
+      element: t("Balustrades & railings"),
       specification: railLabel,
       hex: hexNumberToCss(decoration.railingColor),
     },
     {
-      element: "Window sills & steps",
-      specification: `Sills ${hexNumberToCss(decoration.sillColor).toUpperCase()} / Steps ${labelForSwatch(STEP_FINISH_SWATCHES, decoration.stepColor)}`,
+      element: t("Window sills & steps"),
+      specification: `${t("Sills")} ${swatch(PLINTH_COLOR_SWATCHES, decoration.sillColor)} / ${t("Steps")} ${swatch(STEP_FINISH_SWATCHES, decoration.stepColor)}`,
       hex: hexNumberToCss(decoration.stepColor),
     },
     {
-      element: "Interior floors",
-      specification: `Living ${labelForSwatch(INTERIOR_FLOOR_SWATCHES, decoration.livingFloorColor)} / Wet ${labelForSwatch(INTERIOR_FLOOR_SWATCHES, decoration.wetFloorColor)}`,
+      element: t("Interior floors"),
+      specification: `${t("Living")} ${swatch(INTERIOR_FLOOR_SWATCHES, decoration.livingFloorColor)} / ${t("Wet rooms")} ${swatch(INTERIOR_FLOOR_SWATCHES, decoration.wetFloorColor)}`,
       hex: hexNumberToCss(decoration.livingFloorColor),
     },
     {
-      element: "Boundary wall & driveway",
-      specification: `${fenceMat} fence / ${driveLabel}`,
+      element: t("Boundary wall & driveway"),
+      specification: `${t("Fence")} ${fenceMat} / ${driveLabel}`,
       hex: hexNumberToCss(decoration.pavingColor),
     },
     {
-      element: "Landscape & lighting",
-      specification: `${treeLabel} trees, exterior LEDs ${decoration.exteriorLights ? "ON" : "OFF"}`,
+      element: t("Landscape & lighting"),
+      specification: `${t("Trees")} ${treeLabel}, ${t("Exterior lights")} ${decoration.exteriorLights ? t("On") : t("Off")}`,
     },
   ];
 }
 
 export function formatFinishScheduleText(
   decoration: BuildingDecoration,
+  translate: Translate = identity,
 ): string {
-  return decorationFinishSchedule(decoration)
-    .map((line) => `${line.element}: ${line.specification}`)
-    .join("\n");
+  const lines = decorationFinishSchedule(decoration, translate).map(
+    (line) =>
+      `${line.element}: ${line.specification}${line.hex ? ` (${line.hex.toUpperCase()})` : ""}`,
+  );
+  return [
+    `${translate("Finish schedule")}`,
+    ...lines,
+    "",
+    translate(FINISH_SCHEDULE_NOTE),
+  ].join("\n");
 }
 
 const STORAGE_PREFIX = "frelux:3d-decoration:";
+
+const PRESET_KEYS = new Set<string>(DECORATOR_PRESETS.map((p) => p.key));
+const CLADDING_KEYS = new Set<string>(CLADDING_OPTIONS.map((o) => o.key));
+const ROOF_KEYS = new Set<string>(ROOF_MATERIAL_OPTIONS.map((o) => o.key));
+const GLASS_KEYS = new Set<string>(GLASS_TINT_SWATCHES.map((o) => o.key));
+const RAILING_KEYS = new Set<string>(RAILING_STYLES.map((o) => o.key));
+const COLUMN_KEYS = new Set<string>(COLUMN_FINISH_OPTIONS.map((o) => o.key));
+const DRIVE_KEYS = new Set<string>(DRIVE_OPTIONS.map((o) => o.key));
+const TREE_KEYS = new Set<string>(TREE_OPTIONS.map((o) => o.key));
+
+const COLOR_FIELDS = [
+  "wallColor",
+  "accentColor",
+  "sillColor",
+  "plinthColor",
+  "columnColor",
+  "roofColor",
+  "ridgeCapColor",
+  "fasciaColor",
+  "gutterColor",
+  "soffitColor",
+  "frameColor",
+  "doorColor",
+  "railingColor",
+  "stepColor",
+  "livingFloorColor",
+  "wetFloorColor",
+  "fenceColor",
+  "pavingColor",
+  "carColor",
+] as const satisfies readonly (keyof BuildingDecoration)[];
+
+const ENUM_FIELDS: readonly [keyof BuildingDecoration, Set<string>][] = [
+  ["wallMaterial", CLADDING_KEYS],
+  ["plinthMaterial", CLADDING_KEYS],
+  ["fenceMaterial", CLADDING_KEYS],
+  ["roofMaterial", ROOF_KEYS],
+  ["glassTint", GLASS_KEYS],
+  ["railingStyle", RAILING_KEYS],
+  ["columnFinish", COLUMN_KEYS],
+  ["driveSurface", DRIVE_KEYS],
+  ["treeStyle", TREE_KEYS],
+];
+
+function isColor(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 0xffffff
+  );
+}
+
+/**
+ * Rebuilds a decoration from untrusted data (old saves, other app versions,
+ * hand-edited storage). Every field is checked on its own: a valid field is
+ * kept, an invalid or missing one falls back to the preset's own value, so a
+ * bad save can never reach the 3D renderer or crash the view.
+ */
+export function sanitizeDecoration(
+  raw: unknown,
+  fallbackPreset: DecoratorPresetKey = "modern-minimal",
+): BuildingDecoration {
+  const source =
+    raw && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const presetKey =
+    typeof source.presetKey === "string" && PRESET_KEYS.has(source.presetKey)
+      ? (source.presetKey as DecoratorPresetKey)
+      : fallbackPreset;
+  const result: BuildingDecoration = defaultDecoration(presetKey);
+  const writable = result as unknown as Record<string, unknown>;
+  for (const field of COLOR_FIELDS) {
+    if (isColor(source[field])) writable[field] = source[field];
+  }
+  for (const [field, allowed] of ENUM_FIELDS) {
+    const value = source[field];
+    if (typeof value === "string" && allowed.has(value))
+      writable[field] = value;
+  }
+  if (typeof source.exteriorLights === "boolean") {
+    result.exteriorLights = source.exteriorLights;
+  }
+  return result;
+}
 
 export function loadDecoration(
   planId: string | null | undefined,
@@ -801,12 +1006,7 @@ export function loadDecoration(
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${planId}`);
     if (!raw) return base;
-    const parsed = JSON.parse(raw) as Partial<BuildingDecoration>;
-    if (!parsed || typeof parsed !== "object") return base;
-    return {
-      ...base,
-      ...parsed,
-    };
+    return sanitizeDecoration(JSON.parse(raw), fallbackPreset);
   } catch {
     return base;
   }

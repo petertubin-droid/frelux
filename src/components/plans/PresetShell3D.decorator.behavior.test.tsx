@@ -332,3 +332,31 @@ describe("PresetShell3D Building Decorator", () => {
     );
   });
 });
+
+describe("PresetShell3D Building Decorator with stale saves", () => {
+  it("opens a plan whose saved finishes are from an old version without crashing", () => {
+    window.localStorage.setItem(
+      "frelux:3d-decoration:stale-plan",
+      JSON.stringify({
+        presetKey: "nigerian-duplex",
+        wallColor: "white",
+        roofMaterial: "thatch",
+        glassTint: null,
+        railingStyle: 3,
+      }),
+    );
+    render(<PresetShell3D document={makePlan("stale-plan")} />);
+    fireEvent.click(screen.getByTestId("toggle-building-decorator"));
+    expect(screen.getByTestId("toggle-building-decorator")).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByTestId("decorator-preset-nigerian-duplex")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const walls = meshesOf(latestScene()).filter((m) => m.userData.kind === "wall");
+    expect(walls.length).toBeGreaterThan(0);
+    for (const wall of walls) {
+      const color = (wall.material as THREE.MeshStandardMaterial).color.getHex();
+      expect(Number.isFinite(color)).toBe(true);
+    }
+  });
+});

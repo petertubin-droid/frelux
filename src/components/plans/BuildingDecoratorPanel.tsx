@@ -8,7 +8,7 @@
  * boundary walls, driveway pavers, landscaping, exterior LEDs, and a copyable
  * Finish Schedule.
  */
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, Copy, RotateCcw, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import {
@@ -35,18 +35,14 @@ import {
   decorationFinishSchedule,
   formatFinishScheduleText,
   hexNumberToCss,
+  FINISH_SCHEDULE_NOTE,
+  labelForSwatch,
   type BuildingDecoration,
   type FinishSwatch,
 } from "@/lib/plans/building-decorator";
 
 type DecoratorTab =
-  | "styles"
-  | "walls"
-  | "roof"
-  | "openings"
-  | "porch"
-  | "compound"
-  | "schedule";
+  "styles" | "walls" | "roof" | "openings" | "porch" | "compound" | "schedule";
 
 const TABS: readonly { key: DecoratorTab; label: string }[] = [
   { key: "styles", label: "Real styles" },
@@ -57,6 +53,78 @@ const TABS: readonly { key: DecoratorTab; label: string }[] = [
   { key: "compound", label: "Site & lights" },
   { key: "schedule", label: "Finish schedule" },
 ];
+
+/** Wait this long after the last colour-picker movement before redrawing 3D. */
+export const CUSTOM_COLOR_COMMIT_MS = 160;
+
+/**
+ * Native colour picker that previews locally and commits once the user pauses.
+ * Dragging a picker fires dozens of change events a second; each commit
+ * rebuilds the WebGL scene, so committing every event can exhaust a phone's
+ * WebGL contexts. The pending colour is committed on blur and on unmount too,
+ * so a choice is never lost.
+ */
+function CustomColorInput({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  onCommit: (hex: number) => void;
+}) {
+  const { t } = useLanguage();
+  const [draft, setDraft] = useState<number | null>(null);
+  const timer = useRef<number | null>(null);
+  const pending = useRef<number | null>(null);
+  const commitRef = useRef(onCommit);
+  commitRef.current = onCommit;
+
+  const flush = () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+    const next = pending.current;
+    pending.current = null;
+    setDraft(null);
+    if (next !== null) commitRef.current(next);
+  };
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      const next = pending.current;
+      pending.current = null;
+      if (next !== null) commitRef.current(next);
+    },
+    [],
+  );
+
+  return (
+    <label
+      className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+      title={t("Pick any custom colour")}
+    >
+      <input
+        type="color"
+        aria-label={`${t(label)}: ${t("Custom colour")}`}
+        value={hexNumberToCss(draft ?? value)}
+        onChange={(event) => {
+          const next = cssHexToNumber(event.target.value);
+          if (next === null) return;
+          pending.current = next;
+          setDraft(next);
+          if (timer.current !== null) window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(flush, CUSTOM_COLOR_COMMIT_MS);
+        }}
+        onBlur={flush}
+        className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+      />
+      {t("Custom")}
+    </label>
+  );
+}
 
 function SwatchRow({
   label,
@@ -79,8 +147,7 @@ function SwatchRow({
           {t(label)}
         </span>
         <span className="text-[11px] text-muted-foreground tabular-nums">
-          {swatches.find((s) => s.hex === value)?.label ??
-            hexNumberToCss(value).toUpperCase()}
+          {labelForSwatch(swatches, value, t)}
         </span>
       </div>
       <div
@@ -108,22 +175,7 @@ function SwatchRow({
           );
         })}
         {allowCustom && (
-          <label
-            className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
-            title={t("Pick any custom color")}
-          >
-            <input
-              type="color"
-              aria-label={`${t(label)} custom color`}
-              value={hexNumberToCss(value)}
-              onChange={(event) => {
-                const next = cssHexToNumber(event.target.value);
-                if (next !== null) onChange(next);
-              }}
-              className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
-            />
-            {t("Custom")}
-          </label>
+          <CustomColorInput label={label} value={value} onCommit={onChange} />
         )}
       </div>
     </div>
@@ -188,23 +240,70 @@ export default function BuildingDecoratorPanel({
 }: BuildingDecoratorPanelProps) {
   const { t } = useLanguage();
   const [tab, setTab] = useState<DecoratorTab>("styles");
-  const [copied, setCopied] = useState(false);
 
-  const patch = (partial: Partial<BuildingDecoration>) => {
-    onChange({ ...decoration, ...partial });
+  const baseId = useId();
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const tabId = (key: DecoratorTab) => `${baseId}-tab-${key}`;
+  const panelId = (key: DecoratorTab) => `${baseId}-panel-${key}`;
+  const panelProps = (key: DecoratorTab) => ({
+    role: "tabpanel" as const,
+    id: panelId(key),
+    "aria-labelledby": tabId(key),
+    tabIndex: 0,
+  });
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const index = TABS.findIndex((item) => item.key === tab);
+    // Arrow keys follow reading direction, so they flip in right-to-left languages.
+    const rtl =
+      typeof document !== "undefined" &&
+      (event.currentTarget.closest("[dir]")?.getAttribute("dir") ??
+        document.documentElement.dir) === "rtl";
+    let next = index;
+    if (event.key === "ArrowRight") next = index + (rtl ? -1 : 1);
+    else if (event.key === "ArrowLeft") next = index + (rtl ? 1 : -1);
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = TABS.length - 1;
+    else return;
+    event.preventDefault();
+    const wrapped = (next + TABS.length) % TABS.length;
+    const key = TABS[wrapped].key;
+    setTab(key);
+    tabRefs.current[key]?.focus();
   };
 
-  const schedule = decorationFinishSchedule(decoration);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const copied = copyState === "copied";
+
+  const patch = (partial: Partial<BuildingDecoration>) => {
+    const next = { ...decoration, ...partial };
+    // "Match wall" columns keep following the wall paint after it changes.
+    if (
+      partial.wallColor !== undefined &&
+      next.columnFinish === "match-wall" &&
+      partial.columnColor === undefined
+    ) {
+      next.columnColor = partial.wallColor;
+    }
+    onChange(next);
+  };
+
+  const schedule = decorationFinishSchedule(decoration, t);
 
   const copySchedule = async () => {
-    const text = formatFinishScheduleText(decoration);
+    const text = formatFinishScheduleText(decoration, t);
     try {
-      await navigator.clipboard?.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(text);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
+      setCopyState("failed");
     }
+    window.setTimeout(() => setCopyState("idle"), 2400);
   };
 
   return (
@@ -245,7 +344,14 @@ export default function BuildingDecoratorPanel({
               key={item.key}
               type="button"
               role="tab"
+              id={tabId(item.key)}
               aria-selected={active}
+              aria-controls={panelId(item.key)}
+              tabIndex={active ? 0 : -1}
+              ref={(node) => {
+                tabRefs.current[item.key] = node;
+              }}
+              onKeyDown={onTabKeyDown}
               onClick={() => setTab(item.key)}
               className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
@@ -261,8 +367,7 @@ export default function BuildingDecoratorPanel({
 
       {tab === "styles" && (
         <div
-          role="tabpanel"
-          aria-label={t("Real styles")}
+          {...panelProps("styles")}
           className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
         >
           {DECORATOR_PRESETS.map((preset) => {
@@ -274,7 +379,7 @@ export default function BuildingDecoratorPanel({
                 data-testid={`decorator-preset-${preset.key}`}
                 aria-pressed={active}
                 onClick={() => onChange(applyPresetDecoration(preset.key))}
-                className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`flex flex-col items-start gap-1 rounded-lg border p-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
                     ? "border-primary bg-primary/10"
                     : "border-border bg-background hover:border-primary/50"
@@ -313,11 +418,7 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "walls" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Walls & base")}
-          className="grid gap-3 md:grid-cols-2"
-        >
+        <div {...panelProps("walls")} className="grid gap-3 md:grid-cols-2">
           <PillRow
             label="Exterior wall cladding"
             options={CLADDING_OPTIONS}
@@ -372,11 +473,7 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "roof" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Roof & trim")}
-          className="grid gap-3 md:grid-cols-2"
-        >
+        <div {...panelProps("roof")} className="grid gap-3 md:grid-cols-2">
           <PillRow
             label="Roof material"
             options={ROOF_MATERIAL_OPTIONS}
@@ -422,11 +519,7 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "openings" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Windows & doors")}
-          className="grid gap-3 md:grid-cols-2"
-        >
+        <div {...panelProps("openings")} className="grid gap-3 md:grid-cols-2">
           <SwatchRow
             label="Window & door frames"
             swatches={FRAME_COLOR_SWATCHES}
@@ -438,7 +531,9 @@ export default function BuildingDecoratorPanel({
             label="Window glazing tint"
             options={GLASS_TINT_SWATCHES}
             value={decoration.glassTint}
-            onChange={(glassTint) => patch({ glassTint: glassTint as BuildingDecoration["glassTint"] })}
+            onChange={(glassTint) =>
+              patch({ glassTint: glassTint as BuildingDecoration["glassTint"] })
+            }
           />
           <SwatchRow
             label="Entry door finish"
@@ -458,11 +553,7 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "porch" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Porch & floors")}
-          className="grid gap-3 md:grid-cols-2"
-        >
+        <div {...panelProps("porch")} className="grid gap-3 md:grid-cols-2">
           <PillRow
             label="Balcony & porch balustrade"
             options={RAILING_STYLES}
@@ -500,11 +591,7 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "compound" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Site & lights")}
-          className="grid gap-3 md:grid-cols-2"
-        >
+        <div {...panelProps("compound")} className="grid gap-3 md:grid-cols-2">
           <PillRow
             label="Boundary wall cladding"
             options={CLADDING_OPTIONS}
@@ -562,16 +649,13 @@ export default function BuildingDecoratorPanel({
       )}
 
       {tab === "schedule" && (
-        <div
-          role="tabpanel"
-          aria-label={t("Finish schedule")}
-          className="space-y-2.5"
-        >
+        <div {...panelProps("schedule")} className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted-foreground">
               {t(
                 "Finish schedule for painters, roofers, tilers, and clients. Structural takeoff quantities stay unchanged with no double pricing.",
-              )}
+              )}{" "}
+              {t(FINISH_SCHEDULE_NOTE)}
             </p>
             <button
               type="button"
@@ -581,8 +665,16 @@ export default function BuildingDecoratorPanel({
             >
               {copied ? (
                 <>
-                  <Check className="h-3 w-3 text-emerald-600" aria-hidden="true" />
+                  <Check
+                    className="h-3 w-3 text-emerald-600"
+                    aria-hidden="true"
+                  />
                   {t("Copied")}
+                </>
+              ) : copyState === "failed" ? (
+                <>
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  {t("Copy failed, try again")}
                 </>
               ) : (
                 <>
@@ -592,14 +684,25 @@ export default function BuildingDecoratorPanel({
               )}
             </button>
           </div>
+          <p role="status" aria-live="polite" className="sr-only">
+            {copied
+              ? t("Finish schedule copied")
+              : copyState === "failed"
+                ? t(
+                    "Could not copy the finish schedule. Select the text and copy it instead.",
+                  )
+                : ""}
+          </p>
           <dl className="grid gap-1.5 sm:grid-cols-2">
             {schedule.map((item) => (
               <div
                 key={item.element}
                 className="flex items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-[11px]"
               >
-                <dt className="font-semibold text-foreground">{item.element}</dt>
-                <dd className="flex items-center gap-1.5 text-right text-muted-foreground">
+                <dt className="font-semibold text-foreground">
+                  {item.element}
+                </dt>
+                <dd className="flex items-center gap-1.5 text-end text-muted-foreground">
                   {item.hex && (
                     <span
                       aria-hidden="true"

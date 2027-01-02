@@ -1963,6 +1963,7 @@ export default function PresetShell3D({
           type="button"
           data-testid="toggle-building-decorator"
           aria-pressed={decoratorOpen}
+          aria-expanded={decoratorOpen}
           onClick={() => setDecoratorOpen((open) => !open)}
           title={t(
             "Customize walls, cladding, roof, fascia, gutters, soffits, windows, doors, railings, floors, site and lights",
