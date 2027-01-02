@@ -2518,6 +2518,15 @@ export function PresetCanvas({
       ? (rooms.find((room) => room.id === drag.roomId) ?? null)
       : null;
 
+  // While a room is held the toolbar cannot be used (the pointer is busy with
+  // the room) and on a touch screen it steps aside for the size readout. It is
+  // made inert too, so a second finger brushing Undo mid-drag does nothing.
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarSteppedAside = draggedRoom !== null;
+  useEffect(() => {
+    toolbarRef.current?.toggleAttribute("inert", toolbarSteppedAside);
+  }, [toolbarSteppedAside]);
+
   // The board draws in layers, so nothing hides anything it should not: the
   // rooms and their walls first, then the outer walls, then every door and
   // window over all of them, then the chosen room's grips on top. Drawn room
@@ -5155,17 +5164,29 @@ export function PresetCanvas({
           />
         </div>
       }
-      {/* While a room is held, its size is read out large, so the drag can
-          stop on the number wanted rather than on a guess. */}
+      {/* While a room is held, its size and place are read out large, so the
+          drag can stop on the number wanted rather than on a guess. On a
+          touch screen the board's toolbar has its own row at the top, and the
+          readout sat in that same row underneath it: the toolbar, drawn
+          later, covered it for the whole drag. The readout is now drawn over
+          the toolbar's row, and the toolbar steps aside (hidden, not removed,
+          so the drawing does not jump) until the room is let go; nothing on
+          it can be used mid-drag anyway. With a mouse the toolbar floats in
+          the corner and the readout is simply drawn above it. */}
       {draggedRoom && (
         <div
           aria-live="polite"
           data-testid="drag-readout"
-          className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-slate-900/90 px-3 py-1 text-xs font-semibold tabular-nums text-white shadow"
+          className="pointer-events-none absolute left-1/2 top-2 z-30 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-1.5 rounded-full bg-slate-900/90 px-3 py-1 text-center text-xs font-semibold tabular-nums text-white shadow [@media(pointer:coarse)]:top-1.5 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:rounded-xl [@media(pointer:coarse)]:text-[13px]"
         >
-          {draggedRoom.name.trim() || "Room"}: {formatLength(draggedRoom.w)} ×{" "}
-          {formatLength(draggedRoom.h)} · {formatArea(roomArea(draggedRoom))} ·
-          at {formatLength(draggedRoom.x)}, {formatLength(draggedRoom.y)}
+          <span data-readout-size className="whitespace-nowrap">
+            {draggedRoom.name.trim() || "Room"}: {formatLength(draggedRoom.w)} ×{" "}
+            {formatLength(draggedRoom.h)} · {formatArea(roomArea(draggedRoom))}{" "}
+            ·
+          </span>{" "}
+          <span data-readout-position className="whitespace-nowrap">
+            at {formatLength(draggedRoom.x)}, {formatLength(draggedRoom.y)}
+          </span>
         </div>
       )}
       {emptyState &&
@@ -5189,8 +5210,11 @@ export function PresetCanvas({
           Zoom instead. There the toolbar takes its own row above the drawing
           and never covers it. */}
       <div
+        ref={toolbarRef}
         data-board-toolbar
-        className="absolute right-2.5 top-2.5 flex flex-wrap items-center justify-end gap-1.5 [@media(pointer:coarse)]:static [@media(pointer:coarse)]:order-first [@media(pointer:coarse)]:shrink-0 [@media(pointer:coarse)]:px-2 [@media(pointer:coarse)]:pt-1.5"
+        data-stepped-aside={draggedRoom ? "" : undefined}
+        aria-hidden={draggedRoom ? true : undefined}
+        className="absolute right-2.5 top-2.5 flex flex-wrap items-center justify-end gap-1.5 data-[stepped-aside]:[@media(pointer:coarse)]:invisible [@media(pointer:coarse)]:static [@media(pointer:coarse)]:order-first [@media(pointer:coarse)]:shrink-0 [@media(pointer:coarse)]:px-2 [@media(pointer:coarse)]:pt-1.5"
       >
         {overlay}
         <div
