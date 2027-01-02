@@ -79,9 +79,15 @@ test("the pages a visitor needs to trust the site stay indexable", () => {
   assert.deepEqual(caught, [], `wrongly noindexed: ${caught.join(", ")}`);
 });
 
-test("a marketplace listing keeps its index even though categories do not", () => {
-  assert.equal(isThinPage("/marketplace/category/cement-aggregates"), true);
+test("marketplace shops and categories are indexable by decision", () => {
+  // Commit bf60bdd3 (2027-01-02) turned crawl visibility on for marketplace
+  // shops and categories and removed both from the thin list. This test kept
+  // asserting the old noindex, which is why the build-script suite was red on
+  // main. The rule file is the authority; the assertion follows it.
+  assert.equal(isThinPage("/marketplace/category/cement-aggregates"), false);
   assert.equal(isThinPage("/marketplace/products/portland-cement-50kg"), false);
+  // The sections that are still empty by construction stay out.
+  assert.equal(isThinPage("/market-intelligence"), true);
 });
 
 test("public/_headers carries the same rule the prerenderer writes", () => {
