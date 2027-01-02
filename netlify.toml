@@ -1658,6 +1658,32 @@
   to = "/index.html"
   status = 200
 
+# Marketplace listings published after the last build. Not forced: a page the
+# build already wrote is served as a file first. Anything else reaches
+# netlify/functions/marketplace-page.js, which answers with the listing's own
+# title, canonical, structured data and text instead of the home-page shell.
+# Non-listing paths (/marketplace/post, /marketplace/products/my) get the
+# unchanged app shell back. Must stay above the /marketplace/* SPA rules.
+[[redirects]]
+  from = "/marketplace/products/:id"
+  to = "/.netlify/functions/marketplace-page?kind=product&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/marketplace/products/:id/"
+  to = "/.netlify/functions/marketplace-page?kind=product&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/marketplace/:id"
+  to = "/.netlify/functions/marketplace-page?kind=job&id=:id"
+  status = 200
+
+[[redirects]]
+  from = "/marketplace/:id/"
+  to = "/.netlify/functions/marketplace-page?kind=job&id=:id"
+  status = 200
+
 [[redirects]]
   from = "/marketplace"
   to = "/index.html"
