@@ -7,6 +7,12 @@
  * Run AFTER `vite build` (reads from dist/).
  */
 import {
+  buildProductPage as buildMarketplaceProductPage,
+  buildJobPage as buildMarketplaceJobPage,
+  PRODUCT_SELECT as MARKETPLACE_PRODUCT_SELECT,
+  JOB_SELECT as MARKETPLACE_JOB_SELECT,
+} from "./lib/marketplace-seo-page.mjs";
+import {
   readFileSync,
   writeFileSync,
   mkdirSync,
@@ -6284,156 +6290,35 @@ function withPriceIndexLinks(path, content) {
 // prerendered file a crawler received the SPA shell. Only stored fields are
 // published: no badge is printed unless an admin recorded a document review,
 // and no phone number is printed into static HTML.
+// Shops, goods and job listings are described by scripts/lib/marketplace-seo-page.mjs,
+// the same builder netlify/functions/marketplace-page.js uses for listings
+// published after this build, so both paths say the same thing. A shop is a
+// HardwareStore (never a zero-price Product) and unpriced goods carry no Offer.
 const marketplaceProducts = await dbRows(
   "marketplace_products",
-  "select=id,title,description,price,currency,unit,condition,quantity,brand,images,location_country,location_state,location_city,delivery_available,pickup_available,specs,seo_title,seo_description,seo_indexable,updated_at,category:marketplace_product_categories(name,slug)&status=eq.active&admin_removed=eq.false&seo_indexable=eq.true&order=updated_at.desc&limit=1000",
+  `select=${MARKETPLACE_PRODUCT_SELECT}&status=eq.active&admin_removed=eq.false&seo_indexable=eq.true&order=updated_at.desc&limit=1000`,
+);
+const marketplaceJobs = await dbRows(
+  "marketplace_listings",
+  `select=${MARKETPLACE_JOB_SELECT}&is_active=eq.true&admin_removed=eq.false&seo_indexable=eq.true&status=in.(open,awarded,in_progress)&order=updated_at.desc&limit=1000`,
 );
 
-const formatListedPrice = (amount, currency) => {
-  const n = Number(amount);
-  if (!Number.isFinite(n) || !currency) return null;
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: String(currency).toUpperCase(),
-      maximumFractionDigits: 2,
-    }).format(n);
-  } catch {
-    return `${String(currency).toUpperCase()} ${n.toLocaleString("en")}`;
-  }
-};
-
-for (const prod of marketplaceProducts) {
-  if (!prod?.id || !prod.title) continue;
-  const path = `/marketplace/products/${prod.id}`;
-  if (routes.some((r) => r.path === path)) continue;
-  const specs = prod.specs && typeof prod.specs === "object" ? prod.specs : {};
-  const supplier = specs.supplier_name ? String(specs.supplier_name) : null;
-  const reviewed = specs.verification_level === "documents_reviewed";
-  const place = [prod.location_city, prod.location_state, prod.location_country]
-    .filter(Boolean)
-    .join(", ");
-  const priceText = formatListedPrice(prod.price, prod.currency);
-  const unit = prod.unit ? String(prod.unit) : null;
-  const category = prod.category && prod.category.name ? prod.category : null;
-  const title =
-    prod.seo_title ||
-    `${prod.title}${supplier ? ` from ${supplier}` : ""} | FRELUX Marketplace`;
-  const description = (
-    prod.seo_description ||
-    [
-      prod.title,
-      priceText ? `listed at ${priceText}${unit ? ` per ${unit}` : ""}` : null,
-      place ? `in ${place}` : null,
-    ]
-      .filter(Boolean)
-      .join(" ")
-  ).slice(0, 300);
-  const image =
-    Array.isArray(prod.images) && prod.images[0]
-      ? String(prod.images[0])
-      : null;
-
-  const offer = {
-    "@type": "Offer",
-    url: `${SITE_URL}${path}/`,
-    availability:
-      Number(prod.quantity) > 0
-        ? "https://schema.org/InStock"
-        : "https://schema.org/OutOfStock",
-    ...(priceText
-      ? {
-          price: Number(prod.price),
-          priceCurrency: String(prod.currency).toUpperCase(),
-        }
-      : {}),
-    ...(supplier
-      ? { seller: { "@type": "Organization", name: supplier } }
-      : {}),
-  };
-
+for (const page of [
+  ...marketplaceProducts.map((row) => buildMarketplaceProductPage(row, { siteUrl: SITE_URL })),
+  ...marketplaceJobs.map((row) => buildMarketplaceJobPage(row, { siteUrl: SITE_URL })),
+]) {
+  if (!page) continue;
+  if (routes.some((r) => r.path === page.path)) continue;
   dynamicFamilyRoutes.push({
-    path,
-    title,
-    description,
-    priority: "0.7",
-    changefreq: "weekly",
-    structuredData: [
-      {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: prod.title,
-        ...(prod.description
-          ? { description: String(prod.description).slice(0, 5000) }
-          : {}),
-        ...(prod.brand
-          ? { brand: { "@type": "Brand", name: prod.brand } }
-          : {}),
-        ...(image ? { image: [image] } : {}),
-        ...(category ? { category: category.name } : {}),
-        offers: offer,
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Home",
-            item: `${SITE_URL}/`,
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Marketplace",
-            item: `${SITE_URL}/marketplace/`,
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: prod.title,
-            item: `${SITE_URL}${path}/`,
-          },
-        ],
-      },
-    ],
+    path: page.path,
+    title: page.title,
+    description: page.description,
+    priority: page.kind === "shop" ? "0.8" : "0.7",
+    changefreq: "daily",
+    ...(page.ogImage ? { ogImage: page.ogImage } : {}),
+    structuredData: page.structuredData,
   });
-
-  const facts = [
-    priceText
-      ? `<li><strong>Listed price</strong>: ${escapeHtml(priceText)}${unit ? ` per ${escapeHtml(unit)}` : ""}</li>`
-      : "",
-    supplier
-      ? `<li><strong>Supplier</strong>: ${escapeHtml(supplier)}${reviewed ? " (documents reviewed by FRELUX)" : ""}</li>`
-      : "",
-    place ? `<li><strong>Location</strong>: ${escapeHtml(place)}</li>` : "",
-    category
-      ? `<li><strong>Category</strong>: ${escapeHtml(category.name)}</li>`
-      : "",
-    prod.brand
-      ? `<li><strong>Brand</strong>: ${escapeHtml(prod.brand)}</li>`
-      : "",
-    specs.min_order_qty
-      ? `<li><strong>Minimum order</strong>: ${escapeHtml(String(specs.min_order_qty))}</li>`
-      : "",
-    specs.lead_time
-      ? `<li><strong>Lead time</strong>: ${escapeHtml(String(specs.lead_time))}</li>`
-      : "",
-    `<li><strong>Delivery</strong>: ${prod.delivery_available ? "offered by the supplier" : "not offered"}${prod.pickup_available ? "; pickup available" : ""}</li>`,
-  ].join("");
-
-  dynamicFamilyContent[path] =
-    `<main><h1>${escapeHtml(prod.title)}</h1>` +
-    `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/marketplace/">Marketplace</a>` +
-    (category?.slug
-      ? ` &rsaquo; <a href="/marketplace/category/${escapeHtml(category.slug)}/">${escapeHtml(category.name)}</a>`
-      : "") +
-    ` &rsaquo; ${escapeHtml(prod.title)}</nav>` +
-    (prod.description ? `<p>${escapeHtml(String(prod.description))}</p>` : "") +
-    `<h2>Listing details</h2><ul>${facts}</ul>` +
-    `<h2>Before you buy</h2><p>The price is as listed by the supplier${prod.updated_at ? ` and was last updated on ${escapeHtml(String(prod.updated_at).slice(0, 10))}` : ""}. Confirm stock, the current price and delivery terms with the supplier in writing, and inspect the goods before paying.</p>` +
-    `<p><a href="/marketplace/">Browse the marketplace</a></p></main>`;
+  dynamicFamilyContent[page.path] = page.contentHtml;
 }
 
 routes.push(...dynamicFamilyRoutes);
