@@ -77,15 +77,15 @@ describe("Batch 2: shortcuts, preferences, reset, import guard, and screen reade
     });
   });
 
-  it("rejects oversized JSON imports (> 5 MB) with a clear screen-reader status message", async () => {
+  it("rejects oversized JSON imports (> 20 MB) with a clear screen-reader status message", async () => {
     renderStudio();
     const input = screen.getByLabelText("Import a preset JSON file") as HTMLInputElement;
     const hugeFile = new File(["x"], "huge.json", { type: "application/json" });
-    Object.defineProperty(hugeFile, "size", { value: 6 * 1024 * 1024 });
+    Object.defineProperty(hugeFile, "size", { value: 21 * 1024 * 1024 });
     fireEvent.change(input, { target: { files: [hugeFile] } });
     await waitFor(() => {
       const statusText = screen.getAllByRole("status").map((el) => el.textContent).join(" ");
-      expect(statusText).toMatch(/larger than 5 MB/i);
+      expect(statusText).toMatch(/larger than 20 MB/i);
     });
   });
 
