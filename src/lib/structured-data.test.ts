@@ -33,7 +33,10 @@ describe("organizationSchema", () => {
   it("declares a logo and only verified official social profiles", () => {
     const schema = organizationSchema() as Record<string, unknown>;
     expect(String(schema.logo)).toContain("/logo-mark.png");
-    expect(schema.sameAs).toEqual(["https://www.youtube.com/@freluxtools"]);
+    expect(schema.sameAs).toEqual([
+      "https://x.com/freluxtools",
+      "https://www.youtube.com/@freluxtools",
+    ]);
   });
 
   it("does not invent a price or a rating for the platform", () => {
@@ -67,11 +70,15 @@ describe("siteGraph", () => {
   });
 
   it("links every node to the organization by @id", () => {
-    expect(byType("WebSite").publisher).toEqual({ "@id": SCHEMA_IDS.organization });
+    expect(byType("WebSite").publisher).toEqual({
+      "@id": SCHEMA_IDS.organization,
+    });
     expect(byType("SoftwareApplication").publisher).toEqual({
       "@id": SCHEMA_IDS.organization,
     });
-    expect(byType("Service").provider).toEqual({ "@id": SCHEMA_IDS.organization });
+    expect(byType("Service").provider).toEqual({
+      "@id": SCHEMA_IDS.organization,
+    });
   });
 
   it("declares the site language and keeps the app part of the site", () => {

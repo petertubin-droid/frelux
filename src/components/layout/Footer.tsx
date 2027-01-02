@@ -1,3 +1,4 @@
+import { SocialLinks } from "@/components/social/SocialLinks";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { Globe } from "lucide-react";
@@ -195,6 +196,8 @@ export default function Footer() {
             >
               {siteConfig.email}
             </a>
+
+            <SocialLinks className="-ml-2.5 mt-3" />
           </div>
 
           {/* Link columns */}

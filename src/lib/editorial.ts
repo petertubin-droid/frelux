@@ -13,6 +13,7 @@
 // penalises unverifiable credentials harder than it penalises a team byline.
 // =========================================================
 import { SITE_URL } from "@/lib/seo";
+import { SOCIAL_SAME_AS } from "@/config/social-profiles";
 
 /** The legal entity that publishes the site. */
 export const PUBLISHER = {
@@ -26,7 +27,7 @@ export const PUBLISHER = {
   logo: `${SITE_URL}/logo-mark.png`,
   email: "freluxtools@gmail.com",
   telephone: "+2349063612439",
-  sameAs: ["https://www.youtube.com/@freluxtools"],
+  sameAs: [...SOCIAL_SAME_AS],
   knowsAbout: [
     "Construction cost estimation",
     "Bill of quantities",

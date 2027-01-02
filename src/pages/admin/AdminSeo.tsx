@@ -58,7 +58,7 @@ const DEFAULT_FORM: SeoFormState = {
     "construction calculator, material takeoff, quantity surveying, concrete estimator, rebar calculator, building cost index",
   seo_canonical_base: "https://freluxtools.com",
   og_image_url: "https://freluxtools.com/og-frelux-preview.png",
-  twitter_handle: "@frelux_official",
+  twitter_handle: "@freluxtools",
   robots_txt_custom:
     "User-agent: *\nAllow: /\n\nSitemap: https://freluxtools.com/sitemap.xml",
   google_site_verification: "",
@@ -513,7 +513,7 @@ export default function AdminSeo() {
                     onChange={(e) =>
                       setForm((f) => ({ ...f, twitter_handle: e.target.value }))
                     }
-                    placeholder="@frelux_official"
+                    placeholder="@freluxtools"
                   />
                 </AdminField>
               </div>
@@ -534,7 +534,10 @@ export default function AdminSeo() {
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         (e.target as HTMLElement).style.display = "none";
-                      }} decoding="async" loading="lazy" />
+                      }}
+                      decoding="async"
+                      loading="lazy"
+                    />
                   ) : (
                     <div className="text-slate-400 text-xs flex items-center gap-1.5">
                       <Share2 className="w-4 h-4" />

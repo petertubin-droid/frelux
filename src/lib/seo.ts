@@ -33,6 +33,7 @@ export function isStagingHostname(hostname?: string): boolean {
 
 import { isLocalePathIndexable } from "@/lib/translation-index";
 import { SITE_URL } from "@/lib/site-config";
+import { X_HANDLE } from "@/config/social-profiles";
 import { normalizeSchemaList } from "../../scripts/lib/site-schema.mjs";
 import { useEffect } from "react";
 import { localeFromPathname } from "@/lib/i18n";
@@ -283,9 +284,14 @@ export function useSeo(meta: SeoMeta | null) {
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", ogImage);
     setMeta("name", "twitter:image:alt", ogImageAlt);
-    if (meta.twitterSite) {
-      setMeta("name", "twitter:site", meta.twitterSite);
-      setMeta("name", "twitter:creator", meta.twitterSite);
+    // The site's own X account unless a page names another (see
+    // src/config/social-profiles.ts).
+    {
+      const twitterSite = meta.twitterSite || X_HANDLE;
+      if (twitterSite) {
+        setMeta("name", "twitter:site", twitterSite);
+        setMeta("name", "twitter:creator", twitterSite);
+      }
     }
 
     // Canonical URL, always set
