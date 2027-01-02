@@ -132,6 +132,16 @@ def cli() -> list:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument(
+        "--all",
+        action="store_true",
+        help=(
+            "Redeploy every function in supabase/functions, not only the ones "
+            "whose source is newer than the deployment. Each one keeps the "
+            "verify_jwt value production already has, so an anonymous endpoint "
+            "stays anonymous."
+        ),
+    )
     args = ap.parse_args()
 
     remote = remote_functions()
@@ -156,6 +166,18 @@ def main() -> int:
             todo.append(
                 (slug, False, info["verify_jwt"], f"source {newest.isoformat()}")
             )
+
+    if args.all:
+        # A forced redeploy: same source, same verify_jwt, new updated_at.
+        todo = [
+            (
+                slug,
+                slug not in remote,
+                (remote[slug]["verify_jwt"] if slug in remote else pinned.get(slug)),
+                "forced redeploy",
+            )
+            for slug in local
+        ]
 
     print(f"Remote: {len(remote)} | local: {len(local)} | pending: {len(todo)}")
     for slug, missing, verify, why in todo:
