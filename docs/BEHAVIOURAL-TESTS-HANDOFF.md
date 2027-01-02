@@ -477,3 +477,14 @@ Still open:
 - Bug fixed: `destroy()` left the accent and theme on the host element, so a remount kept the previous colour.
 - Tests: `src/embed/__tests__/block-calculator.upgrade.behavior.test.ts` (20), 4 more in `embed-config.test.ts`, 4 more in `EmbedCalculator.behavior.test.tsx`; 3 new Playwright cases in `e2e/embed-calculator.spec.ts` (wall by wall with prices and live update, prefill/theme/colour, 320 px phone). 53 unit/behaviour tests pass; Playwright not run in this sandbox (no site build).
 - Still open: widget strings are English only; Playwright run against a build.
+
+## Marketplace crawl visibility (2 Jan 2027)
+
+Every public shop, goods listing and job is visible to search engines, AI crawlers and link previews, whether it existed at the last build or was published after it.
+
+- `scripts/lib/marketplace-seo-page.mjs`: the one description of a listing page (title, description, canonical, robots, HardwareStore / Product+Offer / JobPosting, breadcrumbs, page text). A shop is never a zero-price Product; unpriced goods carry no Offer; no phone numbers, ratings or reviews are written. Used by `scripts/prerender.mjs` (build) and `netlify/functions/marketplace-page.js` (on demand).
+- `netlify.toml`: non-forced `/marketplace/products/:id(/)` and `/marketplace/:id(/)` rules send unbuilt listing pages to the renderer: 200 public, 404 noindex for gone/withheld, 503 Retry-After when the database is unreachable, the unchanged app shell for app routes.
+- `scripts/lib/marketplace-sitemap.mjs`: live sitemap rows (active, not admin-removed, `seo_indexable` not false; empty categories left out). Shared by `/sitemap.xml` and `/marketplace-sitemap.xml` (`netlify/functions/marketplace-sitemap.js`), which also relays `/marketplace-feed.{json,md,xml}` with correct media types.
+- IndexNow: triggers from `20270102160000_marketplace_auto_crawl_seo` post changed listing URLs; the stored key matches `public/indexnow-key.txt`. No listing has changed since, so no submission response has been observed yet.
+- Tests: `src/lib/__tests__/marketplace-seo-page.behavior.test.ts`, `marketplace-page-function.behavior.test.ts`, `marketplace-live-sitemap.behavior.test.ts`, plus `marketplace-crawl-visibility` and `robots-sitemap-crawl` updates.
+- Live effect needs a production deploy; before it, production serves the older build.
