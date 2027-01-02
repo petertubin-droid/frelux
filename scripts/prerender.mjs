@@ -64,6 +64,19 @@ import { publicHubRoutes } from "./lib/public-hub-routes.mjs";
 import { marketHreflang } from "./lib/market-hreflang.mjs";
 import { pruneHreflang } from "./lib/hreflang-cluster.mjs";
 import {
+  boardPath as discussionBoardPath,
+  boardSeoTitle,
+  boardStructuredData,
+  breadcrumbList as discussionBreadcrumbs,
+  renderBoardHtml,
+  renderHubHtml,
+  renderThreadHtml,
+  threadPath as discussionThreadPath,
+  threadSeoDescription,
+  threadSeoTitle,
+  threadStructuredData,
+} from "./lib/discussions-seo.mjs";
+import {
   articlesInCategory as articlesInLearnCategory,
   childSlugsByParent,
 } from "./lib/learn-category-articles.mjs";
@@ -7422,6 +7435,130 @@ for (const route of routes) {
   console.log(
     `  ✅ Price index: ${published.length} prices (${marketFigures} market figures) across ${paged.pageCount} static page(s)`,
   );
+}
+
+// ── Discussions (2027-01-03) ──
+// Reading is public, so every answered thread is served to crawlers as plain
+// HTML with its replies, DiscussionForumPosting markup and breadcrumbs. A
+// thread with no reply is never prerendered or listed: the database keeps it
+// out of discussion_indexable_threads until someone answers it.
+{
+  const rpc = async (fn, args) => {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return [];
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(args),
+      });
+      if (!res.ok) {
+        console.warn(`[prerender] ${fn} skipped: HTTP ${res.status}`);
+        return [];
+      }
+      return await res.json();
+    } catch (err) {
+      console.warn(`[prerender] ${fn} skipped:`, err.message);
+      return [];
+    }
+  };
+  const upsertRoute = (entry) => {
+    const existing = routes.find((route) => route.path === entry.path);
+    if (existing) Object.assign(existing, entry);
+    else routes.push(entry);
+  };
+  const countries = await dbRows(
+    "discussion_countries",
+    "select=code,name,slug,status&status=eq.live&order=sort_order",
+  );
+  let threadPages = 0;
+  for (const country of countries) {
+    const boards = await rpc("discussion_board_overview", { p_country: country.code });
+    const indexable = await rpc("discussion_indexable_threads", {
+      p_country: country.code,
+      p_limit: 2000,
+    });
+    const hubPath = `/discussions/${country.slug}`;
+    contentMap[hubPath] = renderHubHtml({ countrySlug: country.slug, countryName: country.name, boards });
+    upsertRoute({
+      path: hubPath,
+      title: `${country.name} Building Forum: Material Prices, Costs, Contractors | FRELUX`,
+      description: `Ask builders in ${country.name}: cement, rod and sand prices by state, the cost of building a house, building problems, contractor reviews, finishing and land documents.`,
+      priority: "0.8",
+      changefreq: "daily",
+      structuredData: [
+        discussionBreadcrumbs(SITE_URL, [
+          { name: "Home", path: "/" },
+          { name: "Discussions", path: "/discussions" },
+          { name: country.name, path: hubPath },
+        ]),
+      ],
+    });
+    for (const board of boards) {
+      const inBoard = indexable.filter((t) => t.board_slug === board.slug);
+      const path = discussionBoardPath(country.slug, board.slug);
+      contentMap[path] = renderBoardHtml({
+        countrySlug: country.slug,
+        board,
+        threads: inBoard.map((t) => ({ slug: t.thread_slug, title: t.title, reply_count: 1 })),
+      });
+      upsertRoute({
+        path,
+        title: boardSeoTitle(board.name),
+        description: board.description,
+        priority: "0.7",
+        changefreq: "daily",
+        ...(inBoard.length === 0 ? { robots: "noindex, follow" } : {}),
+        structuredData: boardStructuredData({
+          siteUrl: SITE_URL,
+          countrySlug: country.slug,
+          countryName: country.name,
+          board,
+          threads: inBoard.map((t) => ({ slug: t.thread_slug, title: t.title })),
+        }),
+      });
+    }
+    for (const row of indexable) {
+      const [thread] = await rpc("discussion_thread_by_slug", {
+        p_country: country.code,
+        p_board: row.board_slug,
+        p_slug: row.thread_slug,
+      });
+      if (!thread || !thread.indexable || thread.is_deleted) continue;
+      const replies = await rpc("discussion_thread_replies", { p_thread: thread.id });
+      const path = discussionThreadPath(country.slug, row.board_slug, thread.slug);
+      contentMap[path] = renderThreadHtml({
+        countrySlug: country.slug,
+        boardSlug: row.board_slug,
+        boardName: thread.board_name,
+        thread,
+        replies,
+        toolHref: thread.board_tool_slug,
+        toolLabel: thread.board_tool_label,
+      });
+      upsertRoute({
+        path,
+        title: threadSeoTitle(thread.title, country.name),
+        description: threadSeoDescription(thread, thread.location_name),
+        priority: "0.6",
+        changefreq: "weekly",
+        structuredData: threadStructuredData({
+          siteUrl: SITE_URL,
+          countrySlug: country.slug,
+          countryName: country.name,
+          boardSlug: row.board_slug,
+          boardName: thread.board_name,
+          thread,
+          replies,
+        }),
+      });
+      threadPages += 1;
+    }
+  }
+  console.log(`  ✅ Discussions: ${threadPages} answered thread page(s) prerendered`);
 }
 
 // ── Nigeria building material prices guide (2027-01-01) ──

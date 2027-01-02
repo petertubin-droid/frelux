@@ -30,6 +30,7 @@ const api = {
   reportTarget: vi.fn(),
   uploadDiscussionImage: vi.fn(),
   attachThreadImages: vi.fn(),
+  resolveDiscussionRedirect: vi.fn(),
   discussionAttachmentUrl: () => "https://cdn/photo.webp",
 };
 vi.mock("@/lib/discussions", () => api);
@@ -157,6 +158,7 @@ beforeEach(() => {
   api.trendingThreads.mockResolvedValue([]);
   api.getThreadBySlug.mockResolvedValue(null);
   api.registerThreadView.mockResolvedValue(undefined);
+  api.resolveDiscussionRedirect.mockResolvedValue(null);
 });
 
 describe("the hub", () => {
@@ -286,10 +288,10 @@ describe("a thread", () => {
     await screen.findByTestId("no-replies");
     const meta = seo.mock.calls[seo.mock.calls.length - 1]?.[0] as {
       noIndex?: boolean;
-      structuredData?: Record<string, unknown>;
+      structuredDataArray?: Array<Record<string, unknown>>;
     };
     expect(meta?.noIndex).toBe(true);
-    expect(meta?.structuredData?.["@type"]).toBe("DiscussionForumPosting");
+    expect(meta?.structuredDataArray?.[0]?.["@type"]).toBe("DiscussionForumPosting");
   });
 
   it("indexes the thread once it has a reply", async () => {
@@ -327,9 +329,31 @@ describe("a thread", () => {
     await waitFor(() => expect(screen.getAllByTestId("reply")).toHaveLength(1));
     const meta = seo.mock.calls[seo.mock.calls.length - 1]?.[0] as {
       noIndex?: boolean;
+      title?: string;
+      structuredDataArray?: Array<Record<string, any>>;
     };
     expect(meta?.noIndex).toBe(false);
     expect(screen.getByText(/Paid 95,000 a trip/)).toBeTruthy();
+    // The answer is in the search markup too, with who said it and when.
+    const [posting, crumbs] = meta.structuredDataArray ?? [];
+    expect(posting.comment).toEqual([
+      {
+        "@type": "Comment",
+        text: "Paid 95,000 a trip at the depot.",
+        datePublished: "2027-01-02T09:30:00Z",
+        author: { "@type": "Person", name: "Ada" },
+      },
+    ]);
+    expect(posting.contentLocation).toEqual({ "@type": "Place", name: "Imo, Nigeria" });
+    expect(crumbs["@type"]).toBe("BreadcrumbList");
+    expect(crumbs.itemListElement.map((i: { name: string }) => i.name)).toEqual([
+      "Home",
+      "Discussions",
+      "Nigeria",
+      "Material Prices & Market Updates",
+      thread.title,
+    ]);
+    expect(meta.title?.startsWith(thread.title)).toBe(true);
   });
 
   it("counts one view per visit, not one per render", async () => {
@@ -426,5 +450,90 @@ describe("a thread", () => {
       "/discussions/:countrySlug/:boardSlug/:threadSlug",
     );
     expect(await screen.findByText("That thread is not here")).toBeTruthy();
+  });
+
+  it("sends an old thread address to its new one", async () => {
+    api.getThreadBySlug.mockImplementation(async (_c: string, _b: string, slug: string) =>
+      slug === "how-much-is-a-trip-of-sharp-sand-in-nigeria"
+        ? { ...thread, slug, board: { ...thread.board, slug: "building-material-prices" } }
+        : null,
+    );
+    api.resolveDiscussionRedirect.mockResolvedValue(
+      "/discussions/nigeria/building-material-prices/how-much-is-a-trip-of-sharp-sand-in-nigeria",
+    );
+    render(
+      <MemoryRouter initialEntries={["/discussions/nigeria/material-prices/what-is-a-trip-of-sharp-sand-going-for-in-your-state-this-week"]}>
+        <Routes>
+          <Route path="/discussions/:countrySlug/:boardSlug/:threadSlug" element={<DiscussionThread />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText(thread.title);
+    expect(api.resolveDiscussionRedirect).toHaveBeenCalledWith(
+      "/discussions/nigeria/material-prices/what-is-a-trip-of-sharp-sand-going-for-in-your-state-this-week",
+    );
+    expect(screen.queryByText("That thread is not here")).toBeNull();
+    const meta = seo.mock.calls[seo.mock.calls.length - 1]?.[0] as { canonicalPath?: string };
+    expect(meta.canonicalPath).toBe(
+      "/discussions/nigeria/building-material-prices/how-much-is-a-trip-of-sharp-sand-in-nigeria",
+    );
+  });
+
+  it("still says missing when no move is recorded", async () => {
+    api.resolveDiscussionRedirect.mockResolvedValue(null);
+    renderAt(
+      <DiscussionThread />,
+      "/discussions/nigeria/building-material-prices/never-existed",
+      "/discussions/:countrySlug/:boardSlug/:threadSlug",
+    );
+    expect(await screen.findByText("That thread is not here")).toBeTruthy();
+  });
+});
+
+describe("renamed boards", () => {
+  it("sends an old board address to the new board, keeping the filters", async () => {
+    api.getBoardOverview.mockResolvedValue([{ ...boards[0], slug: "building-material-prices" }]);
+    api.resolveDiscussionRedirect.mockResolvedValue("/discussions/nigeria/building-material-prices");
+    render(
+      <MemoryRouter initialEntries={["/discussions/nigeria/material-prices?state=imo"]}>
+        <Routes>
+          <Route path="/discussions/:countrySlug/:boardSlug" element={<DiscussionBoard />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() =>
+      expect(api.resolveDiscussionRedirect).toHaveBeenCalledWith("/discussions/nigeria/material-prices"),
+    );
+    await waitFor(() => {
+      const meta = seo.mock.calls[seo.mock.calls.length - 1]?.[0] as { canonicalPath?: string };
+      expect(meta.canonicalPath).toBe("/discussions/nigeria/building-material-prices");
+    });
+  });
+
+  it("titles a board by its search name and lists only answered threads in its markup", async () => {
+    api.getBoardOverview.mockResolvedValue([{ ...boards[0], thread_count: 2 }]);
+    api.listThreads.mockResolvedValue({
+      threads: [
+        { ...thread, id: "a", slug: "answered", reply_count: 3 },
+        { ...thread, id: "b", slug: "unanswered", reply_count: 0 },
+      ],
+      total: 2,
+    });
+    renderAt(
+      <DiscussionBoard />,
+      "/discussions/nigeria/material-prices",
+      "/discussions/:countrySlug/:boardSlug",
+    );
+    await waitFor(() => {
+      const meta = seo.mock.calls[seo.mock.calls.length - 1]?.[0] as {
+        title?: string;
+        structuredDataArray?: Array<Record<string, any>>;
+      };
+      expect(meta.title).toBe("Material Prices & Market Updates | FRELUX Forum");
+      const list = meta.structuredDataArray?.[0]?.mainEntity?.itemListElement ?? [];
+      expect(list.map((i: { url: string }) => i.url)).toEqual([
+        "https://freluxtools.netlify.app/discussions/nigeria/material-prices/answered",
+      ]);
+    });
   });
 });

@@ -7,7 +7,7 @@
  * empty surface on the site.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Loader2, Search } from "lucide-react";
 import Container from "@/components/ui/Container";
 import PageHeader from "@/components/ui/PageHeader";
@@ -22,6 +22,7 @@ import {
   getBoardOverview,
   listLocations,
   listThreads,
+  resolveDiscussionRedirect,
   type BoardOverviewRow,
 } from "@/lib/discussions";
 import type {
@@ -29,6 +30,10 @@ import type {
   DiscussionSort,
   DiscussionThreadWithAuthor,
 } from "@/types/discussions";
+import {
+  boardSeoTitle,
+  boardStructuredData,
+} from "../../../scripts/lib/discussions-seo.mjs";
 
 const SORTS: Array<{ key: DiscussionSort; label: string }> = [
   { key: "latest", label: "Latest" },
@@ -49,6 +54,7 @@ export default function DiscussionBoard() {
   const [locations, setLocations] = useState<DiscussionLocation[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchDraft, setSearchDraft] = useState(search);
+  const navigate = useNavigate();
 
   useEffect(() => {
     let alive = true;
@@ -62,13 +68,26 @@ export default function DiscussionBoard() {
         ),
       ]);
       if (!alive) return;
-      setBoard(overview.find((row) => row.slug === boardSlug) ?? null);
+      const found = overview.find((row) => row.slug === boardSlug) ?? null;
+      if (!found && overview.length > 0) {
+        // A renamed board: follow the recorded move, keeping any filters.
+        const moved = await resolveDiscussionRedirect(
+          boardPath(countrySlug, boardSlug),
+        );
+        if (!alive) return;
+        if (moved) {
+          const query = window.location.search;
+          navigate(`${moved}${query}`, { replace: true });
+          return;
+        }
+      }
+      setBoard(found);
       setLocations(locationRows);
     })();
     return () => {
       alive = false;
     };
-  }, [countrySlug, boardSlug]);
+  }, [countrySlug, boardSlug, navigate]);
 
   useEffect(() => {
     let alive = true;
@@ -100,27 +119,23 @@ export default function DiscussionBoard() {
     !loading && threads.length === 0 && !search && !locationFilter;
 
   useSeo({
-    title: board
-      ? `${board.name}: ${board.thread_count} ${board.thread_count === 1 ? "thread" : "threads"} | FRELUX Discussions`
-      : "Board | FRELUX Discussions",
+    title: board ? boardSeoTitle(board.name) : "Board | FRELUX Forum",
     description: board
-      ? `${board.description} Read every thread without an account.`.slice(
-          0,
-          300,
-        )
+      ? board.description.slice(0, 300)
       : "Building discussions on FRELUX.",
     canonicalPath: boardPath(countrySlug, boardSlug),
     ogType: "website",
     // An empty board is thin content: it stays crawlable but asks not to be
     // ranked until it has something to say.
     noIndex: Boolean(board && board.thread_count === 0),
-    structuredData: {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: board?.name ?? "FRELUX Discussions board",
-      description: board?.description,
-      url: `${SITE_URL}${boardPath(countrySlug, boardSlug)}`,
-    },
+    structuredDataArray: board
+      ? boardStructuredData({
+          siteUrl: SITE_URL,
+          countrySlug,
+          board,
+          threads: threads.filter((t) => t.reply_count >= 1),
+        })
+      : undefined,
   });
 
   const setParam = (key: string, value: string) => {

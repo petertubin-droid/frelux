@@ -64,10 +64,10 @@ export default function DiscussionsHub() {
 
   useSeo({
     title: country
-      ? `${country.name} Building Discussions: Prices, Site Problems, Artisans | FRELUX`
+      ? `${country.name} Building Forum: Material Prices, Costs, Contractors | FRELUX`
       : "FRELUX Discussions: Builders Talking Prices, Sites and Artisans",
     description: country
-      ? `Real ${country.name} building talk: what materials cost this week, site problems and how they were fixed, artisan reviews and project cost breakdowns, board by board.`
+      ? `Ask builders in ${country.name}: cement, rod and sand prices by state, the cost of building a house, building problems, contractor reviews, finishing and land documents.`
       : "FRELUX Discussions connects the calculators to the people using them: material prices by state, site troubleshooting, project cost breakdowns and artisan reviews.",
     canonicalPath: countrySlug ? `/discussions/${slug}` : "/discussions",
     ogType: "website",

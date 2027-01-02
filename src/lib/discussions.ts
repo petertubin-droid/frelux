@@ -483,3 +483,22 @@ export function discussionAttachmentUrl(
   if (!base) return null;
   return `${base.replace(/\/+$/, "")}/storage/v1/object/public/${DISCUSSION_BUCKET}/${path}`;
 }
+
+/**
+ * Where an old Discussions address moved, or null. Boards and starting threads
+ * were renamed for search (20270103090000); a link or bookmark to the old URL
+ * still lands on the right page.
+ */
+export async function resolveDiscussionRedirect(
+  path: string,
+): Promise<string | null> {
+  const clean = String(path ?? "").replace(/\/+$/, "");
+  if (!clean.startsWith("/discussions/")) return null;
+  const { data, error } = await supabase
+    .from("discussion_redirects")
+    .select("to_path")
+    .eq("from_path", clean)
+    .maybeSingle();
+  if (error || !data) return null;
+  return (data as { to_path: string }).to_path ?? null;
+}

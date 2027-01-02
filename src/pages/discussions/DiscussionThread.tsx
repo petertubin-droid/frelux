@@ -30,7 +30,6 @@ import {
 } from "@/components/discussions/DiscussionUI";
 import {
   boardPath,
-  discussionExcerpt,
   relativeTime,
   threadPath,
   threadRobotsMeta,
@@ -43,12 +42,18 @@ import {
   listReplies,
   registerThreadView,
   reportTarget,
+  resolveDiscussionRedirect,
   voteOnTarget,
 } from "@/lib/discussions";
 import type {
   DiscussionReplyWithAuthor,
   DiscussionThreadWithAuthor,
 } from "@/types/discussions";
+import {
+  threadSeoDescription,
+  threadSeoTitle,
+  threadStructuredData,
+} from "../../../scripts/lib/discussions-seo.mjs";
 
 export default function DiscussionThread() {
   const {
@@ -74,6 +79,17 @@ export default function DiscussionThread() {
     (async () => {
       const row = await getThreadBySlug(countrySlug, boardSlug, threadSlug);
       if (!alive) return;
+      if (!row) {
+        // A renamed thread or board: follow the recorded move.
+        const moved = await resolveDiscussionRedirect(
+          threadPath(countrySlug, boardSlug, threadSlug),
+        );
+        if (!alive) return;
+        if (moved) {
+          navigate(moved, { replace: true });
+          return;
+        }
+      }
       setThread(row);
       if (row) {
         const replyRows = await listReplies(row.id);
@@ -89,7 +105,7 @@ export default function DiscussionThread() {
     return () => {
       alive = false;
     };
-  }, [countrySlug, boardSlug, threadSlug]);
+  }, [countrySlug, boardSlug, threadSlug, navigate]);
 
   const tool = useMemo(
     () =>
@@ -102,36 +118,19 @@ export default function DiscussionThread() {
   useSeo(
     thread
       ? {
-          title: `${thread.title} | FRELUX Discussions`,
-          description: discussionExcerpt(thread.body, 155),
+          title: threadSeoTitle(thread.title),
+          description: threadSeoDescription(thread, thread.location_name),
           canonicalPath: threadPath(countrySlug, boardSlug, thread.slug),
           ogType: "article",
           noIndex: threadRobotsMeta(thread).startsWith("noindex"),
-          structuredData: {
-            "@context": "https://schema.org",
-            "@type": "DiscussionForumPosting",
-            headline: thread.title,
-            text: discussionExcerpt(thread.body, 300),
-            url: `${SITE_URL}${threadPath(countrySlug, boardSlug, thread.slug)}`,
-            datePublished: thread.created_at,
-            dateModified: thread.last_activity_at,
-            author: {
-              "@type": "Person",
-              name: thread.author?.full_name ?? "FRELUX member",
-            },
-            interactionStatistic: [
-              {
-                "@type": "InteractionCounter",
-                interactionType: "https://schema.org/CommentAction",
-                userInteractionCount: thread.reply_count,
-              },
-            ],
-            isPartOf: {
-              "@type": "DiscussionForum",
-              name: thread.board?.name ?? "FRELUX Discussions",
-              url: `${SITE_URL}${boardPath(countrySlug, boardSlug)}`,
-            },
-          },
+          structuredDataArray: threadStructuredData({
+            siteUrl: SITE_URL,
+            countrySlug,
+            boardSlug,
+            boardName: thread.board?.name ?? "FRELUX Discussions",
+            thread,
+            replies,
+          }),
         }
       : null,
   );

@@ -905,6 +905,61 @@ async function fetchLearnRoutes() {
       // Pro Connect fetch is additive; never drop Learn routes on failure.
     }
 
+    // Discussions: the hub of each live country, every board with an answered
+    // thread, and every answered thread. discussion_indexable_threads is the
+    // database's own rule (at least one reply, not deleted, not locked), so an
+    // unanswered thread never reaches the sitemap.
+    try {
+      const rpcHeaders = { ...headers, "Content-Type": "application/json" };
+      const countryRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/discussion_countries?select=code,slug&status=eq.live`,
+        { headers },
+      );
+      if (countryRes.ok) {
+        learnRoutes.push({ path: "/discussions", priority: "0.7", changefreq: "daily" });
+        for (const country of await countryRes.json()) {
+          learnRoutes.push({
+            path: `/discussions/${country.slug}`,
+            priority: "0.8",
+            changefreq: "daily",
+          });
+          const threadRes = await fetch(
+            `${SUPABASE_URL}/rest/v1/rpc/discussion_indexable_threads`,
+            {
+              method: "POST",
+              headers: rpcHeaders,
+              body: JSON.stringify({ p_country: country.code, p_limit: 20000 }),
+            },
+          );
+          if (!threadRes.ok) continue;
+          const boardsSeen = new Map();
+          for (const t of await threadRes.json()) {
+            if (!t.board_slug || !t.thread_slug) continue;
+            const prev = boardsSeen.get(t.board_slug);
+            if (!prev || String(t.last_activity_at) > String(prev)) {
+              boardsSeen.set(t.board_slug, t.last_activity_at);
+            }
+            learnRoutes.push({
+              path: `/discussions/${t.country_slug}/${t.board_slug}/${t.thread_slug}`,
+              priority: "0.6",
+              changefreq: "weekly",
+              lastmod: t.last_activity_at,
+            });
+          }
+          for (const [board, lastmod] of boardsSeen) {
+            learnRoutes.push({
+              path: `/discussions/${country.slug}/${board}`,
+              priority: "0.7",
+              changefreq: "daily",
+              lastmod,
+            });
+          }
+        }
+      }
+    } catch {
+      // Discussions fetch is additive; never drop Learn routes on failure.
+    }
+
     // Active supplier profiles (RLS: public read), isolated from Learn routes.
     try {
       const supplierRes = await fetch(
