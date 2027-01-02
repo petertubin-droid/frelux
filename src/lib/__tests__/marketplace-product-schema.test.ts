@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { marketplaceProductSchema } from "../marketplace-product-schema";
+import {
+  marketplaceProductSchema,
+  marketplaceShopSchema,
+  marketplaceListingSchema,
+} from "../marketplace-product-schema";
 import type { DbMarketplaceProduct } from "@/types/marketplace-products";
 
 function listing(
@@ -100,5 +104,72 @@ describe("marketplace Product schema", () => {
     expect(JSON.stringify(marketplaceProductSchema(listing()))).not.toMatch(
       /rating|review/i,
     );
+  });
+});
+
+describe("marketplace Shop and unified listing schema", () => {
+  it("describes an active shop as HardwareStore with real published details and no fake price/rating", () => {
+    const shop = listing({
+      id: "849a0fa4-f233-48e9-8a6d-51f180a0eaa6",
+      listing_kind: "shop",
+      title: "Superb-pec chemicals",
+      business_name: "Superb-pec",
+      description: "Waterproofing chemicals",
+      price: null,
+      opening_hours: "Mon to Sat, 8am to 6pm",
+      contact_phone: "+234 816 540 2995",
+      address: "Orlu road Amakaohia",
+      location_city: "Owerri",
+      location_state: "Imo",
+      location_country: "NG",
+      latitude: 5.485,
+      longitude: 7.035,
+      images: ["https://cdn.example.com/shop.jpg"],
+    });
+    const s = marketplaceShopSchema(shop, "https://freluxtools.com")!;
+    expect(s["@type"]).toBe("HardwareStore");
+    expect(s.name).toBe("Superb-pec");
+    expect(s.url).toBe("https://freluxtools.com/marketplace/products/849a0fa4-f233-48e9-8a6d-51f180a0eaa6/");
+    expect(s.telephone).toBe("+234 816 540 2995");
+    expect(s.openingHours).toBe("Mon to Sat, 8am to 6pm");
+    expect(s.address).toEqual({
+      "@type": "PostalAddress",
+      streetAddress: "Orlu road Amakaohia",
+      addressLocality: "Owerri",
+      addressRegion: "Imo",
+      addressCountry: "NG",
+    });
+    expect(s.geo).toEqual({
+      "@type": "GeoCoordinates",
+      latitude: 5.485,
+      longitude: 7.035,
+    });
+    expect(s.image).toEqual(["https://cdn.example.com/shop.jpg"]);
+    expect(JSON.stringify(s)).not.toMatch(/rating|review|offers|priceCurrency/i);
+  });
+
+  it("emits nothing from marketplaceShopSchema for materials or removed shops", () => {
+    expect(marketplaceShopSchema(listing({ listing_kind: "material" }))).toBeUndefined();
+    expect(marketplaceShopSchema(listing({ listing_kind: "shop", status: "removed" }))).toBeUndefined();
+    expect(marketplaceShopSchema(listing({ listing_kind: "shop", admin_removed: true }))).toBeUndefined();
+  });
+
+  it("routes shops to HardwareStore and goods to Product with Offer URL", () => {
+    const shopOut = marketplaceListingSchema(
+      listing({ listing_kind: "shop", price: null, business_name: "Owerri Depot" }),
+      "https://freluxtools.com",
+    )!;
+    expect(shopOut["@type"]).toBe("HardwareStore");
+
+    const prodOut = marketplaceListingSchema(
+      listing({ id: "mat-42", listing_kind: "material", condition: "new" }),
+      "https://freluxtools.com",
+    )!;
+    expect(prodOut["@type"]).toBe("Product");
+    expect(prodOut.url).toBe("https://freluxtools.com/marketplace/products/mat-42/");
+    expect(prodOut.offers).toMatchObject({
+      url: "https://freluxtools.com/marketplace/products/mat-42/",
+      itemCondition: "https://schema.org/NewCondition",
+    });
   });
 });

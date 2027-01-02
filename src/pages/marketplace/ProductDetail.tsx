@@ -38,7 +38,7 @@ import {
 import { getCategoryFallbackIllustration } from "@/lib/marketplace-images";
 import { PRODUCT_CONDITION_LABELS } from "@/types/marketplace-products";
 import { useSeo } from "@/lib/seo";
-import { marketplaceProductSchema } from "@/lib/marketplace-product-schema";
+import { marketplaceListingSchema } from "@/lib/marketplace-product-schema";
 import { classNames } from "@/lib/utils";
 import AdSlot from "@/components/ui/AdSlot";
 import { Button } from "@/components/ui/shadcn/button";
@@ -158,20 +158,37 @@ export default function ProductDetail() {
       .catch(() => {});
   }, []);
 
+  const coverImages = (product?.images ?? []).filter(
+    (u) => typeof u === "string" && /^https?:\/\//i.test(u.trim()),
+  );
+  const coverImage =
+    coverImages[
+      product &&
+      product.primary_image_idx >= 0 &&
+      product.primary_image_idx < coverImages.length
+        ? product.primary_image_idx
+        : 0
+    ];
+
   useSeo({
     title:
-      product?.seo_title || product?.title || "Product, FRELUX Marketplace",
+      product?.seo_title ||
+      product?.title ||
+      "Marketplace Listing, FRELUX Marketplace",
     description:
       product?.seo_description ||
       product?.description?.slice(0, 160) ||
-      "Building materials and interior design products on FRELUX Marketplace.",
-    canonicalPath: `/marketplace/products/${id}`,
-    // A removed listing is no longer for sale; it stays reachable for anyone
-    // holding the link but leaves the index.
-    noIndex: product?.status === "removed",
-    // Product markup only for a priced material listing; see
-    // src/lib/marketplace-product-schema.ts for what it will and will not say.
-    structuredData: marketplaceProductSchema(product),
+      "Building materials, supply shops and interior design products on FRELUX Marketplace.",
+    canonicalPath: `/marketplace/products/${id}/`,
+    ogType: product?.listing_kind === "shop" ? "website" : "product",
+    ...(coverImage ? { ogImage: coverImage } : {}),
+    // A removed or admin-withheld listing leaves the index.
+    noIndex:
+      product?.status === "removed" ||
+      product?.admin_removed === true ||
+      product?.seo_indexable === false,
+    // HardwareStore markup for shops, Product/Offer markup for priced goods.
+    structuredData: marketplaceListingSchema(product),
   });
 
   const turnstile = useTurnstileGate("inquiry");

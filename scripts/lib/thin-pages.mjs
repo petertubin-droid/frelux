@@ -27,7 +27,6 @@
 export const THIN_PAGE_PATHS = new Map([
   // Marketplace and directory surfaces with no inventory or listings yet. They
   // come back the moment there is something to list.
-  ["/marketplace", "marketplace landing with no listings"],
   ["/pro-connect", "professional directory with no professionals"],
   ["/suppliers/compare", "supplier comparison with no suppliers"],
   ["/suppliers/register", "supplier registration form"],
@@ -62,7 +61,6 @@ export const THIN_PAGE_PATHS = new Map([
  * arriving in the index as a 160-word stub.
  */
 export const THIN_PAGE_PREFIXES = new Map([
-  ["/marketplace/category", "marketplace category with no products"],
   ["/market-intelligence", "market intelligence section with no data"],
 ]);
 

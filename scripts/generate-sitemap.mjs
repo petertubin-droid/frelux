@@ -739,6 +739,9 @@ const MARKETPLACE_CATEGORY_SLUGS = [
   "services",
 ];
 
+if (!routes.some((route) => route.path === "/marketplace/products")) {
+  routes.push({ path: "/marketplace/products", priority: "0.8", changefreq: "daily" });
+}
 for (const catSlug of MARKETPLACE_CATEGORY_SLUGS) {
   const catPath = `/marketplace/category/${catSlug}`;
   if (!routes.some((route) => route.path === catPath)) {
@@ -816,43 +819,89 @@ async function fetchLearnRoutes() {
       }
     }
 
-    // Active marketplace products & supplier listings
+    // Active marketplace shops, goods, job listings & populated categories
     try {
-      const prodRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/marketplace_products?select=id,updated_at,seo_indexable&status=eq.active&admin_removed=eq.false&limit=1000`,
-        { headers },
-      );
+      const [prodRes, listingRes, prodCatRes] = await Promise.all([
+        fetch(
+          `${SUPABASE_URL}/rest/v1/marketplace_products?select=id,updated_at,seo_indexable,listing_kind,category_id&status=eq.active&admin_removed=eq.false&seo_indexable=eq.true&order=updated_at.desc&limit=1000`,
+          { headers },
+        ),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/marketplace_listings?select=id,updated_at,seo_indexable,category_id&is_active=eq.true&admin_removed=eq.false&seo_indexable=eq.true&status=in.(open,awarded,in_progress)&order=updated_at.desc&limit=1000`,
+          { headers },
+        ),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/marketplace_product_categories?select=id,slug,seo_indexable&is_active=eq.true&seo_indexable=eq.true`,
+          { headers },
+        ),
+      ]);
+      const usedMarketplaceCatIds = new Set();
       if (prodRes.ok) {
         const prods = await prodRes.json();
         for (const p of prods) {
-          if (p.seo_indexable !== false) {
-            routes.push({
+          if (p.seo_indexable !== false && p.id) {
+            if (p.category_id) usedMarketplaceCatIds.add(p.category_id);
+            learnRoutes.push({
               path: `/marketplace/products/${p.id}`,
-              priority: "0.8",
+              priority: p.listing_kind === "shop" ? "0.8" : "0.7",
               changefreq: "daily",
               lastmod: p.updated_at,
             });
           }
         }
       }
+      if (listingRes.ok) {
+        const listings = await listingRes.json();
+        for (const l of listings) {
+          if (l.seo_indexable !== false && l.id) {
+            if (l.category_id) usedMarketplaceCatIds.add(l.category_id);
+            learnRoutes.push({
+              path: `/marketplace/${l.id}`,
+              priority: "0.6",
+              changefreq: "daily",
+              lastmod: l.updated_at,
+            });
+          }
+        }
+      }
+      if (prodCatRes.ok) {
+        const prodCats = await prodCatRes.json();
+        for (const pc of prodCats) {
+          if (pc.seo_indexable !== false && pc.id && pc.slug && usedMarketplaceCatIds.has(pc.id)) {
+            const catPath = `/marketplace/category/${pc.slug}`;
+            if (!learnRoutes.some((r) => r.path === catPath) && !routes.some((r) => r.path === catPath)) {
+              learnRoutes.push({
+                path: catPath,
+                priority: "0.7",
+                changefreq: "daily",
+              });
+            }
+          }
+        }
+      }
     } catch {
-      // ignore
+      // Marketplace fetch is additive; never drop Learn routes on failure.
     }
 
-    // Active supplier profiles (RLS: public read) — the directory's leaf pages
-    const supplierRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/supplier_profiles?select=public_slug,updated_at&is_active=eq.true&public_slug=not.is.null&order=updated_at.desc&limit=1000`,
-      { headers },
-    );
-    if (supplierRes.ok) {
-      for (const sup of await supplierRes.json()) {
-        routes.push({
-          path: `/suppliers/${sup.public_slug}`,
-          priority: "0.6",
-          changefreq: "weekly",
-          lastmod: sup.updated_at,
-        });
+    // Active supplier profiles (RLS: public read), isolated from Learn routes.
+    try {
+      const supplierRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/supplier_profiles?select=public_slug,updated_at&is_active=eq.true&public_slug=not.is.null&order=updated_at.desc&limit=1000`,
+        { headers },
+      );
+      if (supplierRes.ok) {
+        for (const sup of await supplierRes.json()) {
+          if (!sup.public_slug) continue;
+          learnRoutes.push({
+            path: `/suppliers/${sup.public_slug}`,
+            priority: "0.6",
+            changefreq: "weekly",
+            lastmod: sup.updated_at,
+          });
+        }
       }
+    } catch {
+      // Supplier directory fetch is additive; never drop Learn routes on failure.
     }
 
     // Published articles (RLS: public read, published + published_at <= now)

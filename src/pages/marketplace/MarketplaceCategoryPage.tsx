@@ -302,7 +302,15 @@ export default function MarketplaceCategoryPage() {
     title: seoTitle,
     description: seoDesc,
     canonicalPath: `/marketplace/category/${categorySlug}`,
-    noIndex: false,
+    // Populated categories are indexed; empty ones stay out of search results
+    // so crawlers do not treat them as thin doorway pages.
+    noIndex:
+      !loading &&
+      !lookupFailed &&
+      !productsFailed &&
+      !jobsFailed &&
+      products.length === 0 &&
+      jobListings.length === 0,
     structuredData: [
       breadcrumbSchema([
         { name: "Home", path: "/" },

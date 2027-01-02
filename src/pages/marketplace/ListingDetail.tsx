@@ -148,7 +148,7 @@ export default function ListingDetail() {
       (listing?.description
         ? listing.description.slice(0, 160)
         : "View this construction job listing on FRELUX Marketplace and submit your bid."),
-    canonicalPath: `/marketplace/${id}`,
+    canonicalPath: `/marketplace/${id}/`,
     noIndex: !indexable,
     // Only an open, indexable job is a live JobPosting.
     structuredData:

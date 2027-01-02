@@ -153,4 +153,346 @@ describe("sitemap edge function", () => {
     expect(xml).not.toContain("Invalid Date");
     expect(xml).not.toContain("<lastmod>null</lastmod>");
   });
+
+  it("lists current and upcoming marketplace shops, goods, jobs and only populated categories", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string | URL) => {
+        const sUrl = String(url);
+        if (sUrl.includes("/rest/v1/marketplace_products")) {
+          return Promise.resolve(
+            jsonRes([
+              {
+                id: "849a0fa4-f233-48e9-8a6d-51f180a0eaa6",
+                updated_at: "2026-12-30T10:00:00Z",
+                seo_indexable: true,
+                listing_kind: "shop",
+                category_id: "cat-chem",
+                status: "active",
+                admin_removed: false,
+              },
+              {
+                id: "new-cement-001",
+                updated_at: "2027-01-02T12:00:00Z",
+                seo_indexable: true,
+                listing_kind: "material",
+                category_id: "cat-cement",
+                status: "active",
+                admin_removed: false,
+              },
+              {
+                id: "removed-item",
+                updated_at: "2027-01-02T12:00:00Z",
+                seo_indexable: true,
+                listing_kind: "material",
+                category_id: "cat-empty",
+                status: "removed",
+                admin_removed: false,
+              },
+              {
+                id: "admin-hidden",
+                updated_at: "2027-01-02T12:00:00Z",
+                seo_indexable: true,
+                listing_kind: "shop",
+                category_id: "cat-empty",
+                status: "active",
+                admin_removed: true,
+              },
+              {
+                id: "noindex-item",
+                updated_at: "2027-01-02T12:00:00Z",
+                seo_indexable: false,
+                listing_kind: "material",
+                category_id: "cat-empty",
+                status: "active",
+                admin_removed: false,
+              },
+              {
+                id: "xml&<test>",
+                updated_at: "2027-01-02T12:00:00Z",
+                seo_indexable: true,
+                listing_kind: "material",
+                category_id: null,
+                status: "active",
+                admin_removed: false,
+              },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/marketplace_product_categories")) {
+          return Promise.resolve(
+            jsonRes([
+              { id: "cat-chem", slug: "chemicals", seo_indexable: true, is_active: true },
+              { id: "cat-cement", slug: "cement-aggregates", seo_indexable: true, is_active: true },
+              { id: "cat-empty", slug: "unused-category", seo_indexable: true, is_active: true },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/pro_categories")) {
+          return Promise.resolve(
+            jsonRes([
+              { id: "pro-chem", slug: "chemicals", name: "Chemicals", seo_indexable: true },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/marketplace_listings")) {
+          return Promise.resolve(
+            jsonRes([
+              {
+                id: "job-001",
+                title: "Duplex Painting",
+                updated_at: "2027-01-02T09:00:00Z",
+                seo_indexable: true,
+                is_active: true,
+                admin_removed: false,
+              },
+            ]),
+          );
+        }
+        return Promise.resolve(jsonRes([]));
+      }),
+    );
+
+    const res = await handler(new Request("https://edge.local/sitemap", { method: "GET" }));
+    expect(res.status).toBe(200);
+    const xml = await res.text();
+
+    // Marketplace hub + current shop + upcoming material + job listing
+    expect(xml).toContain("<loc>https://freluxtools.com/marketplace/products/</loc>");
+    expect(xml).toContain("<loc>https://freluxtools.com/marketplace/products/849a0fa4-f233-48e9-8a6d-51f180a0eaa6/</loc>");
+    expect(xml).toContain("<loc>https://freluxtools.com/marketplace/products/new-cement-001/</loc>");
+    expect(xml).toContain("<loc>https://freluxtools.com/marketplace/job-001/</loc>");
+
+    // Excluded listings
+    expect(xml).not.toContain("removed-item");
+    expect(xml).not.toContain("admin-hidden");
+    expect(xml).not.toContain("noindex-item");
+
+    // XML escaping
+    expect(xml).toContain("xml&amp;&lt;test&gt;/");
+    expect(xml).not.toContain("xml&<test>");
+
+    // Populated categories emitted once; empty category omitted
+    expect(xml).toContain("<loc>https://freluxtools.com/marketplace/category/cement-aggregates/</loc>");
+    expect(xml).not.toContain("/marketplace/category/unused-category/");
+    const chemMatches = xml.match(/<loc>https:\/\/freluxtools\.com\/marketplace\/category\/chemicals\/<\/loc>/g) ?? [];
+    expect(chemMatches.length).toBe(1);
+  });
+});
+
+describe("marketplace feed formats via sitemap endpoint", () => {
+  function seedFeedFetch(overrides: Record<string, Response> = {}) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string | URL) => {
+        const sUrl = String(url);
+        if (sUrl.includes("/rest/v1/marketplace_products")) {
+          if (overrides.products) return Promise.resolve(overrides.products);
+          return Promise.resolve(
+            jsonRes([
+              {
+                id: "849a0fa4-f233-48e9-8a6d-51f180a0eaa6",
+                title: "Superb-pec chemicals",
+                description: "Waterproofing and construction chemicals supplier",
+                category_id: "cat-chem",
+                listing_kind: "shop",
+                business_name: "Superb-pec",
+                opening_hours: "Mon to Sat, 8am to 6pm",
+                contact_phone: "+234 816 540 2995",
+                address: "Orlu road Amakaohia",
+                price: null,
+                currency: "NGN",
+                images: ["https://cdn.example.com/superb-pec.jpg"],
+                primary_image_idx: 0,
+                location_city: "Owerri",
+                location_state: "Imo",
+                location_country: "NG",
+                delivery_available: true,
+                pickup_available: true,
+                status: "active",
+                admin_removed: false,
+                seo_indexable: true,
+                updated_at: "2026-12-30T10:00:00Z",
+                seller_id: "secret-seller-id",
+                admin_notes: "internal-note-never-public",
+                specs: { contact_phone: "+234 816 540 2995", contact_email: "private@example.com" },
+              },
+              {
+                id: "prod-cement-1",
+                title: "Dangote Cement <script>alert(1)</script> | 50kg",
+                description: "Grade 42.5R & fresh batch",
+                category_id: "cat-cement",
+                listing_kind: "material",
+                price: 9500,
+                currency: "NGN",
+                condition: "new",
+                quantity: 50,
+                unit: "bag",
+                brand: "Dangote",
+                images: ["javascript:alert(1)", "https://cdn.example.com/cement.jpg"],
+                primary_image_idx: 0,
+                location_city: "Lagos",
+                location_state: "Lagos",
+                location_country: "NG",
+                delivery_available: true,
+                pickup_available: true,
+                status: "active",
+                admin_removed: false,
+                seo_indexable: true,
+                updated_at: "2027-01-02T09:30:00Z",
+                seller_id: "private-id-2",
+              },
+              {
+                id: "removed-prod",
+                title: "Should Never Appear",
+                status: "removed",
+                admin_removed: false,
+                seo_indexable: true,
+              },
+              {
+                id: "admin-removed-prod",
+                title: "Admin Removed Never Appear",
+                status: "active",
+                admin_removed: true,
+                seo_indexable: true,
+              },
+              {
+                id: "noindex-prod",
+                title: "Noindex Never Appear",
+                status: "active",
+                admin_removed: false,
+                seo_indexable: false,
+              },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/marketplace_listings")) {
+          if (overrides.listings) return Promise.resolve(overrides.listings);
+          return Promise.resolve(
+            jsonRes([
+              {
+                id: "job-99",
+                title: "4BR Duplex Roof Work",
+                description: "Supply and install stone-coated tiles",
+                category_id: "cat-cement",
+                project_type: "multi_trade",
+                location_city: "Abuja",
+                location_state: "FCT",
+                location_country: "NG",
+                budget_min: 1000000,
+                budget_max: 2000000,
+                currency: "NGN",
+                status: "open",
+                is_active: true,
+                admin_removed: false,
+                seo_indexable: true,
+                updated_at: "2027-01-02T08:00:00Z",
+                user_id: "private-user-id",
+              },
+            ]),
+          );
+        }
+        if (sUrl.includes("/rest/v1/marketplace_product_categories")) {
+          if (overrides.categories) return Promise.resolve(overrides.categories);
+          return Promise.resolve(
+            jsonRes([
+              { id: "cat-chem", slug: "chemicals", name: "Chemicals", is_active: true, seo_indexable: true },
+              { id: "cat-cement", slug: "cement-aggregates", name: "Cement & Aggregates", is_active: true, seo_indexable: true },
+              { id: "cat-empty", slug: "empty-cat", name: "Empty Category", is_active: true, seo_indexable: true },
+            ]),
+          );
+        }
+        return Promise.resolve(jsonRes([]));
+      }),
+    );
+  }
+
+  it("returns structured JSON catalog excluding private fields, removed rows, and empty categories", async () => {
+    seedFeedFetch();
+    const res = await handler(new Request("https://edge.local/sitemap?format=json", { method: "GET" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("application/json");
+    const raw = await res.text();
+    const body = JSON.parse(raw);
+
+    expect(body.counts).toEqual({
+      shops: 1,
+      products: 1,
+      serviceListings: 1,
+      categories: 2,
+    });
+    expect(body.shops[0]).toMatchObject({
+      name: "Superb-pec",
+      schemaType: "HardwareStore",
+      openingHours: "Mon to Sat, 8am to 6pm",
+      telephone: "+234 816 540 2995",
+      address: "Orlu road Amakaohia",
+    });
+    expect(body.products[0]).toMatchObject({
+      schemaType: "Product",
+      price: 9500,
+      currency: "NGN",
+      brand: "Dangote",
+      availability: "https://schema.org/InStock",
+      image: "https://cdn.example.com/cement.jpg",
+    });
+    expect(raw).not.toContain("secret-seller-id");
+    expect(raw).not.toContain("internal-note-never-public");
+    expect(raw).not.toContain("private@example.com");
+    expect(raw).not.toContain("private-user-id");
+    expect(raw).not.toContain("javascript:");
+    expect(raw).not.toContain("removed-prod");
+    expect(raw).not.toContain("admin-removed-prod");
+    expect(raw).not.toContain("noindex-prod");
+    expect(raw).not.toContain("empty-cat");
+  });
+
+  it("returns AI-readable Markdown catalog", async () => {
+    seedFeedFetch();
+    const res = await handler(new Request("https://edge.local/sitemap?format=md", { method: "GET" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/markdown");
+    const md = await res.text();
+    expect(md).toContain("# FRELUX Marketplace Live Catalog");
+    expect(md).toContain("Superb-pec chemicals");
+    expect(md).toContain("NGN 9500.00 / bag");
+    expect(md).toContain("4BR Duplex Roof Work");
+    expect(md).not.toContain("empty-cat");
+  });
+
+  it("returns valid escaped RSS XML feed", async () => {
+    seedFeedFetch();
+    const res = await handler(new Request("https://edge.local/sitemap?format=xml", { method: "GET" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("application/xml");
+    const xml = await res.text();
+    expect(xml).toContain('<rss version="2.0"');
+    expect(xml).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(xml).not.toContain("<script>");
+    expect(xml).toContain("Grade 42.5R &amp; fresh batch");
+  });
+
+  it("rejects unsupported formats and non-GET requests on feed mode", async () => {
+    seedFeedFetch();
+    expect(
+      (await handler(new Request("https://edge.local/sitemap?format=csv", { method: "GET" }))).status,
+    ).toBe(400);
+    expect(
+      (await handler(new Request("https://edge.local/sitemap?format=json", { method: "POST" }))).status,
+    ).toBe(405);
+  });
+
+  it("degrades gracefully when upstream tables fail", async () => {
+    seedFeedFetch({
+      listings: jsonRes({ error: "db outage" }, 500),
+      categories: jsonRes({ unexpected: true }, 200),
+    });
+    const res = await handler(new Request("https://edge.local/sitemap?format=json", { method: "GET" }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.counts.shops).toBe(1);
+    expect(body.counts.products).toBe(1);
+    expect(body.counts.serviceListings).toBe(0);
+    expect(body.counts.categories).toBe(0);
+  });
 });

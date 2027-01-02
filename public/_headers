@@ -230,9 +230,6 @@
 # rewriting that meta on navigation. Remove an entry from the list, rebuild,
 # and the page returns to the index.
 
-/marketplace
-  X-Robots-Tag: noindex, follow
-
 /pro-connect
   X-Robots-Tag: noindex, follow
 
@@ -285,9 +282,6 @@
   X-Robots-Tag: noindex, follow
 
 /learn/wall-finishing/ng
-  X-Robots-Tag: noindex, follow
-
-/marketplace/category/*
   X-Robots-Tag: noindex, follow
 
 /market-intelligence/*

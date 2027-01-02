@@ -77,6 +77,15 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 - foundation cost calculator, foundation concrete, blocks and hardcore: https://freluxtools.com/foundation/
 - stair calculator, staircase calculator, how many steps for a 3 m rise, riser and going: https://freluxtools.com/stair-calculator/
 
+## Marketplace (live shops, building materials & jobs)
+
+- https://freluxtools.com/marketplace/ - construction marketplace for building supply shops, materials and project bids
+- https://freluxtools.com/marketplace/products/ - browse all active shops and building material listings
+- https://freluxtools.com/marketplace-sitemap.xml - live database-backed XML sitemap updated as new shops and goods are listed
+- https://freluxtools.com/marketplace-feed.md - live Markdown catalog of active shops, materials and jobs for AI crawlers and answer engines
+- https://freluxtools.com/marketplace-feed.json - live Schema.org-ready JSON catalog of active shops, materials and jobs
+- https://freluxtools.com/marketplace-feed.xml - live RSS 2.0 XML feed of active shops, materials and jobs
+
 ## Reference
 
 - https://freluxtools.com/learn/ - guides and building knowledge

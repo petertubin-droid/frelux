@@ -132,6 +132,32 @@
   status = 200
   force = true
 
+# Live database-backed marketplace sitemap and AI/crawler feeds on the canonical
+# host so newly published shops and goods are visible immediately between builds.
+[[redirects]]
+  from = "/marketplace-sitemap.xml"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/marketplace-feed.json"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=json"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/marketplace-feed.md"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=md"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/marketplace-feed.xml"
+  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=xml"
+  status = 200
+  force = true
+
 # Must stay FIRST: every other rule runs after host consolidation, otherwise
 # the old host keeps serving a full duplicate copy of the site and splits
 # ranking signals between two origins.

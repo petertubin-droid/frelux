@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { getSiteUrl } from "../_shared/site.ts";
 import { serveWithCors } from "../_shared/serve.ts";
+import { handleMarketplaceFeed } from "../_shared/marketplace-feed.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -49,6 +50,26 @@ serveWithCors(async (req: Request) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
+    // Optional AI/crawler catalog feed (?format=json|md|xml), served from the
+    // existing sitemap endpoint so no extra edge function slot is required.
+    const reqUrl = new URL(req.url);
+    const feedFormat = reqUrl.searchParams.get("format");
+    if (feedFormat !== null) {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        return new Response(JSON.stringify({ error: "Method not allowed" }), {
+          status: 405,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return await handleMarketplaceFeed({
+        format: feedFormat.trim().toLowerCase(),
+        siteUrl: SITE_URL,
+        supabaseUrl,
+        serviceKey,
+        corsHeaders,
+      });
+    }
+
     const headers = {
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
@@ -93,6 +114,7 @@ serveWithCors(async (req: Request) => {
       { loc: "/disclaimer", priority: "0.3", changefreq: "yearly" },
       { loc: "/ai-disclaimer", priority: "0.3", changefreq: "yearly" },
       { loc: "/marketplace", priority: "0.8", changefreq: "daily" },
+      { loc: "/marketplace/products", priority: "0.8", changefreq: "daily" },
       { loc: "/pro-connect", priority: "0.8", changefreq: "daily" },
       { loc: "/global-markets", priority: "0.7", changefreq: "monthly" },
       { loc: "/escrow", priority: "0.6", changefreq: "monthly" },
@@ -135,6 +157,8 @@ serveWithCors(async (req: Request) => {
       proLocationsRes,
       proProfilesRes,
       marketplaceListingsRes,
+      marketplaceProductsRes,
+      marketplaceProductCategoriesRes,
     ] = await Promise.all([
       fetch(
         `${supabaseUrl}/rest/v1/paint_colors?select=slug,updated_at&is_active=eq.true&order=slug.asc`,
@@ -169,7 +193,15 @@ serveWithCors(async (req: Request) => {
         { headers },
       ),
       fetch(
-        `${supabaseUrl}/rest/v1/marketplace_listings?select=id,title,updated_at,seo_indexable,location_state,location_city&is_active=eq.true&admin_removed=eq.false&seo_indexable=eq.true&status=in.(open,awarded,in_progress)&order=updated_at.desc&limit=200`,
+        `${supabaseUrl}/rest/v1/marketplace_listings?select=id,title,category_id,updated_at,seo_indexable,location_state,location_city&is_active=eq.true&admin_removed=eq.false&seo_indexable=eq.true&status=in.(open,awarded,in_progress)&order=updated_at.desc&limit=1000`,
+        { headers },
+      ),
+      fetch(
+        `${supabaseUrl}/rest/v1/marketplace_products?select=id,updated_at,seo_indexable,listing_kind,category_id,status,admin_removed&status=eq.active&admin_removed=eq.false&seo_indexable=eq.true&order=updated_at.desc&limit=1000`,
+        { headers },
+      ),
+      fetch(
+        `${supabaseUrl}/rest/v1/marketplace_product_categories?select=id,slug,seo_indexable,is_active&is_active=eq.true&seo_indexable=eq.true&order=sort_order.asc`,
         { headers },
       ),
     ]);
@@ -343,18 +375,67 @@ serveWithCors(async (req: Request) => {
     const marketplaceListings = await safeJsonArray<{
       id: string;
       title: string;
+      category_id?: string | null;
       updated_at?: string | null;
       seo_indexable: boolean;
+      is_active?: boolean;
+      admin_removed?: boolean;
       location_state: string;
       location_city: string;
     }>(marketplaceListingsRes);
+    const activeMarketplaceCategoryIds = new Set<string>();
     for (const listing of marketplaceListings) {
       if (!listing.id || !listing.seo_indexable) continue;
+      if (listing.is_active === false || listing.admin_removed === true) continue;
+      if (listing.category_id) activeMarketplaceCategoryIds.add(listing.category_id);
       const id = escapeXml(listing.id);
       urls.push(`  <url>
     <loc>${SITE_URL}/marketplace/${id}</loc>${lastmodTag(listing.updated_at)}
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
+  </url>`);
+    }
+
+    // Add marketplace shops & goods pages: /marketplace/products/{id}
+    const marketplaceProducts = await safeJsonArray<{
+      id: string;
+      updated_at?: string | null;
+      seo_indexable?: boolean;
+      listing_kind?: string | null;
+      category_id?: string | null;
+      status?: string | null;
+      admin_removed?: boolean;
+    }>(marketplaceProductsRes);
+    for (const prod of marketplaceProducts) {
+      if (!prod.id || prod.seo_indexable === false) continue;
+      if (prod.status && prod.status !== "active") continue;
+      if (prod.admin_removed === true) continue;
+      if (prod.category_id) activeMarketplaceCategoryIds.add(prod.category_id);
+      const id = escapeXml(prod.id);
+      const priority = prod.listing_kind === "shop" ? "0.8" : "0.7";
+      urls.push(`  <url>
+    <loc>${SITE_URL}/marketplace/products/${id}</loc>${lastmodTag(prod.updated_at)}
+    <changefreq>daily</changefreq>
+    <priority>${priority}</priority>
+  </url>`);
+    }
+
+    // Add marketplace product categories that actually hold active inventory
+    // (avoiding empty doorway pages).
+    const marketplaceProductCategories = await safeJsonArray<{
+      id?: string;
+      slug: string;
+      seo_indexable?: boolean;
+      is_active?: boolean;
+    }>(marketplaceProductCategoriesRes);
+    for (const cat of marketplaceProductCategories) {
+      if (!cat.id || !cat.slug || cat.seo_indexable === false || cat.is_active === false) continue;
+      if (!activeMarketplaceCategoryIds.has(cat.id)) continue;
+      const slug = escapeXml(cat.slug);
+      urls.push(`  <url>
+    <loc>${SITE_URL}/marketplace/category/${slug}</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
   </url>`);
     }
 
@@ -474,9 +555,19 @@ serveWithCors(async (req: Request) => {
       }
     }
 
+    const seenLocs = new Set<string>();
+    const dedupedUrls = urls.filter((entry) => {
+      const m = /<loc>([^<]+)<\/loc>/.exec(entry);
+      if (!m) return true;
+      const norm = canonicalizeLocs(`<loc>${m[1]}</loc>`);
+      if (seenLocs.has(norm)) return false;
+      seenLocs.add(norm);
+      return true;
+    });
+
     const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.join("\n")}
+${dedupedUrls.join("\n")}
 </urlset>`;
 
     return new Response(canonicalizeLocs(sitemap), {

@@ -231,3 +231,4 @@ Allow: /
 
 # Sitemap
 Sitemap: https://freluxtools.com/sitemap.xml
+Sitemap: https://freluxtools.com/marketplace-sitemap.xml
