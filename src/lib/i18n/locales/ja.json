@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "表示設定を更新できませんでした。もう一度お試しください。",
   "Hide from search": "検索から非表示にする",
   "Allow search indexing": "検索インデックスを許可",
-  "Sign in to see contact details": "連絡先を見るにはサインインしてください"
+  "Sign in to see contact details": "連絡先を見るにはサインインしてください",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} は 10 MB 未満の JPG、PNG、WebP、AVIF、または GIF 画像である必要があります。"
 }

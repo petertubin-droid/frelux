@@ -58,7 +58,24 @@ export const PROFILE_SELECT = [
   "category:pro_categories(name,slug)",
   "pro_profile_services(service:pro_services(name))",
   "pro_profile_locations(location:pro_locations(slug,area,city,state,country))",
+  "pro_portfolio_items(title,image_urls,sort_order)",
 ].join(",");
+
+const SAFE_IMG = /^https:\/\/[^\s"'<>]+$/i;
+/** Up to 12 public portfolio photos, in the professional's own order. */
+function portfolioOf(row) {
+  const items = (Array.isArray(row?.pro_portfolio_items) ? row.pro_portfolio_items : [])
+    .slice()
+    .sort((a, b) => (Number(a?.sort_order) || 0) - (Number(b?.sort_order) || 0));
+  const out = [];
+  for (const it of items) {
+    for (const url of Array.isArray(it?.image_urls) ? it.image_urls : []) {
+      if (typeof url === "string" && SAFE_IMG.test(url) && out.length < 12)
+        out.push({ url, title: redactContacts(it?.title) });
+    }
+  }
+  return out;
+}
 
 /** Calculators a client of each trade is likely to need (internal links). */
 export const TRADE_TOOLS = {
@@ -146,6 +163,7 @@ export function buildProProfilePage(row, { siteUrl = DEFAULT_SITE_URL } = {}) {
   const bio = redactContacts(row.bio);
   const ratingCount = Number(row.rating_count) || 0;
   const ratingAvg = Number(row.rating_avg) || 0;
+  const photos = portfolioOf(row);
 
   const title = trimTo(
     redactContacts(row.seo_title) ||
@@ -169,7 +187,9 @@ export function buildProProfilePage(row, { siteUrl = DEFAULT_SITE_URL } = {}) {
     url,
     ...(bio ? { description: bio } : {}),
     ...(trade ? { knowsAbout: [trade, ...services] } : {}),
-    ...(row.profile_image_url ? { image: row.profile_image_url } : {}),
+    ...(row.profile_image_url || photos.length
+      ? { image: [row.profile_image_url, ...photos.map((p) => p.url)].filter(Boolean) }
+      : {}),
     areaServed: areaNames.map((n) => ({ "@type": "Place", name: n })),
     ...(locs[0]
       ? {
@@ -210,6 +230,11 @@ export function buildProProfilePage(row, { siteUrl = DEFAULT_SITE_URL } = {}) {
     Number(row.years_experience) > 0 ? `<p>${Number(row.years_experience)} years of experience</p>` : "",
     ratingCount > 0 && ratingAvg > 0 ? `<p>Rated ${ratingAvg.toFixed(1)} out of 5 from ${ratingCount} review${ratingCount === 1 ? "" : "s"}</p>` : "",
     bio ? `<h2>About</h2><p>${escapeHtml(bio)}</p>` : "",
+    photos.length
+      ? `<h2>Past work</h2><ul>${photos
+          .map((p) => `<li><img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.title || `${name} past work`)}" loading="lazy" width="320" height="240" /></li>`)
+          .join("")}</ul>`
+      : "",
     services.length ? `<h2>Services</h2><ul>${services.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>` : "",
     cityLinks.length ? `<h2>Find more ${escapeHtml(trade.toLowerCase())}</h2><ul>${cityLinks.join("")}</ul>` : "",
     tools.length ? `<h2>Plan the job</h2><ul>${tools.join("")}</ul>` : "",
@@ -225,7 +250,7 @@ export function buildProProfilePage(row, { siteUrl = DEFAULT_SITE_URL } = {}) {
     robots: indexable ? "index, follow, max-image-preview:large" : "noindex, follow",
     indexable,
     ogType: "profile",
-    ogImage: row.profile_image_url || undefined,
+    ogImage: row.profile_image_url || photos[0]?.url || undefined,
     lastmod: row.updated_at,
     structuredData: [
       schema,

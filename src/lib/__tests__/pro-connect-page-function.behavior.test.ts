@@ -170,6 +170,20 @@ describe("contact redaction", () => {
     }
   });
 
+  it("shows public portfolio photos with alt text and drops unsafe image URLs", () => {
+    const page = buildProProfilePage(
+      pro({
+        pro_portfolio_items: [
+          { title: "Duplex ceiling", sort_order: 1, image_urls: ["https://cdn.example/a.jpg", "javascript:alert(1)"] },
+        ],
+      }),
+    );
+    expect(page!.contentHtml).toContain('<img src="https://cdn.example/a.jpg" alt="Duplex ceiling"');
+    expect(page!.contentHtml).not.toContain("javascript:");
+    expect(page!.ogImage).toBe("https://cdn.example/a.jpg");
+    expect(JSON.stringify(page!.structuredData)).toContain("https://cdn.example/a.jpg");
+  });
+
   it("the page builder returns null for unlisted rows", () => {
     expect(buildProProfilePage(pro({ is_listed: false }))).toBeNull();
   });

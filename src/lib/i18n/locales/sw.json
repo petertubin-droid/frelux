@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "Haikuwezekana kusasisha muonekano wa utafutaji. Jaribu tena.",
   "Hide from search": "Ficha kwenye utafutaji",
   "Allow search indexing": "Ruhusu kuorodheshwa",
-  "Sign in to see contact details": "Ingia ili kuona maelezo ya mawasiliano"
+  "Sign in to see contact details": "Ingia ili kuona maelezo ya mawasiliano",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} lazima iwe picha ya JPG, PNG, WebP, AVIF au GIF iliyo chini ya MB 10."
 }

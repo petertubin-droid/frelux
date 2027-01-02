@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "No se pudo actualizar la visibilidad. Inténtalo de nuevo.",
   "Hide from search": "Ocultar de la búsqueda",
   "Allow search indexing": "Permitir indexación",
-  "Sign in to see contact details": "Inicia sesión para ver los datos de contacto"
+  "Sign in to see contact details": "Inicia sesión para ver los datos de contacto",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} debe ser una imagen JPG, PNG, WebP, AVIF o GIF de menos de 10 MB."
 }

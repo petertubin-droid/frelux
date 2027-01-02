@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "Tidak dapat memperbarui visibilitas pencarian. Silakan coba lagi.",
   "Hide from search": "Sembunyikan dari pencarian",
   "Allow search indexing": "Izinkan pengindeksan",
-  "Sign in to see contact details": "Masuk untuk melihat detail kontak"
+  "Sign in to see contact details": "Masuk untuk melihat detail kontak",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} harus berupa gambar JPG, PNG, WebP, AVIF, atau GIF di bawah 10 MB."
 }

@@ -1638,6 +1638,10 @@ function ReviewCard({
 }
 
 // -- Portfolio form --
+/** Mirrors the pro-portfolio bucket limits (migration 20270102190000). */
+const PORTFOLIO_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
+const PORTFOLIO_MAX_BYTES = 10 * 1024 * 1024;
+
 function PortfolioForm({
   profileId,
   onAdded,
@@ -1657,6 +1661,16 @@ function PortfolioForm({
   const [error, setError] = useState("");
 
   async function handleUpload(file: File) {
+    // The bucket accepts images up to 10 MB only; say so before uploading
+    // instead of showing a generic failure.
+    if (!PORTFOLIO_IMAGE_TYPES.includes(file.type) || file.size > PORTFOLIO_MAX_BYTES) {
+      setError(
+        fill(t("{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB."), {
+          file: file.name,
+        }),
+      );
+      return;
+    }
     setUploads((n) => n + 1);
     const fileExt = file.name.split(".").pop();
     const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
@@ -1747,7 +1761,7 @@ function PortfolioForm({
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground focus-within:ring-2 focus-within:ring-brand-purple dark:border-white/10">
             <input
               type="file"
-              accept="image/*"
+              accept={PORTFOLIO_IMAGE_TYPES.join(",")}
               multiple
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);

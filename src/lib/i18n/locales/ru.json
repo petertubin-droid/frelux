@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "Не удалось обновить видимость в поиске. Попробуйте еще раз.",
   "Hide from search": "Скрыть из поиска",
   "Allow search indexing": "Разрешить индексацию",
-  "Sign in to see contact details": "Войдите, чтобы увидеть контактные данные"
+  "Sign in to see contact details": "Войдите, чтобы увидеть контактные данные",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} должен быть изображением JPG, PNG, WebP, AVIF или GIF размером менее 10 МБ."
 }

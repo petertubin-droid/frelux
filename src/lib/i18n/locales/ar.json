@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "تعذر تحديث إعدادات الظهور في البحث. يرجى المحاولة مرة أخرى.",
   "Hide from search": "إخفاء من البحث",
   "Allow search indexing": "السماح بالفهرسة",
-  "Sign in to see contact details": "سجّل الدخول لرؤية بيانات الاتصال"
+  "Sign in to see contact details": "سجّل الدخول لرؤية بيانات الاتصال",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "يجب أن يكون {file} صورة JPG أو PNG أو WebP أو AVIF أو GIF أصغر من 10 ميغابايت."
 }

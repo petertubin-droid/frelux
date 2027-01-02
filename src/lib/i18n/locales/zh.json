@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "无法更新搜索可见性，请重试。",
   "Hide from search": "从搜索中隐藏",
   "Allow search indexing": "允许搜索收录",
-  "Sign in to see contact details": "登录以查看联系方式"
+  "Sign in to see contact details": "登录以查看联系方式",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} 必须是小于 10 MB 的 JPG、PNG、WebP、AVIF 或 GIF 图片。"
 }

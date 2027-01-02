@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "Impossible de mettre à jour la visibilité. Veuillez réessayer.",
   "Hide from search": "Masquer de la recherche",
   "Allow search indexing": "Autoriser l'indexation",
-  "Sign in to see contact details": "Connectez-vous pour voir les coordonnées"
+  "Sign in to see contact details": "Connectez-vous pour voir les coordonnées",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} doit être une image JPG, PNG, WebP, AVIF ou GIF de moins de 10 Mo."
 }

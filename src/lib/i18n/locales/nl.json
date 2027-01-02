@@ -5156,5 +5156,6 @@
   "Could not update search visibility. Please try again.": "Kon zoekzichtbaarheid niet bijwerken. Probeer het opnieuw.",
   "Hide from search": "Verbergen voor zoekmachines",
   "Allow search indexing": "Zoekindexering toestaan",
-  "Sign in to see contact details": "Log in om contactgegevens te zien"
+  "Sign in to see contact details": "Log in om contactgegevens te zien",
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} moet een JPG-, PNG-, WebP-, AVIF- of GIF-afbeelding kleiner dan 10 MB zijn."
 }
