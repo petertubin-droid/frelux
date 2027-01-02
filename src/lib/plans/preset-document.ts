@@ -340,6 +340,60 @@ export const PLAN_EDIT_MAX_ROOM_M = 60;
  */
 export const PRESET_MAX_ROOM_M = PLAN_EDIT_MAX_ROOM_M;
 /**
+ * Sides above this are legal (up to PRESET_MAX_ROOM_M) but rare, so they are
+ * checked rather than trusted. This was the old hard limit: a 30 m bedroom is
+ * almost always 3.0 m with the decimal point lost, a 36 m hall may be real.
+ */
+export const LONG_SPAN_REVIEW_M = 30;
+
+/** Rooms that are never 30 m long in a real building. */
+const COMPACT_SPACE_TYPES = new Set([
+  "bedroom",
+  "bathroom",
+  "toilet",
+  "kitchen",
+  "staircase",
+  "balcony",
+  "sitout",
+  "terrace",
+  "porch",
+]);
+
+/** Names that say the space is meant to be large, whatever its type. */
+const LONG_SPAN_NAME =
+  /\b(hall|auditorium|church|chapel|mosque|cathedral|warehouse|workshop|factory|shop|showroom|gym|gymnasium|classroom|lecture|ward|dormitory|hangar|barn|market|mall|banquet|event|arena|court|pool|sports|open[- ]?plan|gallery|bay)s?\b/i;
+
+export type LongSpanVerdict =
+  | { kind: "ok" }
+  | { kind: "long-span"; sideM: number }
+  | { kind: "slipped-decimal"; sideM: number; suggestedM: number };
+
+/**
+ * Judge a room's longest side once the 60 m limit allows sides past 30 m.
+ *
+ * - 30 m or less: ok.
+ * - Longer, in a room type that is never that long (bedroom, toilet, kitchen,
+ *   stair, balcony...) and not named as a large space: a slipped decimal,
+ *   with the side divided by ten as the likely intended size.
+ * - Longer in any other room: a long span the person should confirm.
+ */
+export function judgeLongSpan(
+  room: { spaceType?: string | null; name?: string | null },
+  sides: readonly number[],
+): LongSpanVerdict {
+  const finite = sides.filter((side) => Number.isFinite(side));
+  if (finite.length === 0) return { kind: "ok" };
+  const sideM = Math.max(...finite);
+  if (!(sideM > LONG_SPAN_REVIEW_M + GRID_TOLERANCE_M)) return { kind: "ok" };
+  const compact = COMPACT_SPACE_TYPES.has(String(room.spaceType ?? ""));
+  const namedLarge = LONG_SPAN_NAME.test(String(room.name ?? ""));
+  if (compact && !namedLarge) {
+    const suggestedM = Math.round((sideM / 10) * 20) / 20;
+    return { kind: "slipped-decimal", sideM, suggestedM };
+  }
+  return { kind: "long-span", sideM };
+}
+/**
  * Most a plan file may hold. A file is read into the board in one go and
  * missing floors are copied up from the one below, so a file claiming a
  * million storeys used to keep the page busy until the browser gave up. These

@@ -117,6 +117,35 @@ describe("OcrDrawingReader", () => {
     expect(createTesseractRecognizer).toHaveBeenCalledTimes(1);
   });
 
+  it("warns about a probable lost decimal and a long span, naming both rooms", async () => {
+    readDrawing.mockResolvedValue({
+      ...result,
+      review: {
+        ...result.review,
+        suspectDecimal: ["BEDROOM 1 (36 m, maybe 3.6 m)"],
+        longSpan: ["HALL (45 m)"],
+      },
+    });
+    render(<OcrDrawingReader onUse={vi.fn()} />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
+    await waitFor(() => expect(screen.getByText(/Read 1 room/i)).toBeTruthy());
+    expect(screen.getByText(/probably a lost decimal point/i).textContent).toContain(
+      "BEDROOM 1 (36 m, maybe 3.6 m)",
+    );
+    expect(screen.getByText(/Longer than 30 m/i).textContent).toContain("HALL (45 m)");
+  });
+
+  it("shows no long-side warnings for an ordinary reading", async () => {
+    readDrawing.mockResolvedValue(result);
+    render(<OcrDrawingReader onUse={vi.fn()} />);
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: /Read the drawing/i }));
+    await waitFor(() => expect(screen.getByText(/Read 1 room/i)).toBeTruthy());
+    expect(screen.queryByText(/lost decimal point/i)).toBeNull();
+    expect(screen.queryByText(/Longer than 30 m/i)).toBeNull();
+  });
+
   it("hands the board on when accepted", async () => {
     readDrawing.mockResolvedValue(result);
     const onUse = vi.fn();

@@ -15,6 +15,7 @@
 import {
   PRESET_GRID_M,
   PRESET_MAX_ROOM_M,
+  judgeLongSpan,
   minSideForRoom,
   presetGridFor,
   roomArea,
@@ -35,6 +36,14 @@ export interface OcrBuildResult {
   enlarged: string[];
   /** Rooms whose size was capped at the board's maximum. */
   capped: string[];
+  /** Rooms kept with a side over 30 m that is plausible but should be checked. */
+  longSpan: string[];
+  /**
+   * Rooms of a kind that is never 30 m long (bedroom, toilet...) read with a
+   * side over 30 m: almost always a lost decimal point. Kept as read, never
+   * silently changed, and listed with the likely intended size.
+   */
+  suspectDecimal: string[];
   /** Total floor area of the built rooms, m². */
   floorAreaM2: number;
 }
@@ -65,6 +74,8 @@ export function buildDocumentFromOcr(
   const grid = presetGridFor(system) || PRESET_GRID_M;
   const enlarged: string[] = [];
   const capped: string[] = [];
+  const longSpan: string[] = [];
+  const suspectDecimal: string[] = [];
 
   const sized = interpretation.rooms.map((draft, index) => {
     const minimum = Math.max(
@@ -77,6 +88,15 @@ export function buildDocumentFromOcr(
       enlarged.push(draft.name);
     if (draft.widthM > PRESET_MAX_ROOM_M || draft.lengthM > PRESET_MAX_ROOM_M) {
       capped.push(draft.name);
+    } else {
+      const verdict = judgeLongSpan(draft, [draft.widthM, draft.lengthM]);
+      if (verdict.kind === "slipped-decimal") {
+        suspectDecimal.push(
+          `${draft.name} (${verdict.sideM} m, maybe ${verdict.suggestedM} m)`,
+        );
+      } else if (verdict.kind === "long-span") {
+        longSpan.push(`${draft.name} (${verdict.sideM} m)`);
+      }
     }
     return { draft, index, w, h };
   });
@@ -199,6 +219,8 @@ export function buildDocumentFromOcr(
     document,
     enlarged,
     capped,
+    longSpan,
+    suspectDecimal,
     floorAreaM2:
       Math.round(rooms.reduce((sum, room) => sum + roomArea(room), 0) * 100) /
       100,

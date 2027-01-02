@@ -65,6 +65,8 @@ export interface ReadDrawingResult {
     rejectedText: string[];
     enlarged: string[];
     capped: string[];
+    longSpan: string[];
+    suspectDecimal: string[];
     areaOnlyRooms: string[];
     duplicateDimensions: string[];
     faintDimensions: string[];
@@ -107,6 +109,8 @@ export async function readDrawing(
       rejectedText: interpretation.rejectedText,
       enlarged: build.enlarged,
       capped: build.capped,
+      longSpan: build.longSpan,
+      suspectDecimal: build.suspectDecimal,
       areaOnlyRooms: interpretation.areaOnlyRooms,
       duplicateDimensions: interpretation.duplicateDimensions,
       faintDimensions: interpretation.faintDimensions,

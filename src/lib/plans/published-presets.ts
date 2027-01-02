@@ -41,7 +41,12 @@ import {
   type PlanSpecification,
   type PlanTier,
 } from "./plan-presets";
-import { PRESET_MAX_ROOM_M, minSideForRoom } from "./preset-document";
+import {
+  LONG_SPAN_REVIEW_M,
+  PRESET_MAX_ROOM_M,
+  judgeLongSpan,
+  minSideForRoom,
+} from "./preset-document";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -405,6 +410,13 @@ export function validateDraft(draft: PresetDraft): PresetDraftIssue[] {
       }
       if (Math.max(room.lengthM, room.widthM) > PRESET_MAX_ROOM_M) {
         issues.push({ level: "error", code: "room-too-large", message: `${label}: no side may exceed ${PRESET_MAX_ROOM_M} m. Check the unit (mm vs m).`, target: room.id });
+      } else {
+        const verdict = judgeLongSpan(room, [room.lengthM, room.widthM]);
+        if (verdict.kind === "slipped-decimal") {
+          issues.push({ level: "error", code: "room-side-suspect", message: `${label}: ${formatSide(verdict.sideM)} m is far too long for this kind of room. Did you mean ${formatSide(verdict.suggestedM)} m? If the space really is that long, name it as one (e.g. "Main hall") or change its type.`, target: room.id });
+        } else if (verdict.kind === "long-span") {
+          issues.push({ level: "warning", code: "long-span", message: `${label}: a ${formatSide(verdict.sideM)} m side is longer than ${LONG_SPAN_REVIEW_M} m. Check it against the drawing, not a slipped decimal (36 for 3.6 m).`, target: room.id });
+        }
       }
     }
     if (
@@ -439,6 +451,10 @@ export function validateDraft(draft: PresetDraft): PresetDraftIssue[] {
     issues.push({ level: "warning", code: "no-image", message: "No drawing is attached. The site will show the generated FRELUX plan only." });
   }
   return issues;
+}
+
+function formatSide(value: number): string {
+  return String(Math.round(value * 100) / 100);
 }
 
 export function canPublish(draft: PresetDraft): boolean {

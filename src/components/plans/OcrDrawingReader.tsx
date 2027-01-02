@@ -241,6 +241,14 @@ export default function OcrDrawingReader({
           tone: "warn",
           text: `Capped at the largest room the board accepts: ${result.review.capped.join(", ")}`,
         },
+        (result.review.suspectDecimal?.length ?? 0) > 0 && {
+          tone: "warn",
+          text: `Far too long for this kind of room, probably a lost decimal point. Check and correct: ${result.review.suspectDecimal.join(", ")}`,
+        },
+        (result.review.longSpan?.length ?? 0) > 0 && {
+          tone: "warn",
+          text: `Longer than 30 m, check against the drawing: ${result.review.longSpan.join(", ")}`,
+        },
         result.review.rejectedText.length > 0 && {
           tone: "info",
           text: `Looked like a size but could not be read: ${result.review.rejectedText.join(", ")}`,
