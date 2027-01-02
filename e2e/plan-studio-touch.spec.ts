@@ -286,3 +286,104 @@ test("keyboard focus on a room is a thin ring, not the browser's", async ({
   );
   await expect(page.locator("[data-focus-ring]")).toHaveCount(1);
 });
+
+/**
+ * The toolbar steps aside during a drag on a touch screen (2027-01-02).
+ *
+ * jsdom has no screen, so the unit tests can only see the class and the
+ * inert/aria-hidden attributes. Here a real browser with a coarse pointer
+ * resolves the (pointer: coarse) media query and computes the styles, while a
+ * real finger is still down on the room: the toolbar must actually be
+ * invisible, the readout visible where the toolbar was, no toolbar button
+ * reachable under the finger, and everything back once the finger lifts.
+ */
+test("while a finger holds a room the toolbar is really hidden and the readout shows", async ({
+  page,
+}) => {
+  await openStudio(page);
+  expect(
+    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+  ).toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  const room = page.getByRole("button", { name: "Select Room 2" });
+  const at = centre((await room.boundingBox())!);
+  const toolbar = page.locator("[data-board-toolbar]");
+  const readout = page.getByTestId("drag-readout");
+
+  const toolbarStyle = () =>
+    toolbar.evaluate((el) => ({
+      visibility: getComputedStyle(el).visibility,
+      inert: el.hasAttribute("inert"),
+      hidden: el.getAttribute("aria-hidden"),
+    }));
+
+  // At rest the toolbar is visible, usable and in its own row.
+  expect(await toolbarStyle()).toEqual({
+    visibility: "visible",
+    inert: false,
+    hidden: null,
+  });
+  const barBefore = (await toolbar.boundingBox())!;
+  const boardBefore = (await page.locator("svg[data-zoom]").boundingBox())!;
+
+  // Finger down and moving, not lifted.
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [at],
+  });
+  for (const p of line(at, { x: at.x + 30, y: at.y + 20 }, 6).slice(1)) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [p],
+    });
+    await page.waitForTimeout(16);
+  }
+
+  await expect(readout).toBeVisible();
+  expect(await toolbarStyle()).toEqual({
+    visibility: "hidden",
+    inert: true,
+    hidden: "true",
+  });
+  // Hidden, not removed: the row keeps its place, so the drawing does not jump.
+  const barDuring = (await toolbar.boundingBox())!;
+  expect(Math.round(barDuring.height)).toBe(Math.round(barBefore.height));
+  const boardDuring = (await page.locator("svg[data-zoom]").boundingBox())!;
+  expect(Math.round(boardDuring.y)).toBe(Math.round(boardBefore.y));
+
+  // The readout sits over the toolbar's row and is fully inside the board.
+  const r = (await readout.boundingBox())!;
+  expect(r.y).toBeLessThan(barDuring.y + barDuring.height);
+  const frame = (await page.locator("[data-board-toolbar]").evaluate((el) => {
+    const b = el.parentElement!.getBoundingClientRect();
+    return { left: b.left, right: b.right };
+  }))!;
+  expect(r.x).toBeGreaterThanOrEqual(frame.left - 0.5);
+  expect(r.x + r.width).toBeLessThanOrEqual(frame.right + 0.5);
+  // Nothing of the toolbar is hit where its buttons were.
+  const hits = await page.evaluate(
+    ({ x, y, w, h }) => {
+      const bar = document.querySelector("[data-board-toolbar]")!;
+      const pts = [0.15, 0.5, 0.85].map((f) => [x + w * f, y + h / 2]);
+      return pts.map(([px, py]) =>
+        bar.contains(document.elementFromPoint(px, py)),
+      );
+    },
+    { x: barDuring.x, y: barDuring.y, w: barDuring.width, h: barDuring.height },
+  );
+  expect(hits).toEqual([false, false, false]);
+  await expect(page.getByRole("button", { name: "Zoom in" })).toHaveCount(0);
+
+  // Finger lifts: the toolbar comes straight back and works again.
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(readout).toHaveCount(0);
+  expect(await toolbarStyle()).toEqual({
+    visibility: "visible",
+    inert: false,
+    hidden: null,
+  });
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+});
