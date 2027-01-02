@@ -35,8 +35,8 @@ describe("social icons", () => {
 
   it("shows no icon for a platform without an account", () => {
     render(<SocialLinks />);
-    expect(screen.getAllByRole("link")).toHaveLength(2);
-    for (const name of [/Facebook/, /Instagram/, /LinkedIn/, /TikTok/]) {
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+    for (const name of [/Facebook/, /LinkedIn/, /TikTok/]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
     }
   });
@@ -83,5 +83,10 @@ describe("social icons", () => {
         .getByRole("link", { name: /FRELUX on YouTube/ })
         .getAttribute("href"),
     ).toBe("https://www.youtube.com/@freluxtools");
+    expect(
+      within(footer)
+        .getByRole("link", { name: /FRELUX on Instagram \(@freluxtools\)/ })
+        .getAttribute("href"),
+    ).toBe("https://www.instagram.com/freluxtools/");
   });
 });

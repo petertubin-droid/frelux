@@ -38,7 +38,12 @@ export const SOCIAL_ACCOUNTS: readonly SocialProfile[] = [
     url: "https://www.youtube.com/@freluxtools",
   },
   { platform: "facebook", label: "Facebook", handle: null, url: null },
-  { platform: "instagram", label: "Instagram", handle: null, url: null },
+  {
+    platform: "instagram",
+    label: "Instagram",
+    handle: "@freluxtools",
+    url: "https://www.instagram.com/freluxtools/",
+  },
   { platform: "linkedin", label: "LinkedIn", handle: null, url: null },
   { platform: "tiktok", label: "TikTok", handle: null, url: null },
 ];

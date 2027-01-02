@@ -28,13 +28,14 @@ function siteOrganization() {
 }
 
 describe("FRELUX social accounts", () => {
-  it("has the X account @freluxtools and the YouTube channel configured", () => {
+  it("has the X, YouTube and Instagram accounts configured", () => {
     expect(X_HANDLE).toBe("@freluxtools");
     const byPlatform = Object.fromEntries(
       CONFIGURED_SOCIAL_PROFILES.map((p) => [p.platform, p.url]),
     );
     expect(byPlatform.x).toBe("https://x.com/freluxtools");
     expect(byPlatform.youtube).toBe("https://www.youtube.com/@freluxtools");
+    expect(byPlatform.instagram).toBe("https://www.instagram.com/freluxtools/");
   });
 
   it("leaves unconfigured platforms out entirely", () => {

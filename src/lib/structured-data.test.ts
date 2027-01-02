@@ -36,6 +36,7 @@ describe("organizationSchema", () => {
     expect(schema.sameAs).toEqual([
       "https://x.com/freluxtools",
       "https://www.youtube.com/@freluxtools",
+      "https://www.instagram.com/freluxtools/",
     ]);
   });
 
