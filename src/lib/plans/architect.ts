@@ -109,10 +109,9 @@ function stripWidths(rooms: PlanRoom[], width: number): number[] {
 /**
  * Split a room that is longer than the drawing limit.
  *
- * A hotel corridor serving twenty rooms is genuinely longer than 30 m, which is
- * the longest single room the plan document accepts. Two numbered segments is
- * how a draughtsman draws it, and how the document says to fix it: split it or
- * bring it back inside the limit.
+ * A long hotel corridor can run past 60 m, the longest single room the plan
+ * document accepts. Numbered segments are how a draughtsman draws it, and how
+ * the document says to fix it: split it or bring it back inside the limit.
  */
 function splitOversize(entries: Rect[]): Rect[] {
   return entries.flatMap((entry) => {

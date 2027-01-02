@@ -79,9 +79,9 @@ describe("buildDocumentFromOcr", () => {
 
   it("caps a room over the board's maximum, and says which", () => {
     const { document, capped } = buildDocumentFromOcr(
-      interpretation([draft("Hall", "other", 45, 4)]),
+      interpretation([draft("Hall", "other", 75, 4)]),
     );
-    expect(document.rooms[0].w).toBeLessThanOrEqual(30);
+    expect(document.rooms[0].w).toBeLessThanOrEqual(60);
     expect(capped).toContain("Hall");
   });
 

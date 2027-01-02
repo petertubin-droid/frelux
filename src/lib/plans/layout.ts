@@ -396,7 +396,7 @@ export function layOut(rooms: PlanRoom[], recipe: LayoutRecipe): PlanGeometry {
   // A room longer than the drawing limit is a room nobody drew: split it into
   // equal segments and number them, which is what the plan document asks for
   // when it says "split it or bring it back inside the limit". A hotel corridor
-  // serving twenty rooms is genuinely longer than 30 m, so it becomes two.
+  // serving forty rooms is longer than the 60 m limit, so it becomes two.
   placed = placed.flatMap((entry) => {
     const longest = Math.max(entry.w, entry.h);
     if (longest <= PRESET_MAX_ROOM_M + 0.001) return [entry];

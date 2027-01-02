@@ -324,16 +324,21 @@ export function minSideForRoom(room: { spaceType?: string }): number {
  * narrower, since the next grid step below 1 m is 0.95 m.
  */
 export const GRID_TOLERANCE_M = 0.01;
-/** Largest single dimension, so a typo cannot produce an absurd building. */
-export const PRESET_MAX_ROOM_M = 30;
 /**
  * Largest side a person may draw, type, drag, join or load. Halls, shops,
- * churches and warehouse bays run past 30 m, so hand edits allow 60 m.
- * Generated layouts, plan-reading and published presets keep the 30 m
- * PRESET_MAX_ROOM_M, which still splits long generated rooms and catches a
- * mm-for-m typo in a template.
+ * churches and warehouse bays run past 30 m, so the board allows 60 m.
  */
 export const PLAN_EDIT_MAX_ROOM_M = 60;
+/**
+ * Largest single side a generated layout, a plan read from an image or a
+ * published preset may have (2027-01-02: raised from 30 m to the board's 60 m,
+ * so a long hall a person may draw can also be generated, read or published).
+ * Generated rooms longer than this are still split into numbered parts, a
+ * reading above it is still capped and reported, and a published side above it
+ * is still refused: a side typed in millimetres (3600 for 3.6 m) is far above
+ * 60 m, so the mm-for-m check still catches it.
+ */
+export const PRESET_MAX_ROOM_M = PLAN_EDIT_MAX_ROOM_M;
 /**
  * Most a plan file may hold. A file is read into the board in one go and
  * missing floors are copied up from the one below, so a file claiming a
