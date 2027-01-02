@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "表示するには自己紹介、職種、対応エリア、認証を追加してください。",
   "Could not update search visibility. Please try again.": "表示設定を更新できませんでした。もう一度お試しください。",
   "Hide from search": "検索から非表示にする",
-  "Allow search indexing": "検索インデックスを許可"
+  "Allow search indexing": "検索インデックスを許可",
+  "Sign in to see contact details": "連絡先を見るにはサインインしてください"
 }

@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "Agrega biografía, oficio, zona de servicio y verificación para aparecer.",
   "Could not update search visibility. Please try again.": "No se pudo actualizar la visibilidad. Inténtalo de nuevo.",
   "Hide from search": "Ocultar de la búsqueda",
-  "Allow search indexing": "Permitir indexación"
+  "Allow search indexing": "Permitir indexación",
+  "Sign in to see contact details": "Inicia sesión para ver los datos de contacto"
 }

@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "Voeg bio, vakgebied, werkgebied en verificatie toe om te verschijnen.",
   "Could not update search visibility. Please try again.": "Kon zoekzichtbaarheid niet bijwerken. Probeer het opnieuw.",
   "Hide from search": "Verbergen voor zoekmachines",
-  "Allow search indexing": "Zoekindexering toestaan"
+  "Allow search indexing": "Zoekindexering toestaan",
+  "Sign in to see contact details": "Log in om contactgegevens te zien"
 }

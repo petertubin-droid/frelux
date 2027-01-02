@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Mail,
   Flag,
+  Lock,
 } from "lucide-react";
 import {
   getProProfileBySlug,
@@ -146,19 +147,33 @@ export default function ProConnectProfile() {
         p_slug: slug,
       });
       setPublicPhone(typeof phone === "string" ? phone : null);
-      getProPublicEmail(slug)
-        .then((value) => {
-          if (!cancelled) setPublicEmail(value);
-        })
-        .catch(() => {
-          if (!cancelled) setPublicEmail(null);
-        });
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
   }, [slug]);
+
+  // The published e-mail is revealed to signed-in visitors only (the database
+  // refuses it to signed-out callers), so scrapers without an account never
+  // receive it. It is re-read when the visitor signs in or out.
+  const viewerId = user?.id ?? null;
+  const emailPublished = profile?.contact_email_public === true;
+  useEffect(() => {
+    setPublicEmail(null);
+    if (!slug || !viewerId || !emailPublished) return;
+    let cancelled = false;
+    getProPublicEmail(slug)
+      .then((value) => {
+        if (!cancelled) setPublicEmail(value);
+      })
+      .catch(() => {
+        if (!cancelled) setPublicEmail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, viewerId, emailPublished]);
 
   async function handleMessage() {
     if (!user) {
@@ -422,6 +437,23 @@ export default function ProConnectProfile() {
                       {t("Email")}
                     </a>
                   )}
+                  {!user &&
+                    (profile.contact_email_public ||
+                      profile.contact_phone_public) && (
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          navigate(
+                            "/login?redirect=" +
+                              encodeURIComponent(`/pro-connect/${slug}`),
+                          )
+                        }
+                        className="inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold"
+                      >
+                        <Lock className="h-4 w-4" aria-hidden="true" />
+                        {t("Sign in to see contact details")}
+                      </Button>
+                    )}
                   {contactNumber && (
                     <>
                       <a

@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "Добавьте описание, специализацию, регион и верификацию.",
   "Could not update search visibility. Please try again.": "Не удалось обновить видимость в поиске. Попробуйте еще раз.",
   "Hide from search": "Скрыть из поиска",
-  "Allow search indexing": "Разрешить индексацию"
+  "Allow search indexing": "Разрешить индексацию",
+  "Sign in to see contact details": "Войдите, чтобы увидеть контактные данные"
 }

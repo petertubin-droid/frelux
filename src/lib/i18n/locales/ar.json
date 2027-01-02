@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "أضف نبذة وتخصصا ومنطقة خدمة وتوثيقا للظهور في البحث.",
   "Could not update search visibility. Please try again.": "تعذر تحديث إعدادات الظهور في البحث. يرجى المحاولة مرة أخرى.",
   "Hide from search": "إخفاء من البحث",
-  "Allow search indexing": "السماح بالفهرسة"
+  "Allow search indexing": "السماح بالفهرسة",
+  "Sign in to see contact details": "سجّل الدخول لرؤية بيانات الاتصال"
 }

@@ -120,6 +120,13 @@ describe("ProConnectProfile", () => {
 
   it("offers an email route when the professional published one", async () => {
     // The worker may be offline, and a platform message then reaches nobody.
+    // The address is revealed to signed-in visitors only.
+    mockUser = { id: "client-1", email: "client@example.com" };
+    const lib = await import("@/lib/pro-connect");
+    vi.mocked(lib.getProProfileBySlug).mockResolvedValueOnce({
+      ...sampleProfile,
+      contact_email_public: true,
+    });
     await mockPublicEmail("adeola@builds.example");
     await renderPage();
 

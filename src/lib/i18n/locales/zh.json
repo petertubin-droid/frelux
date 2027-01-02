@@ -5155,5 +5155,6 @@
   "Add a bio, trade, service area, and verification to appear in search.": "添加简介、工种、服务区域并完成认证后即可显示。",
   "Could not update search visibility. Please try again.": "无法更新搜索可见性，请重试。",
   "Hide from search": "从搜索中隐藏",
-  "Allow search indexing": "允许搜索收录"
+  "Allow search indexing": "允许搜索收录",
+  "Sign in to see contact details": "登录以查看联系方式"
 }
