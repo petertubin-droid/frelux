@@ -208,7 +208,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "ae-elbow": {
-    "name": "PPR elbow, 25mm 90° (AE)",
+    "name": "PPR elbow, 25mm 90\u00b0 (AE)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -216,7 +216,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.05,
         "c": "AED",
         "v": "2026-10-29",
-        "s": "fepy.com 25mm 90° PPR elbow AED 1.05 incl VAT, browser-verified 2026-10-14",
+        "s": "fepy.com 25mm 90\u00b0 PPR elbow AED 1.05 incl VAT, browser-verified 2026-10-14",
         "f": null
       }
     }
@@ -300,7 +300,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.65,
         "c": "AED",
         "v": "2026-10-29",
-        "s": "Same fepy.com 25mm x 4m PPR stick; PPR serves hot+cold to 95°C, read 2026-10-14",
+        "s": "Same fepy.com 25mm x 4m PPR stick; PPR serves hot+cold to 95\u00b0C, read 2026-10-14",
         "f": null
       }
     }
@@ -432,7 +432,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "aluminium-casement-window-m2": {
-    "name": "Aluminium casement window, 5 mm glass and net, supply and fix (per m²)",
+    "name": "Aluminium casement window, 5 mm glass and net, supply and fix (per m\u00b2)",
     "category": "windows",
     "pack": null,
     "markets": {
@@ -615,7 +615,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 769,
         "c": "MXN",
         "v": "2026-12-29",
-        "s": "The Home Depot México: Owens Corning Supreme teja asfáltica 30.5 x 91.4 cm, MXN 769 per bundle (about 3.1 m2). Duration pallet of 39 bundles MXN 39,139 (~MXN 1,004 a bundle). Captured 2026-12-29.",
+        "s": "The Home Depot M\u00e9xico: Owens Corning Supreme teja asf\u00e1ltica 30.5 x 91.4 cm, MXN 769 per bundle (about 3.1 m2). Duration pallet of 39 bundles MXN 39,139 (~MXN 1,004 a bundle). Captured 2026-12-29.",
         "f": null
       },
       "TR": {
@@ -1790,7 +1790,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "br-acrilica-18l": {
-    "name": "Tinta acrílica premium linha construtor 18L (BR)",
+    "name": "Tinta acr\u00edlica premium linha construtor 18L (BR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -1804,7 +1804,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "br-areia-25kg": {
-    "name": "Areia média lavada 20 kg (BR)",
+    "name": "Areia m\u00e9dia lavada 20 kg (BR)",
     "category": "aggregate",
     "pack": null,
     "markets": {
@@ -1832,7 +1832,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "br-elbow": {
-    "name": "PVC elbow (curva), 25mm soldável (BR)",
+    "name": "PVC elbow (curva), 25mm sold\u00e1vel (BR)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -1840,13 +1840,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "ferreiracosta.com.br curva 90° soldável 25mm Krona R$3.00/cada (20-pack R$59.90), live listing read 2026-10-14",
+        "s": "ferreiracosta.com.br curva 90\u00b0 sold\u00e1vel 25mm Krona R$3.00/cada (20-pack R$59.90), live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "br-externa-18l": {
-    "name": "Tinta acrílica Sempre Nova Suvinil 18L (BR)",
+    "name": "Tinta acr\u00edlica Sempre Nova Suvinil 18L (BR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -1882,7 +1882,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 84.9,
         "c": "BRL",
         "v": "2026-10-11",
-        "s": "JCL Casa e Construção web survey 2026-10-11 (R$84.90)",
+        "s": "JCL Casa e Constru\u00e7\u00e3o web survey 2026-10-11 (R$84.90)",
         "f": "manual"
       }
     }
@@ -1896,7 +1896,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 5.48,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "leroymerlin.com.br cano marrom soldável 25mm x 6m Tigre R$32.90 = R$5.48/m, live listing read 2026-10-14",
+        "s": "leroymerlin.com.br cano marrom sold\u00e1vel 25mm x 6m Tigre R$32.90 = R$5.48/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -1952,13 +1952,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "hipertintas.com.br bucha de redução soldável curta 25x20 Tigre R$1.00, live listing read 2026-10-14",
+        "s": "hipertintas.com.br bucha de redu\u00e7\u00e3o sold\u00e1vel curta 25x20 Tigre R$1.00, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "br-selador-18l": {
-    "name": "Selador Acrílico Suvinil 18L (BR)",
+    "name": "Selador Acr\u00edlico Suvinil 18L (BR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -1972,7 +1972,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "br-suvinil-massa-acrilica-18l": {
-    "name": "Suvinil Massa Acrílica 18L (25 kg)",
+    "name": "Suvinil Massa Acr\u00edlica 18L (25 kg)",
     "category": "putty",
     "pack": null,
     "markets": {
@@ -2000,7 +2000,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "br-tee": {
-    "name": "PVC tee (tê), 25mm soldável (BR)",
+    "name": "PVC tee (t\u00ea), 25mm sold\u00e1vel (BR)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -2008,13 +2008,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.9,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "casamaisfacil.com.br tê soldável 90° 25mm Tigre R$4.90, live listing read 2026-10-14",
+        "s": "casamaisfacil.com.br t\u00ea sold\u00e1vel 90\u00b0 25mm Tigre R$4.90, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "br-union": {
-    "name": "PVC union (união), 25mm (BR)",
+    "name": "PVC union (uni\u00e3o), 25mm (BR)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -2022,7 +2022,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 11.97,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "lojadopedrao.com.br união PVC soldável 25mm Tigre R$11.97, live listing read 2026-10-14",
+        "s": "lojadopedrao.com.br uni\u00e3o PVC sold\u00e1vel 25mm Tigre R$11.97, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2036,7 +2036,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 15.1,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "casafernandes.com.br registro esfera VS soldável Tigre 25mm R$15.10, live listing read 2026-10-14",
+        "s": "casafernandes.com.br registro esfera VS sold\u00e1vel Tigre 25mm R$15.10, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2574,7 +2574,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "ch-fuellspachtel-5kg": {
-    "name": "Füllspachtel 5 kg (CH)",
+    "name": "F\u00fcllspachtel 5 kg (CH)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -2728,7 +2728,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "cn-elbow": {
-    "name": "PPR elbow, 25mm 90° (CN)",
+    "name": "PPR elbow, 25mm 90\u00b0 (CN)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -2736,7 +2736,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.49,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "szlcsc.com LESSO PPR elbow 25mm ¥2.49 incl 13% VAT, live listing read 2026-10-14",
+        "s": "szlcsc.com LESSO PPR elbow 25mm \u00a52.49 incl 13% VAT, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2764,7 +2764,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 6.48,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "ck.xfs.com LESSO PPR S3.2 25*3.5mm*4m ¥25.90/根 incl tax = ¥6.48/m, live listing read 2026-10-14",
+        "s": "ck.xfs.com LESSO PPR S3.2 25*3.5mm*4m \u00a525.90/\u6839 incl tax = \u00a56.48/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2778,7 +2778,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 17,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "ck.xfs.com LESSO PVC-U belled drainage 110*3.2*4m ¥60.18 excl VAT = ¥68.00 incl = ¥17.00/m, live listing read 2026-10-14",
+        "s": "ck.xfs.com LESSO PVC-U belled drainage 110*3.2*4m \u00a560.18 excl VAT = \u00a568.00 incl = \u00a517.00/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2806,7 +2806,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 5.48,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "ck.xfs.com LESSO PVC-U drainage Ⅰ型 50*2.0*4m ¥21.90/根 = ¥5.48/m, live listing read 2026-10-14",
+        "s": "ck.xfs.com LESSO PVC-U drainage \u2160\u578b 50*2.0*4m \u00a521.90/\u6839 = \u00a55.48/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2820,7 +2820,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.69,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "szlcsc.com LESSO PPR Φ25*20 reducer bushing ¥0.69 incl VAT, live listing read 2026-10-14",
+        "s": "szlcsc.com LESSO PPR \u03a625*20 reducer bushing \u00a50.69 incl VAT, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -2834,13 +2834,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.42,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "szlcsc.com LESSO PPR Φ25 equal tee ¥1.42 incl VAT, live listing read 2026-10-14",
+        "s": "szlcsc.com LESSO PPR \u03a625 equal tee \u00a51.42 incl VAT, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "cn-union": {
-    "name": "PPR coupling (直通), 25mm (CN)",
+    "name": "PPR coupling (\u76f4\u901a), 25mm (CN)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -2848,7 +2848,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.78,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "LESSO PPR equal coupling 直通 dn25 ¥0.78, listing read 2026-10-14 (smzdm price wiki)",
+        "s": "LESSO PPR equal coupling \u76f4\u901a dn25 \u00a50.78, listing read 2026-10-14 (smzdm price wiki)",
         "f": null
       }
     }
@@ -2862,7 +2862,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 19.92,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Taobao LESSO brass PPR double-union ball valve 25mm ¥19.92, listing read 2026-10-14",
+        "s": "Taobao LESSO brass PPR double-union ball valve 25mm \u00a519.92, listing read 2026-10-14",
         "f": null
       }
     }
@@ -2876,7 +2876,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.26,
         "c": "EUR",
         "v": "2026-12-29",
-        "s": "baustoffshop.at: Bramac Montero X Novo Dachstein, EUR 4.26 inkl 20% USt per Stück; EUR 3.32 from 1,240 pieces. Bramac Markant on sale at EUR 2.51 elsewhere. Captured 2026-12-29.",
+        "s": "baustoffshop.at: Bramac Montero X Novo Dachstein, EUR 4.26 inkl 20% USt per St\u00fcck; EUR 3.32 from 1,240 pieces. Bramac Markant on sale at EUR 2.51 elsewhere. Captured 2026-12-29.",
         "f": null
       },
       "AU": {
@@ -2890,7 +2890,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.5,
         "c": "EUR",
         "v": "2026-12-29",
-        "s": "André Celis: BMI Monier Sneldek Classic betonpan, 9.7-11.3 a m2, EUR 1.50 incl BTW (EUR 1.24 excl) per stuk. Captured 2026-12-29.",
+        "s": "Andr\u00e9 Celis: BMI Monier Sneldek Classic betonpan, 9.7-11.3 a m2, EUR 1.50 incl BTW (EUR 1.24 excl) per stuk. Captured 2026-12-29.",
         "f": null
       },
       "BR": {
@@ -2904,7 +2904,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.15,
         "c": "CHF",
         "v": "2026-12-29",
-        "s": "EICHER building systems (Jona): Braas Frankfurter Pfanne Betondachstein matt Granit, CHF 2.15 per Stück; page does not state whether MWST is included. Captured 2026-12-29.",
+        "s": "EICHER building systems (Jona): Braas Frankfurter Pfanne Betondachstein matt Granit, CHF 2.15 per St\u00fcck; page does not state whether MWST is included. Captured 2026-12-29.",
         "f": null
       },
       "DE": {
@@ -2925,7 +2925,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.52,
         "c": "EUR",
         "v": "2026-12-29",
-        "s": "Borja La Casa de los Tejados (Madrid): BMI teja de hormigón Gredos 420 x 331 mm, 10.5 a m2, EUR 1.52 IVA incluido (EUR 1.26 base). Captured 2026-12-29.",
+        "s": "Borja La Casa de los Tejados (Madrid): BMI teja de hormig\u00f3n Gredos 420 x 331 mm, 10.5 a m2, EUR 1.52 IVA incluido (EUR 1.26 base). Captured 2026-12-29.",
         "f": null
       },
       "FI": {
@@ -2939,7 +2939,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.49,
         "c": "EUR",
         "v": "2026-12-29",
-        "s": "Tecnomat (ex Bricoman): Monier Double Romane tuile béton, 9.6-11.3 a m2, EUR 1.49 TTC (EUR 1.24 HT) each. Castorama lists Monier Innotech at EUR 2.29. Captured 2026-12-29.",
+        "s": "Tecnomat (ex Bricoman): Monier Double Romane tuile b\u00e9ton, 9.6-11.3 a m2, EUR 1.49 TTC (EUR 1.24 HT) each. Castorama lists Monier Innotech at EUR 2.29. Captured 2026-12-29.",
         "f": null
       },
       "GB": {
@@ -2995,7 +2995,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 6.83,
         "c": "PLN",
         "v": "2026-12-29",
-        "s": "Sewera Polska Chemia: Braas Teviva Cisar dachówka betonowa 330 x 420 mm, 9.8-10.7 a m2, PLN 6.83 brutto (5.55 netto) per szt. Braas 2026 trade list: Bałtycka PLN 5.76 netto. Captured 2026-12-29.",
+        "s": "Sewera Polska Chemia: Braas Teviva Cisar dach\u00f3wka betonowa 330 x 420 mm, 9.8-10.7 a m2, PLN 6.83 brutto (5.55 netto) per szt. Braas 2026 trade list: Ba\u0142tycka PLN 5.76 netto. Captured 2026-12-29.",
         "f": null
       },
       "PT": {
@@ -3036,7 +3036,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "de-alpina-weiss-10l": {
-    "name": "Alpina Weiß Premium Innenfarbe (10L)",
+    "name": "Alpina Wei\u00df Premium Innenfarbe (10L)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -3443,14 +3443,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 109,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Hornbach Pertura Zimmertür CPL Weiß 86.0x198.5cm €109.00 incl MwSt, live listing 2026-10-14",
+        "s": "Hornbach Pertura Zimmert\u00fcr CPL Wei\u00df 86.0x198.5cm \u20ac109.00 incl MwSt, live listing 2026-10-14",
         "f": null
       },
       "FR": {
         "p": 39.9,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt Bloc-porte isoplane prépeint 204 x 73 cm 39.90 € TTC, Réf #3660568300447, Code #670722, live listing 2026-10-15",
+        "s": "Brico D\u00e9p\u00f4t Bloc-porte isoplane pr\u00e9peint 204 x 73 cm 39.90 \u20ac TTC, R\u00e9f #3660568300447, Code #670722, live listing 2026-10-15",
         "f": null
       },
       "GB": {
@@ -3464,7 +3464,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 320,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Plywood Flush Door Slab 32x80 in. GH₵ 320.00 GHS, Agbogbloshie Timber Market / Tonaton Ghana live listing 2026-10-15",
+        "s": "Plywood Flush Door Slab 32x80 in. GH\u20b5 320.00 GHS, Agbogbloshie Timber Market / Tonaton Ghana live listing 2026-10-15",
         "f": null
       },
       "ID": {
@@ -3478,7 +3478,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2999,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "Full Pine 30mm Flush Door Slab Pinewood ISI Certified ₹2,999.00 INR, live listing 2026-10-15",
+        "s": "Full Pine 30mm Flush Door Slab Pinewood ISI Certified \u20b92,999.00 INR, live listing 2026-10-15",
         "f": null
       },
       "IT": {
@@ -3583,7 +3583,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 79,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Hornbach Komplettzarge Pertura Dekor Weiß 198.5x98.5x12.0cm €79.00 incl MwSt, live listing 2026-10-14",
+        "s": "Hornbach Komplettzarge Pertura Dekor Wei\u00df 198.5x98.5x12.0cm \u20ac79.00 incl MwSt, live listing 2026-10-14",
         "f": null
       },
       "GB": {
@@ -3597,7 +3597,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 340,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Solid Hardwood Timber Door Frame Set for 7ft x 3ft opening GH₵ 340.00 GHS, Accra Timber Market / Tonaton Ghana live listing 2026-10-15",
+        "s": "Solid Hardwood Timber Door Frame Set for 7ft x 3ft opening GH\u20b5 340.00 GHS, Accra Timber Market / Tonaton Ghana live listing 2026-10-15",
         "f": null
       },
       "ID": {
@@ -3611,7 +3611,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2624,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "NIKI WPC / Engineered Door Frame 75x50mm for 7ft x 3ft opening ₹2,624.00 INR, live listing 2026-10-15",
+        "s": "NIKI WPC / Engineered Door Frame 75x50mm for 7ft x 3ft opening \u20b92,624.00 INR, live listing 2026-10-15",
         "f": null
       },
       "IT": {
@@ -3702,14 +3702,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.35,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Hornbach Türband Rahmenteil verzinkt €1.35 incl MwSt, live listing 2026-10-14",
+        "s": "Hornbach T\u00fcrband Rahmenteil verzinkt \u20ac1.35 incl MwSt, live listing 2026-10-14",
         "f": null
       },
       "FR": {
         "p": 1.99,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt Paumelle de bâtiment AB 110 x 55 mm 1.99 € TTC, Réf #3283889158711, live listing 2026-10-15",
+        "s": "Brico D\u00e9p\u00f4t Paumelle de b\u00e2timent AB 110 x 55 mm 1.99 \u20ac TTC, R\u00e9f #3283889158711, live listing 2026-10-15",
         "f": null
       },
       "GB": {
@@ -3723,7 +3723,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 81.4,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Yale Stainless Steel Ball-Bearing Butt Hinge 4x3x3mm EN 1935 Class 13 (GH₵ 162.80 / pair = GH₵ 81.40 each) GHS, SupplyMaster Ghana live listing 2026-10-15",
+        "s": "Yale Stainless Steel Ball-Bearing Butt Hinge 4x3x3mm EN 1935 Class 13 (GH\u20b5 162.80 / pair = GH\u20b5 81.40 each) GHS, SupplyMaster Ghana live listing 2026-10-15",
         "f": null
       },
       "ID": {
@@ -3737,7 +3737,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 41.38,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "Shri 3 inch Stainless Steel Solid Welded Butt Hinge 24-pk ₹993.00 (₹41.38/ea) INR, Moglix live listing 2026-10-15",
+        "s": "Shri 3 inch Stainless Steel Solid Welded Butt Hinge 24-pk \u20b9993.00 (\u20b941.38/ea) INR, Moglix live listing 2026-10-15",
         "f": null
       },
       "IT": {
@@ -3856,14 +3856,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 23.95,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Hornbach Rosettengarnitur BB Arni Edelstahl satiniert €23.95 incl MwSt, live listing 2026-10-14",
+        "s": "Hornbach Rosettengarnitur BB Arni Edelstahl satiniert \u20ac23.95 incl MwSt, live listing 2026-10-14",
         "f": null
       },
       "FR": {
         "p": 9.9,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt Ensemble de poignées de porte Cyriac 9.90 € TTC, Réf #5059340548296, live listing 2026-10-15",
+        "s": "Brico D\u00e9p\u00f4t Ensemble de poign\u00e9es de porte Cyriac 9.90 \u20ac TTC, R\u00e9f #5059340548296, live listing 2026-10-15",
         "f": null
       },
       "GB": {
@@ -3877,7 +3877,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 240,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "ABUS DI6N 30/30 Mortise Lock Complete Set EN 12209 with strike plate GH₵ 240.00 GHS, SupplyMaster Ghana live listing 2026-10-15",
+        "s": "ABUS DI6N 30/30 Mortise Lock Complete Set EN 12209 with strike plate GH\u20b5 240.00 GHS, SupplyMaster Ghana live listing 2026-10-15",
         "f": null
       },
       "ID": {
@@ -3891,7 +3891,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 398,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "Shrida 511 Aluminium Mortise Lock Set with handles and 3 keys ₹398.00 INR, Moglix live listing 2026-10-15",
+        "s": "Shrida 511 Aluminium Mortise Lock Set with handles and 3 keys \u20b9398.00 INR, Moglix live listing 2026-10-15",
         "f": null
       },
       "IT": {
@@ -4017,7 +4017,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 69.9,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt Bloc-porte isoplane prépeint 204 x 83 cm 69.90 € TTC, Réf #3660568300546, Code #670724, live listing 2026-10-15",
+        "s": "Brico D\u00e9p\u00f4t Bloc-porte isoplane pr\u00e9peint 204 x 83 cm 69.90 \u20ac TTC, R\u00e9f #3660568300546, Code #670724, live listing 2026-10-15",
         "f": null
       },
       "GB": {
@@ -4031,7 +4031,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 750,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Adepa / Odikro Single Polished Double Sided Hardwood Panel Door 83x33 in. GH₵ 750.00 GHS, Construction Exchange Shop Ghana live catalog 2026-10-15",
+        "s": "Adepa / Odikro Single Polished Double Sided Hardwood Panel Door 83x33 in. GH\u20b5 750.00 GHS, Construction Exchange Shop Ghana live catalog 2026-10-15",
         "f": null
       },
       "ID": {
@@ -4045,7 +4045,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3293,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "Durian Moulded Panel Door 2 Panel Delta 39x81 in. ₹3,293.00 INR, live listing 2026-10-15",
+        "s": "Durian Moulded Panel Door 2 Panel Delta 39x81 in. \u20b93,293.00 INR, live listing 2026-10-15",
         "f": null
       },
       "IT": {
@@ -4171,14 +4171,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 22.95,
         "c": "EUR",
         "v": "2026-11-23",
-        "s": "Hornbach DE: Marley Fallrohr Kunststoff rund, RAL 9016, Ø 75 mm, L 3000 mm, EUR 22.95 per length (art. 5919528).",
+        "s": "Hornbach DE: Marley Fallrohr Kunststoff rund, RAL 9016, \u00d8 75 mm, L 3000 mm, EUR 22.95 per length (art. 5919528).",
         "f": null
       },
       "FR": {
         "p": 12.9,
         "c": "EUR",
         "v": "2026-11-23",
-        "s": "Leroy Merlin FR: tuyau de descente PVC sable Ø 80 mm, L 2.8 m GIRPI, EUR 12.90 per length (4 m length EUR 16.90).",
+        "s": "Leroy Merlin FR: tuyau de descente PVC sable \u00d8 80 mm, L 2.8 m GIRPI, EUR 12.90 per length (4 m length EUR 16.90).",
         "f": null
       },
       "GB": {
@@ -4199,7 +4199,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 13.99,
         "c": "EUR",
         "v": "2026-11-23",
-        "s": "Leroy Merlin IT: tubo pluviale in PVC marrone, L 3 m, Ø 80 mm, EUR 13.99 per length.",
+        "s": "Leroy Merlin IT: tubo pluviale in PVC marrone, L 3 m, \u00d8 80 mm, EUR 13.99 per length.",
         "f": null
       },
       "JP": {
@@ -4752,7 +4752,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 9.9,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Steck disjuntor monopolar DIN 20A curva C 3kA R$ 9,90 each; NBR NM 60898 proteção sobrecorrente",
+        "s": "Steck disjuntor monopolar DIN 20A curva C 3kA R$ 9,90 each; NBR NM 60898 prote\u00e7\u00e3o sobrecorrente",
         "f": null
       },
       "CA": {
@@ -4766,7 +4766,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8.5,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Chint (正泰) NXB-63 / DZ47-63 1P 16A/20A miniature circuit breaker MCB 6kA 8.50 CNY each; GB/T 10963.1",
+        "s": "Chint (\u6b63\u6cf0) NXB-63 / DZ47-63 1P 16A/20A miniature circuit breaker MCB 6kA 8.50 CNY each; GB/T 10963.1",
         "f": "manual"
       },
       "DE": {
@@ -4780,7 +4780,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8.99,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Schneider Domae / Brico Dépôt disjoncteur divisionnaire phase+neutre 16A/20A courbe C 3kA 8.99 € each; NF EN 60898-1",
+        "s": "Schneider Domae / Brico D\u00e9p\u00f4t disjoncteur divisionnaire phase+neutre 16A/20A courbe C 3kA 8.99 \u20ac each; NF EN 60898-1",
         "f": null
       },
       "GB": {
@@ -4794,7 +4794,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 28,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals Focus 1-pole 6-32A C-curve MCB 6kA GH₵ 28.00 each",
+        "s": "Valmont Electricals Focus 1-pole 6-32A C-curve MCB 6kA GH\u20b5 28.00 each",
         "f": null
       },
       "ID": {
@@ -4815,14 +4815,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8.5,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Interruttore magnetotermico Bticino/Schneider 1P+N 10A/16A curva C 4.5kA 8.50 € each; protezione sovraccarico CEI EN 60898-1",
+        "s": "Interruttore magnetotermico Bticino/Schneider 1P+N 10A/16A curva C 4.5kA 8.50 \u20ac each; protezione sovraccarico CEI EN 60898-1",
         "f": null
       },
       "JP": {
         "p": 1428,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Panasonic compact breaker SH type 2P1E 20A 100V BSH2201 ¥1,428 JPY each; JIS C 8211 residential branch breaker",
+        "s": "Panasonic compact breaker SH type 2P1E 20A 100V BSH2201 \u00a51,428 JPY each; JIS C 8211 residential branch breaker",
         "f": null
       },
       "KE": {
@@ -4836,7 +4836,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8770,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "LS ELECTRIC 32GRhN 2P 20A 30mA residential earth leakage breaker (누전차단기) 8,770 KRW each",
+        "s": "LS ELECTRIC 32GRhN 2P 20A 30mA residential earth leakage breaker (\ub204\uc804\ucc28\ub2e8\uae30) 8,770 KRW each",
         "f": "manual"
       },
       "MX": {
@@ -4906,7 +4906,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 6,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Megatron cabo flexível 750V 6.0mm2 rolo 100m R$ 599,90 = R$ 6.00/m; tomadas uso específico TUE chuveiro elétrico 5500W-7500W",
+        "s": "Megatron cabo flex\u00edvel 750V 6.0mm2 rolo 100m R$ 599,90 = R$ 6.00/m; tomadas uso espec\u00edfico TUE chuveiro el\u00e9trico 5500W-7500W",
         "f": null
       },
       "CA": {
@@ -4920,7 +4920,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.24,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Huaxin ZR-BV 1x4.0 mm² 100m coil 223.60 ¥ = 2.24 CNY/m; 16A A/C & kitchen heavy load circuits",
+        "s": "Huaxin ZR-BV 1x4.0 mm\u00b2 100m coil 223.60 \u00a5 = 2.24 CNY/m; 16A A/C & kitchen heavy load circuits",
         "f": "manual"
       },
       "DE": {
@@ -4934,7 +4934,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.44,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt H07V-R 6.0mm2 fil cuivre rigide 25m couronne 35.90 € = 1.44 €/m; circuit dédié plaque de cuisson 32A",
+        "s": "Brico D\u00e9p\u00f4t H07V-R 6.0mm2 fil cuivre rigide 25m couronne 35.90 \u20ac = 1.44 \u20ac/m; circuit d\u00e9di\u00e9 plaque de cuisson 32A",
         "f": null
       },
       "GB": {
@@ -4948,14 +4948,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 11.5,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals RR 4.0mm2 single-core copper conduit cable 100m GH₵ 1,150.00 = GH₵ 11.50/m; dedicated A/C and water heater",
+        "s": "Valmont Electricals RR 4.0mm2 single-core copper conduit cable 100m GH\u20b5 1,150.00 = GH\u20b5 11.50/m; dedicated A/C and water heater",
         "f": null
       },
       "ID": {
         "p": 42000,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Kabel Supreme NYM 3x4.0 mm² IDR 42,000 / m; AC split and water heater dedicated circuits",
+        "s": "Kabel Supreme NYM 3x4.0 mm\u00b2 IDR 42,000 / m; AC split and water heater dedicated circuits",
         "f": "manual"
       },
       "IN": {
@@ -4969,14 +4969,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.85,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Cavo unipolare FS17 CPR 450/750V 1x6.0 mmq matassa 100m 85.03 € = 0.85 €/m; piano cottura a induzione 32A / carichi pesanti",
+        "s": "Cavo unipolare FS17 CPR 450/750V 1x6.0 mmq matassa 100m 85.03 \u20ac = 0.85 \u20ac/m; piano cottura a induzione 32A / carichi pesanti",
         "f": null
       },
       "JP": {
         "p": 400,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "YASAKA / Aichi 600V VVF 2.0mm 3-core / 200V with earth wire 100m coil ¥39,980 = ¥400 JPY/m; 200V heat pump / IH cooker",
+        "s": "YASAKA / Aichi 600V VVF 2.0mm 3-core / 200V with earth wire 100m coil \u00a539,980 = \u00a5400 JPY/m; 200V heat pump / IH cooker",
         "f": null
       },
       "KE": {
@@ -4990,14 +4990,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1050,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "LS Cable HFIX 1x4.0 mm² single-core 100m roll 105,000 KRW = 1,050 KRW/m; induction & A/C circuits",
+        "s": "LS Cable HFIX 1x4.0 mm\u00b2 single-core 100m roll 105,000 KRW = 1,050 KRW/m; induction & A/C circuits",
         "f": "manual"
       },
       "MX": {
         "p": 22.79,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Cable eléctrico IUSA / Indiana THW-LS calibre 10 AWG carrete 100m $2,279.00 MXN = $22.79 MXN/m; circuitos dedicados minisplit A/C",
+        "s": "Cable el\u00e9ctrico IUSA / Indiana THW-LS calibre 10 AWG carrete 100m $2,279.00 MXN = $22.79 MXN/m; circuitos dedicados minisplit A/C",
         "f": null
       },
       "NG": {
@@ -5060,7 +5060,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.3,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Cobrecom cabo flexível 750V 2.5mm2 verde terra rolo 100m R$ 229,90 = R$ 2.30/m; condutor de proteção terra",
+        "s": "Cobrecom cabo flex\u00edvel 750V 2.5mm2 verde terra rolo 100m R$ 229,90 = R$ 2.30/m; condutor de prote\u00e7\u00e3o terra",
         "f": null
       },
       "CA": {
@@ -5074,7 +5074,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.45,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "ZR-BV 1x2.5 mm² yellow/green ground wire 100m coil 145.00 ¥ = 1.45 CNY/m; PE earth conductor",
+        "s": "ZR-BV 1x2.5 mm\u00b2 yellow/green ground wire 100m coil 145.00 \u00a5 = 1.45 CNY/m; PE earth conductor",
         "f": "manual"
       },
       "DE": {
@@ -5088,7 +5088,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.33,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Nexans H07V-U 2.5mm2 fil de terre vert/jaune 100m couronne 32.90 € = 0.33 €/m; conducteur de protection équipotentielle",
+        "s": "Nexans H07V-U 2.5mm2 fil de terre vert/jaune 100m couronne 32.90 \u20ac = 0.33 \u20ac/m; conducteur de protection \u00e9quipotentielle",
         "f": null
       },
       "GB": {
@@ -5102,14 +5102,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.6,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals RR 2.5mm2 single-core green/yellow copper earth wire 100m GH₵ 460.00 = GH₵ 4.60/m; earthing conductor",
+        "s": "Valmont Electricals RR 2.5mm2 single-core green/yellow copper earth wire 100m GH\u20b5 460.00 = GH\u20b5 4.60/m; earthing conductor",
         "f": null
       },
       "ID": {
         "p": 4800,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Kabel NYA 1x2.5 mm² tembaga hijau/kuning ground wire IDR 4,800 / m; PE grounding conductor",
+        "s": "Kabel NYA 1x2.5 mm\u00b2 tembaga hijau/kuning ground wire IDR 4,800 / m; PE grounding conductor",
         "f": "manual"
       },
       "IN": {
@@ -5123,14 +5123,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.35,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Cavo unipolare FS17 CPR 450/750V 1x2.5 mmq giallo/verde matassa 100m 34.90 € = 0.35 €/m; conduttore di protezione PE",
+        "s": "Cavo unipolare FS17 CPR 450/750V 1x2.5 mmq giallo/verde matassa 100m 34.90 \u20ac = 0.35 \u20ac/m; conduttore di protezione PE",
         "f": null
       },
       "JP": {
         "p": 65,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Aichi 600V IV single-core PVC ground wire 1.6mm green 100m coil ¥6,490 = ¥65 JPY/m; protective grounding conductor",
+        "s": "Aichi 600V IV single-core PVC ground wire 1.6mm green 100m coil \u00a56,490 = \u00a565 JPY/m; protective grounding conductor",
         "f": null
       },
       "KE": {
@@ -5144,14 +5144,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 654,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "LS Cable HFIX 1x2.5 mm² green PE wire 100m roll 65,350 KRW = 654 KRW/m; PE earth conductor",
+        "s": "LS Cable HFIX 1x2.5 mm\u00b2 green PE wire 100m roll 65,350 KRW = 654 KRW/m; PE earth conductor",
         "f": "manual"
       },
       "MX": {
         "p": 10.25,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Cable eléctrico IUSA THW-LS calibre 14 AWG verde rollo 100m $1,025.00 MXN = $10.25 MXN/m; conductor de puesta a tierra",
+        "s": "Cable el\u00e9ctrico IUSA THW-LS calibre 14 AWG verde rollo 100m $1,025.00 MXN = $10.25 MXN/m; conductor de puesta a tierra",
         "f": null
       },
       "NG": {
@@ -5214,7 +5214,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 15.4,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Cobrecom cabo flexível 750V 16mm2 rolo 100m R$ 1.540,00 = R$ 15.40/m; alimentação do padrão / quadro geral",
+        "s": "Cobrecom cabo flex\u00edvel 750V 16mm2 rolo 100m R$ 1.540,00 = R$ 15.40/m; alimenta\u00e7\u00e3o do padr\u00e3o / quadro geral",
         "f": null
       },
       "CA": {
@@ -5228,7 +5228,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 14.8,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Huaxin / Zhujiang ZR-BV 1x16 mm² or YJV 3x10/16 mm² power cable 14.80 CNY/m; intake feeder from meter",
+        "s": "Huaxin / Zhujiang ZR-BV 1x16 mm\u00b2 or YJV 3x10/16 mm\u00b2 power cable 14.80 CNY/m; intake feeder from meter",
         "f": "manual"
       },
       "DE": {
@@ -5242,7 +5242,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.2,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt H07V-R 16mm2 fil cuivre rigide au mètre 3.20 €/m; liaison tableau de répartition / disjoncteur de branchement ENEDIS",
+        "s": "Brico D\u00e9p\u00f4t H07V-R 16mm2 fil cuivre rigide au m\u00e8tre 3.20 \u20ac/m; liaison tableau de r\u00e9partition / disjoncteur de branchement ENEDIS",
         "f": null
       },
       "GB": {
@@ -5256,14 +5256,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 37.5,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Nexans Kabelmetal 16mm2 single-core copper building cable 100m GH₵ 3,750.00 = GH₵ 37.50/m; main service feeder",
+        "s": "Nexans Kabelmetal 16mm2 single-core copper building cable 100m GH\u20b5 3,750.00 = GH\u20b5 37.50/m; main service feeder",
         "f": null
       },
       "ID": {
         "p": 68000,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Kabel NYY 4x6 / 4x10 mm² PLN main intake cable from kWh meter IDR 68,000 / m",
+        "s": "Kabel NYY 4x6 / 4x10 mm\u00b2 PLN main intake cable from kWh meter IDR 68,000 / m",
         "f": "manual"
       },
       "IN": {
@@ -5277,14 +5277,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.5,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Cavo unipolare FS17 CPR 1x16 mmq o multipolare FG16OR16 3G6/3G10 3.50 €/m; montante alimentazione principale dal contatore",
+        "s": "Cavo unipolare FS17 CPR 1x16 mmq o multipolare FG16OR16 3G6/3G10 3.50 \u20ac/m; montante alimentazione principale dal contatore",
         "f": null
       },
       "JP": {
         "p": 1250,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "600V CV / VVR 3-core 8 mm2 cross-linked polyethylene insulated cable ¥1,250 JPY/m; main intake feeder from TEPCO/KEPCO meter",
+        "s": "600V CV / VVR 3-core 8 mm2 cross-linked polyethylene insulated cable \u00a51,250 JPY/m; main intake feeder from TEPCO/KEPCO meter",
         "f": null
       },
       "KE": {
@@ -5298,14 +5298,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8500,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "600V F-CV 3-core 6 mm² / 10 mm² power cable 8,500 KRW/m; main intake feeder from meter",
+        "s": "600V F-CV 3-core 6 mm\u00b2 / 10 mm\u00b2 power cable 8,500 KRW/m; main intake feeder from meter",
         "f": "manual"
       },
       "MX": {
         "p": 41.5,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Cable eléctrico Indiana THW-LS calibre 8 AWG deslizable por metro $41.50 MXN/m; alimentador principal de acometida CFE",
+        "s": "Cable el\u00e9ctrico Indiana THW-LS calibre 8 AWG deslizable por metro $41.50 MXN/m; alimentador principal de acometida CFE",
         "f": null
       },
       "NG": {
@@ -5368,7 +5368,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.63,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Cobrecom Flexicom cabo flexível 750V 1.5mm2 rolo 100m R$ 162,90 = R$ 1.63/m; ABNT NBR 5410 iluminação 10A",
+        "s": "Cobrecom Flexicom cabo flex\u00edvel 750V 1.5mm2 rolo 100m R$ 162,90 = R$ 1.63/m; ABNT NBR 5410 ilumina\u00e7\u00e3o 10A",
         "f": null
       },
       "CA": {
@@ -5382,7 +5382,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.9,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Huaxin / Zhujiang ZR-BV 1x1.5 mm² 100m coil 88.80-91.60 ¥ = 0.90 CNY/m; GB 50054 lighting branch",
+        "s": "Huaxin / Zhujiang ZR-BV 1x1.5 mm\u00b2 100m coil 88.80-91.60 \u00a5 = 0.90 CNY/m; GB 50054 lighting branch",
         "f": "manual"
       },
       "DE": {
@@ -5396,7 +5396,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.22,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Nexans H07V-U 1.5mm2 fil cuivre rigide 100m couronne 21.60 € = 0.22 €/m; NF C 15-100 circuit éclairage 16A max 8 points",
+        "s": "Nexans H07V-U 1.5mm2 fil cuivre rigide 100m couronne 21.60 \u20ac = 0.22 \u20ac/m; NF C 15-100 circuit \u00e9clairage 16A max 8 points",
         "f": null
       },
       "GB": {
@@ -5410,14 +5410,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.2,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals RR 1.5mm2 single-core copper conduit cable 100m GH₵ 320.00 = GH₵ 3.20/m; Energy Commission L.I. 2008 lighting",
+        "s": "Valmont Electricals RR 1.5mm2 single-core copper conduit cable 100m GH\u20b5 320.00 = GH\u20b5 3.20/m; Energy Commission L.I. 2008 lighting",
         "f": null
       },
       "ID": {
         "p": 13320,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Kabel Eterna NYM 2x1.5 mm² 50m roll IDR 666,000 = IDR 13,320 / m; PUIL 2011 residential lighting",
+        "s": "Kabel Eterna NYM 2x1.5 mm\u00b2 50m roll IDR 666,000 = IDR 13,320 / m; PUIL 2011 residential lighting",
         "f": "manual"
       },
       "IN": {
@@ -5431,14 +5431,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.22,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Cavo unipolare FS17 CPR 450/750V 1x1.5 mmq matassa 100m 21.90 € = 0.22 €/m; Norma CEI 64-8 circuiti luce",
+        "s": "Cavo unipolare FS17 CPR 450/750V 1x1.5 mmq matassa 100m 21.90 \u20ac = 0.22 \u20ac/m; Norma CEI 64-8 circuiti luce",
         "f": null
       },
       "JP": {
         "p": 165,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Fujidenshi / YASAKA 600V VVF 1.6mm 2-core flat vinyl sheathed cable 100m coil ¥16,478 = ¥165 JPY/m; JIS C 3342 lighting circuits",
+        "s": "Fujidenshi / YASAKA 600V VVF 1.6mm 2-core flat vinyl sheathed cable 100m coil \u00a516,478 = \u00a5165 JPY/m; JIS C 3342 lighting circuits",
         "f": null
       },
       "KE": {
@@ -5452,14 +5452,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 510,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "LS Cable / Gaon HFIX 1x1.5 mm² single-core 100m roll 51,000 KRW = 510 KRW/m; KEC lighting branch",
+        "s": "LS Cable / Gaon HFIX 1x1.5 mm\u00b2 single-core 100m roll 51,000 KRW = 510 KRW/m; KEC lighting branch",
         "f": "manual"
       },
       "MX": {
         "p": 10.25,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Cable eléctrico IUSA / Indiana THW-LS/THHW-LS calibre 14 AWG rollo 100m $1,025.00 MXN = $10.25 MXN/m; NOM-001-SEDE alumbrado",
+        "s": "Cable el\u00e9ctrico IUSA / Indiana THW-LS/THHW-LS calibre 14 AWG rollo 100m $1,025.00 MXN = $10.25 MXN/m; NOM-001-SEDE alumbrado",
         "f": null
       },
       "NG": {
@@ -5522,7 +5522,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.3,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Megatron cabo flexível 750V 2.5mm2 rolo 100m R$ 229,90 = R$ 2.30/m; ABNT NBR 5410 tomadas uso geral TUG 10A/20A",
+        "s": "Megatron cabo flex\u00edvel 750V 2.5mm2 rolo 100m R$ 229,90 = R$ 2.30/m; ABNT NBR 5410 tomadas uso geral TUG 10A/20A",
         "f": null
       },
       "CA": {
@@ -5536,7 +5536,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.45,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Xinxing / Zhujiang ZR-BV 1x2.5 mm² 100m coil 145.00 ¥ = 1.45 CNY/m; 10A 5-hole branch circuits",
+        "s": "Xinxing / Zhujiang ZR-BV 1x2.5 mm\u00b2 100m coil 145.00 \u00a5 = 1.45 CNY/m; 10A 5-hole branch circuits",
         "f": "manual"
       },
       "DE": {
@@ -5557,7 +5557,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.33,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt H07V-U 2.5mm2 fil cuivre rigide 100m couronne 32.90 € = 0.33 €/m; NF C 15-100 circuit prises 20A max 12 socles",
+        "s": "Brico D\u00e9p\u00f4t H07V-U 2.5mm2 fil cuivre rigide 100m couronne 32.90 \u20ac = 0.33 \u20ac/m; NF C 15-100 circuit prises 20A max 12 socles",
         "f": null
       },
       "GB": {
@@ -5571,14 +5571,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.6,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals RR 2.5mm2 single-core copper conduit cable 100m GH₵ 460.00 = GH₵ 4.60/m; BS 1363 ring/radial socket branch",
+        "s": "Valmont Electricals RR 2.5mm2 single-core copper conduit cable 100m GH\u20b5 460.00 = GH\u20b5 4.60/m; BS 1363 ring/radial socket branch",
         "f": null
       },
       "ID": {
         "p": 27400,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Kabel Supreme NYM 3x2.5 mm² 50m roll IDR 1,370,000 = IDR 27,400 / m; 16A Schuko grounded socket branch",
+        "s": "Kabel Supreme NYM 3x2.5 mm\u00b2 50m roll IDR 1,370,000 = IDR 27,400 / m; 16A Schuko grounded socket branch",
         "f": "manual"
       },
       "IN": {
@@ -5592,14 +5592,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.35,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Cavo unipolare FS17 CPR 450/750V 1x2.5 mmq matassa 100m 34.90 € = 0.35 €/m; prese forza motrice 10/16A Bipasso/Schuko",
+        "s": "Cavo unipolare FS17 CPR 450/750V 1x2.5 mmq matassa 100m 34.90 \u20ac = 0.35 \u20ac/m; prese forza motrice 10/16A Bipasso/Schuko",
         "f": null
       },
       "JP": {
         "p": 250,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Aichi / YASAKA 600V VVF 2.0mm 2-core flat vinyl sheathed cable 100m coil ¥24,980 = ¥250 JPY/m; JIS C 3342 20A branch outlets",
+        "s": "Aichi / YASAKA 600V VVF 2.0mm 2-core flat vinyl sheathed cable 100m coil \u00a524,980 = \u00a5250 JPY/m; JIS C 3342 20A branch outlets",
         "f": null
       },
       "KE": {
@@ -5613,14 +5613,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 654,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "LS Cable / Gaon HFIX 1x2.5 mm² single-core 100m roll 65,350 KRW = 654 KRW/m; 16A Type F socket branch",
+        "s": "LS Cable / Gaon HFIX 1x2.5 mm\u00b2 single-core 100m roll 65,350 KRW = 654 KRW/m; 16A Type F socket branch",
         "f": "manual"
       },
       "MX": {
         "p": 14.35,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Cable eléctrico Indiana / IUSA THW-LS calibre 12 AWG rollo 100m $1,435.00 MXN = $14.35 MXN/m; contactos generales 20A NEMA 5-15R",
+        "s": "Cable el\u00e9ctrico Indiana / IUSA THW-LS calibre 12 AWG rollo 100m $1,435.00 MXN = $14.35 MXN/m; contactos generales 20A NEMA 5-15R",
         "f": null
       },
       "NG": {
@@ -5683,7 +5683,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.7,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Tramontina eletroduto corrugado flexível DN25 3/4 amarelo rolo 50m R$ 84,99 = R$ 1.70/m; NBR 15465 embutir alvenaria",
+        "s": "Tramontina eletroduto corrugado flex\u00edvel DN25 3/4 amarelo rolo 50m R$ 84,99 = R$ 1.70/m; NBR 15465 embutir alvenaria",
         "f": null
       },
       "CA": {
@@ -5697,7 +5697,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.47,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "LESSO (联塑) PVC-U cold-bend conduit A-pipe Ø20mm 2.85m 7.05 ¥ = 2.47 CNY/m; concealed wall/slab install",
+        "s": "LESSO (\u8054\u5851) PVC-U cold-bend conduit A-pipe \u00d820mm 2.85m 7.05 \u00a5 = 2.47 CNY/m; concealed wall/slab install",
         "f": "manual"
       },
       "DE": {
@@ -5711,7 +5711,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.31,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt gaine ICTA Ø20mm avec tire-fil 100m couronne 30.50 € = 0.31 €/m; gaine cintrable non propagatrice de flamme",
+        "s": "Brico D\u00e9p\u00f4t gaine ICTA \u00d820mm avec tire-fil 100m couronne 30.50 \u20ac = 0.31 \u20ac/m; gaine cintrable non propagatrice de flamme",
         "f": null
       },
       "GB": {
@@ -5725,14 +5725,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.83,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals 20mm x 3m rigid high-impact PVC conduit pipe 10-bundle GH₵ 145.00 = GH₵ 4.83/m; concealed conduit",
+        "s": "Valmont Electricals 20mm x 3m rigid high-impact PVC conduit pipe 10-bundle GH\u20b5 145.00 = GH\u20b5 4.83/m; concealed conduit",
         "f": null
       },
       "ID": {
         "p": 5800,
         "c": "IDR",
         "v": "2026-10-29",
-        "s": "Pipa conduit PVC Boss / Clipsal Ø 20mm 2.9m/3m length IDR 16,800 = IDR 5,800 / m",
+        "s": "Pipa conduit PVC Boss / Clipsal \u00d8 20mm 2.9m/3m length IDR 16,800 = IDR 5,800 / m",
         "f": "manual"
       },
       "IN": {
@@ -5746,14 +5746,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.32,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Tubo corrugato pieghevole PVC Gewiss/Tubifor serie Tieffe Ø 20 mm con tirafilo matassa 100m 31.97 € = 0.32 €/m; posa sottotraccia",
+        "s": "Tubo corrugato pieghevole PVC Gewiss/Tubifor serie Tieffe \u00d8 20 mm con tirafilo matassa 100m 31.97 \u20ac = 0.32 \u20ac/m; posa sottotraccia",
         "f": null
       },
       "JP": {
         "p": 99,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Bakuma / Mirai Kogyo PF-16 flexible resin conduit pipe 16mm 50m coil ¥4,948 = ¥99 JPY/m; JIS C 8411 concealed flexible conduit",
+        "s": "Bakuma / Mirai Kogyo PF-16 flexible resin conduit pipe 16mm 50m coil \u00a54,948 = \u00a599 JPY/m; JIS C 8411 concealed flexible conduit",
         "f": null
       },
       "KE": {
@@ -5767,14 +5767,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 275,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Seoul P&C flame-retardant 난연 CD flexible conduit pipe 16mm 100m roll 27,500 KRW = 275 KRW/m",
+        "s": "Seoul P&C flame-retardant \ub09c\uc5f0 CD flexible conduit pipe 16mm 100m roll 27,500 KRW = 275 KRW/m",
         "f": "manual"
       },
       "MX": {
         "p": 19.98,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Poliducto naranja flexible corrugado Poliflex 3/4 pulgada con guía rollo 50m $999.00 MXN = $19.98 MXN/m; canalización ahogada",
+        "s": "Poliducto naranja flexible corrugado Poliflex 3/4 pulgada con gu\u00eda rollo 50m $999.00 MXN = $19.98 MXN/m; canalizaci\u00f3n ahogada",
         "f": null
       },
       "NG": {
@@ -5837,7 +5837,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 108.9,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Tigre quadro de distribuição embutir 12/16 disjuntores porta branca R$ 108,90 each; termoplástico com barramento",
+        "s": "Tigre quadro de distribui\u00e7\u00e3o embutir 12/16 disjuntores porta branca R$ 108,90 each; termopl\u00e1stico com barramento",
         "f": null
       },
       "CA": {
@@ -5851,7 +5851,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 75,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Chint (正泰) PZ30-8 / PZ30-12 flush residential distribution box body 75.00 CNY each",
+        "s": "Chint (\u6b63\u6cf0) PZ30-8 / PZ30-12 flush residential distribution box body 75.00 CNY each",
         "f": "manual"
       },
       "DE": {
@@ -5865,7 +5865,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 48.9,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt tableau électrique nu 2 rangées 26 modules 48.90 € each; coffret modulaire DIN avec borniers terre/neutre",
+        "s": "Brico D\u00e9p\u00f4t tableau \u00e9lectrique nu 2 rang\u00e9es 26 modules 48.90 \u20ac each; coffret modulaire DIN avec borniers terre/neutre",
         "f": null
       },
       "GB": {
@@ -5879,7 +5879,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 390,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals Focus 12-way consumer unit / distribution board GH₵ 390.00 each",
+        "s": "Valmont Electricals Focus 12-way consumer unit / distribution board GH\u20b5 390.00 each",
         "f": null
       },
       "ID": {
@@ -5900,14 +5900,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 21.4,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Centralino Sartel / Gewiss da incasso 24 moduli IP40 con portello trasparente fumé 21.40 € each; quadro elettrico di appartamento",
+        "s": "Centralino Sartel / Gewiss da incasso 24 moduli IP40 con portello trasparente fum\u00e9 21.40 \u20ac each; quadro elettrico di appartamento",
         "f": null
       },
       "JP": {
         "p": 17580,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Tempearl / Panasonic residential distribution board 8-circuit 40A main with ELB 30mA ¥17,580 JPY each; JIS residential panel",
+        "s": "Tempearl / Panasonic residential distribution board 8-circuit 40A main with ELB 30mA \u00a517,580 JPY each; JIS residential panel",
         "f": null
       },
       "KE": {
@@ -5921,14 +5921,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 22600,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Sangdo / Jinheung residential distribution board 5-6 circuit (주택용 세대분전함) 22,600 KRW each",
+        "s": "Sangdo / Jinheung residential distribution board 5-6 circuit (\uc8fc\ud0dd\uc6a9 \uc138\ub300\ubd84\uc804\ud568) 22,600 KRW each",
         "f": "manual"
       },
       "MX": {
         "p": 769,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Centro de carga Square D QOD de 8 espacios 100A bifásica 120/240V NEMA 1 empotrar QOD8F $769.00 MXN each",
+        "s": "Centro de carga Square D QOD de 8 espacios 100A bif\u00e1sica 120/240V NEMA 1 empotrar QOD8F $769.00 MXN each",
         "f": null
       },
       "NG": {
@@ -5991,7 +5991,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.69,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Tigre Tigreflex CB caixa de luz embutir 4x2 retangular amarela R$ 3,69 each; antichama termoplástica",
+        "s": "Tigre Tigreflex CB caixa de luz embutir 4x2 retangular amarela R$ 3,69 each; antichama termopl\u00e1stica",
         "f": null
       },
       "CA": {
@@ -6005,7 +6005,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.5,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "LESSO / TEP standard 86-type PVC flush-mounting junction box (86型暗盒) 2.50 CNY each",
+        "s": "LESSO / TEP standard 86-type PVC flush-mounting junction box (86\u578b\u6697\u76d2) 2.50 CNY each",
         "f": "manual"
       },
       "DE": {
@@ -6019,7 +6019,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.59,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Brico Dépôt boîte d encastrement placo 1 poste Ø67mm prof. 40mm 0.59 € each; étanchéité à l air RT2012 / RE2020",
+        "s": "Brico D\u00e9p\u00f4t bo\u00eete d encastrement placo 1 poste \u00d867mm prof. 40mm 0.59 \u20ac each; \u00e9tanch\u00e9it\u00e9 \u00e0 l air RT2012 / RE2020",
         "f": null
       },
       "GB": {
@@ -6033,7 +6033,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.5,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals 3x3 PVC pattress knockout box 20-pack GH₵ 90.00 = GH₵ 4.50 each (BS 4662 standard)",
+        "s": "Valmont Electricals 3x3 PVC pattress knockout box 20-pack GH\u20b5 90.00 = GH\u20b5 4.50 each (BS 4662 standard)",
         "f": null
       },
       "ID": {
@@ -6054,14 +6054,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.95,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Scatola da incasso 3 moduli rettangolare tipo 503 (Bticino 503E / Vimar V71303) 0.95 € each; per serie civili modulari",
+        "s": "Scatola da incasso 3 moduli rettangolare tipo 503 (Bticino 503E / Vimar V71303) 0.95 \u20ac each; per serie civili modulari",
         "f": null
       },
       "JP": {
         "p": 461,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Mirai Kogyo flush switch box 1-gang CSW-1NF synthetic resin ¥461 JPY each; JIS C 8435 mounting box",
+        "s": "Mirai Kogyo flush switch box 1-gang CSW-1NF synthetic resin \u00a5461 JPY each; JIS C 8435 mounting box",
         "f": null
       },
       "KE": {
@@ -6075,7 +6075,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 850,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Standard 1-gang synthetic resin / steel flush switch/outlet box (1개용 매입박스) 850 KRW each",
+        "s": "Standard 1-gang synthetic resin / steel flush switch/outlet box (1\uac1c\uc6a9 \ub9e4\uc785\ubc15\uc2a4) 850 KRW each",
         "f": "manual"
       },
       "MX": {
@@ -6145,7 +6145,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 15.9,
         "c": "BRL",
         "v": "2026-10-29",
-        "s": "Tramontina Liz conjunto 1 tomada 2P+T 10A 250V placa 4x2 branca R$ 15,90 each; padrão brasileiro NBR 14136",
+        "s": "Tramontina Liz conjunto 1 tomada 2P+T 10A 250V placa 4x2 branca R$ 15,90 each; padr\u00e3o brasileiro NBR 14136",
         "f": null
       },
       "CA": {
@@ -6159,7 +6159,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 7.2,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Bull (公牛) G12 86-type 10A 5-hole combination socket (五孔插座 / 二三插) 7.20 CNY each",
+        "s": "Bull (\u516c\u725b) G12 86-type 10A 5-hole combination socket (\u4e94\u5b54\u63d2\u5ea7 / \u4e8c\u4e09\u63d2) 7.20 CNY each",
         "f": "manual"
       },
       "DE": {
@@ -6173,7 +6173,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.59,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Legrand Dooxie prise de courant 2P+T 16A affleurante avec plaque blanche 4.59 € each; NF C 61-314",
+        "s": "Legrand Dooxie prise de courant 2P+T 16A affleurante avec plaque blanche 4.59 \u20ac each; NF C 61-314",
         "f": null
       },
       "GB": {
@@ -6187,7 +6187,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 38,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals Focus double 13A switched socket outlet GH₵ 38.00 each",
+        "s": "Valmont Electricals Focus double 13A switched socket outlet GH\u20b5 38.00 each",
         "f": null
       },
       "ID": {
@@ -6208,14 +6208,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 5.8,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Bticino Matix / Vimar Plana presa bivalente bipasso 10/16A 2P+T completa di supporto e placca 5.80 € each; standard italiano tipo L",
+        "s": "Bticino Matix / Vimar Plana presa bivalente bipasso 10/16A 2P+T completa di supporto e placca 5.80 \u20ac each; standard italiano tipo L",
         "f": null
       },
       "JP": {
         "p": 680,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Panasonic Cosmo Series Wide 21 duplex grounding outlet 15A 125V complete set WTF1502WK ¥680 JPY each; JIS Type A/B outlet",
+        "s": "Panasonic Cosmo Series Wide 21 duplex grounding outlet 15A 125V complete set WTF1502WK \u00a5680 JPY each; JIS Type A/B outlet",
         "f": null
       },
       "KE": {
@@ -6229,14 +6229,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2450,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Winners / Jinheung 2-gang grounded flush outlet 16A 250V (2구 매입 접지콘센트 MCP2-22008) 2,450 KRW each",
+        "s": "Winners / Jinheung 2-gang grounded flush outlet 16A 250V (2\uad6c \ub9e4\uc785 \uc811\uc9c0\ucf58\uc13c\ud2b8 MCP2-22008) 2,450 KRW each",
         "f": "manual"
       },
       "MX": {
         "p": 65,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Placa con contacto dúplex polarizado y aterrizado 15A 127V NEMA 5-15R Lucek / Leviton $65.00 MXN each",
+        "s": "Placa con contacto d\u00faplex polarizado y aterrizado 15A 127V NEMA 5-15R Lucek / Leviton $65.00 MXN each",
         "f": null
       },
       "NG": {
@@ -6313,7 +6313,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 7.2,
         "c": "CNY",
         "v": "2026-10-29",
-        "s": "Bull (公牛) G12 / G07 86-type 1-gang 1-way switch panel with plate (一开单控) 7.20 CNY each",
+        "s": "Bull (\u516c\u725b) G12 / G07 86-type 1-gang 1-way switch panel with plate (\u4e00\u5f00\u5355\u63a7) 7.20 CNY each",
         "f": "manual"
       },
       "DE": {
@@ -6327,7 +6327,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.29,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Schneider Ovalis interrupteur va-et-vient 10A complet avec plaque blanche 3.29 € each; appareillage encastré",
+        "s": "Schneider Ovalis interrupteur va-et-vient 10A complet avec plaque blanche 3.29 \u20ac each; appareillage encastr\u00e9",
         "f": null
       },
       "GB": {
@@ -6341,7 +6341,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 15,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Valmont Electricals Focus 1-gang 1-way light switch white GH₵ 15.00 each",
+        "s": "Valmont Electricals Focus 1-gang 1-way light switch white GH\u20b5 15.00 each",
         "f": null
       },
       "ID": {
@@ -6362,14 +6362,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.5,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Bticino Matix / Vimar Plana interruttore 1P 10AX completo di supporto 3 moduli e placca 4.50 € each; serie civile",
+        "s": "Bticino Matix / Vimar Plana interruttore 1P 10AX completo di supporto 3 moduli e placca 4.50 \u20ac each; serie civile",
         "f": null
       },
       "JP": {
         "p": 580,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "Panasonic Cosmo Series Wide 21 single switch complete with plate set WT5001 + WTC7101W ¥580 JPY each; JIS flush switch",
+        "s": "Panasonic Cosmo Series Wide 21 single switch complete with plate set WT5001 + WTC7101W \u00a5580 JPY each; JIS flush switch",
         "f": null
       },
       "KE": {
@@ -6383,14 +6383,14 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2200,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Winners / Jinheung 1-gang wide flush switch with plate (위너스 1구 와이드 스위치) 2,200 KRW each",
+        "s": "Winners / Jinheung 1-gang wide flush switch with plate (\uc704\ub108\uc2a4 1\uad6c \uc640\uc774\ub4dc \uc2a4\uc704\uce58) 2,200 KRW each",
         "f": "manual"
       },
       "MX": {
         "p": 49,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Apagador sencillo 1 módulo 15A con placa de pared Commercial Electric / Niessen Estévez $49.00 MXN each",
+        "s": "Apagador sencillo 1 m\u00f3dulo 15A con placa de pared Commercial Electric / Niessen Est\u00e9vez $49.00 MXN each",
         "f": null
       },
       "NG": {
@@ -6431,7 +6431,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "es-arena-25kg": {
-    "name": "Arena de construcción 25 kg (ES)",
+    "name": "Arena de construcci\u00f3n 25 kg (ES)",
     "category": "aggregate",
     "pack": null,
     "markets": {
@@ -6487,7 +6487,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "es-imprimacion-4l": {
-    "name": "Imprimación selladora al agua TITANLUX 4L (ES)",
+    "name": "Imprimaci\u00f3n selladora al agua TITANLUX 4L (ES)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -6495,7 +6495,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 72.95,
         "c": "EUR",
         "v": "2026-10-11",
-        "s": "Ferretería Olivella web survey 2026-10-11 (72.95 EUR/4L)",
+        "s": "Ferreter\u00eda Olivella web survey 2026-10-11 (72.95 EUR/4L)",
         "f": "manual"
       }
     }
@@ -7125,13 +7125,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.9,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr coude multicouche à sertir D.16 €4.90, live listing read 2026-10-14",
+        "s": "leroymerlin.fr coude multicouche \u00e0 sertir D.16 \u20ac4.90, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "fr-enduit-5kg": {
-    "name": "Enduit de lissage en pâte AXTON 15 kg (FR)",
+    "name": "Enduit de lissage en p\u00e2te AXTON 15 kg (FR)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -7145,7 +7145,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "fr-facade-10l": {
-    "name": "Peinture façade Universelle LUXENS 10L (FR)",
+    "name": "Peinture fa\u00e7ade Universelle LUXENS 10L (FR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -7159,7 +7159,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "fr-hydrofuge-5l": {
-    "name": "Peinture hydrofuge acrylique façade 10L (FR)",
+    "name": "Peinture hydrofuge acrylique fa\u00e7ade 10L (FR)",
     "category": "waterproofing",
     "pack": null,
     "markets": {
@@ -7181,13 +7181,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.2,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr tube multicouche Ø16 couronne 25m €29.90 = €1.20/m, live listing read 2026-10-14",
+        "s": "leroymerlin.fr tube multicouche \u00d816 couronne 25m \u20ac29.90 = \u20ac1.20/m, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "fr-pipe-drainage": {
-    "name": "PVC évacuation pipe, Ø100mm x 2m, per metre (FR)",
+    "name": "PVC \u00e9vacuation pipe, \u00d8100mm x 2m, per metre (FR)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -7195,7 +7195,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.5,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr tube PVC évacuation Ø100 x 2m €6.99 = €3.50/m, live listing read 2026-10-14",
+        "s": "leroymerlin.fr tube PVC \u00e9vacuation \u00d8100 x 2m \u20ac6.99 = \u20ac3.50/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -7209,13 +7209,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.2,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Same leroymerlin.fr Ø16 x 25m coil; multicouche serves hot+cold, read 2026-10-14",
+        "s": "Same leroymerlin.fr \u00d816 x 25m coil; multicouche serves hot+cold, read 2026-10-14",
         "f": null
       }
     }
   },
   "fr-pipe-waste": {
-    "name": "PVC évacuation pipe, Ø40mm x 4m, per metre (FR)",
+    "name": "PVC \u00e9vacuation pipe, \u00d840mm x 4m, per metre (FR)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -7223,7 +7223,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.25,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr tube PVC évacuation Ø40 x 4m GIRPI €8.99 = €2.25/m, live listing read 2026-10-14",
+        "s": "leroymerlin.fr tube PVC \u00e9vacuation \u00d840 x 4m GIRPI \u20ac8.99 = \u20ac2.25/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -7307,13 +7307,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 9.99,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr té PER à sertir réduit Ø16-12-12 €9.99, live listing read 2026-10-14",
+        "s": "leroymerlin.fr t\u00e9 PER \u00e0 sertir r\u00e9duit \u00d816-12-12 \u20ac9.99, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "fr-sable-25kg": {
-    "name": "Sable à maçonner 0/4 sac 35 kg (FR)",
+    "name": "Sable \u00e0 ma\u00e7onner 0/4 sac 35 kg (FR)",
     "category": "aggregate",
     "pack": null,
     "markets": {
@@ -7349,7 +7349,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 6.59,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr té multicouche à sertir D.16 €6.59, live listing read 2026-10-14",
+        "s": "leroymerlin.fr t\u00e9 multicouche \u00e0 sertir D.16 \u20ac6.59, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -7363,7 +7363,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3.19,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr manchon multicouche 1/2\" x 16 €3.19, live listing read 2026-10-14",
+        "s": "leroymerlin.fr manchon multicouche 1/2\" x 16 \u20ac3.19, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -7377,7 +7377,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 5.99,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.fr vanne d'arrêt 1/4 tour 20x27 €5.99, live listing read 2026-10-14",
+        "s": "leroymerlin.fr vanne d'arr\u00eat 1/4 tour 20x27 \u20ac5.99, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -7475,7 +7475,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 7.44,
         "c": "GBP",
         "v": "2026-11-19",
-        "s": "EPS SPI 50 mm external wall insulation board, 0.72 m2 sheet at £5.36 inc VAT = £7.44/m2",
+        "s": "EPS SPI 50 mm external wall insulation board, 0.72 m2 sheet at \u00a35.36 inc VAT = \u00a37.44/m2",
         "f": null
       }
     }
@@ -7615,7 +7615,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 62.5,
         "c": "GBP",
         "v": "2026-11-19",
-        "s": "Polysteel UK: ICF formwork £55-70/m2 depending on order size, mid-point used. Verify with supplier.",
+        "s": "Polysteel UK: ICF formwork \u00a355-70/m2 depending on order size, mid-point used. Verify with supplier.",
         "f": null
       }
     }
@@ -8202,7 +8202,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "gh-elbow": {
-    "name": "PPR 90° elbow, 25mm (GH)",
+    "name": "PPR 90\u00b0 elbow, 25mm (GH)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -8210,7 +8210,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "buildershubgh.com PPR 90° Elbow 25mm (product 381) GHS 2.00 each, live listing read 2026-10-14",
+        "s": "buildershubgh.com PPR 90\u00b0 Elbow 25mm (product 381) GHS 2.00 each, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -8280,7 +8280,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 10.5,
         "c": "GHS",
         "v": "2026-10-29",
-        "s": "Same arkandstar.com PPR 3/4 listing; PPR-C serves hot+cold to 95°C in GH practice, read 2026-10-14",
+        "s": "Same arkandstar.com PPR 3/4 listing; PPR-C serves hot+cold to 95\u00b0C in GH practice, read 2026-10-14",
         "f": null
       }
     }
@@ -9518,7 +9518,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "in-elbow": {
-    "name": "CPVC elbow, 25mm (1\") 90° (IN)",
+    "name": "CPVC elbow, 25mm (1\") 90\u00b0 (IN)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -9526,7 +9526,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 35,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "ibo.com Ashirvad FlowGuard Plus 1\" (25mm) CPVC Elbow 90 ₹35 incl GST, live listing read 2026-10-14",
+        "s": "ibo.com Ashirvad FlowGuard Plus 1\" (25mm) CPVC Elbow 90 \u20b935 incl GST, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9540,7 +9540,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 110,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "moglix.com Astral CPVC Pro 25mm SDR-13.5 x 3m ₹330 incl taxes = ₹110/m, live listing read 2026-10-14",
+        "s": "moglix.com Astral CPVC Pro 25mm SDR-13.5 x 3m \u20b9330 incl taxes = \u20b9110/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9554,7 +9554,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 325.07,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "kansalbuildmartllp.com Astral SWR Type B 110mm x 3m ₹975.20 = ₹325.07/m, live listing read 2026-10-14",
+        "s": "kansalbuildmartllp.com Astral SWR Type B 110mm x 3m \u20b9975.20 = \u20b9325.07/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9582,7 +9582,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 31.67,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "tradeindia.com 50mm SWR PVC pipe 3m ₹95/piece = ₹31.67/m, live listing read 2026-10-14",
+        "s": "tradeindia.com 50mm SWR PVC pipe 3m \u20b995/piece = \u20b931.67/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9644,7 +9644,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "in-reducer": {
-    "name": "CPVC reducing tee, 32 x 25mm (1¼ x 1\") (IN)",
+    "name": "CPVC reducing tee, 32 x 25mm (1\u00bc x 1\") (IN)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -9652,7 +9652,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 122,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "ibo.com TRUFLO 1¼ x 1\" (32x25mm) CPVC Reducer Tee ₹122 incl GST, live listing read 2026-10-14",
+        "s": "ibo.com TRUFLO 1\u00bc x 1\" (32x25mm) CPVC Reducer Tee \u20b9122 incl GST, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9680,7 +9680,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 35,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "ibo.com Supreme 1\" (25mm) CPVC Tee ₹35 incl GST, live listing read 2026-10-14",
+        "s": "ibo.com Supreme 1\" (25mm) CPVC Tee \u20b935 incl GST, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9736,7 +9736,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 78,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "ibo.com Supreme 1\" (25mm) CPVC Union ₹78 incl GST, live listing read 2026-10-14",
+        "s": "ibo.com Supreme 1\" (25mm) CPVC Union \u20b978 incl GST, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9750,7 +9750,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 280,
         "c": "INR",
         "v": "2026-10-29",
-        "s": "mykit.in Finolex CPVC Ball Valve 25mm 1inch ₹280 incl taxes, live listing read 2026-10-14",
+        "s": "mykit.in Finolex CPVC Ball Valve 25mm 1inch \u20b9280 incl taxes, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9778,7 +9778,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.49,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it gomito a pressare ø16 F 1/2 NT €4.49 IVA incl, live listing read 2026-10-14",
+        "s": "leroymerlin.it gomito a pressare \u00f816 F 1/2 NT \u20ac4.49 IVA incl, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9834,13 +9834,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.2,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it SOMATHERM multistrato Ø16 x 25m €29.90 = €1.20/m, live listing read 2026-10-14",
+        "s": "leroymerlin.it SOMATHERM multistrato \u00d816 x 25m \u20ac29.90 = \u20ac1.20/m, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "it-pipe-drainage": {
-    "name": "PP soil pipe, Ø110mm x 2m, per metre (IT)",
+    "name": "PP soil pipe, \u00d8110mm x 2m, per metre (IT)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -9848,7 +9848,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 7.25,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it tubo scarico PP ø110 x 200cm €14.49 = €7.25/m, live listing read 2026-10-14",
+        "s": "leroymerlin.it tubo scarico PP \u00f8110 x 200cm \u20ac14.49 = \u20ac7.25/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9862,13 +9862,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1.2,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "Same leroymerlin.it SOMATHERM Ø16 x 25m coil; multistrato serves hot+cold, read 2026-10-14",
+        "s": "Same leroymerlin.it SOMATHERM \u00d816 x 25m coil; multistrato serves hot+cold, read 2026-10-14",
         "f": null
       }
     }
   },
   "it-pipe-waste": {
-    "name": "PP waste pipe, Ø50mm x 2m, per metre (IT)",
+    "name": "PP waste pipe, \u00d850mm x 2m, per metre (IT)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -9876,7 +9876,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.35,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it tubo scarico PP ø50 x 200cm €4.70 = €2.35/m, live listing read 2026-10-14",
+        "s": "leroymerlin.it tubo scarico PP \u00f850 x 200cm \u20ac4.70 = \u20ac2.35/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9904,7 +9904,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 28.81,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it T ridotto INS multistrato 20x16x20 €28.81 IVA incl, live listing read 2026-10-14",
+        "s": "leroymerlin.it T ridotto INS multistrato 20x16x20 \u20ac28.81 IVA incl, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9946,7 +9946,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.99,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it raccordo a T uguale ø16 NT €4.99 IVA incl, live listing read 2026-10-14",
+        "s": "leroymerlin.it raccordo a T uguale \u00f816 NT \u20ac4.99 IVA incl, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9960,7 +9960,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 8.6,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it raccordo diritto maschio 16 x 1/2\" €8.60 IVA incl, live listing read 2026-10-14",
+        "s": "leroymerlin.it raccordo diritto maschio 16 x 1/2\" \u20ac8.60 IVA incl, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -9974,7 +9974,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 11.17,
         "c": "EUR",
         "v": "2026-10-29",
-        "s": "leroymerlin.it rubinetto a sfera acqua 3/4\" €11.17 IVA incl, live listing read 2026-10-14",
+        "s": "leroymerlin.it rubinetto a sfera acqua 3/4\" \u20ac11.17 IVA incl, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10002,13 +10002,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 168,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "natyu.ne.jp HI fitting 13A elbow ¥168 incl tax, live listing read 2026-10-14",
+        "s": "natyu.ne.jp HI fitting 13A elbow \u00a5168 incl tax, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "jp-emulsion-16kg": {
-    "name": "エマルジョンペイント 16kg (JP)",
+    "name": "\u30a8\u30de\u30eb\u30b8\u30e7\u30f3\u30da\u30a4\u30f3\u30c8 16kg (JP)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10022,7 +10022,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "jp-exterior-16kg": {
-    "name": "外部用塗料 16kg (JP)",
+    "name": "\u5916\u90e8\u7528\u5857\u6599 16kg (JP)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10036,7 +10036,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "jp-pate-16kg": {
-    "name": "パテ 16kg (JP)",
+    "name": "\u30d1\u30c6 16kg (JP)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -10058,7 +10058,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 519.2,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "kakaku.com DIY FACTORY PEX pipe 13A x 25m ¥12,980 = ¥519.20/m, live listing read 2026-10-14",
+        "s": "kakaku.com DIY FACTORY PEX pipe 13A x 25m \u00a512,980 = \u00a5519.20/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10072,7 +10072,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 845,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "komeri.com VU100 PVC pipe x 4m ¥3,380 = ¥845/m, live listing read 2026-10-14",
+        "s": "komeri.com VU100 PVC pipe x 4m \u00a53,380 = \u00a5845/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10100,13 +10100,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 720,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "komeri.com VP40 PVC pipe x 4m ¥2,880 = ¥720/m, live listing read 2026-10-14",
+        "s": "komeri.com VP40 PVC pipe x 4m \u00a52,880 = \u00a5720/m, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "jp-primer-16kg": {
-    "name": "下塗り 16kg (JP)",
+    "name": "\u4e0b\u5857\u308a 16kg (JP)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10128,13 +10128,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 68,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "monotaro.com TS reducing socket 20x13 ¥68 incl tax, live listing read 2026-10-14",
+        "s": "monotaro.com TS reducing socket 20x13 \u00a568 incl tax, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "jp-suna-25kg": {
-    "name": "砂 25kg (JP)",
+    "name": "\u7802 25kg (JP)",
     "category": "aggregate",
     "pack": null,
     "markets": {
@@ -10156,7 +10156,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 188,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "natyu.ne.jp HI fitting 13A cheese ¥188 incl tax, live listing read 2026-10-14",
+        "s": "natyu.ne.jp HI fitting 13A cheese \u00a5188 incl tax, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10170,7 +10170,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 167,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "natyu.ne.jp HI fitting 13A socket ¥167 incl tax, live listing read 2026-10-14",
+        "s": "natyu.ne.jp HI fitting 13A socket \u00a5167 incl tax, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10184,13 +10184,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2398,
         "c": "JPY",
         "v": "2026-10-29",
-        "s": "monotaro.com KVK straight stop valve ¥2,398 incl tax, live listing read 2026-10-14",
+        "s": "monotaro.com KVK straight stop valve \u00a52,398 incl tax, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "jp-waterproof-16kg": {
-    "name": "防水塗料 16kg (JP)",
+    "name": "\u9632\u6c34\u5857\u6599 16kg (JP)",
     "category": "waterproofing",
     "pack": null,
     "markets": {
@@ -10498,7 +10498,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "kr-cement-25kg": {
-    "name": "시멘트 25kg (KR)",
+    "name": "\uc2dc\uba58\ud2b8 25kg (KR)",
     "category": "cement",
     "pack": null,
     "markets": {
@@ -10520,7 +10520,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1600,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Coupang PB elbow 20mm ₩1,600, live listing read 2026-10-14",
+        "s": "Coupang PB elbow 20mm \u20a91,600, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10562,7 +10562,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1140,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Coupang ISO PB 롤관 KS 20A x 100m ₩114,000 = ₩1,140/m, live listing read 2026-10-14",
+        "s": "Coupang ISO PB \ub864\uad00 KS 20A x 100m \u20a9114,000 = \u20a91,140/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10576,7 +10576,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4500,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "promh31989.cafe24.com PVC VG1 100mm 4M ₩18,000 = ₩4,500/m, live listing read 2026-10-14",
+        "s": "promh31989.cafe24.com PVC VG1 100mm 4M \u20a918,000 = \u20a94,500/m, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10590,7 +10590,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1140,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Same Coupang ISO PB 롤관 KS 20A x 100m coil; PB serves hot+cold, read 2026-10-14",
+        "s": "Same Coupang ISO PB \ub864\uad00 KS 20A x 100m coil; PB serves hot+cold, read 2026-10-14",
         "f": null
       }
     }
@@ -10604,13 +10604,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 3450,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Gmarket 40A PVC pipe 4m ₩13,800 = ₩3,450/m, live listing read 2026-10-14",
+        "s": "Gmarket 40A PVC pipe 4m \u20a913,800 = \u20a93,450/m, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "kr-primer-18l": {
-    "name": "프라이머 18L (KR)",
+    "name": "\ud504\ub77c\uc774\uba38 18L (KR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10624,7 +10624,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "kr-putty-18kg": {
-    "name": "퍼티 18kg (KR)",
+    "name": "\ud37c\ud2f0 18kg (KR)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -10646,13 +10646,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1170,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "no1piping.co.kr PB 이경소켓 20A*15A ₩1,170, live listing read 2026-10-14",
+        "s": "no1piping.co.kr PB \uc774\uacbd\uc18c\ucf13 20A*15A \u20a91,170, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "kr-sand-25kg": {
-    "name": "모래 25kg (KR)",
+    "name": "\ubaa8\ub798 25kg (KR)",
     "category": "aggregate",
     "pack": null,
     "markets": {
@@ -10674,7 +10674,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2200,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Gmarket 에이콘 PB 삼방티 20A ₩2,200, live listing read 2026-10-14",
+        "s": "Gmarket \uc5d0\uc774\ucf58 PB \uc0bc\ubc29\ud2f0 20A \u20a92,200, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10688,7 +10688,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1445,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "Coupang 에이콘 PB 커플링 ₩1,445/pc (20-pack ₩28,900), live listing read 2026-10-14",
+        "s": "Coupang \uc5d0\uc774\ucf58 PB \ucee4\ud50c\ub9c1 \u20a91,445/pc (20-pack \u20a928,900), live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10702,13 +10702,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 12300,
         "c": "KRW",
         "v": "2026-10-29",
-        "s": "jojomall.co.kr 에이콘 PB CM 볼밸브 20A ₩12,300, live listing read 2026-10-14",
+        "s": "jojomall.co.kr \uc5d0\uc774\ucf58 PB CM \ubcfc\ubc38\ube0c 20A \u20a912,300, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "kr-waterproof-18l": {
-    "name": "방수제 18L (KR)",
+    "name": "\ubc29\uc218\uc81c 18L (KR)",
     "category": "waterproofing",
     "pack": null,
     "markets": {
@@ -10736,7 +10736,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "mx-bench-imperm-19l": {
-    "name": "Impermeabilizante acrílico 5 años 19 L (MX)",
+    "name": "Impermeabilizante acr\u00edlico 5 a\u00f1os 19 L (MX)",
     "category": "waterproofing",
     "pack": null,
     "markets": {
@@ -10744,13 +10744,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 1150,
         "c": "MXN",
         "v": "2026-11-11",
-        "s": "Materiales de Construcción MX: Adhekon Impermeabilizante Acrílico 5 años, cubeta 19 L, MX$1,150 (variant price, captured 2026-11-11)",
+        "s": "Materiales de Construcci\u00f3n MX: Adhekon Impermeabilizante Acr\u00edlico 5 a\u00f1os, cubeta 19 L, MX$1,150 (variant price, captured 2026-11-11)",
         "f": "manual"
       }
     }
   },
   "mx-bench-sellador-19l": {
-    "name": "Sellador vinílico 19 L (MX)",
+    "name": "Sellador vin\u00edlico 19 L (MX)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10758,7 +10758,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 790,
         "c": "MXN",
         "v": "2026-11-11",
-        "s": "Materiales de Construcción MX: Adhekon Sellador Vinílico 5x1, cubeta 19 L, MX$790 (variant price, captured 2026-11-11)",
+        "s": "Materiales de Construcci\u00f3n MX: Adhekon Sellador Vin\u00edlico 5x1, cubeta 19 L, MX$790 (variant price, captured 2026-11-11)",
         "f": "manual"
       }
     }
@@ -10778,7 +10778,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "mx-elbow": {
-    "name": "CPVC elbow (codo), 3/4\" 90° (MX)",
+    "name": "CPVC elbow (codo), 3/4\" 90\u00b0 (MX)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -10786,7 +10786,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 4.05,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "prisaleon.com.mx codo 90° CPVC 3/4 FOSET $4.05, live listing read 2026-10-14",
+        "s": "prisaleon.com.mx codo 90\u00b0 CPVC 3/4 FOSET $4.05, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -10870,7 +10870,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 20.7,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "Same homedepot.com.mx Amanco CPVC 3/4\" x 3m listing; CPVC serves hot+cold to 82°C, read 2026-10-14",
+        "s": "Same homedepot.com.mx Amanco CPVC 3/4\" x 3m listing; CPVC serves hot+cold to 82\u00b0C, read 2026-10-14",
         "f": null
       }
     }
@@ -10904,7 +10904,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "mx-sellador-19l": {
-    "name": "Sellador vinil acrílico Acuario 501 19L (MX)",
+    "name": "Sellador vinil acr\u00edlico Acuario 501 19L (MX)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10932,7 +10932,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "mx-union": {
-    "name": "CPVC union nut (tuerca unión), 3/4\" (MX)",
+    "name": "CPVC union nut (tuerca uni\u00f3n), 3/4\" (MX)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -10940,13 +10940,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 19,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "yaqui.com.mx tuerca unión CPVC 3/4 FOSET $19.00/unidad, live listing read 2026-10-14",
+        "s": "yaqui.com.mx tuerca uni\u00f3n CPVC 3/4 FOSET $19.00/unidad, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "mx-valve": {
-    "name": "CPVC ball valve (válvula esférica), 3/4\" (MX)",
+    "name": "CPVC ball valve (v\u00e1lvula esf\u00e9rica), 3/4\" (MX)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -10954,13 +10954,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 78.85,
         "c": "MXN",
         "v": "2026-10-29",
-        "s": "homedepot.com.mx válvula esférica CPVC 3/4 $78.85, live listing read 2026-10-14",
+        "s": "homedepot.com.mx v\u00e1lvula esf\u00e9rica CPVC 3/4 $78.85, live listing read 2026-10-14",
         "f": null
       }
     }
   },
   "mx-vinilica-19l": {
-    "name": "Pintura vinílica interior 19L (MX)",
+    "name": "Pintura vin\u00edlica interior 19L (MX)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -10968,13 +10968,13 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 495,
         "c": "MXN",
         "v": "2026-11-11",
-        "s": "Materiales de Construcción MX: Adhekon Pintura Vinílica Básica, cubeta 19 L (variant price)",
+        "s": "Materiales de Construcci\u00f3n MX: Adhekon Pintura Vin\u00edlica B\u00e1sica, cubeta 19 L (variant price)",
         "f": "manual"
       }
     }
   },
   "mx-vinilica-ext-19l": {
-    "name": "Pintura vinílica acrílica lavable 19L (MX)",
+    "name": "Pintura vin\u00edlica acr\u00edlica lavable 19L (MX)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -11164,7 +11164,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 50000,
         "c": "NGN",
         "v": "2026-12-02",
-        "s": "User-provided FRELUX Matt 20 L price (₦50,000); not independently verified; local NG reference only",
+        "s": "User-provided FRELUX Matt 20 L price (\u20a650,000); not independently verified; local NG reference only",
         "f": "manual"
       }
     }
@@ -11178,7 +11178,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 100000,
         "c": "NGN",
         "v": "2026-12-02",
-        "s": "User-provided FRELUX Satin 20 L price (₦100,000); not independently verified; local NG reference only",
+        "s": "User-provided FRELUX Satin 20 L price (\u20a6100,000); not independently verified; local NG reference only",
         "f": "manual"
       }
     }
@@ -11968,7 +11968,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "pl-gladz-5kg": {
-    "name": "Gładź 5 kg (PL)",
+    "name": "G\u0142ad\u017a 5 kg (PL)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -12065,20 +12065,6 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
       }
     }
   },
-  "plumb-pipe-waste": {
-    "name": "Waste pipe",
-    "category": "plumbing",
-    "pack": null,
-    "markets": {
-      "NG": {
-        "p": 2200000,
-        "c": "NGN",
-        "v": "2026-10-30",
-        "s": "Weekly auto-scan (run a646e629): median of 20 agreeing observations from Konga. Replaces the previous scan price.",
-        "f": null
-      }
-    }
-  },
   "plumb-union": {
     "name": "Pipe unions",
     "category": "plumbing",
@@ -12136,7 +12122,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "porcelain-tile-600x600-m2": {
-    "name": "Porcelain floor tile, 600 x 600 mm (material, per m²)",
+    "name": "Porcelain floor tile, 600 x 600 mm (material, per m\u00b2)",
     "category": "tiles",
     "pack": null,
     "markets": {
@@ -12220,7 +12206,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "pt-plastica-15l": {
-    "name": "Tinta plástica 15L (PT)",
+    "name": "Tinta pl\u00e1stica 15L (PT)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -12234,7 +12220,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "pt-primario-5l": {
-    "name": "Primário para fachadas branco 15L (PT)",
+    "name": "Prim\u00e1rio para fachadas branco 15L (PT)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -13746,7 +13732,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "sa-elbow": {
-    "name": "PPR elbow, 25mm 90° (SA)",
+    "name": "PPR elbow, 25mm 90\u00b0 (SA)",
     "category": "pipe",
     "pack": null,
     "markets": {
@@ -13754,7 +13740,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 0.67,
         "c": "SAR",
         "v": "2026-10-29",
-        "s": "almanar-plastic.com 90° elbow 25mm PPR SAR 0.67, live listing read 2026-10-14",
+        "s": "almanar-plastic.com 90\u00b0 elbow 25mm PPR SAR 0.67, live listing read 2026-10-14",
         "f": null
       }
     }
@@ -13824,7 +13810,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 2.56,
         "c": "SAR",
         "v": "2026-10-29",
-        "s": "Same almanar-plastic.com PPR 25mm PN20 stick; PPR serves hot+cold to 95°C, read 2026-10-14",
+        "s": "Same almanar-plastic.com PPR 25mm PN20 stick; PPR serves hot+cold to 95\u00b0C, read 2026-10-14",
         "f": null
       }
     }
@@ -14020,7 +14006,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
         "p": 827415,
         "c": "XOF",
         "v": "2026-11-06",
-        "s": "Weekly auto-scan (run 5267183f): median of 15 agreeing observations from CoinAfrique Côte d'Ivoire. Replaces the previous first price.",
+        "s": "Weekly auto-scan (run 5267183f): median of 15 agreeing observations from CoinAfrique C\u00f4te d'Ivoire. Replaces the previous first price.",
         "f": null
       },
       "CN": {
@@ -14404,7 +14390,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "se-fadafarg-10l": {
-    "name": "Fasadfärg 10L (SE)",
+    "name": "Fasadf\u00e4rg 10L (SE)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -14418,7 +14404,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "se-grundfarg-10l": {
-    "name": "Grundfärg 10L (SE)",
+    "name": "Grundf\u00e4rg 10L (SE)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -14446,7 +14432,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "se-spackel-5kg": {
-    "name": "Späckel 5 kg (SE)",
+    "name": "Sp\u00e4ckel 5 kg (SE)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -14460,7 +14446,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "se-vaggfarg-10l": {
-    "name": "Väggfärg inomhus 10L (SE)",
+    "name": "V\u00e4ggf\u00e4rg inomhus 10L (SE)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -15531,7 +15517,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "tr-cimento-50kg": {
-    "name": "Çimento 50 kg (TR)",
+    "name": "\u00c7imento 50 kg (TR)",
     "category": "cement",
     "pack": null,
     "markets": {
@@ -15545,7 +15531,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "tr-dis-boyasi-15l": {
-    "name": "Polisan Perla dış cephe boyası 15L (TR)",
+    "name": "Polisan Perla d\u0131\u015f cephe boyas\u0131 15L (TR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -15559,7 +15545,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "tr-ic-boyasi-15l": {
-    "name": "Marshall Sil-pak iç cephe boyası 15L (TR)",
+    "name": "Marshall Sil-pak i\u00e7 cephe boyas\u0131 15L (TR)",
     "category": "paint",
     "pack": null,
     "markets": {
@@ -15587,7 +15573,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "tr-macun-20kg": {
-    "name": "İç macun 20 kg (TR)",
+    "name": "\u0130\u00e7 macun 20 kg (TR)",
     "category": "filler",
     "pack": null,
     "markets": {
@@ -15601,7 +15587,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "tr-yalitim-15l": {
-    "name": "Su yalıtım 15L (TR)",
+    "name": "Su yal\u0131t\u0131m 15L (TR)",
     "category": "waterproofing",
     "pack": null,
     "markets": {
@@ -16840,7 +16826,7 @@ export const BUNDLED_PRICE_BOOK: Readonly<Record<string, BundledMaterial>> = {
     }
   },
   "za-elbow": {
-    "name": "Copper elbow, 22mm 90° CxC (ZA)",
+    "name": "Copper elbow, 22mm 90\u00b0 CxC (ZA)",
     "category": "pipe",
     "pack": null,
     "markets": {
