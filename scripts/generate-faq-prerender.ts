@@ -150,7 +150,7 @@ const totalQuestions = groups.reduce(
 const hubContent = [
   `<h1>Construction Questions, Answered</h1>`,
   `<nav aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Questions and Answers</nav>`,
-  `<p>${totalQuestions} answers across ${groups.length} tools: what each calculator decides, what it deliberately leaves out, and how to check the numbers it gives you.</p>`,
+  `<p>${totalQuestions} answers across ${groups.length} topics: what each calculator decides, what it deliberately leaves out, and how to check the numbers it gives you.</p>`,
   ...FAQ_CATEGORIES.map((category) => {
     const inCategory = routes.filter((route) =>
       groups.some(

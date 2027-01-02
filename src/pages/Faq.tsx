@@ -199,7 +199,7 @@ export default function Faq() {
           { label: "Questions and Answers", path: "/faq" },
         ]}
         title="Construction Questions, Answered"
-        subtitle={`${all.length} answers across ${TOOL_FAQS.length} tools: what each calculator decides, what it deliberately leaves out, and how to check the numbers it gives you.`}
+        subtitle={`${all.length} answers across ${TOOL_FAQS.length} topics: what each calculator decides, what it deliberately leaves out, and how to check the numbers it gives you.`}
       />
 
       <AdSlot

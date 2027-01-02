@@ -42,7 +42,7 @@ describe("FAQ index", () => {
   it("lists every registry question once and states the true totals", () => {
     page();
     expect(questionButtons()).toHaveLength(all.length);
-    expect(screen.getByText(`${all.length} answers across ${TOOL_FAQS.length} tools`, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(`${all.length} answers across ${TOOL_FAQS.length} topics`, { exact: false })).toBeInTheDocument();
     for (const g of TOOL_FAQS) expect(panel(g.name)).toBeTruthy();
   });
 

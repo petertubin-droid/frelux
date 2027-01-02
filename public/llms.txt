@@ -24,7 +24,7 @@ Free to use: most calculators are free without an account. Eleven heavier engine
 
 ## Answer pages (prerendered, FAQPage structured data)
 
-- https://freluxtools.com/faq/ - every construction question FRELUX answers, by trade (310 questions across 62 tools)
+- https://freluxtools.com/faq/ - every construction question FRELUX answers, by trade (637 answers across 124 calculator and tool topics)
 - https://freluxtools.com/faq/paint-calculator/ - how much paint and primer a room needs
 - https://freluxtools.com/faq/tile-calculator/ - tiles, adhesive and grout quantities
 - https://freluxtools.com/faq/screeding-calculator/ - screeding material per square metre
