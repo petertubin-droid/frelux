@@ -183,4 +183,17 @@ describe("AdminPricePipeline page", () => {
       expect(screen.getByText(/Nothing was auto-applied/i)).toBeTruthy();
     });
   });
+
+  it("displays the twice-weekly Monday and Thursday 09:00 WAT schedule and next run", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Mondays and Thursdays at 09:00 WAT \(08:00 UTC\)/),
+      ).toBeTruthy();
+    });
+    expect(screen.getByTestId("next-price-update-run").textContent).toContain(
+      "WAT",
+    );
+    expect(screen.queryByText(/every Monday 06:40 UTC/i)).toBeNull();
+  });
 });

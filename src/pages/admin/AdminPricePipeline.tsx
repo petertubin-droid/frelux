@@ -28,6 +28,10 @@ import { getSafeError } from "@/lib/safeError";
 import { RefreshCw, PlayCircle, Plus } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import {
+  PRICE_UPDATE_SCHEDULE_LABEL,
+  describeNextPriceUpdate,
+} from "@/lib/pricing/price-update-schedule";
 
 interface ScanRun {
   id: string;
@@ -295,8 +299,18 @@ export default function AdminPricePipeline() {
       <section className="rounded-lg border bg-card p-5">
         <h2 className="text-lg font-semibold">{t("Price pipeline")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          The cron walks the whole scan-source registry every Monday 06:40 UTC.
-          Each result lands as a pending candidate in Price Scan with its
+          The scheduled updater walks the scan-source registry on{" "}
+          <span className="font-medium text-foreground">
+            {PRICE_UPDATE_SCHEDULE_LABEL}
+          </span>
+          . Next run:{" "}
+          <span
+            data-testid="next-price-update-run"
+            className="font-medium text-foreground"
+          >
+            {describeNextPriceUpdate()}
+          </span>
+          . Each result lands as a pending candidate in Price Scan with its
           deviation vs the current book price and a confidence grade.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">

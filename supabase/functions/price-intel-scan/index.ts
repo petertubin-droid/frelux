@@ -2,7 +2,7 @@
 // price-intel-scan — recurring price intelligence batch
 // (Phase 5 of the FRELUX global expansion)
 //
-// Called by pg_cron every Monday 06:40 UTC with the
+// Called by pg_cron Mondays and Thursdays at 09:00 WAT (08:00 UTC) with the
 // x-intel-token header (token lives server-side in
 // public.price_intel_tokens, same pattern as price-digest), or
 // on demand by an authenticated admin for a market subset.
@@ -83,7 +83,7 @@ const BROWSER_UA =
 /** Stop starting new batches past this point so the invocation always gets to
  *  write its run row instead of being killed mid-flight. */
 const RUN_BUDGET_MS = 110_000;
-/** Search sources rotate across this many weekly groups so the
+/** Search sources rotate across this many twice-weekly slots so the
  *  bounded 200-source run covers every material at least once
  *  per cycle. Product sources always run. */
 const ROTATION_GROUPS = 6;
@@ -1155,10 +1155,13 @@ serveWithCors(async (req: Request) => {
   if (intelToken) {
     const { data: tokenRow } = await supabase
       .from("price_intel_tokens")
-      .select("token")
+      .select("token, is_active, expires_at")
       .eq("token", intelToken)
       .maybeSingle();
-    if (!tokenRow) {
+    const tokenExpired =
+      Boolean(tokenRow?.expires_at) &&
+      new Date(String(tokenRow?.expires_at)).getTime() <= Date.now();
+    if (!tokenRow || tokenRow.is_active === false || tokenExpired) {
       return new Response(JSON.stringify({ error: "invalid token" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },
@@ -1232,8 +1235,13 @@ serveWithCors(async (req: Request) => {
 
   // ── Load the sources that are due ──
   const forceScan = parsedBody.force === true || trigger === "admin";
-  const epochWeek = Math.floor(Date.now() / (7 * 24 * 3600 * 1000));
-  const weekMod = epochWeek % ROTATION_GROUPS;
+  const nowDate = new Date();
+  const epochWeek = Math.floor(nowDate.getTime() / (7 * 24 * 3600 * 1000));
+  const utcDay = nowDate.getUTCDay();
+  // Twice-weekly slot (Mon = 0, Thu = 1) so the 6 HTML search groups rotate
+  // every 3 weeks instead of repeating the same group on Thursday.
+  const slotInWeek = utcDay >= 3 && utcDay <= 6 ? 1 : 0;
+  const weekMod = (epochWeek * 2 + slotInWeek) % ROTATION_GROUPS;
   let query = supabase
     .from("price_scan_sources")
     .select(

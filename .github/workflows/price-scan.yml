@@ -6,7 +6,7 @@ name: Price scan
 #   src/lib/international/price-verification.json  (market verdict the UI ships)
 #   data/price-scan/price-notice.json              (only when a price moved)
 #
-# Schedule: Mondays and Thursdays 05:00 UTC (06:00 Africa/Lagos). Each run
+# Schedule: Mondays and Thursdays 08:00 UTC (09:00 Africa/Lagos / WAT). Each run
 # writes at most MAX_APPLY new prices; anything beyond waits for the next run,
 # so a bad feed can never reprice a whole market in one go.
 #
@@ -17,7 +17,7 @@ name: Price scan
 
 on:
   schedule:
-    - cron: "0 5 * * 1,4"
+    - cron: "0 8 * * 1,4"
   workflow_dispatch:
     inputs:
       apply:
