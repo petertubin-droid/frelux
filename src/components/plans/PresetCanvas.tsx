@@ -126,6 +126,12 @@ import {
 } from "@/lib/plans/partition-walls";
 import { roomWallFreeSpansWorld, type RoomWall } from "@/lib/plans/room-walls";
 import { pickWallPoint, type WallPointPick } from "@/lib/plans/wall-pick";
+import {
+  chooseLoupeCorner,
+  placementLoupeSize,
+  placementView,
+  roomFootprint,
+} from "@/lib/plans/placement-loupe";
 import { pointOnWall } from "@/lib/plans/wall-shape";
 import type { Point } from "@/lib/plans/preset-document";
 import {
@@ -674,6 +680,8 @@ export function PresetCanvas({
   const [loupeOn, setLoupeOn] = useState(false);
   const loupeFrameRef = useRef<HTMLDivElement>(null);
   const loupeSvgRef = useRef<SVGSVGElement>(null);
+  /** The outline of the room being placed, drawn over it in the loupe. */
+  const loupeTargetRef = useRef<SVGRectElement>(null);
   /*
    * The loupe used to show the board through one <use> of the whole drawing.
    * A <use> is rebuilt from scratch whenever anything inside what it points
@@ -1698,29 +1706,119 @@ export function PresetCanvas({
     send();
   };
 
-  const showLoupe = (clientX: number, clientY: number, frame: BoardFrame) => {
+  /**
+   * Show the loupe for a drag step. With `placing`, a room is being moved:
+   * the loupe frames the whole room with the plan round it and outlines it,
+   * because the fingertip is always inside the room and a view round the
+   * fingertip only ever showed the room's own floor (2027-01-02). Without it,
+   * the loupe magnifies the point under the fingertip, for fine work at a
+   * point: a resize grip, a door on a wall, a wall end.
+   */
+  const showLoupe = (
+    clientX: number,
+    clientY: number,
+    frame: BoardFrame,
+    placing?: {
+      rect: { x: number; y: number; w: number; h: number };
+      rotationDeg: number;
+    },
+  ) => {
     const { rect, view: box } = frame;
     if (!rect.width || !rect.height) return;
-    const point = toPlan(clientX, clientY, frame);
-    const metresPerPixel = Math.max(box.w / rect.width, box.h / rect.height);
-    const span = (LOUPE_PX * metresPerPixel) / LOUPE_ZOOM;
+    const scale = Math.max(box.w / rect.width, box.h / rect.height);
+    const offsetX = (rect.width - box.w / scale) / 2;
+    const offsetY = (rect.height - box.h / scale) / 2;
+    const boardSize = { width: rect.width, height: rect.height };
+    const size = placing
+      ? placementLoupeSize(boardSize, LOUPE_PLACE_PX, LOUPE_PX)
+      : LOUPE_PX;
     const svg = loupeSvgRef.current;
-    if (svg) {
-      svg.setAttribute(
-        "viewBox",
-        `${point.x - span / 2} ${point.y - span / 2} ${span} ${span}`,
-      );
+    const target = loupeTargetRef.current;
+    let avoid: {
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    } | null = null;
+    if (placing) {
+      const footprint = roomFootprint(placing.rect, placing.rotationDeg);
+      const view = placementView(footprint);
+      if (svg) {
+        svg.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+        svg.setAttribute("width", String(size));
+        svg.setAttribute("height", String(size));
+      }
+      if (target) {
+        const { x, y, w, h } = placing.rect;
+        target.setAttribute("x", String(x));
+        target.setAttribute("y", String(y));
+        target.setAttribute("width", String(w));
+        target.setAttribute("height", String(h));
+        target.setAttribute(
+          "transform",
+          placing.rotationDeg
+            ? `rotate(${placing.rotationDeg} ${x + w / 2} ${y + h / 2})`
+            : "",
+        );
+        target.setAttribute("stroke-width", String(view.w / 70));
+        target.setAttribute(
+          "stroke-dasharray",
+          `${view.w / 35} ${view.w / 70}`,
+        );
+        target.removeAttribute("display");
+      }
+      avoid = {
+        left: (footprint.x - box.x) / scale + offsetX,
+        top: (footprint.y - box.y) / scale + offsetY,
+        width: footprint.w / scale,
+        height: footprint.h / scale,
+      };
+    } else {
+      const point = toPlan(clientX, clientY, frame);
+      const span = (LOUPE_PX * scale) / LOUPE_ZOOM;
+      if (svg) {
+        svg.setAttribute(
+          "viewBox",
+          `${point.x - span / 2} ${point.y - span / 2} ${span} ${span}`,
+        );
+        svg.setAttribute("width", String(size));
+        svg.setAttribute("height", String(size));
+      }
+      target?.setAttribute("display", "none");
     }
-    // Away from the finger: top left, unless the finger is in the top left
-    // quarter, when it moves to the top right.
+    // Into a corner clear of the finger and, for a room, of the room too.
     const frameEl = loupeFrameRef.current;
     if (frameEl) {
-      const right =
-        clientX - rect.left < rect.width / 2 &&
-        clientY - rect.top < rect.height / 2;
+      const corner = chooseLoupeCorner({
+        finger: { x: clientX - rect.left, y: clientY - rect.top },
+        board: boardSize,
+        size,
+        inset: LOUPE_INSET_PX,
+        avoid,
+      });
+      const right = corner.endsWith("right");
+      const bottom = corner.startsWith("bottom");
       frameEl.dataset.side = right ? "right" : "left";
-      frameEl.style.left = right ? "" : "8px";
-      frameEl.style.right = right ? "8px" : "";
+      frameEl.dataset.corner = corner;
+      frameEl.dataset.mode = placing ? "room" : "point";
+      // The cross marks a point; a room move outlines the room instead.
+      frameEl
+        .querySelectorAll<HTMLElement>("[data-loupe-cross]")
+        .forEach((cross) => {
+          cross.hidden = Boolean(placing);
+        });
+      frameEl.style.width = `${size}px`;
+      frameEl.style.height = `${size}px`;
+      frameEl.style.left = right ? "" : `${LOUPE_INSET_PX}px`;
+      frameEl.style.right = right ? `${LOUPE_INSET_PX}px` : "";
+      // The frame sits in the board's wrapper; the board's own top is where
+      // a corner is measured from, so a toolbar row above it is allowed for.
+      const wrapperTop =
+        frameEl.offsetParent?.getBoundingClientRect().top ?? rect.top;
+      const boardTop = Math.max(0, rect.top - wrapperTop);
+      frameEl.style.top = bottom
+        ? `${boardTop + rect.height - LOUPE_INSET_PX - size}px`
+        : `${boardTop + LOUPE_INSET_PX}px`;
     }
     if (!loupeOn) {
       refreshLoupeCopy();
@@ -1762,10 +1860,12 @@ export function PresetCanvas({
       }
       return;
     }
+    // A room move shows the loupe once it knows where the room goes, below.
     if (
       event.pointerType !== "mouse" &&
       drag.kind !== "pan" &&
-      drag.kind !== "page"
+      drag.kind !== "page" &&
+      drag.kind !== "room"
     ) {
       showLoupe(event.clientX, event.clientY, drag.frame);
     }
@@ -1822,7 +1922,16 @@ export function PresetCanvas({
       const gridY = snapSigned(drag.start.y + dy);
       const roomId = drag.roomId;
       if (dx !== 0 || dy !== 0) pressMoved.current = true;
+      const heldRoom = rooms.find((room) => room.id === roomId);
+      const placeLoupe = (x: number, y: number) => {
+        if (event.pointerType === "mouse") return;
+        showLoupe(event.clientX, event.clientY, drag.frame, {
+          rect: { x, y, w: drag.start.w, h: drag.start.h },
+          rotationDeg: heldRoom ? roomRotationDeg(heldRoom) : 0,
+        });
+      };
       if (!magnet) {
+        placeLoupe(gridX, gridY);
         setHeldGuides([]);
         sendStep(`room:${roomId}:${gridX}:${gridY}`, () =>
           onMoveRoom(roomId, gridX, gridY),
@@ -1836,6 +1945,7 @@ export function PresetCanvas({
         rooms.filter((room) => room.id !== drag.roomId),
         magnetM,
       );
+      placeLoupe(aligned.x, aligned.y);
       setHeldGuides(aligned.guides);
       sendStep(`room:${roomId}:${aligned.x}:${aligned.y}`, () =>
         onMoveRoom(roomId, aligned.x, aligned.y),
@@ -3748,75 +3858,80 @@ export function PresetCanvas({
           clear of doors are live, so a door in the wall is still the door's to
           drag, and a selected room keeps its own grips.
         */}
-          {onSelectRoomWall && roomWalls.length > 0 && !drawingWall && !stretchingRoom && (
-            <g data-room-wall-layer>
-              {roomWalls.map((wall) => {
-                const chosen = wall.key === selectedRoomWallKey;
-                const ownRoomChosen =
-                  selectedId !== null &&
-                  (wall.before.includes(selectedId) ||
-                    wall.after.includes(selectedId));
-                if (ownRoomChosen && !chosen) return null;
-                const vertical = wall.axis === "vertical";
-                // The wall's ends are world points, so a turned wall is drawn on
-                // the line it actually runs along.
-                const along = wall.to - wall.from;
-                const pointAt = (at: number) => {
-                  const t = along > 0 ? (at - wall.from) / along : 0;
-                  return {
-                    x: wall.x1 + (wall.x2 - wall.x1) * t,
-                    y: wall.y1 + (wall.y2 - wall.y1) * t,
+          {onSelectRoomWall &&
+            roomWalls.length > 0 &&
+            !drawingWall &&
+            !stretchingRoom && (
+              <g data-room-wall-layer>
+                {roomWalls.map((wall) => {
+                  const chosen = wall.key === selectedRoomWallKey;
+                  const ownRoomChosen =
+                    selectedId !== null &&
+                    (wall.before.includes(selectedId) ||
+                      wall.after.includes(selectedId));
+                  if (ownRoomChosen && !chosen) return null;
+                  const vertical = wall.axis === "vertical";
+                  // The wall's ends are world points, so a turned wall is drawn on
+                  // the line it actually runs along.
+                  const along = wall.to - wall.from;
+                  const pointAt = (at: number) => {
+                    const t = along > 0 ? (at - wall.from) / along : 0;
+                    return {
+                      x: wall.x1 + (wall.x2 - wall.x1) * t,
+                      y: wall.y1 + (wall.y2 - wall.y1) * t,
+                    };
                   };
-                };
-                const line = (from: number, to: number) => {
-                  const a = pointAt(from);
-                  const b = pointAt(to);
-                  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-                };
-                const spans = roomWallFreeSpansWorld(preset, wall);
-                return (
-                  <g
-                    key={wall.key}
-                    data-room-wall-key={wall.key}
-                    data-room-wall-selected={chosen || undefined}
-                  >
-                    {chosen && (
-                      <line
-                        {...line(wall.from, wall.to)}
-                        stroke="#0f766e"
-                        strokeOpacity={0.55}
-                        strokeWidth={
-                          (preset.walls?.internalThicknessMm ?? 150) / 1000
-                        }
-                        pointerEvents="none"
-                      />
-                    )}
-                    {spans.map((span) => (
-                      <line
-                        key={`${span.x1}-${span.y1}-${span.x2}-${span.y2}`}
-                        data-room-wall-hit
-                        {...span}
-                        stroke="transparent"
-                        strokeWidth={0.16}
-                        style={{ cursor: vertical ? "ew-resize" : "ns-resize" }}
-                        onPointerDown={(event) =>
-                          beginRoomWallDrag(event, wall)
-                        }
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onSelectRoomWall?.(wall.key);
-                        }}
-                        onDoubleClick={(event) => {
-                          event.stopPropagation();
-                          onSelectRoomWall?.(wall.key);
-                        }}
-                      />
-                    ))}
-                  </g>
-                );
-              })}
-            </g>
-          )}
+                  const line = (from: number, to: number) => {
+                    const a = pointAt(from);
+                    const b = pointAt(to);
+                    return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+                  };
+                  const spans = roomWallFreeSpansWorld(preset, wall);
+                  return (
+                    <g
+                      key={wall.key}
+                      data-room-wall-key={wall.key}
+                      data-room-wall-selected={chosen || undefined}
+                    >
+                      {chosen && (
+                        <line
+                          {...line(wall.from, wall.to)}
+                          stroke="#0f766e"
+                          strokeOpacity={0.55}
+                          strokeWidth={
+                            (preset.walls?.internalThicknessMm ?? 150) / 1000
+                          }
+                          pointerEvents="none"
+                        />
+                      )}
+                      {spans.map((span) => (
+                        <line
+                          key={`${span.x1}-${span.y1}-${span.x2}-${span.y2}`}
+                          data-room-wall-hit
+                          {...span}
+                          stroke="transparent"
+                          strokeWidth={0.16}
+                          style={{
+                            cursor: vertical ? "ew-resize" : "ns-resize",
+                          }}
+                          onPointerDown={(event) =>
+                            beginRoomWallDrag(event, wall)
+                          }
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onSelectRoomWall?.(wall.key);
+                          }}
+                          onDoubleClick={(event) => {
+                            event.stopPropagation();
+                            onSelectRoomWall?.(wall.key);
+                          }}
+                        />
+                      ))}
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
           {/* Walls drawn by hand, over the rooms: a screen, a nib, a store. */}
           {walls.length > 0 && (
@@ -4742,8 +4857,12 @@ export function PresetCanvas({
                     stretchDraft.from,
                     stretchDraft.to,
                   );
-                  const spanX = Math.abs(stretchDraft.to.x - stretchDraft.from.x);
-                  const spanY = Math.abs(stretchDraft.to.y - stretchDraft.from.y);
+                  const spanX = Math.abs(
+                    stretchDraft.to.x - stretchDraft.from.x,
+                  );
+                  const spanY = Math.abs(
+                    stretchDraft.to.y - stretchDraft.from.y,
+                  );
                   const midX = (stretchDraft.from.x + stretchDraft.to.x) / 2;
                   const midY = (stretchDraft.from.y + stretchDraft.to.y) / 2;
                   return (
@@ -4751,7 +4870,9 @@ export function PresetCanvas({
                       {patch && (
                         <polygon
                           data-stretch-preview-poly
-                          points={patch.map((pt) => `${pt.x},${pt.y}`).join(" ")}
+                          points={patch
+                            .map((pt) => `${pt.x},${pt.y}`)
+                            .join(" ")}
                           fill="#0f766e"
                           fillOpacity={0.22}
                           stroke="#0f766e"
@@ -4998,7 +5119,7 @@ export function PresetCanvas({
           hidden={!loupeOn}
           aria-hidden
           className="pointer-events-none absolute top-2 z-20 overflow-hidden rounded-xl border-2 border-teal-700 bg-background shadow-lg"
-          style={{ width: LOUPE_PX, height: LOUPE_PX, left: 8 }}
+          style={{ width: LOUPE_PX, height: LOUPE_PX, left: LOUPE_INSET_PX }}
         >
           <svg
             ref={loupeSvgRef}
@@ -5012,10 +5133,26 @@ export function PresetCanvas({
             <use href={`#${boardContentId}-live-body`} />
             <use href={`#${boardContentId}-live-openings`} />
             <use href={`#${boardContentId}-live-handles`} />
+            {/* Where the room being moved will land, outlined over it. */}
+            <rect
+              ref={loupeTargetRef}
+              data-loupe-target
+              display="none"
+              fill="rgb(225 29 72 / 0.08)"
+              stroke="rgb(225 29 72)"
+              strokeLinejoin="round"
+              vectorEffect="none"
+            />
           </svg>
-          {/* The exact point under the fingertip. */}
-          <span className="absolute left-1/2 top-1/2 h-5 w-px -translate-x-1/2 -translate-y-1/2 bg-rose-600" />
-          <span className="absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 -translate-y-1/2 bg-rose-600" />
+          {/* The exact point under the fingertip, for work at a point. */}
+          <span
+            data-loupe-cross
+            className="absolute left-1/2 top-1/2 h-5 w-px -translate-x-1/2 -translate-y-1/2 bg-rose-600"
+          />
+          <span
+            data-loupe-cross
+            className="absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 -translate-y-1/2 bg-rose-600"
+          />
         </div>
       }
       {/* While a room is held, its size is read out large, so the drag can
@@ -5034,7 +5171,8 @@ export function PresetCanvas({
       {emptyState &&
       rooms.length === 0 &&
       walls.length === 0 &&
-      !drawingWall && !stretchingRoom ? (
+      !drawingWall &&
+      !stretchingRoom ? (
         <div
           data-board-empty
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-3 pt-14 sm:p-4"
@@ -5105,6 +5243,10 @@ export function PresetCanvas({
 /** The position loupe: its size on screen, and how much it magnifies. */
 export const LOUPE_PX = 132;
 export const LOUPE_ZOOM = 2.5;
+/** A room move frames the whole room, so its loupe is drawn larger. */
+export const LOUPE_PLACE_PX = 172;
+/** The loupe's distance from the board's edge. */
+export const LOUPE_INSET_PX = 8;
 /** How often the loupe's copy of the board is refreshed during a drag. */
 export const LOUPE_COPY_MS = 120;
 /** Two presses on a room this close together are a double tap. */

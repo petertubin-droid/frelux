@@ -17,6 +17,7 @@ import {
   LOUPE_ZOOM,
   PresetCanvas,
 } from "@/components/plans/PresetCanvas";
+import { placementView, roomFootprint } from "@/lib/plans/placement-loupe";
 import {
   addRoom,
   emptyPreset,
@@ -32,8 +33,9 @@ function seed(): PresetDocument {
   return doc;
 }
 
-function Harness() {
-  const [doc, setDoc] = useState(seed);
+function Harness({ start = seed }: { start?: () => PresetDocument }) {
+  const [doc, setDoc] = useState(start);
+  const held = doc.rooms.find((room) => room.id === "b");
   const [selected, setSelected] = useState<string | null>("b");
   return (
     <>
@@ -49,6 +51,9 @@ function Harness() {
       <button type="button" onClick={() => setSelected(null)}>
         let go
       </button>
+      <output data-testid="b-at">
+        {held ? `${held.x} ${held.y} ${held.w} ${held.h}` : ""}
+      </output>
     </>
   );
 }
@@ -60,6 +65,14 @@ const room = (id: string) =>
 const loupe = () =>
   document.querySelector("[data-position-loupe]") as HTMLDivElement;
 const grip = () => document.querySelector('[data-rotate-handle="b"]');
+const loupeView = () =>
+  loupe().querySelector("svg")!.getAttribute("viewBox")!.split(" ").map(Number);
+/** Where the held kitchen is now, from the plan itself: x y w h. */
+const heldAt = () =>
+  document
+    .querySelector('[data-testid="b-at"]')!
+    .textContent!.split(" ")
+    .map(Number);
 
 function sizeBoard() {
   board().getBoundingClientRect = () =>
@@ -107,28 +120,144 @@ describe("the position loupe", () => {
     expect(loupe().dataset.positionLoupe).toBe("off");
   });
 
-  it("shows the plan magnified round the fingertip while a finger drags a room", () => {
+  // 2027-01-02: a room move showed a magnified square round the fingertip,
+  // and the fingertip is always inside the room being moved, so the loupe
+  // only ever showed that room's own floor and label, never where the room
+  // was going. It now frames the whole room with the plan round it.
+  it("frames the whole room being moved, with the plan round it, not the fingertip", () => {
     render(<Harness />);
     sizeBoard();
     fireEvent.pointerDown(room("b"), press("touch", 450, 300));
     fireEvent.pointerMove(board(), press("touch", 460, 310));
     expect(loupe().hidden).toBe(false);
-    const view = loupe()
-      .querySelector("svg")!
-      .getAttribute("viewBox")!
-      .split(" ")
-      .map(Number);
-    const at = planAt(460, 310);
-    const span = (LOUPE_PX * at.scale) / LOUPE_ZOOM;
-    expect(view[2]).toBeCloseTo(span, 6);
-    expect(view[3]).toBeCloseTo(span, 6);
-    // Centred on the fingertip.
-    expect(view[0] + view[2] / 2).toBeCloseTo(at.x, 6);
-    expect(view[1] + view[3] / 2).toBeCloseTo(at.y, 6);
+    expect(loupe().dataset.mode).toBe("room");
+    const view = loupeView();
+    const [x, y, w, h] = heldAt();
+    const expected = placementView(roomFootprint({ x, y, w, h }));
+    expect(view[0]).toBeCloseTo(expected.x, 6);
+    expect(view[1]).toBeCloseTo(expected.y, 6);
+    expect(view[2]).toBeCloseTo(expected.w, 6);
+    // All four walls of the room are in view, with plan to spare round them.
+    expect(view[0]).toBeLessThan(x - 1);
+    expect(view[1]).toBeLessThan(y - 1);
+    expect(view[0] + view[2]).toBeGreaterThan(x + w + 1);
+    expect(view[1] + view[3]).toBeGreaterThan(y + h + 1);
+    // So is the room next to it, which is what it is being put against.
+    expect(view[0]).toBeLessThan(4);
+    // The old view round the fingertip was under 2.5 m across.
+    const fingertipSpan = (LOUPE_PX * planAt(460, 310).scale) / LOUPE_ZOOM;
+    expect(view[2]).toBeGreaterThan(fingertipSpan * 2);
     // The chosen room in it is the board's own drawing, not one drawn again.
     const use = loupe().querySelector("use")!;
     const target = use.getAttribute("href")!.slice(1);
     expect(board().querySelector(`[id="${target}"]`)).not.toBeNull();
+  });
+
+  it("outlines where the room lands, and follows it step by step", () => {
+    render(<Harness />);
+    sizeBoard();
+    fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+    fireEvent.pointerMove(board(), press("touch", 500, 330));
+    const outline = () =>
+      loupe().querySelector("[data-loupe-target]") as SVGRectElement;
+    const read = () =>
+      ["x", "y", "width", "height"].map((k) =>
+        Number(outline().getAttribute(k)),
+      );
+    expect(outline().getAttribute("display")).toBeNull();
+    let [x, y, w, h] = heldAt();
+    expect(read()).toEqual([x, y, w, h]);
+    const firstView = loupeView();
+    fireEvent.pointerMove(board(), press("touch", 560, 420));
+    [x, y, w, h] = heldAt();
+    expect(read()).toEqual([x, y, w, h]);
+    const nextView = loupeView();
+    // The frame moved with the room, and still has it in the middle.
+    expect(nextView[0]).not.toBeCloseTo(firstView[0], 3);
+    expect(nextView[0] + nextView[2] / 2).toBeCloseTo(x + w / 2, 6);
+    expect(nextView[1] + nextView[3] / 2).toBeCloseTo(y + h / 2, 6);
+    // A cross on the fingertip means nothing here: the outline shows the room.
+    const crosses = [
+      ...loupe().querySelectorAll<HTMLElement>("[data-loupe-cross]"),
+    ];
+    expect(crosses.length).toBe(2);
+    expect(crosses.every((cross) => cross.hidden)).toBe(true);
+  });
+
+  it("frames a turned room by what it covers, and turns its outline with it", () => {
+    render(<Harness start={() => setRoomRotation(seed(), "b", 90)} />);
+    sizeBoard();
+    fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+    fireEvent.pointerMove(board(), press("touch", 470, 320));
+    const [x, y, w, h] = heldAt();
+    const outline = loupe().querySelector("[data-loupe-target]")!;
+    expect(outline.getAttribute("transform")).toBe(
+      `rotate(90 ${x + w / 2} ${y + h / 2})`,
+    );
+    const expected = placementView(roomFootprint({ x, y, w, h }, 90));
+    expect(loupeView()[2]).toBeCloseTo(expected.w, 6);
+  });
+
+  it("keeps off the room being placed, not only off the finger", () => {
+    render(<Harness />);
+    sizeBoard();
+    // Carry the kitchen up into the board's top-left corner, with the finger
+    // in the left half below it: the top-left corner would cover the room.
+    fireEvent.pointerDown(room("b"), press("touch", 450, 300));
+    fireEvent.pointerMove(board(), press("touch", 60, 330));
+    const frame = loupe();
+    const corner = frame.dataset.corner!;
+    const size = parseFloat(frame.style.width);
+    expect(size).toBeGreaterThan(LOUPE_PX);
+    const left = corner.endsWith("left") ? 8 : 600 - 8 - size;
+    const top = corner.startsWith("top") ? 8 : 600 - 8 - size;
+    // The room's box on screen, from its plan position.
+    const [x, y, w, h] = heldAt();
+    const a = planAt(0, 0);
+    const b = planAt(600, 600);
+    const px = (m: number, from: number, to: number) =>
+      ((m - from) / (to - from)) * 600;
+    const roomBox = {
+      left: px(x, a.x, b.x),
+      right: px(x + w, a.x, b.x),
+      top: px(y, a.y, b.y),
+      bottom: px(y + h, a.y, b.y),
+    };
+    const overlapsRoom =
+      left < roomBox.right &&
+      roomBox.left < left + size &&
+      top < roomBox.bottom &&
+      roomBox.top < top + size;
+    expect(overlapsRoom).toBe(false);
+    // …nor the finger.
+    const fingerInside =
+      60 > left - 44 &&
+      60 < left + size + 44 &&
+      330 > top - 44 &&
+      330 < top + size + 44;
+    expect(fingerInside).toBe(false);
+  });
+
+  it("magnifies the point under the fingertip for a resize grip, with the cross on it", () => {
+    render(<Harness />);
+    sizeBoard();
+    const handle = document.querySelector('[data-handle="e"]') as Element;
+    fireEvent.pointerDown(handle, press("touch", 500, 300));
+    fireEvent.pointerMove(board(), press("touch", 520, 310));
+    expect(loupe().dataset.mode).toBe("point");
+    const view = loupeView();
+    const at = planAt(520, 310);
+    const span = (LOUPE_PX * at.scale) / LOUPE_ZOOM;
+    expect(view[2]).toBeCloseTo(span, 6);
+    expect(view[0] + view[2] / 2).toBeCloseTo(at.x, 6);
+    expect(view[1] + view[3] / 2).toBeCloseTo(at.y, 6);
+    expect(
+      loupe().querySelector("[data-loupe-target]")!.getAttribute("display"),
+    ).toBe("none");
+    const crosses = [
+      ...loupe().querySelectorAll<HTMLElement>("[data-loupe-cross]"),
+    ];
+    expect(crosses.every((cross) => !cross.hidden)).toBe(true);
   });
 
   it("stays out from under the finger", () => {
