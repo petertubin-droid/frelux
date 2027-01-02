@@ -49,10 +49,10 @@ describe("marketplace automatic crawl visibility contract", () => {
     ]) {
       expect(toml).toContain(`from = "${path}"`);
     }
-    expect(toml).toContain("/functions/v1/sitemap");
-    expect(toml).toContain("/functions/v1/sitemap?format=json");
-    expect(toml).toContain("/functions/v1/sitemap?format=md");
-    expect(toml).toContain("/functions/v1/sitemap?format=xml");
+    expect(toml).toContain('to = "/.netlify/functions/marketplace-sitemap"');
+    expect(toml).toContain("/.netlify/functions/marketplace-sitemap?format=json");
+    expect(toml).toContain("/.netlify/functions/marketplace-sitemap?format=md");
+    expect(toml).toContain("/.netlify/functions/marketplace-sitemap?format=xml");
   });
 
   it("wires build-time sitemap generation for marketplace products, listings, and populated categories", () => {

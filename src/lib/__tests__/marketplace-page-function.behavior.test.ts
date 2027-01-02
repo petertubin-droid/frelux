@@ -52,14 +52,17 @@ const res = (body: unknown, status = 200) =>
   }) as unknown as Response;
 
 function setup(rows: (table: string) => unknown[] | Error) {
-  const fetchImpl = vi.fn(async (url: string) => {
+  const fetchImpl = vi.fn(async (url: string, _init?: RequestInit) => {
     if (url.endsWith("/index.html")) return res(SHELL);
     const table = url.includes("/marketplace_listings") ? "marketplace_listings" : "marketplace_products";
     const out = rows(table);
     if (out instanceof Error) throw out;
     return res(out);
   });
-  return { fetchImpl, handler: createHandler({ fetchImpl: fetchImpl as never, env: ENV }) };
+  const run = createHandler({ fetchImpl: fetchImpl as never, env: ENV });
+  const handler = (event: { queryStringParameters?: Record<string, string> }) =>
+    run(event) as Promise<{ statusCode: number; headers: Record<string, string>; body: string }>;
+  return { fetchImpl, handler };
 }
 
 describe("on-demand marketplace pages for listings posted after the last build", () => {
@@ -79,7 +82,7 @@ describe("on-demand marketplace pages for listings posted after the last build",
     const dbCall = fetchImpl.mock.calls.find(([u]) => String(u).includes("/rest/v1/"))!;
     expect(String(dbCall[0])).toContain(`/rest/v1/marketplace_products?`);
     expect(String(dbCall[0])).toContain(`id=eq.${SHOP_ID}`);
-    expect((dbCall[1] as RequestInit).headers).toMatchObject({ apikey: "anon-test" });
+    expect(dbCall[1]?.headers).toMatchObject({ apikey: "anon-test" });
   });
 
   it("serves a brand-new open job as a JobPosting", async () => {

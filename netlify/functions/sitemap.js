@@ -35,6 +35,7 @@ const SITE_URL = (
 // sitemap must only contain canonical 200 URLs. Listing them made Google flag 240 sitemap
 // URLs with 6 redirects.
 import { TOOL_PATHS } from "./tool-paths.mjs";
+import { collectMarketplaceUrls } from "../../scripts/lib/marketplace-sitemap.mjs";
 
 const STATIC_PATHS = [
   "/",
@@ -480,42 +481,14 @@ export const handler = async () => {
       add(`/case-studies/${cs.id}/`, lastmodOf(cs), "monthly", "0.6");
     }
 
-    // Marketplace: categories, seller cities, category×city pages, listing details.
-    const listings = await getJson(
-      "marketplace_listings?select=id,category_id,location_city,updated_at&is_active=eq.true&admin_removed=eq.false&status=in.(open,awarded,in_progress)&order=updated_at.desc&limit=1000",
-    );
-    const mkCats = new Set();
-    const mkCities = new Set();
-    const mkPairs = new Set();
-    for (const listing of listings) {
-      const cat = catSlugById.get(listing.category_id);
-      const city = slugify(listing.location_city);
-      if (cat) mkCats.add(cat);
-      if (city) mkCities.add(city);
-      if (cat && city) mkPairs.add(`${cat}/${city}`);
-      if (listing.id)
-        add(`/marketplace/${listing.id}/`, lastmodOf(listing), "weekly", "0.5");
-    }
-    for (const cat of mkCats)
-      add(`/marketplace/category/${cat}/`, today, "weekly", "0.6");
-    for (const city of mkCities)
-      add(`/marketplace/sellers/${city}/`, today, "weekly", "0.5");
-    for (const pair of mkPairs)
-      add(`/marketplace/${pair}/`, today, "weekly", "0.5");
-
-    // Active marketplace products.
-    const products = await getJson(
-      "marketplace_products?select=id,updated_at&status=eq.active&admin_removed=eq.false&order=updated_at.desc&limit=1000",
-    );
-    for (const product of products) {
-      if (product.id)
-        add(
-          `/marketplace/products/${product.id}/`,
-          lastmodOf(product),
-          "weekly",
-          "0.5",
-        );
-    }
+    // Marketplace: hubs, populated categories and places, every public shop,
+    // goods listing, job and supplier (shared with /marketplace-sitemap.xml).
+    const marketplaceUrls = await collectMarketplaceUrls({
+      getJson,
+      today,
+      proCatSlugById: catSlugById,
+    });
+    for (const u of marketplaceUrls) add(u.path, u.lastmod, u.changefreq, u.priority);
   }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>

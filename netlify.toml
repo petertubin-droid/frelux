@@ -134,27 +134,30 @@
 
 # Live database-backed marketplace sitemap and AI/crawler feeds on the canonical
 # host so newly published shops and goods are visible immediately between builds.
+# netlify/functions/marketplace-sitemap.js lists marketplace pages only (the
+# Supabase sitemap is a whole-site list with legacy redirecting slugs) and
+# relays the feeds with correct media types.
 [[redirects]]
   from = "/marketplace-sitemap.xml"
-  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap"
+  to = "/.netlify/functions/marketplace-sitemap"
   status = 200
   force = true
 
 [[redirects]]
   from = "/marketplace-feed.json"
-  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=json"
+  to = "/.netlify/functions/marketplace-sitemap?format=json"
   status = 200
   force = true
 
 [[redirects]]
   from = "/marketplace-feed.md"
-  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=md"
+  to = "/.netlify/functions/marketplace-sitemap?format=md"
   status = 200
   force = true
 
 [[redirects]]
   from = "/marketplace-feed.xml"
-  to = "https://nfgaaohweygwydoelxnf.supabase.co/functions/v1/sitemap?format=xml"
+  to = "/.netlify/functions/marketplace-sitemap?format=xml"
   status = 200
   force = true
 

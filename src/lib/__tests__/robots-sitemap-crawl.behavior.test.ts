@@ -169,9 +169,9 @@ describe("live robots.txt, evaluated as crawlers evaluate it", () => {
     expect(empty.map((g) => g.agents.join(","))).toEqual([]);
   });
 
-  it("declares exactly one absolute sitemap on the canonical host and no crawl delay", () => {
+  it("declares the site and live marketplace sitemaps, absolute on the canonical host, and no crawl delay", () => {
     const { sitemaps } = parseRobots(robots);
-    expect(sitemaps).toEqual([`${HOST}/sitemap.xml`]);
+    expect(sitemaps).toEqual([`${HOST}/sitemap.xml`, `${HOST}/marketplace-sitemap.xml`]);
     expect(robots).not.toMatch(/^\s*crawl-delay\s*:/im);
   });
 
