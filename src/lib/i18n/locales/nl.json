@@ -5157,5 +5157,18 @@
   "Hide from search": "Verbergen voor zoekmachines",
   "Allow search indexing": "Zoekindexering toestaan",
   "Sign in to see contact details": "Log in om contactgegevens te zien",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} moet een JPG-, PNG-, WebP-, AVIF- of GIF-afbeelding kleiner dan 10 MB zijn."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} moet een JPG-, PNG-, WebP-, AVIF- of GIF-afbeelding kleiner dan 10 MB zijn.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Een profielfoto is verplicht. Voeg een duidelijke foto van je gezicht of je bedrijfslogo toe.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Je profielfoto moet een JPG-, PNG-, WebP-, AVIF- of GIF-afbeelding kleiner dan 10 MB zijn.",
+  "Your profile photo could not be uploaded. Try again.": "Je profielfoto kon niet worden geüpload. Probeer het opnieuw.",
+  "Profile Photo *": "Profielfoto *",
+  "Your profile photo": "Je profielfoto",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Verplicht. Een duidelijke foto van je gezicht of je bedrijfslogo helpt klanten je te vertrouwen en te kiezen. JPG, PNG, WebP, AVIF of GIF, tot 10 MB. Hij wordt getoond op je openbare profiel.",
+  "Profile photo": "Profielfoto",
+  "Your photo is on your public profile.": "Je foto staat op je openbare profiel.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Voeg een profielfoto toe om aan klanten gekoppeld te worden. Een foto is verplicht: tot je er een toevoegt, is je profiel verborgen voor Google en AI-zoekmachines.",
+  "Profile photo saved.": "Profielfoto opgeslagen.",
+  "Change photo": "Foto wijzigen",
+  "Upload photo": "Foto uploaden",
+  "Add a profile photo to appear in search and get matched.": "Voeg een profielfoto toe om in zoekresultaten te verschijnen en gekoppeld te worden."
 }

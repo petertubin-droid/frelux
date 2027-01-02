@@ -10,9 +10,10 @@
  */
 import { supabase } from "@/lib/supabase";
 
-export const TERMS_VERSION = "2026-12-27";
-export const TERMS_UPDATED_LABEL = "27 December 2026";
+export const TERMS_VERSION = "2027-01-02";
+export const TERMS_UPDATED_LABEL = "2 January 2027";
 export const TERMS_CHANGES: readonly string[] = [
+  "Pro Connect professionals must have a profile photo. It is required when you register, it is public, and a profile without one is not offered to search engines.",
   "Why we ask for your mobile number, country and, for client accounts, your NIN, and how that information is protected.",
   "You can delete your account yourself, immediately, from My Profile.",
   "You must give your own true details. Accounts using someone else's identity can be closed.",

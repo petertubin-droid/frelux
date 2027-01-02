@@ -16,7 +16,7 @@ export default function Terms() {
     <LegalLayout
       slug="terms"
       title="Terms of Service"
-      updated="2026-09-05"
+      updated="2027-01-02"
       intro={
         <p>
           By accessing or using FRELUX (the "Service"), you agree to be bound by
@@ -77,6 +77,24 @@ export default function Terms() {
               illegal content. We reserve the right to remove messages, restrict
               access, or ban users who violate these rules. Content posted in
               these channels reflects the views of the sender, not Frelux.
+            </p>
+          ),
+        },
+        {
+          heading: "Pro Connect profile photo",
+          body: (
+            <p>
+              A profile photo is compulsory for every Pro Connect professional.
+              You must add one when you register, and existing professionals
+              must add one to stay visible. It must be a real, current photo of
+              you or your business logo that you have the right to use; photos
+              of other people, stock images presented as yourself, and
+              offensive or misleading images are not allowed and may be
+              removed. Until a profile has a photo, it is not offered to search
+              engines. By uploading
+              it you allow FRELUX to display it publicly wherever your profile
+              appears, including search engines, for as long as your profile is
+              live.
             </p>
           ),
         },

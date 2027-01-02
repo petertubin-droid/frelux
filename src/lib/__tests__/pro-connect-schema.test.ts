@@ -101,6 +101,12 @@ describe("Pro Connect indexability and privacy-safe schema", () => {
     expect(isProProfileIndexable(pro({ bio: "Too short" }))).toBe(false);
     expect(isProProfileIndexable(pro({ category_id: null }))).toBe(false);
     expect(isProProfileIndexable(pro({ service_area_text: null }))).toBe(false);
+    // A profile photo is part of the minimum.
+    expect(isProProfileIndexable(pro({ profile_image_url: null }))).toBe(false);
+    expect(isProProfileIndexable(pro({ profile_image_url: "   " }))).toBe(false);
+    expect(isProProfileIndexable(pro({ profile_image_url: "http://cdn.example.com/k.jpg" }))).toBe(false);
+    expect(isProProfileIndexable(pro({ profile_image_url: "javascript:alert(1)" }))).toBe(false);
+    expect(proProfileSchema(pro({ profile_image_url: null }))).toBeUndefined();
 
     expect(proProfileSchema(pro({ allow_search_indexing: false }))).toBeUndefined();
     expect(proProfileSchema(pro({ bio: "" }))).toBeUndefined();
@@ -117,10 +123,9 @@ describe("Pro Connect indexability and privacy-safe schema", () => {
     ).toBe(true);
   });
 
-  it("drops unsafe image URLs like javascript:", () => {
-    const out = proProfileSchema(
-      pro({ profile_image_url: "javascript:alert(1)" }),
-    )!;
-    expect(out).not.toHaveProperty("image");
+  it("treats an unsafe image URL like javascript: as no photo: no schema, nothing leaked", () => {
+    const profile = pro({ profile_image_url: "javascript:alert(1)" });
+    expect(isProProfileIndexable(profile)).toBe(false);
+    expect(proProfileSchema(profile)).toBeUndefined();
   });
 });

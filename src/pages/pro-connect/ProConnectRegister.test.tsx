@@ -6,6 +6,9 @@
  *  - No auto elevation to pro_worker on page load.
  *  - Government ID submission is what triggers elevation, and the account
  *    stays unverified until an admin reviews the document.
+ *  - A profile photo is compulsory: step 1 cannot be saved without one, the
+ *    photo is uploaded to the new profile, and a failed upload keeps the
+ *    professional on step 1 without creating a second profile.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -69,6 +72,19 @@ vi.mock("@/lib/pro-connect", () => ({
   getAccountType: vi.fn(async () => "client"),
 }));
 
+const uploadProProfilePhoto = vi.fn(
+  async (_profileId: string, _file: File): Promise<string> =>
+    "https://cdn.example.com/p1/profile-photo.jpg",
+);
+vi.mock("@/lib/pro-profile-photo", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pro-profile-photo")>();
+  return {
+    ...actual,
+    uploadProProfilePhoto: (id: string, file: File) =>
+      uploadProProfilePhoto(id, file),
+  };
+});
+
 vi.mock("@/lib/email-verification", () => ({
   resendSignupConfirmation: vi.fn(async () => ({
     success: true,
@@ -122,6 +138,9 @@ beforeEach(() => {
     message: "Identity document submitted. It stays pending review.",
   });
   upgradeToProWorker.mockResolvedValue(true);
+  uploadProProfilePhoto.mockResolvedValue(
+    "https://cdn.example.com/p1/profile-photo.jpg",
+  );
   fetchMyIdentityVerification.mockResolvedValue({
     status: "none",
     documentType: null,
@@ -143,12 +162,25 @@ async function renderPage() {
   );
 }
 
+const photo = (type = "image/jpeg", size = 2048) => {
+  const f = new File(["x"], "me.jpg", { type });
+  Object.defineProperty(f, "size", { value: size });
+  return f;
+};
+
+function choosePhoto(file: File = photo()) {
+  fireEvent.change(screen.getByLabelText(/Profile Photo \*/), {
+    target: { files: [file] },
+  });
+}
+
 /** Drive steps 1 to 3 so the email verification step is reachable. */
 async function advanceToEmailStep() {
   await renderPage();
   await screen.findByRole("option", { name: /Painters/i });
   const combos = await screen.findAllByRole("combobox");
   fireEvent.change(combos[0], { target: { value: "c1" } });
+  choosePhoto();
   fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
   fireEvent.click(await screen.findByRole("button", { name: /^Continue$/ }));
   fireEvent.click(
@@ -262,5 +294,105 @@ describe("ProConnectRegister verification flow", () => {
     expect(await screen.findByText(/11-digit/i)).toBeTruthy();
     expect(submitIdentityDocument).not.toHaveBeenCalled();
     expect(upgradeToProWorker).not.toHaveBeenCalled();
+  });
+});
+
+describe("ProConnectRegister compulsory profile photo", () => {
+  async function fillStep1() {
+    await renderPage();
+    await screen.findByRole("option", { name: /Painters/i });
+    const combos = await screen.findAllByRole("combobox");
+    fireEvent.change(combos[0], { target: { value: "c1" } });
+  }
+
+  it("will not save step 1 without a photo", async () => {
+    const pc = await import("@/lib/pro-connect");
+    await fillStep1();
+    const input = screen.getByLabelText(/Profile Photo \*/);
+    expect(input.getAttribute("aria-required")).toBe("true");
+    // Bypass the browser's own required check to prove the page enforces it.
+    input.removeAttribute("required");
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+
+    expect(
+      await screen.findByText(/A profile photo is required/i),
+    ).toBeTruthy();
+    expect(pc.createProProfile).not.toHaveBeenCalled();
+    expect(uploadProProfilePhoto).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Profile Photo \*/)).toBeTruthy();
+  });
+
+  it("refuses a file that is not an image or is over 10 MB", async () => {
+    await fillStep1();
+    choosePhoto(photo("application/pdf"));
+    expect(await screen.findByText(/must be a JPG, PNG, WebP, AVIF or GIF/i)).toBeTruthy();
+    choosePhoto(photo("image/png", 11 * 1024 * 1024));
+    expect(screen.getByText(/under 10 MB/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+    const pc = await import("@/lib/pro-connect");
+    await waitFor(() => expect(uploadProProfilePhoto).not.toHaveBeenCalled());
+    expect(pc.createProProfile).not.toHaveBeenCalled();
+  });
+
+  it("uploads the photo to the new profile before moving on", async () => {
+    const pc = await import("@/lib/pro-connect");
+    await fillStep1();
+    const file = photo();
+    choosePhoto(file);
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+
+    await waitFor(() =>
+      expect(uploadProProfilePhoto).toHaveBeenCalledWith("p1", file),
+    );
+    expect(pc.createProProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByLabelText(/Profile Photo \*/)).toBeNull();
+  });
+
+  it("stays on step 1 when the upload fails, and retrying does not create a second profile", async () => {
+    const pc = await import("@/lib/pro-connect");
+    uploadProProfilePhoto.mockRejectedValueOnce(new Error("profile-photo-upload"));
+    await fillStep1();
+    choosePhoto();
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+
+    expect(
+      await screen.findByText(/could not be uploaded. Try again/i),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Profile Photo \*/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+    await waitFor(() => expect(uploadProProfilePhoto).toHaveBeenCalledTimes(2));
+    expect(pc.createProProfile).toHaveBeenCalledTimes(1);
+    expect(pc.updateProProfile).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/Profile Photo \*/)).toBeNull(),
+    );
+  });
+
+  it("does not ask again when the profile already has a photo", async () => {
+    const pc = await import("@/lib/pro-connect");
+    vi.mocked(pc.getMyProProfile).mockResolvedValueOnce({
+      id: "p9",
+      user_id: "u1",
+      slug: "pro",
+      display_name: "Ada",
+      category_id: "c1",
+      bio: "",
+      profile_image_url: "https://cdn.example.com/p9/me.jpg",
+    } as never);
+    await renderPage();
+    await screen.findByRole("option", { name: /Painters/i });
+    await waitFor(() =>
+      expect(screen.getByAltText(/Your profile photo/i).getAttribute("src")).toBe(
+        "https://cdn.example.com/p9/me.jpg",
+      ),
+    );
+    const combos = await screen.findAllByRole("combobox");
+    fireEvent.change(combos[0], { target: { value: "c1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Continue$/ }));
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/Profile Photo \*/)).toBeNull(),
+    );
+    expect(uploadProProfilePhoto).not.toHaveBeenCalled();
   });
 });

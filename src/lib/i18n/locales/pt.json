@@ -5157,5 +5157,18 @@
   "Hide from search": "Ocultar da busca",
   "Allow search indexing": "Permitir indexação",
   "Sign in to see contact details": "Entre para ver os dados de contato",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} deve ser uma imagem JPG, PNG, WebP, AVIF ou GIF com menos de 10 MB."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} deve ser uma imagem JPG, PNG, WebP, AVIF ou GIF com menos de 10 MB.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "A foto de perfil é obrigatória. Adicione uma foto nítida do seu rosto ou o logótipo da sua empresa.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "A sua foto de perfil deve ser uma imagem JPG, PNG, WebP, AVIF ou GIF com menos de 10 MB.",
+  "Your profile photo could not be uploaded. Try again.": "Não foi possível enviar a sua foto de perfil. Tente novamente.",
+  "Profile Photo *": "Foto de perfil *",
+  "Your profile photo": "A sua foto de perfil",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Obrigatória. Uma foto nítida do seu rosto ou o logótipo da sua empresa ajuda os clientes a confiar em si e a escolhê-lo. JPG, PNG, WebP, AVIF ou GIF, até 10 MB. É mostrada no seu perfil público.",
+  "Profile photo": "Foto de perfil",
+  "Your photo is on your public profile.": "A sua foto está no seu perfil público.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Adicione uma foto de perfil para ser ligado a clientes. A foto é obrigatória: até a adicionar, o seu perfil fica oculto do Google e da pesquisa por IA.",
+  "Profile photo saved.": "Foto de perfil guardada.",
+  "Change photo": "Alterar foto",
+  "Upload photo": "Enviar foto",
+  "Add a profile photo to appear in search and get matched.": "Adicione uma foto de perfil para aparecer nas pesquisas e ser ligado a clientes."
 }

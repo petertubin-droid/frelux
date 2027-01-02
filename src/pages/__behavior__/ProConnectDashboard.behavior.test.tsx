@@ -238,7 +238,7 @@ describe("Pro Connect dashboard (behaviour)", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Add Item" }));
     const input = document.querySelector(
-      'input[type="file"]',
+      'input[type="file"]:not([data-testid="profile-photo-input"])',
     ) as HTMLInputElement;
     fireEvent.change(input, {
       target: {
@@ -265,16 +265,16 @@ describe("Pro Connect dashboard (behaviour)", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Add Item" }));
     const input = document.querySelector(
-      'input[type="file"]',
+      'input[type="file"]:not([data-testid="profile-photo-input"])',
     ) as HTMLInputElement;
     fireEvent.change(input, {
-      target: { files: [new File(["a"], "wall.jpg")] },
+      target: { files: [new File(["a"], "wall.jpg", { type: "image/jpeg" })] },
     });
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "wall.jpg could not be uploaded. Try again.",
     );
     fireEvent.change(input, {
-      target: { files: [new File(["b"], "wall2.jpg")] },
+      target: { files: [new File(["b"], "wall2.jpg", { type: "image/jpeg" })] },
     });
     await screen.findByAltText("Photo 1");
     fireEvent.change(screen.getByLabelText("Project title *"), {

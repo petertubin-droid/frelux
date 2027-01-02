@@ -61,6 +61,12 @@ vi.mock("@/lib/identity-verification", async (orig) => ({
   fetchMyIdentityVerification: (...a: unknown[]) => fetchMyIdentityVerification(...a),
 }));
 
+const uploadProProfilePhoto = vi.fn(async (..._a: unknown[]) => "https://cdn.example.com/p/me.jpg");
+vi.mock("@/lib/pro-profile-photo", async (orig) => ({
+  ...(await orig<object>()),
+  uploadProProfilePhoto: (...a: unknown[]) => uploadProProfilePhoto(...a),
+}));
+
 import ProConnectRegister from "@/pages/pro-connect/ProConnectRegister";
 
 const categories = [
@@ -101,6 +107,9 @@ async function fillStep1() {
   type("Display Name *", "Kemi Paints");
   fireEvent.change(screen.getByLabelText("Professional Category *"), {
     target: { value: "c-paint" },
+  });
+  fireEvent.change(screen.getByLabelText("Profile Photo *"), {
+    target: { files: [new File(["x"], "me.jpg", { type: "image/jpeg" })] },
   });
   click("Continue");
 }
@@ -160,8 +169,12 @@ describe("Pro Connect registration: what a professional sees", () => {
     fireEvent.change(screen.getByLabelText("Professional Category *"), { target: { value: "c-paint" } });
     type("Years of Experience", "7");
     type("Phone", "08030000000");
+    const photo = new File(["x"], "me.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Profile Photo *"), { target: { files: [photo] } });
     click("Continue");
     expect(await screen.findByText("Select Your Services")).toBeTruthy();
+    // The compulsory photo goes to the profile that was just created.
+    expect(uploadProProfilePhoto).toHaveBeenCalledWith("p1", photo);
     expect(pc.createProProfile).toHaveBeenCalledWith(
       expect.objectContaining({
         display_name: "Kemi Paints",
@@ -311,6 +324,7 @@ describe("Pro Connect registration: what a professional sees", () => {
       id: "p9", display_name: "Old Name", business_name: "", category_id: "c-tile",
       slug: "old-name", bio: "", years_experience: 3, contact_phone_public: true,
       country: "NG", service_area_text: "", website_url: "", availability: "available",
+      profile_image_url: "https://cdn.example.com/p9/me.jpg",
     });
     pc.getMyProContactPhone.mockResolvedValue("0809");
     pc.getProProfileCoverageForEdit.mockResolvedValue({ ok: true, services: [{ service_id: "s2" }], locations: [] });

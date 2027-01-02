@@ -16,7 +16,7 @@
  * Thin-page rule (mirrors isProProfileIndexable in src/lib/pro-connect-schema.ts
  * and the seo_indexable column): a profile is indexed only when it is listed,
  * verified, the owner allows search indexing, it has a bio of at least 15
- * characters, a trade and a service area. Everything else is noindex.
+ * characters, a profile photo (https), a trade and a service area. Everything else is noindex.
  */
 import { escapeHtml } from "./marketplace-seo-page.mjs";
 
@@ -124,6 +124,7 @@ export function isProfileIndexable(row) {
   if (row.allow_search_indexing === false) return false;
   if (row.seo_indexable === false) return false;
   if (clean(row.bio).length < 15) return false;
+  if (!SAFE_IMG.test(clean(row.profile_image_url))) return false;
   if (!clean(row?.category?.name)) return false;
   return locationsOf(row).length > 0 || clean(row.service_area_text).length > 0;
 }

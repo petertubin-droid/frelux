@@ -18,7 +18,7 @@ export default function PrivacyPolicy() {
     <LegalLayout
       slug="privacy-policy"
       title={t("Privacy Policy")}
-      updated="2026-12-27"
+      updated="2027-01-02"
       intro={
         <p>
           This privacy policy describes how FRELUX collects, uses, and protects
@@ -137,6 +137,36 @@ export default function PrivacyPolicy() {
                 phone number or a country with us, so a Google account is asked
                 for these on a short form immediately after signing in. The
                 account cannot be used until that form is completed.
+              </p>
+            </>
+          ),
+        },
+        {
+          heading: "Pro Connect profile photos",
+          body: (
+            <>
+              <p>
+                A profile photo is required to register as a professional on
+                Pro Connect. Use a clear photo of your face or your business
+                logo. Clients choose who to contact partly by seeing who they
+                are dealing with, and the photo helps them tell professionals
+                apart.
+              </p>
+              <p>
+                <strong>Where it appears.</strong> Your profile photo is public.
+                It is shown on your Pro Connect profile, in directory and search
+                results, in messages with clients, and in the page details that
+                search engines and AI search tools read. A profile without a
+                photo is not offered to search engines and is not listed in our
+                sitemap.
+              </p>
+              <p>
+                <strong>How it is stored.</strong> The photo is kept in our file
+                storage in a folder only your account can upload to. Only JPG,
+                PNG, WebP, AVIF and GIF images up to 10 MB are accepted. You can
+                change it at any time from your Pro Connect dashboard, and it is
+                removed when you delete your account. Do not upload a photo of
+                someone else or one you do not have the right to use.
               </p>
             </>
           ),

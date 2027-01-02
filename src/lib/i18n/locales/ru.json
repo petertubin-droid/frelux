@@ -5157,5 +5157,18 @@
   "Hide from search": "Скрыть из поиска",
   "Allow search indexing": "Разрешить индексацию",
   "Sign in to see contact details": "Войдите, чтобы увидеть контактные данные",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} должен быть изображением JPG, PNG, WebP, AVIF или GIF размером менее 10 МБ."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} должен быть изображением JPG, PNG, WebP, AVIF или GIF размером менее 10 МБ.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Фото профиля обязательно. Добавьте чёткое фото лица или логотип вашей компании.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Фото профиля должно быть изображением JPG, PNG, WebP, AVIF или GIF размером до 10 МБ.",
+  "Your profile photo could not be uploaded. Try again.": "Не удалось загрузить фото профиля. Попробуйте ещё раз.",
+  "Profile Photo *": "Фото профиля *",
+  "Your profile photo": "Ваше фото профиля",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Обязательно. Чёткое фото лица или логотип компании помогают клиентам доверять вам и выбирать вас. JPG, PNG, WebP, AVIF или GIF, до 10 МБ. Оно показывается в вашем публичном профиле.",
+  "Profile photo": "Фото профиля",
+  "Your photo is on your public profile.": "Ваше фото есть в публичном профиле.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Добавьте фото профиля, чтобы вас подбирали клиентам. Фото обязательно: пока вы его не добавите, ваш профиль скрыт от Google и поиска с ИИ.",
+  "Profile photo saved.": "Фото профиля сохранено.",
+  "Change photo": "Сменить фото",
+  "Upload photo": "Загрузить фото",
+  "Add a profile photo to appear in search and get matched.": "Добавьте фото профиля, чтобы появляться в поиске и получать клиентов."
 }

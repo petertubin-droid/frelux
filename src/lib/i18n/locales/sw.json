@@ -5157,5 +5157,18 @@
   "Hide from search": "Ficha kwenye utafutaji",
   "Allow search indexing": "Ruhusu kuorodheshwa",
   "Sign in to see contact details": "Ingia ili kuona maelezo ya mawasiliano",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} lazima iwe picha ya JPG, PNG, WebP, AVIF au GIF iliyo chini ya MB 10."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} lazima iwe picha ya JPG, PNG, WebP, AVIF au GIF iliyo chini ya MB 10.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Picha ya wasifu ni lazima. Ongeza picha wazi ya uso wako au nembo ya biashara yako.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Picha yako ya wasifu lazima iwe JPG, PNG, WebP, AVIF au GIF chini ya MB 10.",
+  "Your profile photo could not be uploaded. Try again.": "Picha yako ya wasifu haikuweza kupakiwa. Jaribu tena.",
+  "Profile Photo *": "Picha ya Wasifu *",
+  "Your profile photo": "Picha yako ya wasifu",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Lazima. Picha wazi ya uso wako au nembo ya biashara huwasaidia wateja kukuamini na kukuchagua. JPG, PNG, WebP, AVIF au GIF, hadi MB 10. Inaonyeshwa kwenye wasifu wako wa umma.",
+  "Profile photo": "Picha ya wasifu",
+  "Your photo is on your public profile.": "Picha yako iko kwenye wasifu wako wa umma.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Ongeza picha ya wasifu ili uunganishwe na wateja. Picha ni lazima: hadi utakapoiongeza, wasifu wako umefichwa kwenye Google na utafutaji wa AI.",
+  "Profile photo saved.": "Picha ya wasifu imehifadhiwa.",
+  "Change photo": "Badilisha picha",
+  "Upload photo": "Pakia picha",
+  "Add a profile photo to appear in search and get matched.": "Ongeza picha ya wasifu ili uonekane kwenye utafutaji na uunganishwe na wateja."
 }

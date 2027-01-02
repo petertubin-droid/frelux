@@ -59,6 +59,8 @@ import Container from "@/components/ui/Container";
 import { proConnectCountryName } from "@/pages/pro-connect/coverage";
 import { isProProfileIndexable } from "@/lib/pro-connect-schema";
 import WorkerSafetyNotice from "@/components/pro-connect/WorkerSafetyNotice";
+import { ProfilePhotoCard } from "@/components/pro-connect/ProfilePhoto";
+import { hasProfilePhoto } from "@/lib/pro-profile-photo";
 
 type Translate = (s: string) => string;
 
@@ -554,6 +556,16 @@ export default function ProConnectDashboard() {
           />
         </div>
 
+        <ProfilePhotoCard
+          profileId={currentProfile.id}
+          photoUrl={currentProfile.profile_image_url}
+          onUploaded={(url) =>
+            setProfile((prev) =>
+              prev ? { ...prev, profile_image_url: url } : prev,
+            )
+          }
+        />
+
         {/* Profile status */}
         <div className="mb-8 rounded-xl border border-border bg-card p-5 dark:border-white/5 dark:bg-card">
           <div className="flex items-start justify-between gap-3">
@@ -610,7 +622,9 @@ export default function ProConnectDashboard() {
                         locations,
                       })
                     ? t("Your verified profile can appear in Google and AI search.")
-                    : t("Add a bio, trade, service area, and verification to appear in search.")}
+                    : !hasProfilePhoto(currentProfile)
+                      ? t("Add a profile photo to appear in search and get matched.")
+                      : t("Add a bio, trade, service area, and verification to appear in search.")}
               </p>
               {searchVisibilityError && (
                 <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">

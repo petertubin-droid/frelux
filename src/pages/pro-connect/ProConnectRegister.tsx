@@ -53,6 +53,15 @@ import { getSafeError } from "@/lib/safeError";
 import { Button } from "@/components/ui/shadcn/button";
 import { useLanguage } from "@/lib/i18n";
 import PageHeader from "@/components/ui/PageHeader";
+import {
+  ProfilePhotoPicker,
+  useProfilePhotoMessage,
+} from "@/components/pro-connect/ProfilePhoto";
+import {
+  checkProfilePhoto,
+  hasProfilePhoto,
+  uploadProProfilePhoto,
+} from "@/lib/pro-profile-photo";
 import { COUNTRY_OPTIONS } from "@/lib/international/countries";
 import {
   proConnectCountryName,
@@ -96,6 +105,11 @@ export default function ProConnectRegister() {
   const [saving, setSaving] = useState(false);
   const [_accountType, _setAccountType] = useState<AccountType>("client");
   const [error, setError] = useState("");
+  // Profile photo is compulsory: a new file to upload, or the one on file.
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [savedPhotoUrl, setSavedPhotoUrl] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState("");
+  const photoMessage = useProfilePhotoMessage();
 
   // Email verification state (SMS verification is disabled: no gateway)
   const [emailResending, setEmailResending] = useState(false);
@@ -157,6 +171,7 @@ export default function ProConnectRegister() {
           setCategoryId(existing.category_id || "");
           setSlug(existing.slug);
           setBio(existing.bio || "");
+          setSavedPhotoUrl(existing.profile_image_url || null);
           setYearsExperience(existing.years_experience?.toString() || "");
           setPhone((await getMyProContactPhone()) || "");
           setPhonePublic(existing.contact_phone_public === true);
@@ -232,9 +247,22 @@ export default function ProConnectRegister() {
       setError("Please select a category");
       return;
     }
+    const hasSavedPhoto = hasProfilePhoto({ profile_image_url: savedPhotoUrl });
+    if (!photoFile && !hasSavedPhoto) {
+      setPhotoError(photoMessage("missing"));
+      return;
+    }
+    if (photoFile) {
+      const problem = checkProfilePhoto(photoFile);
+      if (problem) {
+        setPhotoError(photoMessage(problem));
+        return;
+      }
+    }
 
     setSaving(true);
     setError("");
+    setPhotoError("");
 
     if (!profileId) {
       // Check slug availability
@@ -262,6 +290,7 @@ export default function ProConnectRegister() {
       });
       if (result) {
         setProfileId(result.id);
+        if (!(await savePhoto(result.id))) return;
       } else {
         setError("Failed to create profile. Please try again.");
         setSaving(false);
@@ -283,10 +312,26 @@ export default function ProConnectRegister() {
         setSaving(false);
         return;
       }
+      if (!(await savePhoto(profileId))) return;
     }
 
     setSaving(false);
     setStep(2);
+  }
+
+  /** Uploads a newly chosen photo; keeps the user on this step if it fails. */
+  async function savePhoto(id: string): Promise<boolean> {
+    if (!photoFile) return true;
+    try {
+      const url = await uploadProProfilePhoto(id, photoFile);
+      setSavedPhotoUrl(url);
+      setPhotoFile(null);
+      return true;
+    } catch {
+      setPhotoError(photoMessage("upload"));
+      setSaving(false);
+      return false;
+    }
   }
 
   async function handleStep2Submit() {
@@ -308,6 +353,11 @@ export default function ProConnectRegister() {
 
   async function handleStep3Submit() {
     if (!profileId) return;
+    if (!hasProfilePhoto({ profile_image_url: savedPhotoUrl })) {
+      setPhotoError(photoMessage("missing"));
+      setStep(1);
+      return;
+    }
     setSaving(true);
     setError("");
     const locationsSaved = await updateProfileLocations(
@@ -510,6 +560,16 @@ export default function ProConnectRegister() {
               className="w-full rounded-lg border border-border px-4 py-2.5 text-sm dark:border-white/10 dark:bg-background"
             />
           </div>
+          <ProfilePhotoPicker
+            file={photoFile}
+            savedUrl={savedPhotoUrl}
+            error={photoError}
+            onFile={(file) => {
+              setPhotoFile(file);
+              const problem = file ? checkProfilePhoto(file) : null;
+              setPhotoError(problem ? photoMessage(problem) : "");
+            }}
+          />
           <div>
             <label className="mb-1.5 block text-sm font-medium text-card-foreground dark:text-muted-foreground/60">
               {t("Business Name")}

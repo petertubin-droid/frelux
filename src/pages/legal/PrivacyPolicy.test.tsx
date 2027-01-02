@@ -54,3 +54,15 @@ describe("PrivacyPolicy", () => {
     expect(text).toMatch(/account deletion page/i);
   });
 });
+
+describe("PrivacyPolicy: Pro Connect profile photo", () => {
+  it("explains the required photo, where it is shown and how it is stored", async () => {
+    const { container } = await renderPage();
+    await waitFor(() => expect(container.textContent ?? "").toContain("Pro Connect profile photos"));
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/profile photo is required to register as a professional/i);
+    expect(text).toMatch(/Your profile photo is public/);
+    expect(text).toMatch(/not listed in our\s+sitemap/);
+    expect(text).toMatch(/up to 10 MB/);
+  });
+});

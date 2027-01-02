@@ -5157,5 +5157,18 @@
   "Hide from search": "खोज से छिपाएं",
   "Allow search indexing": "खोज अनुक्रमण की अनुमति दें",
   "Sign in to see contact details": "संपर्क विवरण देखने के लिए साइन इन करें",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} 10 MB से कम की JPG, PNG, WebP, AVIF या GIF छवि होनी चाहिए।"
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} 10 MB से कम की JPG, PNG, WebP, AVIF या GIF छवि होनी चाहिए।",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "प्रोफ़ाइल फ़ोटो ज़रूरी है। अपने चेहरे की साफ़ फ़ोटो या अपने व्यवसाय का लोगो जोड़ें।",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "आपकी प्रोफ़ाइल फ़ोटो 10 MB से कम की JPG, PNG, WebP, AVIF या GIF इमेज होनी चाहिए।",
+  "Your profile photo could not be uploaded. Try again.": "आपकी प्रोफ़ाइल फ़ोटो अपलोड नहीं हो सकी। फिर से कोशिश करें।",
+  "Profile Photo *": "प्रोफ़ाइल फ़ोटो *",
+  "Your profile photo": "आपकी प्रोफ़ाइल फ़ोटो",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "ज़रूरी। आपके चेहरे की साफ़ फ़ोटो या व्यवसाय का लोगो ग्राहकों को आप पर भरोसा करने और आपको चुनने में मदद करता है। JPG, PNG, WebP, AVIF या GIF, 10 MB तक। यह आपकी सार्वजनिक प्रोफ़ाइल पर दिखती है।",
+  "Profile photo": "प्रोफ़ाइल फ़ोटो",
+  "Your photo is on your public profile.": "आपकी फ़ोटो आपकी सार्वजनिक प्रोफ़ाइल पर है।",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "ग्राहकों से मिलान के लिए प्रोफ़ाइल फ़ोटो जोड़ें। फ़ोटो ज़रूरी है: जब तक आप इसे नहीं जोड़ते, आपकी प्रोफ़ाइल Google और AI सर्च से छिपी रहती है।",
+  "Profile photo saved.": "प्रोफ़ाइल फ़ोटो सहेजी गई।",
+  "Change photo": "फ़ोटो बदलें",
+  "Upload photo": "फ़ोटो अपलोड करें",
+  "Add a profile photo to appear in search and get matched.": "सर्च में दिखने और ग्राहकों से मिलान के लिए प्रोफ़ाइल फ़ोटो जोड़ें।"
 }

@@ -155,6 +155,7 @@ describe("ProConnectDashboard page behavior", () => {
       display_name: "Kingjoe",
       business_name: "Kingjoe Interiors",
       bio: "Professional painter and POP installer serving Owerri and Imo State.",
+      profile_image_url: "https://cdn.example.com/p1/me.jpg",
       category_id: "cat-paint",
       service_area_text: "Owerri, Imo",
       verification_status: "verified",

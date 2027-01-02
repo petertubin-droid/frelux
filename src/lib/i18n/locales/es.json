@@ -5157,5 +5157,18 @@
   "Hide from search": "Ocultar de la búsqueda",
   "Allow search indexing": "Permitir indexación",
   "Sign in to see contact details": "Inicia sesión para ver los datos de contacto",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} debe ser una imagen JPG, PNG, WebP, AVIF o GIF de menos de 10 MB."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} debe ser una imagen JPG, PNG, WebP, AVIF o GIF de menos de 10 MB.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "La foto de perfil es obligatoria. Añade una foto clara de tu cara o el logotipo de tu empresa.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Tu foto de perfil debe ser una imagen JPG, PNG, WebP, AVIF o GIF de menos de 10 MB.",
+  "Your profile photo could not be uploaded. Try again.": "No se pudo subir tu foto de perfil. Inténtalo de nuevo.",
+  "Profile Photo *": "Foto de perfil *",
+  "Your profile photo": "Tu foto de perfil",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Obligatoria. Una foto clara de tu cara o el logotipo de tu empresa ayuda a que los clientes confíen en ti y te elijan. JPG, PNG, WebP, AVIF o GIF, hasta 10 MB. Se muestra en tu perfil público.",
+  "Profile photo": "Foto de perfil",
+  "Your photo is on your public profile.": "Tu foto está en tu perfil público.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Añade una foto de perfil para que te conecten con clientes. La foto es obligatoria: hasta que la añadas, tu perfil no aparece en Google ni en la búsqueda con IA.",
+  "Profile photo saved.": "Foto de perfil guardada.",
+  "Change photo": "Cambiar foto",
+  "Upload photo": "Subir foto",
+  "Add a profile photo to appear in search and get matched.": "Añade una foto de perfil para aparecer en las búsquedas y conectar con clientes."
 }

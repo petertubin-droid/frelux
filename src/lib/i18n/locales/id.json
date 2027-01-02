@@ -5157,5 +5157,18 @@
   "Hide from search": "Sembunyikan dari pencarian",
   "Allow search indexing": "Izinkan pengindeksan",
   "Sign in to see contact details": "Masuk untuk melihat detail kontak",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} harus berupa gambar JPG, PNG, WebP, AVIF, atau GIF di bawah 10 MB."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} harus berupa gambar JPG, PNG, WebP, AVIF, atau GIF di bawah 10 MB.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Foto profil wajib. Tambahkan foto wajah Anda yang jelas atau logo usaha Anda.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Foto profil Anda harus berupa gambar JPG, PNG, WebP, AVIF, atau GIF di bawah 10 MB.",
+  "Your profile photo could not be uploaded. Try again.": "Foto profil Anda tidak dapat diunggah. Coba lagi.",
+  "Profile Photo *": "Foto Profil *",
+  "Your profile photo": "Foto profil Anda",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Wajib. Foto wajah yang jelas atau logo usaha membantu klien memercayai dan memilih Anda. JPG, PNG, WebP, AVIF, atau GIF, hingga 10 MB. Foto ditampilkan di profil publik Anda.",
+  "Profile photo": "Foto profil",
+  "Your photo is on your public profile.": "Foto Anda ada di profil publik Anda.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Tambahkan foto profil agar dicocokkan dengan klien. Foto wajib: sampai Anda menambahkannya, profil Anda disembunyikan dari Google dan pencarian AI.",
+  "Profile photo saved.": "Foto profil disimpan.",
+  "Change photo": "Ganti foto",
+  "Upload photo": "Unggah foto",
+  "Add a profile photo to appear in search and get matched.": "Tambahkan foto profil agar muncul di pencarian dan dicocokkan dengan klien."
 }

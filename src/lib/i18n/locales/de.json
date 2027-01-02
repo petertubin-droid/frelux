@@ -5157,5 +5157,18 @@
   "Hide from search": "Aus der Suche ausblenden",
   "Allow search indexing": "Suchindexierung erlauben",
   "Sign in to see contact details": "Anmelden, um Kontaktdaten zu sehen",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} muss ein JPG-, PNG-, WebP-, AVIF- oder GIF-Bild unter 10 MB sein."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} muss ein JPG-, PNG-, WebP-, AVIF- oder GIF-Bild unter 10 MB sein.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Ein Profilfoto ist Pflicht. Fügen Sie ein deutliches Foto Ihres Gesichts oder Ihr Firmenlogo hinzu.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Ihr Profilfoto muss ein JPG-, PNG-, WebP-, AVIF- oder GIF-Bild unter 10 MB sein.",
+  "Your profile photo could not be uploaded. Try again.": "Ihr Profilfoto konnte nicht hochgeladen werden. Versuchen Sie es erneut.",
+  "Profile Photo *": "Profilfoto *",
+  "Your profile photo": "Ihr Profilfoto",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Pflichtfeld. Ein deutliches Foto Ihres Gesichts oder Ihr Firmenlogo hilft Kunden, Ihnen zu vertrauen und Sie auszuwählen. JPG, PNG, WebP, AVIF oder GIF, bis 10 MB. Es wird in Ihrem öffentlichen Profil angezeigt.",
+  "Profile photo": "Profilfoto",
+  "Your photo is on your public profile.": "Ihr Foto ist in Ihrem öffentlichen Profil zu sehen.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Fügen Sie ein Profilfoto hinzu, um mit Kunden zusammengebracht zu werden. Ein Foto ist Pflicht: Solange Sie keines hinzufügen, ist Ihr Profil für Google und KI-Suche verborgen.",
+  "Profile photo saved.": "Profilfoto gespeichert.",
+  "Change photo": "Foto ändern",
+  "Upload photo": "Foto hochladen",
+  "Add a profile photo to appear in search and get matched.": "Fügen Sie ein Profilfoto hinzu, um in der Suche zu erscheinen und vermittelt zu werden."
 }

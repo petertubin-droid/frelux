@@ -23,7 +23,7 @@ const pro = (over: Record<string, unknown> = {}) => ({
   display_name: "Chidi Okafor",
   business_name: "Chidi POP Works",
   bio: "POP ceiling installer. Call 08031234567 or chidi@example.com for a quote.",
-  profile_image_url: null,
+  profile_image_url: "https://cdn.example.com/chidi.jpg",
   years_experience: 8,
   verification_status: "verified",
   is_listed: true,
@@ -102,7 +102,7 @@ describe("Pro Connect crawler pages", () => {
   });
 
   it("a listed but thin or opted-out profile is served with noindex", async () => {
-    for (const over of [{ bio: "Hi" }, { allow_search_indexing: false }, { verification_status: "pending" }, { pro_profile_locations: [], service_area_text: "" }]) {
+    for (const over of [{ bio: "Hi" }, { profile_image_url: null }, { profile_image_url: "  " }, { profile_image_url: "http://cdn.example.com/c.jpg" }, { allow_search_indexing: false }, { verification_status: "pending" }, { pro_profile_locations: [], service_area_text: "" }]) {
       const { handler } = setup({ profiles: [pro(over)] });
       const res = await handler({ queryStringParameters: { slug: "chidi-pop" } });
       expect(res.statusCode).toBe(200);
@@ -173,6 +173,7 @@ describe("contact redaction", () => {
   it("shows public portfolio photos with alt text and drops unsafe image URLs", () => {
     const page = buildProProfilePage(
       pro({
+        profile_image_url: null,
         pro_portfolio_items: [
           { title: "Duplex ceiling", sort_order: 1, image_urls: ["https://cdn.example/a.jpg", "javascript:alert(1)"] },
         ],

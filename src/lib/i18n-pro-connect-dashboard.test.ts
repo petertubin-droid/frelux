@@ -6,10 +6,13 @@ import { join } from "node:path";
 // and section labels it translates, must exist in every language file with
 // the same {placeholders}, so a professional never sees English mid-page or
 // a raw "{count}".
-const page = readFileSync(
-  join(__dirname, "../pages/pro-connect/ProConnectDashboard.tsx"),
-  "utf8",
-);
+const page = [
+  "../pages/pro-connect/ProConnectDashboard.tsx",
+  // The profile-photo card and registration picker it shares.
+  "../components/pro-connect/ProfilePhoto.tsx",
+]
+  .map((f) => readFileSync(join(__dirname, f), "utf8"))
+  .join("\n");
 const literal = (s: string) => JSON.parse(`"${s}"`) as string;
 const direct = [...page.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)].map((m) =>
   literal(m[1]),
@@ -34,6 +37,8 @@ describe("Pro Connect dashboard translations", () => {
     expect(keys.length).toBeGreaterThan(120);
     expect(labelMaps).toContain("More information needed");
     expect(keys).toContain("{count} portfolio items");
+    expect(keys).toContain("Upload photo");
+    expect(keys).toContain("Profile Photo *");
   });
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     it(`${file} has every string with matching placeholders`, () => {

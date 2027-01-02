@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -24,5 +24,16 @@ describe("Terms", () => {
   it("renders without crashing", async () => {
     const { container } = await renderPage();
     expect(container.innerHTML).not.toBe("");
+  });
+});
+
+describe("Terms: Pro Connect profile photo", () => {
+  it("says a profile photo is compulsory, public and needed for search", async () => {
+    const { container } = await renderPage();
+    await waitFor(() => expect(container.textContent ?? "").toContain("Pro Connect profile photo"));
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/profile photo is compulsory for every Pro Connect professional/i);
+    expect(text).toMatch(/not offered to search\s+engines/);
+    expect(text).toMatch(/display it publicly/);
   });
 });

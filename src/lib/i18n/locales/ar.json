@@ -5157,5 +5157,18 @@
   "Hide from search": "إخفاء من البحث",
   "Allow search indexing": "السماح بالفهرسة",
   "Sign in to see contact details": "سجّل الدخول لرؤية بيانات الاتصال",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "يجب أن يكون {file} صورة JPG أو PNG أو WebP أو AVIF أو GIF أصغر من 10 ميغابايت."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "يجب أن يكون {file} صورة JPG أو PNG أو WebP أو AVIF أو GIF أصغر من 10 ميغابايت.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "صورة الملف الشخصي مطلوبة. أضف صورة واضحة لوجهك أو شعار نشاطك التجاري.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "يجب أن تكون صورة ملفك الشخصي بصيغة JPG أو PNG أو WebP أو AVIF أو GIF وبحجم أقل من 10 ميغابايت.",
+  "Your profile photo could not be uploaded. Try again.": "تعذّر رفع صورة ملفك الشخصي. حاول مرة أخرى.",
+  "Profile Photo *": "صورة الملف الشخصي *",
+  "Your profile photo": "صورة ملفك الشخصي",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "مطلوبة. تساعد الصورة الواضحة لوجهك أو شعار نشاطك التجاري العملاء على الثقة بك واختيارك. JPG أو PNG أو WebP أو AVIF أو GIF، حتى 10 ميغابايت. تظهر في ملفك الشخصي العام.",
+  "Profile photo": "صورة الملف الشخصي",
+  "Your photo is on your public profile.": "صورتك معروضة في ملفك الشخصي العام.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "أضف صورة للملف الشخصي ليتم ربطك بالعملاء. الصورة مطلوبة: إلى أن تضيفها، يبقى ملفك مخفيًا عن Google وبحث الذكاء الاصطناعي.",
+  "Profile photo saved.": "تم حفظ صورة الملف الشخصي.",
+  "Change photo": "تغيير الصورة",
+  "Upload photo": "رفع صورة",
+  "Add a profile photo to appear in search and get matched.": "أضف صورة للملف الشخصي لتظهر في البحث ويتم ربطك بالعملاء."
 }

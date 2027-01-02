@@ -5157,5 +5157,18 @@
   "Hide from search": "Masquer de la recherche",
   "Allow search indexing": "Autoriser l'indexation",
   "Sign in to see contact details": "Connectez-vous pour voir les coordonnées",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} doit être une image JPG, PNG, WebP, AVIF ou GIF de moins de 10 Mo."
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} doit être une image JPG, PNG, WebP, AVIF ou GIF de moins de 10 Mo.",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "Une photo de profil est obligatoire. Ajoutez une photo nette de votre visage ou le logo de votre entreprise.",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "Votre photo de profil doit être une image JPG, PNG, WebP, AVIF ou GIF de moins de 10 Mo.",
+  "Your profile photo could not be uploaded. Try again.": "Votre photo de profil n'a pas pu être envoyée. Réessayez.",
+  "Profile Photo *": "Photo de profil *",
+  "Your profile photo": "Votre photo de profil",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "Obligatoire. Une photo nette de votre visage ou le logo de votre entreprise aide les clients à vous faire confiance et à vous choisir. JPG, PNG, WebP, AVIF ou GIF, jusqu'à 10 Mo. Elle apparaît sur votre profil public.",
+  "Profile photo": "Photo de profil",
+  "Your photo is on your public profile.": "Votre photo est sur votre profil public.",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "Ajoutez une photo de profil pour être mis en relation avec des clients. Une photo est obligatoire : tant que vous n'en ajoutez pas, votre profil est masqué de Google et de la recherche IA.",
+  "Profile photo saved.": "Photo de profil enregistrée.",
+  "Change photo": "Changer la photo",
+  "Upload photo": "Envoyer une photo",
+  "Add a profile photo to appear in search and get matched.": "Ajoutez une photo de profil pour apparaître dans les recherches et être mis en relation."
 }

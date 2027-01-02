@@ -5157,5 +5157,18 @@
   "Hide from search": "从搜索中隐藏",
   "Allow search indexing": "允许搜索收录",
   "Sign in to see contact details": "登录以查看联系方式",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} 必须是小于 10 MB 的 JPG、PNG、WebP、AVIF 或 GIF 图片。"
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} 必须是小于 10 MB 的 JPG、PNG、WebP、AVIF 或 GIF 图片。",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "必须上传头像。请添加一张清晰的本人照片或您的企业标志。",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "头像必须是小于 10 MB 的 JPG、PNG、WebP、AVIF 或 GIF 图片。",
+  "Your profile photo could not be uploaded. Try again.": "头像上传失败，请重试。",
+  "Profile Photo *": "头像 *",
+  "Your profile photo": "您的头像",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "必填。清晰的本人照片或企业标志能让客户更信任并选择您。JPG、PNG、WebP、AVIF 或 GIF，最大 10 MB。头像会显示在您的公开资料中。",
+  "Profile photo": "头像",
+  "Your photo is on your public profile.": "您的头像已显示在公开资料中。",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "添加头像即可与客户匹配。头像为必填项：在您添加之前，您的资料不会出现在 Google 和 AI 搜索中。",
+  "Profile photo saved.": "头像已保存。",
+  "Change photo": "更换头像",
+  "Upload photo": "上传头像",
+  "Add a profile photo to appear in search and get matched.": "添加头像，即可出现在搜索中并与客户匹配。"
 }

@@ -5157,5 +5157,18 @@
   "Hide from search": "検索から非表示にする",
   "Allow search indexing": "検索インデックスを許可",
   "Sign in to see contact details": "連絡先を見るにはサインインしてください",
-  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} は 10 MB 未満の JPG、PNG、WebP、AVIF、または GIF 画像である必要があります。"
+  "{file} must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "{file} は 10 MB 未満の JPG、PNG、WebP、AVIF、または GIF 画像である必要があります。",
+  "A profile photo is required. Add a clear photo of your face or your business logo.": "プロフィール写真は必須です。顔がはっきり写った写真か事業のロゴを追加してください。",
+  "Your profile photo must be a JPG, PNG, WebP, AVIF or GIF image under 10 MB.": "プロフィール写真は10 MB未満のJPG、PNG、WebP、AVIF、GIF画像にしてください。",
+  "Your profile photo could not be uploaded. Try again.": "プロフィール写真をアップロードできませんでした。もう一度お試しください。",
+  "Profile Photo *": "プロフィール写真 *",
+  "Your profile photo": "あなたのプロフィール写真",
+  "Required. A clear photo of your face or your business logo helps clients trust and choose you. JPG, PNG, WebP, AVIF or GIF, up to 10 MB. It is shown on your public profile.": "必須。顔がはっきり写った写真や事業のロゴがあると、お客様が安心してあなたを選べます。JPG、PNG、WebP、AVIF、GIF、10 MBまで。公開プロフィールに表示されます。",
+  "Profile photo": "プロフィール写真",
+  "Your photo is on your public profile.": "写真は公開プロフィールに表示されています。",
+  "Add a profile photo to get matched with clients. A photo is required: until you add one, your profile is hidden from Google and AI search.": "お客様とマッチングされるにはプロフィール写真を追加してください。写真は必須です。追加するまで、プロフィールはGoogleとAI検索に表示されません。",
+  "Profile photo saved.": "プロフィール写真を保存しました。",
+  "Change photo": "写真を変更",
+  "Upload photo": "写真をアップロード",
+  "Add a profile photo to appear in search and get matched.": "検索に表示されマッチングされるには、プロフィール写真を追加してください。"
 }

@@ -4,6 +4,7 @@ import type {
   DbProService,
 } from "@/types/pro-connect";
 import { SITE_URL } from "@/lib/site-config";
+import { hasProfilePhoto } from "@/lib/pro-profile-photo";
 
 const MIN_BIO_LENGTH = 15;
 
@@ -50,6 +51,8 @@ export function isProProfileIndexable(
 
   const bio = String(profile.bio ?? "").trim();
   if (bio.length < MIN_BIO_LENGTH) return false;
+  // A profile photo is part of the minimum (migration 20270102220000).
+  if (!hasProfilePhoto(profile)) return false;
 
   const hasTrade =
     opts.hasTrade ??
